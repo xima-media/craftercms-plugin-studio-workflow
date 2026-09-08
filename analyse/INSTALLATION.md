@@ -108,9 +108,7 @@ Legt zwei Groovy-Dateien in die Studio-Webapp, damit Speichervorgänge serversei
 auslösen. `CommonLifecycleApi.groovy` ersetzt dabei eine Datei von Crafter und geht bei einem
 Studio-Update verloren.
 
-**Offen:** Eine im Seitenbaum angelegte Seite landet auch ohne diesen Schritt im Workflow, über eine
-Frontend-Brücke des Plugins. Welche Speicherwege ohne den Eingriff nicht abgedeckt sind, ist nicht
-gemessen.
+Ohne diesen Schritt löst kein Speichervorgang die Listener aus, auch keiner aus dem Seitenbaum.
 
 Die Befehle laufen dort, wo CrafterCMS installiert ist, bei einer Container-Installation also im
 Container.
@@ -118,7 +116,7 @@ Container.
 ```sh
 export CRAFTER_HOME=/opt/crafter
 export PLUGIN_PATH=<pfad-zum-plugin-verzeichnis>
-STUDIO_WEBAPP="$CRAFTER_HOME"/bin/apache-tomcat/webapps/studio
+export STUDIO_WEBAPP="$CRAFTER_HOME"/bin/apache-tomcat/webapps/studio
 
 cp "$PLUGIN_PATH"/authoring/default-site/scripts/libs/CommonLifecycleApi.groovy \
    "$PLUGIN_PATH"/authoring/default-site/scripts/libs/CrafterwfWorkflowLifecycleBridge.groovy \

@@ -164,8 +164,8 @@ mit echtem SMTP 3 bis 5 h.
 
 Es gibt zwei Teststufen, aber keine, die einen Anwendungsfall über die Oberfläche prüft:
 
-- Unit-Tests als einzelne `tsx`-Skripte, aufgerufen über `test:unit`. Abgedeckt sind derzeit vier
-  Dateien: `attachmentUtils`, `contentEventUtils`, `stepActions` und `workflowFlowEdges`
+- Unit-Tests als einzelne `tsx`-Skripte, aufgerufen über `test:unit`. Abgedeckt sind derzeit drei
+  Dateien: `attachmentUtils`, `stepActions` und `workflowFlowEdges`
   (`src/packages/crafterwf-board-components/package.json:21`).
 - API-Tests auf Basis von `curl` gegen ein laufendes Studio, mit Endpunktkatalog in
   `scripts/tests/endpoints.manifest.json`.
@@ -211,9 +211,9 @@ Zusammenstellung selbst (`IMP-002`).
 
 Warum die Machbarkeit erst zu prüfen ist:
 
-- Das Ereignis kennt den Zusammenhang nicht. Die Brücke übergibt nur `site`, `path`, `contentType`,
-  `contentLifecycleOperation` und `user` (`crafterwf-workflow-lifecycle.groovy`), und der Endpunkt
-  `content-event/process.json` reicht genau das weiter. Die zugehörige Seite steht nirgends darin.
+- Das Ereignis kennt den Zusammenhang nicht. Der Lifecycle übergibt nur `site`, `path`,
+  `contentType`, `contentLifecycleOperation` und `user` (`crafterwf-workflow-lifecycle.groovy`).
+  Die zugehörige Seite steht nirgends darin.
 - Geteilte Komponenten liegen unter einem eigenen Pfad, im Beispiel
   `/site/components/<uuid>.xml`. Die Zuordnung zur Seite ist nur über Studios Abhängigkeiten
   auflösbar. Das Plugin nutzt heute keinen Abhängigkeits-Service, es gibt keine Stelle, die

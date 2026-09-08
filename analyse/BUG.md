@@ -38,7 +38,7 @@ und Test 0,5 bis 1 h.
 
 ## BUG-002
 
-- [ ] Frontendbrücke meldet jede Änderung als `edit` und erzeugt neben der Groovy-Brücke doppelte
+- [x] Frontendbrücke meldet jede Änderung als `edit` und erzeugt neben der Groovy-Brücke doppelte
       Pakete
 
 Die Frontendbrücke kann kein `create` senden. Studios `ContentEvent.getEventType()` liefert konstant
@@ -63,15 +63,11 @@ Aufruf den Step (`:395-399`).
 
 Die Groovy-Brücke ist getestet und deckt `NEW`, `UPDATE` und `COPY` ab.
 
-Vor einer Änderung ist zu klären, ob die Frontendbrücke überhaupt noch gebraucht wird. Sie läuft nur
-unter `/studio/preview*` (`WorkflowContentEventBridge.tsx:15-17`), also nicht in Dashboard, Suche und
-Projektwerkzeugen. Die Doku begründet sie damit, dass Speichern aus Preview und Experience Builder
-keine Lifecycle-Controller auslöst (`docs/WORKFLOW_DEFINITIONS.md:93`), das Log gibt allerdings
-Hinweise darauf, dass auch Änderungen per Experience Builder im Lifecycle landen. Nur wenn sicher
-ist, dass sie nicht gebraucht wird, wird sie zurückgebaut,
-sinnvollerweise hinter einem Schalter, denn abschaltbar ist sie derzeit nicht
-(`mountWorkflowStudioHooks()` steht unkonditioniert in `index.tsx`). Andernfalls muss sie gegen
-Doppelanlage abgesichert werden.
+Behoben: Frontendbrücke und der von ihr genutzte Endpunkt sind entfernt, die Listener laufen allein
+über den Lifecycle. Die Vorfrage, ob die Brücke noch gebraucht wird, ist mit nein beantwortet, der
+Lifecycle läuft auf allen drei Preview-Wegen, Drag and Drop aus dem Inhaltspanel, Formular aus dem
+Preview und Inline-Edit. Studio überspringt ihn nur bei `isPreview=true`, und das setzt kein
+Speicherweg.
 
 Zeitschätzung 8 bis 17 h: Analyse und Entscheidung 3 bis 5 h, Rückbau hinter Schalter 2 bis 3 h oder
 Absicherung gegen Doppelanlage 5 bis 8 h, Review und Test 3 bis 4 h. Der Test ist der unsichere
