@@ -1,3 +1,6 @@
+import { createFileBuilder } from '@craftercms/studio-ui/services/plugin';
+import type { PluginFileBuilder } from '@craftercms/studio-ui/models/PluginFileBuilder';
+
 export const CRAFTERWF_PLUGIN_ID = 'org.rd.plugin.crafterwf';
 export const CRAFTERWF_APP_NAME = 'crafterwf';
 export const CRAFTERWF_APP_FILE = 'index.js';
@@ -18,15 +21,11 @@ export function resolveActiveSiteId(explicit?: string): string {
   if (hashMatch?.[1]) {
     return decodeURIComponent(hashMatch[1]);
   }
-  const state = (window as { craftercms?: { store?: { getState?: () => { activeSite?: string } } } }).craftercms
-    ?.store?.getState?.();
-  return state?.activeSite ?? '';
+  return readActiveSiteFromStudioStore();
 }
 
-export function createCrafterwfPluginBinding(siteId: string) {
-  const craftercms = (window as { craftercms?: { utils?: { state?: { createFileBuilder?: Function } } } }).craftercms;
-  const createFileBuilder = craftercms?.utils?.state?.createFileBuilder;
-  if (!createFileBuilder || !siteId) {
+export function createCrafterwfPluginBinding(siteId: string): PluginFileBuilder | undefined {
+  if (!siteId) {
     return undefined;
   }
   return createFileBuilder(siteId, 'apps', CRAFTERWF_APP_NAME, CRAFTERWF_APP_FILE, CRAFTERWF_PLUGIN_ID);
@@ -42,4 +41,13 @@ export function createCrafterwfWidgetDescriptor(widgetId: string, siteId?: strin
   const resolvedSiteId = resolveActiveSiteId(siteId);
   const plugin = resolvedSiteId ? createCrafterwfPluginBinding(resolvedSiteId) : undefined;
   return createWidgetDescriptor(plugin ? { id: widgetId, plugin } : { id: widgetId });
+}
+
+/** Studio keeps the active site on `sites.active`; `craftercms.store` does not exist, only `getStore()`. */
+function readActiveSiteFromStudioStore(): string {
+  const craftercms = (
+    window as { craftercms?: { getStore?: () => { getState?: () => { sites?: { active?: string } } } } }
+  ).craftercms;
+  const state = craftercms?.getStore?.()?.getState?.();
+  return state?.sites?.active?.trim() ?? '';
 }

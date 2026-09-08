@@ -14,7 +14,7 @@ import {
   countCommentBadgeState,
   markCommentsViewed
 } from '../../utils/commentBadgeUtils';
-import { buildOpenCommentsIcePanelAction, usePreviewContentPath } from '../../utils/studioPreview';
+import { buildOpenIcePanelAction, usePreviewContentPath } from '../../utils/studioPreview';
 import { ToolbarIconBadge } from '../../utils/toolbarBadge';
 
 const CONTENT_COMMENTS_PANEL_WIDGET_ID = 'org.rd.plugin.crafterwf.contentCommentsPanel';
@@ -88,9 +88,7 @@ export function ContentCommentsToolbarButton(props: Record<string, unknown>) {
       setUnreadCount(0);
       setMentionCount(0);
     }
-    dispatch(
-      buildOpenCommentsIcePanelAction(title, CONTENT_COMMENTS_PANEL_WIDGET_ID, siteId ?? undefined) as never
-    );
+    dispatch(buildOpenIcePanelAction(title, CONTENT_COMMENTS_PANEL_WIDGET_ID, siteId ?? undefined) as never);
     refreshBadge();
   };
 

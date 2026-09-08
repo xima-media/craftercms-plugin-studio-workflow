@@ -6,11 +6,8 @@ export type StudioStore = {
   subscribe(listener: () => void): () => void;
 };
 
-function readCraftercms(): {
-  getStore?: () => StudioStore;
-  store?: StudioStore;
-} | undefined {
-  return (window as unknown as { craftercms?: { getStore?: () => StudioStore; store?: StudioStore } }).craftercms;
+function readCraftercms(): { getStore?: () => StudioStore } | undefined {
+  return (window as unknown as { craftercms?: { getStore?: () => StudioStore } }).craftercms;
 }
 
 /** Studio shell Redux store (works outside React Provider context). */
@@ -20,9 +17,9 @@ export function getStudioStore(): StudioStore | null {
   }
   const craftercms = readCraftercms();
   if (typeof craftercms?.getStore === 'function') {
-    return craftercms.getStore();
+    return craftercms.getStore() ?? null;
   }
-  return craftercms?.store ?? null;
+  return null;
 }
 
 export function getActiveSiteFromStore(explicit?: string): string {
@@ -30,6 +27,6 @@ export function getActiveSiteFromStore(explicit?: string): string {
   if (fromExplicit) {
     return fromExplicit;
   }
-  const state = getStudioStore()?.getState?.() as { activeSite?: string } | undefined;
-  return state?.activeSite?.trim() ?? '';
+  const state = getStudioStore()?.getState?.() as { sites?: { active?: string } } | undefined;
+  return state?.sites?.active?.trim() ?? '';
 }
