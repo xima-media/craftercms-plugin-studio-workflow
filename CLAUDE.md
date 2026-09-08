@@ -159,3 +159,85 @@ Das Frontend lässt sich so nicht prüfen, es braucht den Browser. Dafür ist de
 er öffnet `$CRAFTER_BASE_URL/studio` im Projekt `$CRAFTER_SITE_ID` und sieht sich das Widget an.
 Claude prüft in diesem Fall bis zu Typecheck, Unit-Tests, Build und erfolgreichem Update und meldet,
 wo nachzusehen ist.
+
+## Doc- und Inline-Kommentare
+
+Diese Regeln gelten für jedes Doc-Format, das eine Sprache mitbringt, JavaDoc, GroovyDoc, JSDoc und TSDoc eingeschlossen. Doc-Blöcke und Kommentare sind englisch, auch in einer Datei, die deutsche enthält.
+
+### Zweck
+
+Ein Doc-Block beantwortet zwei Fragen: wie benutze ich diese Einheit, ohne ihren Code zu lesen, und warum ist sie so gebaut, wie sie ist. Was keine der beiden Fragen beantwortet, gehört weder in ein Doc noch in einen Kommentar.
+
+Zur ersten Frage gehört die Abgrenzung: erfüllt die Einheit eine naheliegende Erwartung nicht, wird das genannt, an der Stelle, die sie betrifft. Nur dann, nicht als pauschale Aufzählung dessen, was sie ohnehin nicht tut.
+
+Zur zweiten Frage gehört ihre Grenze: erklärt wird der Grund, nicht die Herleitung. Keine verworfenen Alternativen, keine Vorgeschichte eines Fehlers, keine Beispielrechnungen.
+
+### Einheiten
+
+Die Regeln unterscheiden drei Arten von Einheiten, unabhängig davon, wie die jeweilige Sprache sie nennt:
+
+- **Typ**: bündelt Struktur oder Verhalten unter einem Namen. Klasse, Interface, Enum, Record, Typalias, Trait.
+- **Aufrufbare Einheit**: wird aufgerufen und liefert oder bewirkt etwas. Methode, Funktion, Konstruktor, Komponente, Hook. Ob eine Sprache von Methode oder Funktion spricht, ist ohne Belang.
+- **Wertträger**: hält einen Wert. Feld, Property, Konstante.
+
+### Was einen Doc-Block bekommt
+
+Typen und aufrufbare Einheiten bekommen einen Doc-Block, unabhängig von ihrer Sichtbarkeit.
+
+Wertträger bleiben undokumentiert, solange ihr Name genügt. Die Konstanten eines Aufzählungstyps werden dokumentiert, weil ihre fachliche Bedeutung nicht aus dem Namen hervorgeht.
+
+Bündelt eine Datei mehrere Einheiten, ohne dass ein Typ sie umschließt, bekommt die Datei selbst einen Header. Er nennt Zweck und Einordnung der Datei: wofür sie da ist und wie sie zum Rest steht. Anders als das Doc einer Einheit darf er dafür mehrere Sätze brauchen, Aufzählungen und Codebeispiele bleiben auch dort weg. Was nur für eine einzelne Einheit gilt, steht an dieser Einheit, auch wenn es dort zwei Sätze braucht.
+
+### Ausnahmen von der Doc-Pflicht
+
+- Eine aufrufbare Einheit, deren Rumpf nur einen Wert liest, schreibt oder unverändert weiterdelegiert, braucht kein Doc.
+- Ein Typ, der nur Werte bündelt und keine Bedeutung über die Summe seiner Felder hinaus trägt, braucht kein eigenes Doc. Seine Felder tragen die Beschreibung.
+- Implementiert eine Einheit eine geerbte oder vertraglich vorgegebene Signatur, gilt das Doc der Definition. Ein eigenes Doc steht nur dort, wo die Implementierung etwas hinzufügt, das die Definition nicht nennt, etwa ein eigenes Fehlerverhalten.
+- Anonyme Einheiten und solche, die nur innerhalb einer anderen Einheit existieren, bekommen kein Doc.
+- Testcode ist ausgenommen, Name und Aufbau eines Tests sind seine Beschreibung. Ein Doc steht dort nur, wenn die Absicht daraus nicht hervorgeht. Parametrisierte Tests und Test-Utilities werden wie normaler Code dokumentiert, weil sie wie normaler Code benutzt werden.
+
+Die Ausnahmen entscheiden, ob ein Doc-Block existiert, nicht wie viel darin steht: ist er vorhanden, ist er vollständig.
+
+### Aufbau
+
+Ein Doc-Block beginnt mit dem Summary-Satz zu Zweck und Verhalten der Einheit, der mit einem Punkt endet. Er ist ein Satz, in Ausnahmen zwei. Danach folgen, durch eine Leerzeile getrennt, `@param` für jeden Parameter in Signaturreihenfolge, `@return`, sofern die Einheit etwas zurückgibt, und `@throws`. Absätze, Aufzählungen und Codebeispiele enthält ein Doc-Block nicht.
+
+`@throws` nennt, was zum Vertrag der Einheit gehört: jede deklarierte Ausnahme und jede, die die Einheit selbst absichtlich wirft. Was sie nur durchreicht, ohne es zuzusagen, bleibt weg.
+
+Nimmt eine Einheit ein einzelnes Objekt, dessen Felder die eigentlichen Parameter sind, werden diese Felder am Typ dokumentiert wie jeder Wertträger. Das `@param` nennt in einer Zeile, worum es beim Aufruf geht, und verweist in der Verweis-Syntax des Formats auf den Typ. Die Felder zählt es nicht auf.
+
+Jedes Tag wird in der Schreibweise gesetzt, die das Doc-Format der Sprache vorsieht. Eine hausweit einheitliche Schreibweise gibt es nicht.
+
+### Inhalt der Tags
+
+Ein Tag-Text nennt, was die Signatur nicht zeigt: Nullability, erlaubte Werte, Grenzwerte, Einheiten, Invarianten, Seiteneffekte, beim Rückgabewert auch das Verhalten im Fehlerfall.
+
+Ein Tag-Text ist ein Satz und bleibt in einer Zeile. Gibt es nichts zu nennen, was die Signatur nicht schon zeigt, benennt das Tag den Wert knapp und hört auf. Reicht eine Zeile nicht, gehört die Erklärung nicht in das Tag, sondern in den Summary-Satz oder an die betroffene Codezeile.
+
+Gibt die Signatur den Typ nicht her, nennt das Tag ihn.
+
+### Herkunft
+
+`@author XIMA MEDIA GmbH` und `@since <version>` stehen genau einmal pro Datei, an deren oberster Einheit: im Datei-Header, wenn es einen gibt, sonst am Doc-Block der namensgebenden Top-Level-Einheit. Weitere Einheiten derselben Datei tragen sie nicht.
+
+Der Wert von `@since` ist die aktuelle Entwicklungsversion aus der Versionsangabe des Projekts, etwa `pom.xml` oder `package.json`, ohne Suffix wie `-SNAPSHOT`. Ist sie nicht zu ermitteln, bleibt das Tag weg und die Lücke wird gemeldet, statt einen Wert zu schätzen.
+
+Beide Tags werden nur in neu angelegten Dateien gesetzt. Eine bestehende Datei ohne Herkunftsangabe behält ihren Stand.
+
+### Inline-Kommentare
+
+Ein Inline-Kommentar nennt den Grund für eine Zeile, die ohne ihn falsch verstanden wird. Er ist eine Zeile lang, in Ausnahmen zwei. Ein Umsetzungsschritt, den man beim Lesen nicht selbst sieht, steht hier und nicht im Doc-Block.
+
+### Redundanzfreiheit
+
+Eine Information steht an der Stelle, die sie besitzt. Die Definition dokumentiert, was sie selbst entscheidet, samt konkreter Werte, erlaubter Mengen und Algorithmen. Der Aufrufer nennt nur, dass er delegiert, und verweist.
+
+Eine Erklärung wird nicht ausgelagert, sondern gekürzt. Sie steht dort, wo man sie beim Lesen braucht, notfalls auf ihren Kern reduziert. Verwiesen wird nur auf Verantwortung, die tatsächlich eine andere Einheit trägt.
+
+### Pflege
+
+Ein Doc gilt zusammen mit dem Code, den es beschreibt. Ändert sich der Code, wird das Doc mitgeändert.
+
+Bearbeitet werden dabei nur die Docs und Kommentare der Einheiten, an denen gearbeitet wird. Ein bestehendes Doc, das gegen diese Regeln verstößt, wird umgestellt, sobald seine Einheit ohnehin bearbeitet wird oder die Umstellung beauftragt ist.
+
+Wird eine Einheit umbenannt oder verschoben, werden die Verweise darauf im ganzen Projekt nachgezogen, auch in Dateien, die sonst unberührt bleiben. Ein Verweis, der ins Leere zeigt, ist ein Fehler. Verschobene Logik nimmt ihr Doc mit, es wird nicht kopiert.
