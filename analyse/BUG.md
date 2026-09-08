@@ -102,7 +102,7 @@ Definitionen 1 bis 2 h, Review und Test 1 bis 2 h.
 
 ## BUG-004
 
-- [ ] Panels für Comments, Notifications und Tasks werden nach einem Reload nicht gefunden
+- [x] Panels für Comments, Notifications und Tasks werden nach einem Reload nicht gefunden
 
 Die Panel-Descriptoren tragen kein Plugin-Binding. `createCrafterwfPluginBinding`
 (`pluginWidgets.ts:26-33`) holt `createFileBuilder` aus `window.craftercms.utils.state`. Dort liegt
@@ -135,7 +135,7 @@ gegen fehlende API absichern 0,5 h, Review und Test über Reload in allen drei P
 
 ## BUG-005
 
-- [ ] Toolbar-Buttons stapeln ICE-Panel-Seiten, Zurück läuft die Klickhistorie ab
+- [x] Toolbar-Buttons stapeln ICE-Panel-Seiten, Zurück läuft die Klickhistorie ab
 
 Die Buttons für Comments, Notifications und Tasks öffnen ihr Panel über
 `buildOpenIcePanelAction` (`studioPreview.ts:10-28`) und dispatchen dabei jedes Mal
@@ -186,7 +186,7 @@ Panelbreite.
 
 ## BUG-007
 
-- [ ] Abstände in den Panels sind nicht einheitlich
+- [x] Abstände in den Panels sind nicht einheitlich
 
 Die Panels setzen ihre Abstände jeweils für sich, ohne gemeinsame Regel. Der Rahmen ist zwar
 überall `px: 1, pb: 2` (`ContentCommentsPanel.tsx:206`, `NotificationsPanel.tsx:166`,
