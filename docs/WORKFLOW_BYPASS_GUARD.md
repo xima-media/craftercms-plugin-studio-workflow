@@ -77,14 +77,13 @@ Excludes the acting user.
 
 ## UI mounting
 
-Headless Studio hooks mount **once** when the plugin bundle loads (`mountWorkflowStudioHooks()` in `index.tsx`):
+The headless Studio hook mounts **once** when the plugin bundle loads (`mountWorkflowStudioHooks()` in `index.tsx`):
 
 | Component | Role |
 |-----------|------|
 | `WorkflowBypassGuard` | Watches Studio Redux publish/reject dialogs via `store.subscribe()` |
-| `WorkflowContentEventBridge` | Bridges preview saves to `content-event/process.json` |
 
-Both run inside a hidden `CrafterCMSNextBridge` container (no extra toolbar UI). The legacy widget id `org.rd.plugin.crafterwf.workflowBypassGuard` (`WorkflowBypassGuardHost`) remains registered for site `ui.xml` compatibility but renders nothing — hooks are global, not per-toolbar.
+It runs inside a hidden `CrafterCMSNextBridge` container (no extra toolbar UI). The legacy widget id `org.rd.plugin.crafterwf.workflowBypassGuard` (`WorkflowBypassGuardHost`) remains registered for site `ui.xml` compatibility but renders nothing — hooks are global, not per-toolbar.
 
 Intercept flow: close Studio dialog immediately → check API → block or acknowledgement dialog → resume Studio dialog on allow → on successful submit, record action + notify (acknowledge mode only).
 

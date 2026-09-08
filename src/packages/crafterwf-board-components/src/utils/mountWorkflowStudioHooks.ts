@@ -2,7 +2,6 @@ import * as React from 'react';
 import { CrafterCMSNextBridge } from '@craftercms/studio-ui';
 
 import WorkflowBypassGuard from '../components/workflowBypass/WorkflowBypassGuard';
-import WorkflowContentEventBridge from '../components/workflowContentEvents/WorkflowContentEventBridge';
 import { getStudioStore } from './studioReduxStore';
 
 declare global {
@@ -20,12 +19,7 @@ declare global {
 }
 
 function CrafterwfStudioHooksRoot() {
-  return React.createElement(
-    React.Fragment,
-    null,
-    React.createElement(WorkflowBypassGuard, null),
-    React.createElement(WorkflowContentEventBridge, null)
-  );
+  return React.createElement(React.Fragment, null, React.createElement(WorkflowBypassGuard, null));
 }
 
 /** Mount headless workflow hooks once in the Studio shell (shared Redux store). */

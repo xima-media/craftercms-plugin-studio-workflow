@@ -90,13 +90,13 @@ Listeners are configured in **Project Tools → Workflows → Edit workflow → 
 
 **Runtime wiring:** Studio runs each content type’s stock `controller.groovy`, which calls `CommonLifecycleApi.execute()`. `./scripts/install-plugin.sh` installs a patched `CommonLifecycleApi.groovy` and `CrafterwfWorkflowLifecycleBridge.groovy` under Studio **`default-site/scripts/libs/`** (the lifecycle Groovy classpath). That hook delegates to the plugin’s `WorkflowContentEventService`. **Restart authoring Tomcat** after install so lifecycle classes reload.
 
-**Preview / in-context saves:** Studio’s preview content pipeline does **not** run lifecycle controllers (and the regular form pipeline skips lifecycle when `isPreview=true`). When authors save from **Preview / Experience Builder**, `WorkflowContentEventBridge` (mounted globally via `mountWorkflowStudioHooks()`) listens for Studio `contentEvent` socket actions and calls `content-event/process.json` so listeners still run. Saves from **Site Dashboard → form editor** use the normal pipeline and hit lifecycle directly.
+**All save paths run the lifecycle**, including **Preview / Experience Builder** (drag and drop from the Add Content panel, in-context editing, and the form editor opened from preview) and the form editor opened from the Studio shell (dashboard, sidebar, search). Studio skips the lifecycle only for writes carrying `isPreview=true`, a legacy pipeline flag no Studio save sets.
 
 **Content type resolution:** `WorkflowContentEventService` resolves the content type before matching listeners. If Studio passes `/page/unknown` or `/component/unknown` (path inference fallback), the service re-resolves from the item XML (`<content-type>` element) via `ContentTypeSupport`. Listener skips are logged at INFO with `configuredType=…` when types do not match.
 
 **Non-item paths:** folder paths (without a `.xml` or `.html` suffix) are ignored — only enrollable content items trigger listeners.
 
-**Logs:** lifecycle and listener processing log via SLF4J at INFO — look in **`logs/tomcat/catalina.out`** and **`studio.log`**. Examples: `CommonLifecycleApi op=…`, `Workflow lifecycle event:`, `Processing workflow content event:`, `Listener listener-1 matched on …`, `Listener listener-1 skipped for … (type=… configuredType=…)`. Dashboard saves show lifecycle bridge lines; preview saves show `Processing workflow content event` from the REST bridge.
+**Logs:** lifecycle and listener processing log via SLF4J at INFO — look in **`logs/tomcat/catalina.out`** and **`studio.log`**. Examples: `CommonLifecycleApi op=…`, `Workflow lifecycle event:`, `Processing workflow content event:`, `Listener listener-1 matched on …`, `Listener listener-1 skipped for … (type=… configuredType=…)`. Every save, dashboard or preview, shows the lifecycle bridge lines followed by `Processing workflow content event`.
 
 Example listener block:
 
