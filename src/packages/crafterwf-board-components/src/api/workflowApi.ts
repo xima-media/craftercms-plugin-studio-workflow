@@ -34,6 +34,7 @@ export interface BoardView {
     moveBlockedMessage?: string;
     cards: CardRecord[];
   }>;
+  currentUsername?: string;
   currentUserGroups?: string[];
 }
 
@@ -44,6 +45,7 @@ export interface BoardStepPackageApi {
   position: number;
   coverColor?: string;
   status: string;
+  createdByUsername?: string;
   attachmentCount: number;
   commentCount: number;
   dueOn?: string;
@@ -166,6 +168,7 @@ export function mapBoardResponse(result: BoardApiResponse): BoardView {
         backgroundImage: isImage ? bg : undefined
       }
     },
+    currentUsername: result.currentUser?.username,
     currentUserGroups: userGroups,
     lists: result.workflowSteps.map((step) => {
       const roleRule = normalizeRoleRule(step.roleRule);
@@ -184,6 +187,7 @@ export function mapBoardResponse(result: BoardApiResponse): BoardView {
           name: pkg.title,
           desc: pkg.description || '',
           dueOn: pkg.dueOn,
+          createdByUsername: pkg.createdByUsername,
           url: null,
           cover: { color: pkg.coverColor || 'blue' },
           badges: {

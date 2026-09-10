@@ -1,5 +1,7 @@
 import * as React from 'react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
+import PersonRoundedIcon from '@mui/icons-material/PersonRounded';
 import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded';
 import SettingsRoundedIcon from '@mui/icons-material/SettingsRounded';
 
@@ -8,8 +10,8 @@ import {
   Paper,
   Typography,
   cardClasses,
-  Fab,
   Button,
+  Chip,
   Dialog,
   DialogActions,
   DialogContent,
@@ -18,7 +20,8 @@ import {
   Stack,
   Tooltip,
   CircularProgress,
-  IconButton
+  IconButton,
+  Toolbar
 } from '@mui/material';
 
 import { DragDropContext, Draggable, Droppable } from 'react-beautiful-dnd';
@@ -41,6 +44,15 @@ import {
   TRANSITION_BLOCKED_MESSAGE
 } from '../api/workflowApi';
 import { CONTENT_RULE_BLOCKED_MESSAGE } from '../stepRules';
+import {
+  BoardFilterState,
+  countBoardCards,
+  filterBoardLists,
+  isBoardFilterActive,
+  isOwnResponsibilityStep
+} from '../boardFilters';
+import { readBoardFilterState, writeBoardFilterState } from '../boardFilterPreference';
+import { resolveFullDropIndex } from '../utils/boardDropIndex';
 import { resolveBoardBackgroundColor, resolveStepColor } from '../colors';
 import { notifyWorkflowsUpdated } from '../utils/activeWorkflows';
 import { showStudioErrorSnack } from '../utils/showStudioErrorSnack';
@@ -113,18 +125,50 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
   const [pendingStepActionMove, setPendingStepActionMove] = React.useState<PendingStepActionMove | null>(null);
   const pendingStepActionMoveRef = React.useRef<PendingStepActionMove | null>(null);
   const [movingCard, setMovingCard] = React.useState(false);
+  const [refreshing, setRefreshing] = React.useState(false);
   const [draggingCardId, setDraggingCardId] = React.useState<string | null>(null);
   const [draggingSourceListId, setDraggingSourceListId] = React.useState<string | null>(null);
+
+  const movingCardRef = React.useRef(false);
 
   const [state, setState] = useState<{
     board: BoardView['board'] | null;
     lists: BoardView['lists'] | null;
+    currentUsername?: string;
     currentUserGroups: string[];
   }>({
     board: null,
     lists: null,
+    currentUsername: undefined,
     currentUserGroups: []
   });
+
+  const [filters, setFilters] = useState<BoardFilterState>(() => readBoardFilterState(siteId, workflowId));
+
+  useEffect(() => {
+    setFilters(readBoardFilterState(siteId, workflowId));
+  }, [siteId, workflowId]);
+
+  const toggleFilter = (key: keyof BoardFilterState) => {
+    const next: BoardFilterState = { ...filters, [key]: !filters[key] };
+    setFilters(next);
+    writeBoardFilterState(siteId, workflowId, next);
+  };
+
+  // The server truth stays in state.lists, only the rendered board is filtered.
+  const visibleLists = useMemo(
+    () =>
+      state.lists
+        ? filterBoardLists(state.lists, filters, state.currentUsername, state.currentUserGroups)
+        : null,
+    [state.lists, state.currentUsername, state.currentUserGroups, filters]
+  );
+  const visibleCardCount = countBoardCards(visibleLists);
+  const totalCardCount = countBoardCards(state.lists);
+  const packageNoun = `package${totalCardCount === 1 ? '' : 's'}`;
+  const packageCountLabel = isBoardFilterActive(filters)
+    ? `${visibleCardCount} of ${totalCardCount} ${packageNoun}`
+    : `${totalCardCount} ${packageNoun}`;
 
   useEffect(() => {
     if (initialOpenPackageId) {
@@ -150,7 +194,7 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
   }, [pendingStepActionMove]);
 
   const applyListsUpdate = (lists: BoardLists) => {
-    setState((prev) => ({ ...prev, lists, currentUserGroups: prev.currentUserGroups }));
+    setState((prev) => ({ ...prev, lists }));
   };
 
   const onDragEnd = (result) => {
@@ -159,18 +203,25 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
     }
 
     const cardId = result.draggableId;
-    const targetListIdIndex = result.destination.index;
     const targetListId = result.destination.droppableId;
-    const sourceListIndex = result.source.index;
     const sourceListId = result.source.droppableId;
-
-    if (sourceListId === targetListId && sourceListIndex === targetListIdIndex) {
-      return;
-    }
-
     const sourceList = state.lists?.find((list) => list.id === sourceListId);
     const targetList = state.lists?.find((list) => list.id === targetListId);
     const card = sourceList?.cards.find((item) => item.id === cardId);
+
+    // Whether anything moved is only decided in the rendered coordinates the drag library reports.
+    if (sourceListId === targetListId && result.source.index === result.destination.index) {
+      return;
+    }
+
+    // The drag library counts the rendered cards, every consumer downstream counts the full step.
+    const targetListIdIndex = resolveFullDropIndex(
+      targetList?.cards.map((item) => item.id) ?? [],
+      visibleLists?.find((list) => list.id === targetListId)?.cards.map((item) => item.id) ?? [],
+      result.destination.index,
+      cardId
+    );
+    const sourceListIndex = sourceList?.cards.findIndex((item) => item.id === cardId) ?? -1;
 
     if (sourceListId !== targetListId && sourceList && targetList && card) {
       const transitionBlocked = isTransitionMoveAllowed(sourceList, targetListId);
@@ -331,15 +382,18 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
     }
 
     setMovingCard(true);
+    movingCardRef.current = true;
     movePackage(siteId, cardId, targetListId, targetListIdIndex).subscribe({
       next: (response) => {
         setMovingCard(false);
+        movingCardRef.current = false;
         showStepActionFailure(response);
         loadBoardData();
       },
       error(e) {
         console.error(e);
         setMovingCard(false);
+        movingCardRef.current = false;
         const apiError =
           e.response?.response ?? ({ code: '?', message: 'Failed to move package. Check browser console.' } as ApiResponse);
         notifyUserError(apiError.message || 'Failed to move package.');
@@ -349,8 +403,9 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
     });
   };
 
-  const loadBoardData = () => {
+  const loadBoardData = (options?: { onSettled?: () => void }) => {
     if (!siteId) {
+      options?.onSettled?.();
       return;
     }
 
@@ -375,9 +430,11 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
         setState({
           board: mapped.board,
           lists,
+          currentUsername: mapped.currentUsername,
           currentUserGroups: mapped.currentUserGroups ?? []
         });
         setLoading(false);
+        options?.onSettled?.();
       },
       error(e) {
         console.error(e);
@@ -385,8 +442,14 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
         setError(
           e.response?.response ?? ({ code: '?', message: 'Unknown Error. Check browser console.' } as ApiResponse)
         );
+        options?.onSettled?.();
       }
     });
+  };
+
+  const handleManualRefresh = () => {
+    setRefreshing(true);
+    loadBoardData({ onSettled: () => setRefreshing(false) });
   };
 
   useEffect(() => {
@@ -397,7 +460,8 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
     setLoading(true);
     loadBoardData();
     const intervalRef = setInterval(() => {
-      if (!pendingStepActionMoveRef.current) {
+      // A response arriving mid-move would repaint the pre-move order across several renumbered cards.
+      if (!pendingStepActionMoveRef.current && !movingCardRef.current) {
         loadBoardData();
       }
     }, 5000);
@@ -443,6 +507,60 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
               })
       })}
     >
+      {state.board && (
+        <Toolbar
+          variant="dense"
+          disableGutters
+          sx={(theme) => ({
+            px: 0,
+            pt: 0,
+            pb: 1,
+            // Flush with the columns, and the gap below matches the board's own top padding.
+            mb: theme.spacing(2.5),
+            minHeight: 'auto',
+            borderBottom: '1px solid',
+            borderColor: 'divider',
+            gap: 1,
+            flexShrink: 0
+          })}
+        >
+          <Chip
+            label="My packages"
+            icon={filters.mine ? <CheckRoundedIcon /> : undefined}
+            onClick={() => toggleFilter('mine')}
+            color={filters.mine ? 'primary' : 'default'}
+            variant={filters.mine ? 'filled' : 'outlined'}
+          />
+          <Chip
+            label="My responsibility"
+            icon={filters.myResponsibility ? <CheckRoundedIcon /> : undefined}
+            onClick={() => toggleFilter('myResponsibility')}
+            color={filters.myResponsibility ? 'primary' : 'default'}
+            variant={filters.myResponsibility ? 'filled' : 'outlined'}
+          />
+
+          <Box sx={{ flexGrow: 1 }} />
+
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            sx={{ flexShrink: 0, display: { xs: 'none', sm: 'block' } }}
+          >
+            {packageCountLabel}
+          </Typography>
+
+          <Tooltip title="Refresh board">
+            <IconButton
+              onClick={handleManualRefresh}
+              aria-label="Refresh board"
+              disabled={refreshing}
+              sx={{ flexShrink: 0 }}
+            >
+              {refreshing ? <CircularProgress size={24} /> : <RefreshRoundedIcon />}
+            </IconButton>
+          </Tooltip>
+        </Toolbar>
+      )}
       <DragDropContext
         onDragStart={(start) => {
           setDraggingCardId(start.draggableId);
@@ -500,8 +618,8 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
               }
             }}
           >
-            {state.lists &&
-              state.lists.map((list) => {
+            {visibleLists &&
+              visibleLists.map((list) => {
                 const draggingCard = draggingCardId
                   ? state.lists
                       ?.flatMap((entry) => entry.cards)
@@ -573,6 +691,19 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
                     >
                       {list.name}
                     </Typography>
+                    {isOwnResponsibilityStep(list, state.currentUserGroups) && (
+                      <Tooltip
+                        arrow
+                        placement="top"
+                        enterDelay={200}
+                        title="Your role satisfies this step's role rule"
+                      >
+                        <PersonRoundedIcon
+                          aria-label={`You are responsible for ${list.name}`}
+                          sx={(theme) => ({ flexShrink: 0, fontSize: 17, color: theme.palette.text.secondary })}
+                        />
+                      </Tooltip>
+                    )}
                     {hasStepAction(list.actionType) && (
                       <Tooltip
                         arrow
@@ -691,25 +822,6 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
           </Box>
         </Box>
       </DragDropContext>
-      {state.board && (
-        <Tooltip title="Refresh board">
-          <Fab
-            onClick={loadBoardData}
-            aria-label="Refresh board"
-            size="medium"
-            sx={(theme) => ({
-              position: 'fixed',
-              bottom: 24,
-              right: 24,
-              zIndex: theme.zIndex.modal + 2
-            })}
-            color="primary"
-          >
-            <RefreshRoundedIcon />
-          </Fab>
-        </Tooltip>
-      )}
-
       <Dialog open={createCardOpen} onClose={handleAddCardToListCancel} fullWidth maxWidth="sm">
         <DialogTitle>New package</DialogTitle>
         <DialogContent>

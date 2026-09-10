@@ -95,6 +95,9 @@ Crafter workflow state (`availableActionsMap`) is read at action time from linke
 - Multiple workflows per site via widget `workflowId` or default workflow
 - Drag-and-drop **WorkflowPackages** between **WorkflowSteps**
 - Package detail: description, attachments, comments, tasks
+- Filter bar with two combinable toggles, **My packages** (creator is the signed-in user) and **My responsibility** (the step defines a role rule the signed-in user satisfies), plus the board reload button
+
+The two toggles are combined additively: a package stays visible as soon as one active toggle matches it. Steps without a match stay visible, only their cards are filtered, and steps the user is responsible for are marked at their header. The toggle state is kept per project and workflow in `localStorage`.
 
 Comments and tasks shown in package detail are loaded via `CommentService` / `TaskService` by target — not stored on the package row. The same comment and task rows are available from standalone widgets without opening the board.
 
@@ -102,8 +105,8 @@ Comments and tasks shown in package detail are loaded via `CommentService` / `Ta
 
 | Action | Behavior |
 |--------|----------|
-| Create | Title + description in a chosen WorkflowStep; audit `package_created` |
-| Move | Drag or API; audit `package_step_changed` when step changes |
+| Create | Title + description in a chosen WorkflowStep; appended behind the last package of that step; audit `package_created` |
+| Move | Drag or API; renumbers the target step to gap-free multiples of 1000; audit `package_step_changed` when step changes |
 | Archive | Soft close (`status = archived`) |
 | View details | Description, content refs, links, comments, tasks |
 
