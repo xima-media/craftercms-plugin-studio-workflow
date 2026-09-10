@@ -54,6 +54,7 @@ Load full kanban view: one **Workflow**, ordered **WorkflowSteps**, and active *
           "position": 1.0,
           "coverColor": "blue",
           "status": "active",
+          "createdByUsername": "author",
           "attachmentCount": 3,
           "commentCount": 2
         }
@@ -121,9 +122,11 @@ Load full kanban view: one **Workflow**, ordered **WorkflowSteps**, and active *
 | `workflowId` | Workflow |
 | `workflowStepId` | Target WorkflowStep |
 | `workflowPackageId` | Package |
-| `index` | Target position (0-based) |
+| `index` | Target position (0-based), see below |
 
 **Requires:** site member
+
+The move renumbers the whole target step to gap-free multiples of 1000, so `index` always resolves to exactly one order. `index` is the position the package occupies afterwards, counted over the target step **without** the moved package: moving a package from the head of `[a, b, c, d]` with `index = 2` yields `[b, c, a, d]`. A value above the step length or below zero appends. Only the moved package gets a new modification stamp and an audit entry. The source step keeps gaps.
 
 On success, returns the moved package DTO. When the target step defines a publish **`actionType`** (not `none`), `WorkflowStepActionService` runs **after** the move against all content attachments (see [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md#step-publish-actions)).
 

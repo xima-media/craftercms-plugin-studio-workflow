@@ -30,3 +30,8 @@ if [[ -n "${FIX_PACKAGE_ID}" ]]; then
   assert_http_2xx "GET workflow-package/details"
   assert_result_has "package details has attachments" 'has("attachments")'
 fi
+
+api_get workflow/board "workflowId=${WORKFLOW_ID}"
+assert_http_2xx "GET workflow/board (package creator snapshot)"
+assert_result_has "board packages carry createdByUsername" \
+  '[.workflowSteps[].workflowPackages[]] | all(has("createdByUsername"))'

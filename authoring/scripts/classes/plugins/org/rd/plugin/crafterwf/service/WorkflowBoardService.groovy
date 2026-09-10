@@ -104,17 +104,18 @@ class WorkflowBoardService {
 
     private static Map toPackageSummaryDto(Map pkg, Map counts, Map attachmentSummary = [:]) {
         return [
-            id              : pkg.id,
-            title           : pkg.title,
-            description     : pkg.description,
-            position        : pkg.position != null ? pkg.position.doubleValue() : 0,
-            coverColor      : pkg.cover_color ?: 'blue',
-            dueOn           : pkg.due_on,
-            status          : pkg.status,
-            attachmentCount : counts.attachments,
-            commentCount    : counts.comments,
-            contentPaths    : attachmentSummary.contentPaths ?: [],
-            contentTypes    : attachmentSummary.contentTypes ?: []
+            id                : pkg.id,
+            title             : pkg.title,
+            description       : pkg.description,
+            position          : pkg.position != null ? pkg.position.doubleValue() : 0,
+            coverColor        : pkg.cover_color ?: 'blue',
+            dueOn             : pkg.due_on,
+            status            : pkg.status,
+            createdByUsername : pkg.created_by_username,
+            attachmentCount   : counts.attachments,
+            commentCount      : counts.comments,
+            contentPaths      : attachmentSummary.contentPaths ?: [],
+            contentTypes      : attachmentSummary.contentTypes ?: []
         ]
     }
 }

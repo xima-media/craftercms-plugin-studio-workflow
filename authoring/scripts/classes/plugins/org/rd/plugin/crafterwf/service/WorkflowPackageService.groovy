@@ -119,8 +119,7 @@ class WorkflowPackageService {
         if (!systemEnrollment && !WorkflowDefinitionSupport.allowsAddPackage(step)) {
             throw new IllegalArgumentException("Adding packages is not allowed in step \"${step.name}\"")
         }
-        def position = new BigDecimal('1000')
-        def pkg = packageDao.insert(siteId, workflowId, workflowStepId, title, description, coverColor, position, userId)
+        def pkg = packageDao.insertAtEnd(siteId, workflowId, workflowStepId, title, description, coverColor, userId, username)
         auditLogService.record(
             siteId,
             userId,
@@ -161,8 +160,7 @@ class WorkflowPackageService {
                 return toMoveBlockedDto(pkg, ruleCheck)
             }
         }
-        def position = new BigDecimal((index + 1) * 1000)
-        packageDao.move(siteId, workflowPackageId, workflowStepId, position, userId)
+        packageDao.moveIntoStepOrder(siteId, workflowPackageId, workflowStepId, index, userId)
 
         def stepActionResult = [stepActionFailed: false]
         if (previousStepId != workflowStepId) {

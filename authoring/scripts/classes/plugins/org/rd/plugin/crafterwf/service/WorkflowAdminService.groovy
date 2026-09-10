@@ -95,6 +95,7 @@ class WorkflowAdminService {
             { removedId, firstKeptStepId, uid ->
                 if (packageDao.countActiveByStep(siteId, removedId) > 0) {
                     packageDao.reassignPackagesStep(siteId, removedId, firstKeptStepId, uid)
+                    packageDao.renumberStep(siteId, firstKeptStepId)
                 }
             },
             createListeners,

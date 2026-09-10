@@ -77,6 +77,7 @@ erDiagram
         datetime due_on
         varchar status
         bigint created_by
+        varchar created_by_username
         datetime created_on
         bigint modified_by
         datetime modified_on
@@ -257,8 +258,10 @@ A **WorkflowPackage** in one step at a time.
 | Column | Notes |
 |--------|-------|
 | `workflow_step_id` | Current step (definition slug) |
+| `position` | Gap-free multiples of 1000 per step; rewritten for the whole target step on every move |
 | `due_on` | Optional due date (V010); used by calendar |
 | `status` | `active` \| `archived` |
+| `created_by_username` | Creator name snapshot (V015); `NULL` for packages created before V015 |
 
 ### `wf_workflow_package_content_ref` / `wf_workflow_package_link`
 
@@ -312,7 +315,9 @@ Plugin migration version tracking.
 | 10 | V010 | `due_on` on `wf_workflow_package` + calendar index |
 | 11 | V011 | `start_on` on `wf_task` |
 | 12 | V012 | `content_type` on content refs; legacy step rule columns on `wf_workflow_step` |
-| 13 | V013 | `wf_recycle_bin_item` — recycle bin metadata |
+| 13 | V013 | `wf_recycle_bin_item` — recycle bin |
+| 14 | V014 | Original metadata and purge audit on `wf_recycle_bin_item` |
+| 15 | V015 | `created_by_username` on `wf_workflow_package`; normalizes package positions per step |
 
 ### `wf_recycle_bin_item`
 

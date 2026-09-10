@@ -116,7 +116,8 @@ No code change required for loose coupling to hold; tighten validation or rename
 
 - A **Workflow** contains ordered **WorkflowSteps** (definition JSON).
 - A **WorkflowPackage** belongs to one **WorkflowStep** at a time (and one **Workflow**).
-- Moving a package changes its **WorkflowStep** and position within that step.
+- Moving a package changes its **WorkflowStep** and position within that step. Positions are gap-free multiples of 1000 per step, so the order within a step is unambiguous.
+- A **WorkflowPackage** carries a creator name snapshot (`created_by_username`) next to the numeric `created_by`, like comment authors and task assignees.
 - **Comments** and **tasks** may optionally reference a package or content path via `target_type` / `target_id` — see [Independent collaboration entities](#independent-collaboration-entities).
 - **AuditLogEntry** records selected task and package lifecycle events on its own table.
 

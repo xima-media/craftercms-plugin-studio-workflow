@@ -7,7 +7,7 @@ class SchemaMigrator {
 
     private static final Logger logger = LoggerFactory.getLogger(SchemaMigrator)
     private static final String LOCK_NAME = 'crafter_workflow_schema_migrate'
-    private static final int LATEST_SCHEMA_VERSION = 14
+    private static final int LATEST_SCHEMA_VERSION = 15
 
     private final WorkflowDb db
 
@@ -134,6 +134,13 @@ class SchemaMigrator {
                 if (currentVersion(sql) < 14) {
                     recordVersion(sql, 14, 'Recycle bin metadata and purge audit')
                 }
+                current = currentVersion(sql)
+                if (current < 15 || !packageCreatedByUsernameReady(sql)) {
+                    applyV015(sql)
+                }
+                if (currentVersion(sql) < 15) {
+                    recordVersion(sql, 15, 'Package creator snapshot and deterministic positions')
+                }
             } finally {
                 sql.execute('SELECT RELEASE_LOCK(?)', [LOCK_NAME])
             }
@@ -177,6 +184,9 @@ class SchemaMigrator {
                 return false
             }
             if (!taskStartOnColumnReady(sql)) {
+                return false
+            }
+            if (!packageCreatedByUsernameReady(sql)) {
                 return false
             }
             def versionRow = sql.firstRow('SELECT MAX(version) AS v FROM ' + db.table('wf_schema_version'))
@@ -265,8 +275,14 @@ class SchemaMigrator {
                     } catch (Exception ignored) {
                         stepRulesReady = false
                     }
+                    def packageCreatorReady = false
+                    try {
+                        packageCreatorReady = packageCreatedByUsernameReady(sql)
+                    } catch (Exception ignored) {
+                        packageCreatorReady = false
+                    }
                     return [
-                        installed  : version >= LATEST_SCHEMA_VERSION && commentTableReady && archiveColumnsReady && notificationReady && taskReady && auditReady && stepActionsReady && stepActionTypeReady && allowAddPackageReady && packageDueOnReady && taskStartReady && stepRulesReady,
+                        installed  : version >= LATEST_SCHEMA_VERSION && commentTableReady && archiveColumnsReady && notificationReady && taskReady && auditReady && stepActionsReady && stepActionTypeReady && allowAddPackageReady && packageDueOnReady && taskStartReady && stepRulesReady && packageCreatorReady,
                         schemaName : db.schemaName,
                         version    : version
                     ]
@@ -736,6 +752,51 @@ class SchemaMigrator {
             sql.execute('ALTER TABLE ' + table + ' ADD COLUMN purged_by_username VARCHAR(255) NULL')
         }
         logger.info('Applied crafter-workflow schema migration V014 to `{}`', db.schemaName)
+    }
+
+    /**
+     * Adds the package creator username snapshot and normalizes the package positions of every active step.
+     *
+     * @param sql open connection of the running migration.
+     */
+    private void applyV015(sql) {
+        def table = db.table('wf_workflow_package')
+        if (!columnExists(sql, 'wf_workflow_package', 'created_by_username')) {
+            sql.execute('ALTER TABLE ' + table + ' ADD COLUMN created_by_username VARCHAR(255) NULL')
+        }
+        renumberActivePackagePositions(sql, table)
+        logger.info('Applied crafter-workflow schema migration V015 to `{}`', db.schemaName)
+    }
+
+    /**
+     * Rewrites `position` of all active packages to gap-free multiples of 1000 per step, so that the board
+     * order is unambiguous from the first read on instead of only after a step has been touched.
+     *
+     * @param sql open connection of the running migration.
+     * @param table fully qualified package table name.
+     */
+    private void renumberActivePackagePositions(sql, String table) {
+        def steps = sql.rows(
+            'SELECT DISTINCT site_id, workflow_step_id FROM ' + table + ' WHERE status = \'active\''
+        )
+        steps.each { step ->
+            def rows = sql.rows(
+                'SELECT id FROM ' + table +
+                ' WHERE site_id = ? AND workflow_step_id = ? AND status = \'active\' ' +
+                'ORDER BY position ASC, created_on ASC, id ASC',
+                [step.site_id, step.workflow_step_id]
+            )
+            rows.eachWithIndex { row, idx ->
+                sql.executeUpdate(
+                    'UPDATE ' + table + ' SET position = ? WHERE id = ?',
+                    [new BigDecimal((idx + 1) * 1000), row.id]
+                )
+            }
+        }
+    }
+
+    private boolean packageCreatedByUsernameReady(sql) {
+        return columnExists(sql, 'wf_workflow_package', 'created_by_username')
     }
 
     private boolean stepRulesColumnsReady(sql) {

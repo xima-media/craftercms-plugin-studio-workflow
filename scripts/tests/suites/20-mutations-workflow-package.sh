@@ -72,3 +72,36 @@ if [[ -n "${local_step}" && "${local_step}" != "null" ]]; then
     "index=0"
   assert_http_2xx "POST workflow-package/move"
 fi
+
+# Positions of a step must stay a gap-free 1000 sequence, otherwise a filtered drop cannot be resolved.
+renumber_ids=()
+for n in 1 2 3; do
+  api_post workflow-package/create \
+    "workflowStepId=${WORKFLOW_STEP_ID}" \
+    "title=${TEST_PREFIX} renumber ${n}" \
+    "description=created by curl tests"
+  if [[ ! "${LAST_HTTP_STATUS}" =~ ^2 ]]; then
+    test_fail "fixtures: create renumber package ${n}" "HTTP ${LAST_HTTP_STATUS}: $(api_pretty_body)"
+    break
+  fi
+  renumber_ids+=("$(api_result_json | jq -r '.id // .workflowPackage.id // empty')")
+done
+
+if [[ "${#renumber_ids[@]}" -eq 3 ]]; then
+  api_post workflow-package/move \
+    "workflowPackageId=${renumber_ids[2]}" \
+    "workflowId=${WORKFLOW_ID}" \
+    "workflowStepId=${WORKFLOW_STEP_ID}" \
+    "index=0"
+  assert_http_2xx "POST workflow-package/move (to the head of its own step)"
+
+  api_get workflow/board "workflowId=${WORKFLOW_ID}"
+  assert_http_2xx "GET workflow/board (after renumbering move)"
+  assert_result_has "moved package leads its step" \
+    "(.workflowSteps[] | select(.id == \"${WORKFLOW_STEP_ID}\") | .workflowPackages[0].id) == \"${renumber_ids[2]}\""
+  assert_result_has "step positions are a gap-free 1000 sequence" \
+    "(.workflowSteps[] | select(.id == \"${WORKFLOW_STEP_ID}\") | [.workflowPackages[].position]) as \$p
+     | \$p == ([range(0; \$p | length)] | map((. + 1) * 1000))"
+else
+  test_skip "POST workflow-package/move (renumbering)" "could not create three packages"
+fi
