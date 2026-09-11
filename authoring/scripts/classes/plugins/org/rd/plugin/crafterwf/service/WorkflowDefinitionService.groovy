@@ -12,7 +12,9 @@ import plugins.org.rd.plugin.crafterwf.util.WorkflowDefinitionSupport
 class WorkflowDefinitionService {
 
     private static final Logger logger = LoggerFactory.getLogger(WorkflowDefinitionService)
-    static final String DEFINITIONS_ROOT = '/config/studio/workflow/definitions'
+    static final String CONFIG_MODULE = 'studio'
+    static final String DEFINITIONS_PATH = 'workflow/definitions'
+    static final String DEFINITIONS_ROOT = "/config/${CONFIG_MODULE}/${DEFINITIONS_PATH}"
     static final String FILE_SUFFIX = '.workflow.json'
 
     private final def applicationContext
@@ -291,13 +293,24 @@ class WorkflowDefinitionService {
         }
     }
 
+    /**
+     * Writes the definition through Studio's configuration service so it becomes a tracked item.
+     *
+     * @param siteId site the definition belongs to
+     * @param workflowId id of the workflow, also used as the file name and written into the definition
+     * @param definition definition to serialize, its id is overwritten with {@code workflowId}
+     * @param comment unused, kept for callers that pass a change comment
+     * @throws IllegalStateException if the configuration service bean is not available
+     */
     void writeDefinition(String siteId, String workflowId, Map definition, String comment) {
-        def path = definitionPath(workflowId)
         definition.id = workflowId
         ensureDefinitionsFolder(siteId)
         def json = JsonOutput.prettyPrint(JsonOutput.toJson(definition))
-        def legacy = requireLegacyContentService()
-        legacy.writeContent(siteId, path, new ByteArrayInputStream(json.getBytes('UTF-8')))
+        def configurationService = requireConfigurationService()
+        // writing through contentService alone leaves the file without an item row, which breaks the
+        // activity entry Studio writes when the definition is deleted again
+        configurationService.writeConfiguration(siteId, CONFIG_MODULE, configurationPath(workflowId), null,
+            new ByteArrayInputStream(json.getBytes('UTF-8')))
     }
 
     void ensureDefinitionsFolder(String siteId) {
@@ -400,6 +413,14 @@ class WorkflowDefinitionService {
         return service
     }
 
+    def requireConfigurationService() {
+        def service = WorkflowBeanLookup.resolve(applicationContext, 'configurationService')
+        if (!service) {
+            throw new IllegalStateException('configurationService bean is not available')
+        }
+        return service
+    }
+
     def requireLegacyContentService() {
         def service = WorkflowBeanLookup.resolve(applicationContext, 'cstudioContentService')
         if (!service) {
@@ -410,6 +431,16 @@ class WorkflowDefinitionService {
 
     static String definitionPath(String workflowId) {
         return "${DEFINITIONS_ROOT}/${workflowId}${FILE_SUFFIX}"
+    }
+
+    /**
+     * Returns the definition path relative to the module config root, as the configuration service expects it.
+     *
+     * @param workflowId id of the workflow
+     * @return path relative to {@code /config/<module>}, never null
+     */
+    static String configurationPath(String workflowId) {
+        return "${DEFINITIONS_PATH}/${workflowId}${FILE_SUFFIX}"
     }
 
     static String workflowIdFromPath(String path) {
