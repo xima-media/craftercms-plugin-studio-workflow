@@ -33,7 +33,7 @@ import {
   WorkflowSummary
 } from '../../api/adminApi';
 import WorkflowEditorDialog from './WorkflowEditorDialog';
-import { showStudioErrorSnack } from '../../utils/showStudioErrorSnack';
+import { showStudioErrorSnack, showStudioSuccessSnack } from '../../utils/showStudioErrorSnack';
 
 export interface WorkflowsTabProps {
   schemaReady: boolean;
@@ -241,16 +241,11 @@ const WorkflowsTab = ({ schemaReady }: WorkflowsTabProps) => {
             setEditorDetail(null);
           }}
           onSaved={() => {
+            // A saved workflow is finished work, so the editor closes and the list behind it shows the new state.
+            setEditorOpen(false);
+            setEditorDetail(null);
             loadWorkflows();
-            getWorkflow(siteId, editorDetail.workflow.id).subscribe({
-              next: (response) => {
-                setEditorDetail(response.response.result as WorkflowDetail);
-              },
-              error() {
-                setEditorOpen(false);
-                setEditorDetail(null);
-              }
-            });
+            showStudioSuccessSnack('Workflow saved.');
           }}
         />
       )}

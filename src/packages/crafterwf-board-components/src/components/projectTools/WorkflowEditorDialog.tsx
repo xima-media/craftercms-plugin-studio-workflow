@@ -56,7 +56,14 @@ import {
 } from '../../stepActions';
 import { defaultContentRule, defaultRoleRule } from '../../stepRules';
 import { EditorEventListener, mapDetailListeners } from '../../eventListeners';
+import {
+  EditorPackageBuilder,
+  mapDetailPackageBuilder,
+  toPackageBuilderPayload,
+  validatePackageBuilder
+} from '../../packageBuilder';
 import WorkflowEventListenersSection from './WorkflowEventListenersSection';
+import WorkflowPackageBuilderSection from './WorkflowPackageBuilderSection';
 import WorkflowStepRulesDialog from './WorkflowStepRulesDialog';
 import WorkflowStepsFlowView, {
   buildDefaultRowLayout,
@@ -161,6 +168,7 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
   const [rulesStepIndex, setRulesStepIndex] = useState<number | null>(null);
   const [createListeners, setCreateListeners] = useState<EditorEventListener[]>([]);
   const [editListeners, setEditListeners] = useState<EditorEventListener[]>([]);
+  const [packageBuilder, setPackageBuilder] = useState<EditorPackageBuilder>(mapDetailPackageBuilder(null));
   const stepSettingsRef = useRef<HTMLDivElement>(null);
 
   const selectedStepIndex = useMemo(
@@ -189,6 +197,9 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
         mapDetailListeners(detail.createListeners ?? detail.workflow.createListeners, defaultStepId)
       );
       setEditListeners(mapDetailListeners(detail.editListeners ?? detail.workflow.editListeners, defaultStepId));
+      setPackageBuilder(
+        mapDetailPackageBuilder(detail.packageBuilder ?? detail.workflow.packageBuilder, defaultStepId)
+      );
       setError(undefined);
       setValidationError(null);
     }
@@ -348,6 +359,11 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
       setValidationError('Every event listener needs a package name prefix and target step.');
       return;
     }
+    const packageBuilderError = validatePackageBuilder(packageBuilder);
+    if (packageBuilderError) {
+      setValidationError(packageBuilderError);
+      return;
+    }
 
     setValidationError(null);
     setSaving(true);
@@ -378,6 +394,7 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
         packageNamePrefix: listener.packageNamePrefix.trim(),
         stepId: listener.stepId
       })),
+      packageBuilder: toPackageBuilderPayload(packageBuilder),
       steps: steps.map((step, index) => ({
         id: step.id,
         clientKey: step.clientKey,
@@ -508,43 +525,6 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
                 </Alert>
               )}
               {error && <ApiResponseErrorState error={error} />}
-
-              <Accordion disableGutters elevation={0} sx={{ border: 1, borderColor: 'divider', borderRadius: 1 }}>
-                <AccordionSummary expandIcon={<ExpandMoreRoundedIcon />}>
-                  <Typography variant="subtitle1" fontWeight={600}>
-                    Workflow details &amp; guard settings
-                  </Typography>
-                </AccordionSummary>
-                <AccordionDetails>
-                  <Stack spacing={2}>
-                    <TextField
-                      label="Description"
-                      value={description}
-                      onChange={(e) => setDescription(e.target.value)}
-                      fullWidth
-                      multiline
-                      minRows={2}
-                      size="small"
-                    />
-                    <FormControlLabel
-                      control={
-                        <Checkbox checked={allowUiBypass} onChange={(e) => setAllowUiBypass(e.target.checked)} />
-                      }
-                      label="Allow publish/reject bypass with acknowledgement"
-                    />
-                    <TextField
-                      label="Workflow guard message"
-                      value={bypassWarningMessage}
-                      onChange={(e) => setBypassWarningMessage(e.target.value)}
-                      fullWidth
-                      multiline
-                      minRows={2}
-                      size="small"
-                      helperText="Optional message when publish/reject is blocked or bypass acknowledgement is required."
-                    />
-                  </Stack>
-                </AccordionDetails>
-              </Accordion>
 
               {selectedStep && selectedStepIndex >= 0 ? (
                 <Box
@@ -731,6 +711,43 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
               <Accordion disableGutters elevation={0} sx={{ border: 1, borderColor: 'divider', borderRadius: 1 }}>
                 <AccordionSummary expandIcon={<ExpandMoreRoundedIcon />}>
                   <Typography variant="subtitle1" fontWeight={600}>
+                    Workflow details &amp; guard settings
+                  </Typography>
+                </AccordionSummary>
+                <AccordionDetails>
+                  <Stack spacing={2}>
+                    <TextField
+                      label="Description"
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      fullWidth
+                      multiline
+                      minRows={2}
+                      size="small"
+                    />
+                    <FormControlLabel
+                      control={
+                        <Checkbox checked={allowUiBypass} onChange={(e) => setAllowUiBypass(e.target.checked)} />
+                      }
+                      label="Allow publish/reject bypass with acknowledgement"
+                    />
+                    <TextField
+                      label="Workflow guard message"
+                      value={bypassWarningMessage}
+                      onChange={(e) => setBypassWarningMessage(e.target.value)}
+                      fullWidth
+                      multiline
+                      minRows={2}
+                      size="small"
+                      helperText="Optional message when publish/reject is blocked or bypass acknowledgement is required."
+                    />
+                  </Stack>
+                </AccordionDetails>
+              </Accordion>
+
+              <Accordion disableGutters elevation={0} sx={{ border: 1, borderColor: 'divider', borderRadius: 1 }}>
+                <AccordionSummary expandIcon={<ExpandMoreRoundedIcon />}>
+                  <Typography variant="subtitle1" fontWeight={600}>
                     Content event listeners
                   </Typography>
                 </AccordionSummary>
@@ -741,6 +758,21 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
                     editListeners={editListeners}
                     onCreateListenersChange={setCreateListeners}
                     onEditListenersChange={setEditListeners}
+                  />
+                </AccordionDetails>
+              </Accordion>
+
+              <Accordion disableGutters elevation={0} sx={{ border: 1, borderColor: 'divider', borderRadius: 1 }}>
+                <AccordionSummary expandIcon={<ExpandMoreRoundedIcon />}>
+                  <Typography variant="subtitle1" fontWeight={600}>
+                    Package builder
+                  </Typography>
+                </AccordionSummary>
+                <AccordionDetails>
+                  <WorkflowPackageBuilderSection
+                    steps={steps}
+                    packageBuilder={packageBuilder}
+                    onPackageBuilderChange={setPackageBuilder}
                   />
                 </AccordionDetails>
               </Accordion>

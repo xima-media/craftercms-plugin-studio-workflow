@@ -92,9 +92,12 @@ fixtures_create_notification() {
   return 0
 }
 
+# $1: optional name, defaulting to TEST_PREFIX. Two suites of the same run need distinct names so that their
+# workflows are told apart in the log and each suite stays runnable on its own.
 fixtures_create_temp_workflow() {
+  local workflow_name="${1:-${TEST_PREFIX}}"
   api_post admin/workflow/create \
-    "name=${TEST_PREFIX}" \
+    "name=${workflow_name}" \
     "description=curl test workflow" \
     "withDefaultSteps=true"
   if [[ ! "${LAST_HTTP_STATUS}" =~ ^2 ]]; then

@@ -2,6 +2,7 @@ package plugins.org.rd.plugin.crafterwf.util
 
 import plugins.org.rd.plugin.crafterwf.model.StepActionType
 import plugins.org.rd.plugin.crafterwf.util.EventListenerJson
+import plugins.org.rd.plugin.crafterwf.util.PackageBuilderJson
 
 class WorkflowDefinitionSupport {
 
@@ -37,6 +38,7 @@ class WorkflowDefinitionSupport {
             isDefault       : definition.isDefault == true,
             createListeners       : EventListenerJson.toListenerDtos(definition.createListeners),
             editListeners         : EventListenerJson.toListenerDtos(definition.editListeners),
+            packageBuilder        : PackageBuilderJson.toPackageBuilderDto(definition.packageBuilder),
             bypassWarningMessage  : definition.bypassWarningMessage?.toString() ?: '',
             allowUiBypass         : allowsUiBypass(definition),
             flowLayout            : definition.flowLayout instanceof Map

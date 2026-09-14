@@ -102,7 +102,7 @@ _suite_type_from_file() {
   local base="$1"
   case "${base}" in
     00-auth) printf 'auth' ;;
-    10-read-*|11-read-*|12-read-*) printf 'read' ;;
+    10-read-*|11-read-*|12-read-*|13-read-*) printf 'read' ;;
     20-mutations-*|21-mutations-*|22-mutations-*|23-mutations-*|24-mutations-*|25-mutations-*|26-mutations-*) printf 'mutation' ;;
     30-cleanup) printf 'cleanup' ;;
     90-negative|91-negative-*) printf 'negative' ;;
@@ -117,12 +117,14 @@ _suite_name_from_file() {
     10-read-admin) printf 'Read — admin' ;;
     11-read-workflow) printf 'Read — workflow board & packages' ;;
     12-read-comments-tasks-notifications) printf 'Read — comments, tasks, notifications, audit' ;;
+    13-read-package-builder) printf 'Read — package builder' ;;
     20-mutations-workflow-package) printf 'Mutations — workflow packages' ;;
     21-mutations-comments) printf 'Mutations — comments' ;;
     22-mutations-tasks) printf 'Mutations — tasks' ;;
     23-mutations-notifications) printf 'Mutations — notifications' ;;
     24-mutations-admin) printf 'Mutations — admin workflows' ;;
     25-mutations-workflow-publishing) printf 'Mutations — publishing & step actions' ;;
+    26-mutations-package-builder) printf 'Mutations — package builder' ;;
     30-cleanup) printf 'Cleanup' ;;
     90-negative) printf 'Negative — validation' ;;
     *) printf '%s' "${base}" ;;
@@ -151,6 +153,7 @@ run_read() {
   _run_suite_file "${TESTS_ROOT}/suites/10-read-admin.sh"
   _run_suite_file "${TESTS_ROOT}/suites/11-read-workflow.sh"
   _run_suite_file "${TESTS_ROOT}/suites/12-read-comments-tasks-notifications.sh"
+  _run_suite_file "${TESTS_ROOT}/suites/13-read-package-builder.sh"
 }
 run_mutations() {
   _run_suite_file "${TESTS_ROOT}/suites/20-mutations-workflow-package.sh"
@@ -159,6 +162,7 @@ run_mutations() {
   _run_suite_file "${TESTS_ROOT}/suites/23-mutations-notifications.sh"
   _run_suite_file "${TESTS_ROOT}/suites/24-mutations-admin.sh"
   _run_suite_file "${TESTS_ROOT}/suites/25-mutations-workflow-publishing.sh"
+  _run_suite_file "${TESTS_ROOT}/suites/26-mutations-package-builder.sh"
 }
 run_negative() {
   _run_suite_file "${TESTS_ROOT}/suites/90-negative.sh"

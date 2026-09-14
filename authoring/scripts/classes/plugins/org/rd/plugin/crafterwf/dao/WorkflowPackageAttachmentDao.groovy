@@ -78,6 +78,32 @@ class WorkflowPackageAttachmentDao {
         }
     }
 
+    /**
+     * Inserts a content reference using a transaction the caller already holds.
+     *
+     * @param sql an open groovy.sql.Sql bound to the caller's transaction.
+     * @param contentType the resolved content type, may be null.
+     * @return the id of the inserted reference.
+     */
+    String insertContentRefInTransaction(sql, String siteId, String packageId, String contentPath,
+                                         String displayName, Long userId, String contentType = null) {
+        def id = WorkflowDb.uuid()
+        def now = WorkflowDb.now()
+        def sort = (sql.firstRow(
+            'SELECT COALESCE(MAX(sort_order), -1) + 1 AS next_order FROM ' +
+            db.table('wf_workflow_package_content_ref') +
+            ' WHERE site_id = ? AND workflow_package_id = ?',
+            [siteId, packageId]
+        )?.next_order ?: 0) as int
+        sql.executeInsert(
+            'INSERT INTO ' + db.table('wf_workflow_package_content_ref') +
+            ' (id, workflow_package_id, site_id, content_path, content_type, display_name, sort_order, created_by, created_on) ' +
+            'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [id, packageId, siteId, contentPath, contentType, displayName, sort, userId, now]
+        )
+        return id
+    }
+
     Map insertContentRef(String siteId, String packageId, String contentPath, String displayName, Long userId,
                          String contentType = null) {
         def id = WorkflowDb.uuid()

@@ -6,6 +6,7 @@ import plugins.org.rd.plugin.crafterwf.model.AuditOperation
 import plugins.org.rd.plugin.crafterwf.model.AuditTargetType
 import plugins.org.rd.plugin.crafterwf.model.CommentTargetType
 import plugins.org.rd.plugin.crafterwf.service.AuditLogService
+import plugins.org.rd.plugin.crafterwf.util.AttachmentDisplayName
 import plugins.org.rd.plugin.crafterwf.util.ContentTypeSupport
 import plugins.org.rd.plugin.crafterwf.util.WorkflowBeanLookup
 import plugins.org.rd.plugin.crafterwf.util.WorkflowDefinitionSupport
@@ -86,7 +87,7 @@ class WorkflowPackageService {
         contentRefs.each { ref ->
             attachments << [
                 id   : ref.id,
-                name : normalizeDisplayName(ref.display_name, ref.content_path),
+                name : AttachmentDisplayName.normalize(ref.display_name, ref.content_path),
                 url  : buildContentPreviewUrl(previewServer, siteId, ref.content_path),
                 _type: 'content'
             ]
@@ -415,12 +416,12 @@ class WorkflowPackageService {
             def existing = refs.find { (it.content_path as String) == contentPath }
             return [
                 id   : existing.id,
-                name : normalizeDisplayName(existing.display_name as String, existing.content_path as String),
+                name : AttachmentDisplayName.normalize(existing.display_name as String, existing.content_path as String),
                 url  : buildContentPreviewUrl(previewServer, siteId, existing.content_path as String),
                 _type: 'content'
             ]
         }
-        def safeName = normalizeDisplayName(displayName, contentPath)
+        def safeName = AttachmentDisplayName.normalize(displayName, contentPath)
         def contentType = contentTypeSupport?.resolveContentType(siteId, contentPath)
         def ref = attachmentDao.insertContentRef(siteId, workflowPackageId, contentPath, safeName, userId, contentType)
         def pkg = requirePackage(siteId, workflowPackageId)
@@ -435,7 +436,7 @@ class WorkflowPackageService {
         )
         return [
             id   : ref.id,
-            name : normalizeDisplayName(ref.display_name, ref.content_path),
+            name : AttachmentDisplayName.normalize(ref.display_name, ref.content_path),
             url  : buildContentPreviewUrl(previewServer, siteId, ref.content_path),
             _type: 'content'
         ]
@@ -509,6 +510,12 @@ class WorkflowPackageService {
         return "${base}/studio/plugin%3Fsite%3D${siteId}%26type%3Dapps%26pluginId%3Dorg.rd.plugin.crafterwf%26name%3Dcrafterwf%26file%3Dapp.js%23/preview%3FcontentId%3D${encodedPath}%26siteId%3D${siteId}"
     }
 
+    /**
+     * Resolves the name a content item is attached under, its internal name in Studio.
+     *
+     * @param contentPath the content path.
+     * @return the internal name, or a name derived from the path when Studio does not know the item.
+     */
     private String resolveContentDisplayName(String siteId, String contentPath) {
         try {
             def contentService = WorkflowBeanLookup.resolve(applicationContext, 'contentService')
@@ -521,27 +528,12 @@ class WorkflowPackageService {
             }
         } catch (Exception ignored) {
         }
-        return normalizeDisplayName(null, contentPath)
+        return AttachmentDisplayName.normalize(null, contentPath)
     }
 
     private static String buildListenerPackageTitle(String prefix, String displayName, String contentPath) {
-        def safeName = normalizeDisplayName(displayName, contentPath)
+        def safeName = AttachmentDisplayName.normalize(displayName, contentPath)
         return "${prefix}${safeName}"
-    }
-
-    private static String normalizeDisplayName(String displayName, String contentPath) {
-        def name = displayName?.trim()
-        if (!name || name.equalsIgnoreCase('undefined') || name.equalsIgnoreCase('null')) {
-            name = null
-        }
-        if (!name && contentPath) {
-            def segments = contentPath.tokenize('/')
-            if (segments && segments.last() in ['index.xml', 'index.html']) {
-                segments = segments[0..-2]
-            }
-            name = segments ? segments.last() : contentPath
-        }
-        return name ?: 'Attachment'
     }
 
     private String resolveAttachmentLabel(String siteId, String workflowPackageId, String attachmentId, String attachmentType) {
@@ -550,7 +542,7 @@ class WorkflowPackageService {
             return link?.name ?: link?.url ?: attachmentId
         }
         def ref = attachmentDao.findContentRefById(siteId, attachmentId)
-        return normalizeDisplayName(ref?.display_name as String, ref?.content_path as String) ?: attachmentId
+        return AttachmentDisplayName.normalize(ref?.display_name as String, ref?.content_path as String) ?: attachmentId
     }
 
     private static String describePackageDescriptionChange(String previous, String next) {

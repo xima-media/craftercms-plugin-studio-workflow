@@ -378,8 +378,31 @@ plugin:
               - name: file
                 value: index.js
     - type: preview-app
+      elementXpath: //widget[@id='org.rd.plugin.crafterwf.myUnpublishedWorkDashlet']
+      parentXpath: //widget[@id='craftercms.components.Dashboard']/configuration/mainSection/widgets
+      element:
+        name: widget
+        attributes:
+          - name: id
+            value: org.rd.plugin.crafterwf.myUnpublishedWorkDashlet
+        children:
+          - name: plugin
+            attributes:
+              - name: id
+                value: org.rd.plugin.crafterwf
+              - name: site
+                value: "{site}"
+              - name: type
+                value: apps
+              - name: name
+                value: crafterwf
+              - name: file
+                value: index.js
+    - type: preview-app
       parentXpath: //reference[@id='craftercms.siteTools']
-      elementXpath: //widget[@id='org.rd.plugin.crafterwf.ProjectToolsConfiguration']
+      # Matches the inserted <tool>, not the <widget> inside it: uninstall removes whatever the xpath hits, so a
+      # widget-scoped xpath left the empty <tool> shell behind and every reinstall appended another one.
+      elementXpath: //tool[url='crafter-workflow-config']
       element:
         name: tools
         children:

@@ -110,8 +110,9 @@ See [CANONICAL_MODEL.md](./CANONICAL_MODEL.md) and [ARCHITECTURE_DIAGRAM.md](./A
 | Step publish actions on package move | ✅ |
 | Package due dates / site calendar | ✅ |
 | Recycle bin (soft-delete, restore) | ✅ |
+| Package builder dashlet (own unpublished work, packaged in one step) | ✅ |
 | Per-workflow RBAC tables, Groovy hooks | ❌ deferred |
 
 ## Schema version
 
-Current migration target: **V013**. Check status via **Project Tools → General → Schema status**, or `admin/schema/status.json` (returns `{ installed, schemaName, version }`).
+Current migration target: **V016**. Check status via **Project Tools → General → Schema status**, or `admin/schema/status.json` (returns `{ installed, schemaName, version }`).

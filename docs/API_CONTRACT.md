@@ -209,6 +209,106 @@ Sets `status = archived`. **Requires:** site member
 
 **Requires:** site member
 
+## Package builder
+
+Feeds the **My unpublished work** dashlet. Both endpoints read the `packageBuilder` block of every workflow themselves, see [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md#package-builder), so no `workflowId` is part of the contract.
+
+### `package-builder/content.json`
+
+Lists the content that matches the `packageBuilder` rules of any configured workflow **and** belongs to the caller: Studio state `NEW | MODIFIED` with `last_modified_by` = caller. Sorted by `last_modified_on` descending.
+
+Content that already sits in an **active package created by the same user** is left out, because what has been submitted does not need submitting again, and editing it later goes out with that package, which references the path rather than a version. Packages of *other* users hide nothing. The path comparison covers both spellings an attachment may carry for a page (`…/x/index.xml` and `…/x`).
+
+| Param | Required | Description |
+|-------|----------|-------------|
+| `siteId` | Yes | Project id, as a query parameter |
+| `page` | No | One-based page number (default `1`) |
+| `pageSize` | No | Page size (default `50`, capped at `200`) |
+| `itemType` | No | Studio system types the listing is narrowed to; repeatable or comma-separated, absent for no narrowing |
+
+**Response:**
+
+```json
+{
+  "configured": true,
+  "entries": [
+    {
+      "path": "/site/website/test6/index.xml",
+      "label": "Test6",
+      "contentTypeId": "/page/entry",
+      "systemType": "page",
+      "mimeType": "application/xml",
+      "state": 3,
+      "previewUrl": "/test6",
+      "lastModifiedOn": "2026-09-11T12:03:57Z"
+    }
+  ],
+  "total": 1,
+  "page": 1,
+  "pageSize": 50,
+  "totalPages": 1,
+  "hasNextPage": false,
+  "hasPreviousPage": false
+}
+```
+
+`configured` is `false` when no workflow has a `packageBuilder` block; the dashlet then says so instead of showing an empty list.
+
+**`itemType`:** narrows the listing to Studio's `item.system_type`, the same values Studio's own dashlet filter sends (`page`, `component`, `levelDescriptor`, `taxonomy` for items, `asset` for uploaded files). It applies on top of the rules, never beyond them, and `total` together with the paging fields count the narrowed set. An unknown value lists nothing rather than failing.
+
+**Path patterns:** filtering and paging happen in one query over Studio's `item` table, so path patterns run through **MariaDB's RLIKE** here, anchored as `^(?:pattern)$` to match the whole path the way `PathRegexMatcher` does. Package creation evaluates the same patterns in **Java** and is the authority: a pattern relying on a Java-only construct can list an item that creation then reports under `skippedPaths`.
+
+**Requires:** site member
+
+### `package-builder/create.post.json`
+
+Creates one package per workflow whose rules the selected paths match, each holding the paths that matched it. Called with HTTP POST, `siteId` as a query parameter and a JSON body.
+
+**Body:**
+
+```json
+{
+  "siteId": "my-site",
+  "title": "Spring release",
+  "description": "Ready for review",
+  "contentPaths": ["/site/website/test6/index.xml"],
+  "localDate": "2026-09-11"
+}
+```
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `contentPaths` | Yes | Selected content paths |
+| `title` | No | Free part of the title; the configured prefix is prepended per workflow |
+| `description` | No | Carried over to every created package unchanged |
+| `localDate` | No | Editor's local date (ISO) for the `{date}` placeholder; the server date is used when absent |
+
+**Response:**
+
+```json
+{
+  "packages": [
+    {
+      "workflowId": "editorial",
+      "workflowPackageId": "uuid",
+      "workflowStepId": "backlog",
+      "title": "Arbeitspaket 2026-09-11:Spring release",
+      "attachedCount": 1
+    }
+  ],
+  "skippedPaths": ["/site/components/feature.xml"]
+}
+```
+
+Rule matching runs against system type, content type and MIME type, read from Studio's `item` table for the selected paths in one query.
+
+- `skippedPaths` holds every selected path that matched no workflow, a path Studio no longer tracks included. When nothing matched, `packages` is empty and the call still succeeds.
+- All target steps are resolved before the first package is written, so a step deleted meanwhile fails the call without leaving packages behind. Package and attachments are then written in one transaction per workflow.
+- The selection is not re-checked: content may sit in several packages, published content may come along, and a path deleted meanwhile does not fail the call.
+- Step publish actions do **not** run, as on the content event listener path.
+
+**Requires:** site member
+
 ## Comments
 
 ### `comment/list.json`

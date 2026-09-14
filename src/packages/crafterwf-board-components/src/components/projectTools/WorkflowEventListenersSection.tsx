@@ -164,6 +164,7 @@ const WorkflowEventListenersSection = ({
       <Typography variant="body2" color="text.secondary">
         On matching create or edit events, attach content to a package (created when needed) and move it to the
         selected step. If no Edit listeners are configured, Create listeners also run when content is saved.
+        Content picked up by a listener is packaged on save, so it never appears in the Package builder dashlet.
       </Typography>
 
       <Tabs value={tab} onChange={(_, value: WorkflowEventListenerKind) => setTab(value)}>

@@ -6,6 +6,15 @@ const SHOW_SYSTEM_NOTIFICATION = 'SHOW_SYSTEM_NOTIFICATION';
  * Do not use both — Studio listens to both and would show duplicate snackbars.
  */
 export function showStudioErrorSnack(message: string) {
+  showStudioSnack(message, 'error', 8000);
+}
+
+/** Show Studio's snackbar for an action that succeeded. */
+export function showStudioSuccessSnack(message: string) {
+  showStudioSnack(message, 'success', 5000);
+}
+
+function showStudioSnack(message: string, variant: 'error' | 'success', autoHideDuration: number) {
   const text = message?.trim();
   if (!text) {
     return;
@@ -17,8 +26,8 @@ export function showStudioErrorSnack(message: string) {
     payload: {
       message: text,
       options: {
-        variant: 'error' as const,
-        autoHideDuration: 8000
+        variant,
+        autoHideDuration
       }
     }
   };

@@ -18,6 +18,25 @@ class RestParams {
         return value.toString().trim()
     }
 
+    /**
+     * Reads a repeatable query parameter as a list, accepting one value, several, or a comma-separated one.
+     *
+     * @param params the request parameters.
+     * @param name the parameter name.
+     * @return the trimmed, deduplicated values in the order given, empty when the parameter is absent.
+     */
+    static List<String> optionalStringList(Map params, String name) {
+        def raw = params[name]
+        if (raw == null) {
+            return []
+        }
+        def values = raw instanceof Object[] ? (raw as List) : (raw instanceof Collection ? raw.toList() : [raw])
+        return values.collectMany { (it?.toString() ?: '').split(',').toList() }
+                     .collect { it.trim() }
+                     .findAll { it }
+                     .unique()
+    }
+
     static String requireOneOf(Map params, List<String> names, String message = null) {
         for (String name : names) {
             def value = params[name]

@@ -32,6 +32,10 @@ def editListeners = body.editListeners
 if (!(editListeners instanceof List) && body.workflow instanceof Map) {
     editListeners = body.workflow.editListeners
 }
+def packageBuilder = body.packageBuilder
+if (!(packageBuilder instanceof Map) && body.workflow instanceof Map) {
+    packageBuilder = body.workflow.packageBuilder
+}
 
 return ctx.adminService.saveWorkflowDefinition(
     siteId,
@@ -40,5 +44,6 @@ return ctx.adminService.saveWorkflowDefinition(
     steps,
     userId,
     createListeners,
-    editListeners
+    editListeners,
+    packageBuilder
 )

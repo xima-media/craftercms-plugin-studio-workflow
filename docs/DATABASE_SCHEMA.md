@@ -318,6 +318,7 @@ Plugin migration version tracking.
 | 13 | V013 | `wf_recycle_bin_item` — recycle bin |
 | 14 | V014 | Original metadata and purge audit on `wf_recycle_bin_item` |
 | 15 | V015 | `created_by_username` on `wf_workflow_package`; normalizes package positions per step |
+| 16 | V016 | `idx_content_ref_site_path` on `wf_workflow_package_content_ref` — path lookups for the package builder dashlet |
 
 ### `wf_recycle_bin_item`
 

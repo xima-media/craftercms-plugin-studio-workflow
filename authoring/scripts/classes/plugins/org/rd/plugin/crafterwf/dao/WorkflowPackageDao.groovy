@@ -91,6 +91,24 @@ class WorkflowPackageDao {
         }
     }
 
+    /**
+     * Inserts a package behind the last active package of its step, using a transaction the caller already holds.
+     *
+     * The package builder writes a package and its attachments in one transaction, so that a failure halfway
+     * through leaves nothing behind. Ordering and locking are those of {@link #insertAtEnd}.
+     *
+     * @param sql an open groovy.sql.Sql bound to the caller's transaction.
+     * @param username creator name snapshot, may be null.
+     * @return the id of the inserted package.
+     */
+    String insertAtEndInTransaction(sql, String siteId, String workflowId, String workflowStepId, String title,
+                                    String description, String coverColor, Long userId, String username) {
+        def ordered = readStepOrderForUpdate(sql, siteId, workflowStepId)
+        def position = ordered ? (ordered.last().position as BigDecimal) + POSITION_STRIDE : POSITION_STRIDE
+        return insertRow(sql, siteId, workflowId, workflowStepId, title, description, coverColor,
+            position, userId, username)
+    }
+
     private String insertRow(sql, String siteId, String workflowId, String workflowStepId, String title,
                              String description, String coverColor, BigDecimal position, Long userId,
                              String username) {

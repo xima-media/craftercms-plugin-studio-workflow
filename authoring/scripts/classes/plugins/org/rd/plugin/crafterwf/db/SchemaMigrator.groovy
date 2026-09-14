@@ -7,7 +7,7 @@ class SchemaMigrator {
 
     private static final Logger logger = LoggerFactory.getLogger(SchemaMigrator)
     private static final String LOCK_NAME = 'crafter_workflow_schema_migrate'
-    private static final int LATEST_SCHEMA_VERSION = 15
+    private static final int LATEST_SCHEMA_VERSION = 16
 
     private final WorkflowDb db
 
@@ -141,6 +141,13 @@ class SchemaMigrator {
                 if (currentVersion(sql) < 15) {
                     recordVersion(sql, 15, 'Package creator snapshot and deterministic positions')
                 }
+                current = currentVersion(sql)
+                if (current < 16 || !contentRefPathIndexReady(sql)) {
+                    applyV016(sql)
+                }
+                if (currentVersion(sql) < 16) {
+                    recordVersion(sql, 16, 'Content ref path index for the package builder dashlet')
+                }
             } finally {
                 sql.execute('SELECT RELEASE_LOCK(?)', [LOCK_NAME])
             }
@@ -187,6 +194,9 @@ class SchemaMigrator {
                 return false
             }
             if (!packageCreatedByUsernameReady(sql)) {
+                return false
+            }
+            if (!contentRefPathIndexReady(sql)) {
                 return false
             }
             def versionRow = sql.firstRow('SELECT MAX(version) AS v FROM ' + db.table('wf_schema_version'))
@@ -281,8 +291,14 @@ class SchemaMigrator {
                     } catch (Exception ignored) {
                         packageCreatorReady = false
                     }
+                    def contentRefPathReady = false
+                    try {
+                        contentRefPathReady = contentRefPathIndexReady(sql)
+                    } catch (Exception ignored) {
+                        contentRefPathReady = false
+                    }
                     return [
-                        installed  : version >= LATEST_SCHEMA_VERSION && commentTableReady && archiveColumnsReady && notificationReady && taskReady && auditReady && stepActionsReady && stepActionTypeReady && allowAddPackageReady && packageDueOnReady && taskStartReady && stepRulesReady && packageCreatorReady,
+                        installed  : version >= LATEST_SCHEMA_VERSION && commentTableReady && archiveColumnsReady && notificationReady && taskReady && auditReady && stepActionsReady && stepActionTypeReady && allowAddPackageReady && packageDueOnReady && taskStartReady && stepRulesReady && packageCreatorReady && contentRefPathReady,
                         schemaName : db.schemaName,
                         version    : version
                     ]
@@ -797,6 +813,36 @@ class SchemaMigrator {
 
     private boolean packageCreatedByUsernameReady(sql) {
         return columnExists(sql, 'wf_workflow_package', 'created_by_username')
+    }
+
+    /**
+     * Adds the content ref index the package builder dashlet queries by path.
+     *
+     * Both existing indexes of the table start with the package id, so hiding content that already sits in one of
+     * the editor's own packages would read the whole table on every listing.
+     *
+     * @param sql open connection of the running migration.
+     */
+    private void applyV016(sql) {
+        def table = db.table('wf_workflow_package_content_ref')
+        if (!indexExists(sql, 'wf_workflow_package_content_ref', 'idx_content_ref_site_path')) {
+            // content_path is VARCHAR(1024); the prefix length matches the unique key of the table.
+            sql.execute('CREATE INDEX idx_content_ref_site_path ON ' + table + ' (site_id, content_path(255))')
+        }
+        logger.info('Applied crafter-workflow schema migration V016 to `{}`', db.schemaName)
+    }
+
+    private boolean contentRefPathIndexReady(sql) {
+        return indexExists(sql, 'wf_workflow_package_content_ref', 'idx_content_ref_site_path')
+    }
+
+    private boolean indexExists(sql, String tableName, String indexName) {
+        def row = sql.firstRow(
+            'SELECT COUNT(*) AS c FROM information_schema.statistics ' +
+            'WHERE LOWER(table_schema) = LOWER(?) AND LOWER(table_name) = LOWER(?) AND LOWER(index_name) = LOWER(?)',
+            [db.schemaName, tableName, indexName]
+        )
+        return row && (row.c as int) > 0
     }
 
     private boolean stepRulesColumnsReady(sql) {

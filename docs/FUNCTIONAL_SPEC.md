@@ -218,6 +218,23 @@ Preview toolbar **Recycle bin** menu (visible only with **Write** on `/recyclebi
 
 See [RECYCLE_BIN.md](./RECYCLE_BIN.md).
 
+### C13 — Package builder dashlet
+
+Dashboard dashlet **My unpublished work**: the editor's own unpublished content, selectable and packaged in one step.
+
+| Aspect | Behavior |
+|--------|----------|
+| Content shown | Own unpublished items (Studio state `NEW \| MODIFIED`), any age, matching the rules of the configured workflows: content under `/site/` by content type, uploaded files by asset category |
+| Published content | Drops out by itself — the state of the item is read, not the state of a package, so every publishing route counts |
+| Content in one's own active package | Hidden until that package is published or archived; the editor sees it on the board and can move it there |
+| Content in someone else's package | Stays visible; everyone may submit their own work even when someone else packaged the same item |
+| Filtering | **Items** and **Assets**, as the drop down Studio's own dashlets carry; narrowed in the query, so paging and counts follow the filter. The choice is remembered per project |
+| Workflows | Not shown and not selectable; the configuration decides which workflow takes which path |
+| Creating | Title and description apply to every package created; one package per matching workflow, each in its configured step with its own title prefix |
+| Empty states | Named apart: no configuration anywhere versus no unpublished work of one's own |
+
+Configured per workflow in **Project Tools → Workflows → Edit workflow → Package builder**, see [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md#package-builder).
+
 ## Studio widgets
 
 | Widget ID | Purpose |
@@ -229,6 +246,7 @@ See [RECYCLE_BIN.md](./RECYCLE_BIN.md).
 | `contentCommentsToolbarButton` / `contentCommentsPanel` | Content-scoped comments |
 | `recycleBinToolbarButton` / `recycleBinDialog` | Recycle bin — [RECYCLE_BIN.md](./RECYCLE_BIN.md) |
 | `projectToolsConfiguration` | Project Tools admin (General, Workflows, Audit Log) |
+| `myUnpublishedWorkDashlet` | Dashboard dashlet — own unpublished work, packaged in one step |
 
 ## User workflows
 

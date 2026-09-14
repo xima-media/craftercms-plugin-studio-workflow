@@ -205,6 +205,24 @@
       "httpNote": "Served by *.get.groovy (Crafter plugin REST convention)"
     },
     {
+      "path": "package-builder/content",
+      "method": "GET",
+      "suite": "13-read-package-builder",
+      "params": [
+        "page",
+        "pageSize",
+        "itemType"
+      ],
+      "description": "Own unpublished content matching the package builder rules"
+    },
+    {
+      "path": "package-builder/create",
+      "method": "POST",
+      "suite": "26-mutations-package-builder",
+      "description": "Create one package per workflow matching the selected paths",
+      "httpNote": "Served by *.post.groovy (JSON body with the selected paths)"
+    },
+    {
       "path": "comment/list",
       "method": "GET",
       "suite": "12-read-comments-tasks-notifications",

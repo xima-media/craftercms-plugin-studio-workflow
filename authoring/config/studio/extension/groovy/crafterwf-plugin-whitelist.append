@@ -52,6 +52,8 @@ method org.craftercms.studio.api.v2.dal.Group getName
 method org.craftercms.studio.api.v2.dal.User getId
 method org.craftercms.studio.api.v2.dal.User getEmail
 method org.craftercms.studio.api.v2.dal.User getUsername
+method org.craftercms.studio.api.v2.dal.User getFirstName
+method org.craftercms.studio.api.v2.dal.User getLastName
 
 # Workflow notification email (direct SMTP via Studio mailSender + EmailFactoryImpl)
 new org.craftercms.commons.mail.impl.EmailFactoryImpl java.lang.Object

@@ -15,6 +15,7 @@ import RecycleBinToolbarButton from './components/recycleBin/RecycleBinToolbarBu
 import WorkflowBypassGuard from './components/workflowBypass/WorkflowBypassGuard';
 import WorkflowBypassGuardHost from './components/workflowBypass/WorkflowBypassGuardHost';
 import { mountWorkflowStudioHooks } from './utils/mountWorkflowStudioHooks';
+import MyUnpublishedWorkDashlet from './components/dashboard/MyUnpublishedWorkDashlet';
 import ProjectToolsConfiguration from './components/projectTools/ProjectToolsConfiguration';
 import { projectToolsConfigurationWidgetId } from './consts';
 import { messages } from './messages';
@@ -45,6 +46,7 @@ const plugin: PluginDescriptor = {
     // Legacy site ui.xml widget id (renamed during recycle bin work).
     'org.rd.plugin.crafterwf.recycleBinPanel': RecycleBinDialog,
     'org.rd.plugin.crafterwf.workflowBypassGuard': WorkflowBypassGuardHost,
+    'org.rd.plugin.crafterwf.myUnpublishedWorkDashlet': MyUnpublishedWorkDashlet,
     [projectToolsConfigurationWidgetId]: ProjectToolsConfiguration
   }
 };
@@ -64,6 +66,7 @@ export {
   RecycleBinDialog,
   RecycleBinToolbarButton,
   WorkflowBypassGuard,
+  MyUnpublishedWorkDashlet,
   ProjectToolsConfiguration,
   projectToolsConfigurationWidgetId
 };
