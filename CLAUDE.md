@@ -218,11 +218,11 @@ Gibt die Signatur den Typ nicht her, nennt das Tag ihn.
 
 ### Herkunft
 
-`@author XIMA MEDIA GmbH` und `@since <version>` stehen genau einmal pro Datei, an deren oberster Einheit: im Datei-Header, wenn es einen gibt, sonst am Doc-Block der namensgebenden Top-Level-Einheit. Weitere Einheiten derselben Datei tragen sie nicht.
+`@author` und `@since <version>` stehen genau einmal pro Datei, an deren oberster Einheit: im Datei-Header, wenn es einen gibt, sonst am Doc-Block der namensgebenden Top-Level-Einheit. Weitere Einheiten derselben Datei tragen sie nicht.
+
+Jede Datei, die bearbeitet oder neu angelegt wird, bekommt beide Tags, sofern sie noch keine hat. Ist die Datei in diesem Repo neu, lautet der Autor `@author XIMA MEDIA GmbH`. Stammt sie aus dem Upstream von Russ Danner, stehen `@author Russ Danner` und `@author XIMA MEDIA GmbH` untereinander. Wer eine Datei angelegt hat, zeigt der erste Commit (`git log --diff-filter=A`).
 
 Der Wert von `@since` ist die aktuelle Entwicklungsversion aus der Versionsangabe des Projekts, etwa `pom.xml` oder `package.json`, ohne Suffix wie `-SNAPSHOT`. Ist sie nicht zu ermitteln, bleibt das Tag weg und die Lücke wird gemeldet, statt einen Wert zu schätzen.
-
-Beide Tags werden nur in neu angelegten Dateien gesetzt. Eine bestehende Datei ohne Herkunftsangabe behält ihren Stand.
 
 ### Inline-Kommentare
 
