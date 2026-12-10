@@ -2,6 +2,7 @@ import * as React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { Box, CircularProgress, Stack, Tooltip, Typography } from '@mui/material';
+import { defineMessages, useIntl } from 'react-intl';
 import { fetchRolesInSite } from '@craftercms/studio-ui/services/users';
 
 import { MentionUserRef } from '../../utils/mentionUtils';
@@ -13,6 +14,13 @@ export interface MentionHighlightProps {
   siteId?: string | null;
 }
 
+const messages = defineMessages({
+  noRolesOnSite: {
+    id: 'org.rd.plugin.crafterwf.mentionHighlight.noRolesOnSite',
+    defaultMessage: 'No roles on this site'
+  }
+});
+
 function MentionProfileTooltip({
   user,
   roles,
@@ -22,6 +30,7 @@ function MentionProfileTooltip({
   roles: string[] | null;
   loading: boolean;
 }) {
+  const { formatMessage } = useIntl();
   const fullName = userDisplayName(user);
 
   return (
@@ -38,13 +47,25 @@ function MentionProfileTooltip({
         </Typography>
       ) : (
         <Typography variant="caption" color="text.secondary">
-          No roles on this site
+          {formatMessage(messages.noRolesOnSite)}
         </Typography>
       )}
     </Stack>
   );
 }
 
+/**
+ * Renders a mention in comment text as the user's display name with a profile tooltip whose site roles load on first
+ * open.
+ *
+ * @param props the mentioned username, the resolved user and the site for the role lookup, see
+ *   {@link MentionHighlightProps}.
+ * @return the highlighted name, or the plain `@username` when the user is not resolved.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 export function MentionHighlight({ username, user, siteId }: MentionHighlightProps) {
   const [roles, setRoles] = useState<string[] | null>(null);
   const [loading, setLoading] = useState(false);

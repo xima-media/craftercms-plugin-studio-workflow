@@ -1,6 +1,7 @@
 import * as React from 'react';
 
 import { Box, Typography } from '@mui/material';
+import { useIntl } from 'react-intl';
 import type { AttachedSandboxItem } from '../types/CardDetailsRecord';
 import ItemTypeIcon from '@craftercms/studio-ui/components/ItemTypeIcon';
 import ItemStateIcon from '@craftercms/studio-ui/components/ItemStateIcon';
@@ -17,9 +18,20 @@ export interface AttachedSandboxItemDisplayProps {
 const rowSx = { display: 'flex', alignItems: 'center', gap: 0.75, minWidth: 0 };
 const iconWrapSx = { display: 'inline-flex', alignItems: 'center', flexShrink: 0, '& .MuiSvgIcon-root': { fontSize: '1.1rem' } };
 
+/**
+ * Compact display of an attached sandbox item: its type icon, label and state, the label acting as a link when
+ * `onClick` is given.
+ *
+ * @param props see {@link AttachedSandboxItemDisplayProps}.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 const AttachedSandboxItemDisplay = ({ item, label, onClick }: AttachedSandboxItemDisplayProps) => {
   const inWorkflow = isInWorkflow(item.stateMap) || item.systemType === 'folder';
-  const stateLabel = getSandboxItemStateLabel(item);
+  const { formatMessage } = useIntl();
+  const stateLabel = getSandboxItemStateLabel(item, formatMessage);
 
   return (
     <Box sx={{ minWidth: 0, py: 0.25 }}>

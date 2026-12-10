@@ -25,6 +25,7 @@ import {
 } from '@mui/material';
 
 import { DragDropContext, Draggable, Droppable } from 'react-beautiful-dnd';
+import { defineMessages, useIntl } from 'react-intl';
 
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
 import { ApiResponse, ApiResponseErrorState } from '@craftercms/studio-ui';
@@ -57,6 +58,7 @@ import { resolveBoardBackgroundColor, resolveStepColor } from '../colors';
 import { notifyWorkflowsUpdated } from '../utils/activeWorkflows';
 import { showStudioErrorSnack } from '../utils/showStudioErrorSnack';
 import { getStepActionDescriptions, getStepActionLabel, hasStepAction, isArchiveStepAction } from '../stepActions';
+import { commonMessages } from '../i18n/commonMessages';
 
 export interface BoardProps {
   /** Widget config may still pass boardId; treated as workflowId */
@@ -79,6 +81,117 @@ interface PendingStepActionMove {
 }
 
 type BoardLists = NonNullable<BoardView['lists']>;
+
+const messages = defineMessages({
+  packageCount: {
+    id: 'org.rd.plugin.crafterwf.board.packageCount',
+    defaultMessage: '{total, plural, one {# package} other {# packages}}'
+  },
+  filteredPackageCount: {
+    id: 'org.rd.plugin.crafterwf.board.filteredPackageCount',
+    defaultMessage: '{visible} of {total, plural, one {# package} other {# packages}}'
+  },
+  defaultPackageTitle: {
+    id: 'org.rd.plugin.crafterwf.board.defaultPackageTitle',
+    defaultMessage: 'New Package'
+  },
+  noStepSelected: {
+    id: 'org.rd.plugin.crafterwf.board.noStepSelected',
+    defaultMessage: 'No workflow step selected'
+  },
+  siteNotAvailable: {
+    id: 'org.rd.plugin.crafterwf.board.siteNotAvailable',
+    defaultMessage: 'Site is not available'
+  },
+  createPackageFailed: {
+    id: 'org.rd.plugin.crafterwf.board.createPackageFailed',
+    defaultMessage: 'Failed to create package. Check browser console.'
+  },
+  movePackageFailedDetailed: {
+    id: 'org.rd.plugin.crafterwf.board.movePackageFailedDetailed',
+    defaultMessage: 'Failed to move package. Check browser console.'
+  },
+  movePackageFailed: {
+    id: 'org.rd.plugin.crafterwf.board.movePackageFailed',
+    defaultMessage: 'Failed to move package.'
+  },
+  myPackages: {
+    id: 'org.rd.plugin.crafterwf.board.myPackages',
+    defaultMessage: 'My packages'
+  },
+  myResponsibility: {
+    id: 'org.rd.plugin.crafterwf.board.myResponsibility',
+    defaultMessage: 'My responsibility'
+  },
+  refreshBoard: {
+    id: 'org.rd.plugin.crafterwf.board.refreshBoard',
+    defaultMessage: 'Refresh board'
+  },
+  roleSatisfiesStepRule: {
+    id: 'org.rd.plugin.crafterwf.board.roleSatisfiesStepRule',
+    defaultMessage: 'Your role satisfies this step\u2019s role rule'
+  },
+  responsibleForStep: {
+    id: 'org.rd.plugin.crafterwf.board.responsibleForStep',
+    defaultMessage: 'You are responsible for {stepName}'
+  },
+  automaticActions: {
+    id: 'org.rd.plugin.crafterwf.board.automaticActions',
+    defaultMessage: 'Automatic actions'
+  },
+  automaticActionsForStep: {
+    id: 'org.rd.plugin.crafterwf.board.automaticActionsForStep',
+    defaultMessage: 'Automatic actions for {stepName}'
+  },
+  addPackageAriaLabel: {
+    id: 'org.rd.plugin.crafterwf.board.addPackageAriaLabel',
+    defaultMessage: 'add package'
+  },
+  addPackage: {
+    id: 'org.rd.plugin.crafterwf.board.addPackage',
+    defaultMessage: 'Add package'
+  },
+  newPackage: {
+    id: 'org.rd.plugin.crafterwf.board.newPackage',
+    defaultMessage: 'New package'
+  },
+  creating: {
+    id: 'org.rd.plugin.crafterwf.board.creating',
+    defaultMessage: 'Creating…'
+  },
+  create: {
+    id: 'org.rd.plugin.crafterwf.board.create',
+    defaultMessage: 'Create'
+  },
+  confirmStepActionTitle: {
+    id: 'org.rd.plugin.crafterwf.board.confirmStepActionTitle',
+    defaultMessage: 'Confirm automatic step action'
+  },
+  confirmStepAction: {
+    id: 'org.rd.plugin.crafterwf.board.confirmStepAction',
+    defaultMessage:
+      'Moving <strong>{packageName}</strong> to <strong>{stepName}</strong> will automatically perform ' +
+      '<strong>{actionLabel}</strong> on the package\u2019s attached content.'
+  },
+  confirmArchiveStepAction: {
+    id: 'org.rd.plugin.crafterwf.board.confirmArchiveStepAction',
+    defaultMessage:
+      'Moving <strong>{packageName}</strong> to <strong>{stepName}</strong> will automatically perform ' +
+      '<strong>{actionLabel}</strong>. The package will be removed from the board.'
+  },
+  continueQuestion: {
+    id: 'org.rd.plugin.crafterwf.board.continueQuestion',
+    defaultMessage: 'Do you want to continue?'
+  },
+  moving: {
+    id: 'org.rd.plugin.crafterwf.board.moving',
+    defaultMessage: 'Moving…'
+  },
+  confirm: {
+    id: 'org.rd.plugin.crafterwf.board.confirm',
+    defaultMessage: 'Confirm'
+  }
+});
 
 function moveCardBetweenLists(
   lists: BoardLists,
@@ -107,8 +220,19 @@ function moveCardBetweenLists(
   });
 }
 
+/**
+ * Kanban board of a workflow, its steps as columns holding the active packages, which can be created and moved between
+ * steps by drag and drop.
+ *
+ * @param props see {@link BoardProps}.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpenPackageId }: BoardProps) => {
   const siteId = useActiveSiteId();
+  const { formatMessage } = useIntl();
   const workflowId = workflowIdProp || boardId;
   const [error, setError] = useState<ApiResponse>();
   const [loading, setLoading] = useState(true);
@@ -165,10 +289,9 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
   );
   const visibleCardCount = countBoardCards(visibleLists);
   const totalCardCount = countBoardCards(state.lists);
-  const packageNoun = `package${totalCardCount === 1 ? '' : 's'}`;
   const packageCountLabel = isBoardFilterActive(filters)
-    ? `${visibleCardCount} of ${totalCardCount} ${packageNoun}`
-    : `${totalCardCount} ${packageNoun}`;
+    ? formatMessage(messages.filteredPackageCount, { visible: visibleCardCount, total: totalCardCount })
+    : formatMessage(messages.packageCount, { total: totalCardCount });
 
   useEffect(() => {
     if (initialOpenPackageId) {
@@ -224,18 +347,19 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
     const sourceListIndex = sourceList?.cards.findIndex((item) => item.id === cardId) ?? -1;
 
     if (sourceListId !== targetListId && sourceList && targetList && card) {
-      const transitionBlocked = isTransitionMoveAllowed(sourceList, targetListId);
+      const transitionBlocked = isTransitionMoveAllowed(sourceList, targetListId, formatMessage);
       if (!transitionBlocked.allowed) {
-        notifyUserError(transitionBlocked.message || TRANSITION_BLOCKED_MESSAGE);
+        notifyUserError(transitionBlocked.message || formatMessage(TRANSITION_BLOCKED_MESSAGE));
         return;
       }
       const blocked = isListMoveBlockedForPackage(
         targetList,
         { contentPaths: card.contentPaths, contentTypes: card.contentTypes },
-        state.currentUserGroups
+        state.currentUserGroups,
+        formatMessage
       );
       if (blocked.blocked) {
-        notifyUserError(blocked.message || CONTENT_RULE_BLOCKED_MESSAGE);
+        notifyUserError(blocked.message || formatMessage(CONTENT_RULE_BLOCKED_MESSAGE));
         return;
       }
     }
@@ -246,7 +370,7 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
       card &&
       hasStepAction(targetList.actionType)
     ) {
-      const actionLabel = getStepActionLabel(targetList.actionType);
+      const actionLabel = getStepActionLabel(targetList.actionType, formatMessage);
       if (actionLabel && state.lists) {
         const nextLists = moveCardBetweenLists(
           state.lists,
@@ -303,9 +427,9 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
   };
 
   const handleCreateCard = () => {
-    const title = newCardTitle.trim() || 'New Package';
+    const title = newCardTitle.trim() || formatMessage(messages.defaultPackageTitle);
     if (!newCardList) {
-      setError({ code: '1001', message: 'No workflow step selected' } as ApiResponse);
+      setError({ code: '1001', message: formatMessage(messages.noStepSelected) } as ApiResponse);
       return;
     }
     addCardToList(newCardList, title, newCardDescription.trim(), newCardColor);
@@ -327,7 +451,7 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
   }, []);
 
   const showStepActionFailure = (response: unknown) => {
-    const message = getPackageActionFailureMessage(response);
+    const message = getPackageActionFailureMessage(response, formatMessage);
     if (message) {
       notifyUserError(message);
     }
@@ -335,7 +459,7 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
 
   const addCardToList = (listId: string, title: string, desc: string, color: string) => {
     if (!siteId) {
-      setError({ code: '1001', message: 'Site is not available' } as ApiResponse);
+      setError({ code: '1001', message: formatMessage(messages.siteNotAvailable) } as ApiResponse);
       return;
     }
 
@@ -355,7 +479,8 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
         console.error(e);
         setCreating(false);
         setError(
-          e.response?.response ?? ({ code: '?', message: 'Failed to create package. Check browser console.' } as ApiResponse)
+          e.response?.response ??
+            ({ code: '?', message: formatMessage(messages.createPackageFailed) } as ApiResponse)
         );
       }
     });
@@ -395,8 +520,9 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
         setMovingCard(false);
         movingCardRef.current = false;
         const apiError =
-          e.response?.response ?? ({ code: '?', message: 'Failed to move package. Check browser console.' } as ApiResponse);
-        notifyUserError(apiError.message || 'Failed to move package.');
+          e.response?.response ??
+          ({ code: '?', message: formatMessage(messages.movePackageFailedDetailed) } as ApiResponse);
+        notifyUserError(apiError.message || formatMessage(messages.movePackageFailed));
         setError(apiError);
         loadBoardData();
       }
@@ -440,7 +566,7 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
         console.error(e);
         setLoading(false);
         setError(
-          e.response?.response ?? ({ code: '?', message: 'Unknown Error. Check browser console.' } as ApiResponse)
+          e.response?.response ?? ({ code: '?', message: formatMessage(commonMessages.unknownError) } as ApiResponse)
         );
         options?.onSettled?.();
       }
@@ -525,14 +651,14 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
           })}
         >
           <Chip
-            label="My packages"
+            label={formatMessage(messages.myPackages)}
             icon={filters.mine ? <CheckRoundedIcon /> : undefined}
             onClick={() => toggleFilter('mine')}
             color={filters.mine ? 'primary' : 'default'}
             variant={filters.mine ? 'filled' : 'outlined'}
           />
           <Chip
-            label="My responsibility"
+            label={formatMessage(messages.myResponsibility)}
             icon={filters.myResponsibility ? <CheckRoundedIcon /> : undefined}
             onClick={() => toggleFilter('myResponsibility')}
             color={filters.myResponsibility ? 'primary' : 'default'}
@@ -549,10 +675,10 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
             {packageCountLabel}
           </Typography>
 
-          <Tooltip title="Refresh board">
+          <Tooltip title={formatMessage(messages.refreshBoard)}>
             <IconButton
               onClick={handleManualRefresh}
-              aria-label="Refresh board"
+              aria-label={formatMessage(messages.refreshBoard)}
               disabled={refreshing}
               sx={{ flexShrink: 0 }}
             >
@@ -636,12 +762,13 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
                         contentPaths: draggingCard.contentPaths,
                         contentTypes: draggingCard.contentTypes
                       },
-                      state.currentUserGroups
+                      state.currentUserGroups,
+                      formatMessage
                     )
                   : { allowed: true as const };
                 const isDropDisabled = !dropCheck.allowed;
                 const dropBlockedMessage =
-                  dropCheck.message || TRANSITION_BLOCKED_MESSAGE || CONTENT_RULE_BLOCKED_MESSAGE;
+                  dropCheck.message || formatMessage(TRANSITION_BLOCKED_MESSAGE);
 
                 return (
                 <Paper
@@ -696,10 +823,10 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
                         arrow
                         placement="top"
                         enterDelay={200}
-                        title="Your role satisfies this step's role rule"
+                        title={formatMessage(messages.roleSatisfiesStepRule)}
                       >
                         <PersonRoundedIcon
-                          aria-label={`You are responsible for ${list.name}`}
+                          aria-label={formatMessage(messages.responsibleForStep, { stepName: list.name })}
                           sx={(theme) => ({ flexShrink: 0, fontSize: 17, color: theme.palette.text.secondary })}
                         />
                       </Tooltip>
@@ -716,9 +843,9 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
                               variant="caption"
                               sx={{ fontWeight: 600, display: 'block' }}
                             >
-                              Automatic actions
+                              {formatMessage(messages.automaticActions)}
                             </Typography>
-                            {getStepActionDescriptions(list.actionType).map((description) => (
+                            {getStepActionDescriptions(list.actionType, formatMessage).map((description) => (
                               <Typography key={description} component="span" variant="caption" sx={{ display: 'block' }}>
                                 • {description}
                               </Typography>
@@ -728,7 +855,7 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
                       >
                         <IconButton
                           size="small"
-                          aria-label={`Automatic actions for ${list.name}`}
+                          aria-label={formatMessage(messages.automaticActionsForStep, { stepName: list.name })}
                           sx={(theme) => ({
                             flexShrink: 0,
                             p: 0.35,
@@ -800,7 +927,7 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
                     <Button
                       size="small"
                       variant="text"
-                      aria-label="add package"
+                      aria-label={formatMessage(messages.addPackageAriaLabel)}
                       onClick={() => handleAddCardToList(list.id)}
                       sx={(theme) => ({
                         flexShrink: 0,
@@ -813,7 +940,7 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
                         fontWeight: 600
                       })}
                     >
-                      Add package
+                      {formatMessage(messages.addPackage)}
                     </Button>
                   )}
                 </Paper>
@@ -823,14 +950,14 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
         </Box>
       </DragDropContext>
       <Dialog open={createCardOpen} onClose={handleAddCardToListCancel} fullWidth maxWidth="sm">
-        <DialogTitle>New package</DialogTitle>
+        <DialogTitle>{formatMessage(messages.newPackage)}</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
             <TextField
               value={newCardTitle}
               onChange={(e) => setNewCardTitle(e.target.value)}
-              label="Title"
-              placeholder="New package"
+              label={formatMessage(commonMessages.title)}
+              placeholder={formatMessage(messages.newPackage)}
               variant="outlined"
               fullWidth
               autoFocus
@@ -838,7 +965,7 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
             <TextField
               value={newCardDescription}
               onChange={(e) => setNewCardDescription(e.target.value)}
-              label="Description"
+              label={formatMessage(commonMessages.description)}
               variant="outlined"
               fullWidth
               multiline
@@ -848,10 +975,10 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
         </DialogContent>
         <DialogActions>
           <Button onClick={handleAddCardToListCancel} disabled={creating}>
-            Cancel
+            {formatMessage(commonMessages.cancel)}
           </Button>
           <Button onClick={handleCreateCard} disabled={creating}>
-            {creating ? 'Creating…' : 'Create'}
+            {creating ? formatMessage(messages.creating) : formatMessage(messages.create)}
           </Button>
         </DialogActions>
       </Dialog>
@@ -862,26 +989,29 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
         fullWidth
         maxWidth="sm"
       >
-        <DialogTitle>Confirm automatic step action</DialogTitle>
+        <DialogTitle>{formatMessage(messages.confirmStepActionTitle)}</DialogTitle>
         <DialogContent>
           <Typography variant="body1" sx={{ mt: 0.5 }}>
-            Moving <strong>{pendingStepActionMove?.cardName}</strong> to{' '}
-            <strong>{pendingStepActionMove?.stepName}</strong> will automatically perform{' '}
-            <strong>{pendingStepActionMove?.actionLabel}</strong>
-            {pendingStepActionMove?.isArchiveAction
-              ? '. The package will be removed from the board.'
-              : ' on the package\u2019s attached content.'}
+            {formatMessage(
+              pendingStepActionMove?.isArchiveAction ? messages.confirmArchiveStepAction : messages.confirmStepAction,
+              {
+                packageName: pendingStepActionMove?.cardName,
+                stepName: pendingStepActionMove?.stepName,
+                actionLabel: pendingStepActionMove?.actionLabel,
+                strong: (chunks: React.ReactNode[]) => <strong>{chunks}</strong>
+              }
+            )}
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
-            Do you want to continue?
+            {formatMessage(messages.continueQuestion)}
           </Typography>
         </DialogContent>
         <DialogActions>
           <Button onClick={handleCancelStepActionMove} disabled={movingCard}>
-            Cancel
+            {formatMessage(commonMessages.cancel)}
           </Button>
           <Button onClick={handleConfirmStepActionMove} variant="contained" disabled={movingCard}>
-            {movingCard ? 'Moving…' : 'Confirm'}
+            {movingCard ? formatMessage(messages.moving) : formatMessage(messages.confirm)}
           </Button>
         </DialogActions>
       </Dialog>

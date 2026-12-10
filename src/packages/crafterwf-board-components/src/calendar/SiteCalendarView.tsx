@@ -15,6 +15,8 @@ import {
   Typography
 } from '@mui/material';
 
+import { defineMessages, useIntl } from 'react-intl';
+
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
 
 import { TASKS_UPDATED_EVENT } from '../api/taskApi';
@@ -45,7 +47,52 @@ import {
   startOfWeek
 } from '../utils/taskCalendarUtils';
 
-const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const messages = defineMessages({
+  loadFailed: {
+    id: 'org.rd.plugin.crafterwf.siteCalendarView.loadFailed',
+    defaultMessage: 'Unable to load calendar.'
+  },
+  nothingScheduled: {
+    id: 'org.rd.plugin.crafterwf.siteCalendarView.nothingScheduled',
+    defaultMessage: 'Nothing scheduled this day.'
+  },
+  moreEvents: {
+    id: 'org.rd.plugin.crafterwf.siteCalendarView.moreEvents',
+    defaultMessage: '+{count} more'
+  },
+  previousPeriod: {
+    id: 'org.rd.plugin.crafterwf.siteCalendarView.previousPeriod',
+    defaultMessage: 'Previous period'
+  },
+  today: {
+    id: 'org.rd.plugin.crafterwf.siteCalendarView.today',
+    defaultMessage: 'Today'
+  },
+  nextPeriod: {
+    id: 'org.rd.plugin.crafterwf.siteCalendarView.nextPeriod',
+    defaultMessage: 'Next period'
+  },
+  viewDay: {
+    id: 'org.rd.plugin.crafterwf.siteCalendarView.viewDay',
+    defaultMessage: 'Day'
+  },
+  viewWeek: {
+    id: 'org.rd.plugin.crafterwf.siteCalendarView.viewWeek',
+    defaultMessage: 'Week'
+  },
+  viewMonth: {
+    id: 'org.rd.plugin.crafterwf.siteCalendarView.viewMonth',
+    defaultMessage: 'Month'
+  },
+  showUnscheduledTasks: {
+    id: 'org.rd.plugin.crafterwf.siteCalendarView.showUnscheduledTasks',
+    defaultMessage: 'Show unscheduled tasks ({count})'
+  },
+  hideUnscheduledTasks: {
+    id: 'org.rd.plugin.crafterwf.siteCalendarView.hideUnscheduledTasks',
+    defaultMessage: 'Hide unscheduled tasks ({count})'
+  }
+});
 
 function MonthCalendarEventChip({ event, day }: { event: CalendarEvent; day: Date }) {
   const { openEvent } = useCalendarEventActions();
@@ -111,7 +158,18 @@ export interface SiteCalendarViewProps {
   defaultViewMode?: CalendarViewMode;
 }
 
+/**
+ * Calendar of the active site showing package and task dates in a day, week or month view, the chosen view being
+ * remembered per site.
+ *
+ * @param props see {@link SiteCalendarViewProps}.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 const SiteCalendarView = ({ defaultViewMode = 'day' }: SiteCalendarViewProps) => {
+  const { formatMessage, formatDate } = useIntl();
   const siteId = useActiveSiteId();
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [loading, setLoading] = useState(false);
@@ -140,12 +198,12 @@ const SiteCalendarView = ({ defaultViewMode = 'day' }: SiteCalendarViewProps) =>
       },
       error(e) {
         console.error(e);
-        setError('Unable to load calendar.');
+        setError(formatMessage(messages.loadFailed));
         setEvents([]);
         setLoading(false);
       }
     });
-  }, [siteId]);
+  }, [formatMessage, siteId]);
 
   useEffect(() => {
     loadEvents();
@@ -188,7 +246,7 @@ const SiteCalendarView = ({ defaultViewMode = 'day' }: SiteCalendarViewProps) =>
     if (dayEvents.length === 0) {
       return compact ? null : (
         <Typography variant="body2" color="text.secondary" sx={{ py: 1 }}>
-          Nothing scheduled this day.
+          {formatMessage(messages.nothingScheduled)}
         </Typography>
       );
     }
@@ -250,6 +308,7 @@ const SiteCalendarView = ({ defaultViewMode = 'day' }: SiteCalendarViewProps) =>
   const renderMonthView = () => {
     const days = getMonthGridDays(anchorDate);
     const today = startOfDay(new Date());
+    const weekdayLabels = days.slice(0, 7).map((day) => formatDate(day, { weekday: 'short' }));
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1, overflow: 'hidden' }}>
         <Box
@@ -261,9 +320,9 @@ const SiteCalendarView = ({ defaultViewMode = 'day' }: SiteCalendarViewProps) =>
             flexShrink: 0
           }}
         >
-          {WEEKDAY_LABELS.map((label) => (
+          {weekdayLabels.map((label, index) => (
             <Typography
-              key={label}
+              key={index}
               variant="caption"
               color="text.secondary"
               sx={{ fontWeight: 700, textAlign: 'center', py: 0.25 }}
@@ -312,7 +371,7 @@ const SiteCalendarView = ({ defaultViewMode = 'day' }: SiteCalendarViewProps) =>
                   ))}
                   {hiddenCount > 0 && (
                     <Typography variant="caption" color="text.secondary" sx={{ pl: 0.5 }}>
-                      +{hiddenCount} more
+                      {formatMessage(messages.moreEvents, { count: hiddenCount })}
                     </Typography>
                   )}
                 </Stack>
@@ -333,17 +392,17 @@ const SiteCalendarView = ({ defaultViewMode = 'day' }: SiteCalendarViewProps) =>
         <Stack direction="row" alignItems="center" spacing={0.5}>
           <IconButton
             size="small"
-            aria-label="Previous period"
+            aria-label={formatMessage(messages.previousPeriod)}
             onClick={() => setAnchorDate((current) => shiftAnchorDate(current, viewMode, -1))}
           >
             <ChevronLeftRoundedIcon fontSize="small" />
           </IconButton>
           <Button size="small" onClick={goToday} sx={{ minWidth: 0, px: 1 }}>
-            Today
+            {formatMessage(messages.today)}
           </Button>
           <IconButton
             size="small"
-            aria-label="Next period"
+            aria-label={formatMessage(messages.nextPeriod)}
             onClick={() => setAnchorDate((current) => shiftAnchorDate(current, viewMode, 1))}
           >
             <ChevronRightRoundedIcon fontSize="small" />
@@ -355,9 +414,9 @@ const SiteCalendarView = ({ defaultViewMode = 'day' }: SiteCalendarViewProps) =>
           value={viewMode}
           onChange={handleViewModeChange}
         >
-          <ToggleButton value="day">Day</ToggleButton>
-          <ToggleButton value="week">Week</ToggleButton>
-          <ToggleButton value="month">Month</ToggleButton>
+          <ToggleButton value="day">{formatMessage(messages.viewDay)}</ToggleButton>
+          <ToggleButton value="week">{formatMessage(messages.viewWeek)}</ToggleButton>
+          <ToggleButton value="month">{formatMessage(messages.viewMonth)}</ToggleButton>
         </ToggleButtonGroup>
       </Stack>
 
@@ -386,7 +445,9 @@ const SiteCalendarView = ({ defaultViewMode = 'day' }: SiteCalendarViewProps) =>
       {unscheduledTasks.length > 0 && (
         <Box sx={{ flexShrink: 0, pt: 0.5, borderTop: 1, borderColor: 'divider' }}>
           <Button size="small" sx={{ px: 0.5, minWidth: 0, mb: 0.5 }} onClick={() => setShowUnscheduled((prev) => !prev)}>
-            {showUnscheduled ? 'Hide' : 'Show'} unscheduled tasks ({unscheduledTasks.length})
+            {formatMessage(showUnscheduled ? messages.hideUnscheduledTasks : messages.showUnscheduledTasks, {
+              count: unscheduledTasks.length
+            })}
           </Button>
           {showUnscheduled && (
             <Stack spacing={0.75} sx={{ maxHeight: 180, overflowY: 'auto' }}>

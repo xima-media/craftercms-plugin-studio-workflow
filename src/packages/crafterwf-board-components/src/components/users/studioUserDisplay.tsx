@@ -1,8 +1,27 @@
+/**
+ * Labels, display names and avatars of Studio users, together with the assignee options of tasks, shared by every view
+ * that shows a user.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
+
 import * as React from 'react';
 
 import { Avatar, MenuItem, Stack, Typography } from '@mui/material';
+import { defineMessages } from 'react-intl';
+
+import { getCurrentIntl } from '@craftercms/studio-ui/utils/i18n';
 
 import { contrastTextColor, getInitials, toColor } from '../../utils/userAvatarUtils';
+
+const messages = defineMessages({
+  userWithId: {
+    id: 'org.rd.plugin.crafterwf.studioUserDisplay.userWithId',
+    defaultMessage: 'User #{userId}'
+  }
+});
 
 export interface TaskAssigneeOption {
   id: number;
@@ -69,6 +88,14 @@ export function findAssigneeOption(
   return options.find((option) => option.id === id) ?? options.find((option) => option.username === username);
 }
 
+/**
+ * Resolves the name shown for a task's assignee, translating the placeholder for an unknown user via Studio's intl.
+ *
+ * @param assigneeId the assignee's Studio user id
+ * @param assigneeUsername the assignee's username, if the backend sent it
+ * @param options the known assignees, matched by id first and username second
+ * @return the matching option's label, else the username, else a translated "User #id"
+ */
 export function resolveAssigneeLabel(
   assigneeId: number,
   assigneeUsername: string | undefined,
@@ -78,7 +105,7 @@ export function resolveAssigneeLabel(
   if (option) {
     return option.label;
   }
-  return assigneeUsername || `User #${assigneeId}`;
+  return assigneeUsername || getCurrentIntl().formatMessage(messages.userWithId, { userId: String(assigneeId) });
 }
 
 export function UserAvatarLabel({

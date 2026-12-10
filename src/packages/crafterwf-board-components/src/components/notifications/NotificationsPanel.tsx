@@ -14,6 +14,7 @@ import {
   Typography
 } from '@mui/material';
 import { useDispatch } from 'react-redux';
+import { defineMessages, useIntl } from 'react-intl';
 
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
 
@@ -34,8 +35,81 @@ import {
   notificationTargetTypeLabel,
   openNotificationTarget
 } from '../../utils/notificationNavigation';
+import { commonMessages } from '../../i18n/commonMessages';
 
-function formatDate(value?: string | null): string {
+const messages = defineMessages({
+  loadSettingsError: {
+    id: 'org.rd.plugin.crafterwf.notificationsPanel.loadSettingsError',
+    defaultMessage: 'Unable to load email settings.'
+  },
+  loadNotificationsError: {
+    id: 'org.rd.plugin.crafterwf.notificationsPanel.loadNotificationsError',
+    defaultMessage: 'Unable to load notifications.'
+  },
+  saveSettingsError: {
+    id: 'org.rd.plugin.crafterwf.notificationsPanel.saveSettingsError',
+    defaultMessage: 'Unable to save email settings.'
+  },
+  emailDelivery: {
+    id: 'org.rd.plugin.crafterwf.notificationsPanel.emailDelivery',
+    defaultMessage: 'Email delivery'
+  },
+  emailDeliveryDescription: {
+    id: 'org.rd.plugin.crafterwf.notificationsPanel.emailDeliveryDescription',
+    defaultMessage:
+      'Uses the same Crafter Studio SMTP settings as publish/review emails. Custom HTML messages for workflow tasks, ' +
+      'mentions, and bypass alerts.'
+  },
+  sendEmail: {
+    id: 'org.rd.plugin.crafterwf.notificationsPanel.sendEmail',
+    defaultMessage: 'Send email for workflow notifications'
+  },
+  delivery: {
+    id: 'org.rd.plugin.crafterwf.notificationsPanel.delivery',
+    defaultMessage: 'Delivery'
+  },
+  deliveryImmediate: {
+    id: 'org.rd.plugin.crafterwf.notificationsPanel.deliveryImmediate',
+    defaultMessage: 'Immediate'
+  },
+  deliveryDailySummary: {
+    id: 'org.rd.plugin.crafterwf.notificationsPanel.deliveryDailySummary',
+    defaultMessage: 'Daily summary (coming soon)'
+  },
+  summaryTime: {
+    id: 'org.rd.plugin.crafterwf.notificationsPanel.summaryTime',
+    defaultMessage: 'Summary time'
+  },
+  summaryTimeHelper: {
+    id: 'org.rd.plugin.crafterwf.notificationsPanel.summaryTimeHelper',
+    defaultMessage: 'Daily digest is not sent yet; immediate email is used until digest is implemented.'
+  },
+  saving: {
+    id: 'org.rd.plugin.crafterwf.notificationsPanel.saving',
+    defaultMessage: 'Saving…'
+  },
+  saveEmailSettings: {
+    id: 'org.rd.plugin.crafterwf.notificationsPanel.saveEmailSettings',
+    defaultMessage: 'Save email settings'
+  },
+  noNotifications: {
+    id: 'org.rd.plugin.crafterwf.notificationsPanel.noNotifications',
+    defaultMessage: 'No notifications.'
+  },
+  openInInspectMode: {
+    id: 'org.rd.plugin.crafterwf.notificationsPanel.openInInspectMode',
+    defaultMessage: 'Open in inspect mode'
+  },
+});
+
+/**
+ * Formats a notification's creation time as date and time in the given language.
+ *
+ * @param value ISO timestamp, may be empty
+ * @param locale the user's Studio language
+ * @return the formatted value, an empty string for no value, or the input unchanged when it does not parse
+ */
+function formatDate(value: string | null | undefined, locale: string): string {
   if (!value) {
     return '';
   }
@@ -43,13 +117,24 @@ function formatDate(value?: string | null): string {
   if (Number.isNaN(date.getTime())) {
     return value;
   }
-  return date.toLocaleString();
+  return date.toLocaleString(locale);
 }
 
+/**
+ * ICE panel listing the current user's workflow notifications with resolve, archive and open-target actions, together
+ * with the user's delivery settings for notification e-mails.
+ *
+ * @return the panel, showing load errors of the list and of the settings separately.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 const NotificationsPanel = () => {
   const siteId = useActiveSiteId();
   const dispatch = useDispatch();
   const { previewPath, inspectPath } = useStudioItemPreview();
+  const { formatMessage, locale } = useIntl();
   const [notifications, setNotifications] = useState<WorkflowNotification[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -75,10 +160,10 @@ const NotificationsPanel = () => {
         console.error(e);
         setPreferences(null);
         setPreferencesLoading(false);
-        setPreferencesError('Unable to load email settings.');
+        setPreferencesError(formatMessage(messages.loadSettingsError));
       }
     });
-  }, [siteId]);
+  }, [formatMessage, siteId]);
 
   const loadNotifications = useCallback(() => {
     if (!siteId) {
@@ -95,12 +180,12 @@ const NotificationsPanel = () => {
       },
       error(e) {
         console.error(e);
-        setError('Unable to load notifications.');
+        setError(formatMessage(messages.loadNotificationsError));
         setNotifications([]);
         setLoading(false);
       }
     });
-  }, [showArchived, siteId]);
+  }, [formatMessage, showArchived, siteId]);
 
   useEffect(() => {
     loadNotifications();
@@ -128,7 +213,7 @@ const NotificationsPanel = () => {
       error(e) {
         console.error(e);
         setPreferencesSaving(false);
-        setPreferencesError('Unable to save email settings.');
+        setPreferencesError(formatMessage(messages.saveSettingsError));
       }
     });
   };
@@ -137,7 +222,7 @@ const NotificationsPanel = () => {
     if (!canOpenNotificationTarget(notification)) {
       return;
     }
-    openNotificationTarget(dispatch, siteId, notification, previewPath, inspectPath);
+    openNotificationTarget(dispatch, siteId, notification, formatMessage, previewPath, inspectPath);
   };
 
   const handleResolve = (notificationId: string, resolved: boolean) => {
@@ -176,10 +261,10 @@ const NotificationsPanel = () => {
         }}
       >
         <Typography variant="body2" fontWeight={600} sx={{ mb: 0.75 }}>
-          Email delivery
+          {formatMessage(messages.emailDelivery)}
         </Typography>
         <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
-          Uses the same Crafter Studio SMTP settings as publish/review emails. Custom HTML messages for workflow tasks, mentions, and bypass alerts.
+          {formatMessage(messages.emailDeliveryDescription)}
         </Typography>
         {preferencesLoading && !preferences ? (
           <CircularProgress size={20} />
@@ -195,13 +280,13 @@ const NotificationsPanel = () => {
                   }
                 />
               }
-              label="Send email for workflow notifications"
+              label={formatMessage(messages.sendEmail)}
             />
             <TextField
               select
               size="small"
               fullWidth
-              label="Delivery"
+              label={formatMessage(messages.delivery)}
               value={preferences.deliveryMode}
               disabled={!preferences.emailEnabled}
               onChange={(event) =>
@@ -215,14 +300,14 @@ const NotificationsPanel = () => {
                 )
               }
             >
-              <MenuItem value="immediate">Immediate</MenuItem>
-              <MenuItem value="daily_summary">Daily summary (coming soon)</MenuItem>
+              <MenuItem value="immediate">{formatMessage(messages.deliveryImmediate)}</MenuItem>
+              <MenuItem value="daily_summary">{formatMessage(messages.deliveryDailySummary)}</MenuItem>
             </TextField>
             {preferences.deliveryMode === 'daily_summary' && (
               <TextField
                 size="small"
                 fullWidth
-                label="Summary time"
+                label={formatMessage(messages.summaryTime)}
                 placeholder="09:00"
                 value={preferences.summaryTime ?? ''}
                 disabled={!preferences.emailEnabled}
@@ -231,7 +316,7 @@ const NotificationsPanel = () => {
                     prev ? { ...prev, summaryTime: event.target.value } : prev
                   )
                 }
-                helperText="Daily digest is not sent yet; immediate email is used until digest is implemented."
+                helperText={formatMessage(messages.summaryTimeHelper)}
               />
             )}
             <Button
@@ -241,7 +326,7 @@ const NotificationsPanel = () => {
               onClick={handleSavePreferences}
               sx={{ alignSelf: 'flex-start' }}
             >
-              {preferencesSaving ? 'Saving…' : 'Save email settings'}
+              {preferencesSaving ? formatMessage(messages.saving) : formatMessage(messages.saveEmailSettings)}
             </Button>
           </Stack>
         ) : null}
@@ -263,13 +348,13 @@ const NotificationsPanel = () => {
         </Typography>
       ) : notifications.length === 0 ? (
         <Typography variant="body2" color="text.secondary" sx={{ py: 1 }}>
-          No notifications.
+          {formatMessage(messages.noNotifications)}
         </Typography>
       ) : (
         <Stack spacing={0.75}>
           {notifications.map((notification) => {
-            const typeLabel = notificationTargetTypeLabel(notification.targetType);
-            const linkLabel = notificationTargetLinkLabel(notification);
+            const typeLabel = notificationTargetTypeLabel(notification.targetType, formatMessage);
+            const linkLabel = notificationTargetLinkLabel(notification, formatMessage);
             const canOpen = canOpenNotificationTarget(notification);
 
             return (
@@ -288,10 +373,10 @@ const NotificationsPanel = () => {
                     {notification.title}
                   </Typography>
                   {notification.resolved && (
-                    <Chip label="Resolved" size="small" color="success" variant="outlined" sx={{ height: 20, fontSize: '0.65rem' }} />
+                    <Chip label={formatMessage(commonMessages.resolved)} size="small" color="success" variant="outlined" sx={{ height: 20, fontSize: '0.65rem' }} />
                   )}
                   {notification.archived && (
-                    <Chip label="Archived" size="small" variant="outlined" sx={{ height: 20, fontSize: '0.65rem' }} />
+                    <Chip label={formatMessage(commonMessages.archived)} size="small" variant="outlined" sx={{ height: 20, fontSize: '0.65rem' }} />
                   )}
                 </Stack>
                 {notification.message && (
@@ -313,7 +398,7 @@ const NotificationsPanel = () => {
                         component="button"
                         type="button"
                         title={
-                          notification.targetType === 'content' ? 'Open in inspect mode' : undefined
+                          notification.targetType === 'content' ? formatMessage(messages.openInInspectMode) : undefined
                         }
                         onClick={() => handleOpenTarget(notification)}
                         sx={{
@@ -343,7 +428,7 @@ const NotificationsPanel = () => {
                   </Typography>
                 )}
                 <Typography variant="caption" color="text.secondary">
-                  {formatDate(notification.createdOn)}
+                  {formatDate(notification.createdOn, locale)}
                 </Typography>
                 {!notification.archived && (
                   <Stack direction="row" spacing={1} sx={{ mt: 0.75, flexWrap: 'wrap' }}>
@@ -352,16 +437,16 @@ const NotificationsPanel = () => {
                       sx={{ px: 0, minWidth: 0 }}
                       onClick={() => handleResolve(notification.id, !notification.resolved)}
                     >
-                      {notification.resolved ? 'Reopen' : 'Resolve'}
+                      {notification.resolved ? formatMessage(commonMessages.reopen) : formatMessage(commonMessages.resolve)}
                     </Button>
                     <Button size="small" sx={{ px: 0, minWidth: 0 }} onClick={() => handleArchive(notification.id, true)}>
-                      Archive
+                      {formatMessage(commonMessages.archive)}
                     </Button>
                   </Stack>
                 )}
                 {notification.archived && (
                   <Button size="small" sx={{ mt: 0.75, px: 0, minWidth: 0 }} onClick={() => handleArchive(notification.id, false)}>
-                    Restore
+                    {formatMessage(commonMessages.restore)}
                   </Button>
                 )}
               </Box>
@@ -376,7 +461,7 @@ const NotificationsPanel = () => {
           sx={{ alignSelf: 'flex-start', px: 0, minWidth: 0 }}
           onClick={() => setShowArchived((prev) => !prev)}
         >
-          {showArchived ? 'Hide archived' : 'Show archived'}
+          {showArchived ? formatMessage(commonMessages.hideArchived) : formatMessage(commonMessages.showArchived)}
         </Button>
       )}
     </Stack>

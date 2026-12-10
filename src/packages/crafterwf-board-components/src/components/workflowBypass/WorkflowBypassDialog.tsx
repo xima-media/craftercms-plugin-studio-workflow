@@ -16,8 +16,10 @@ import {
 } from '@mui/material';
 import BlockRoundedIcon from '@mui/icons-material/BlockRounded';
 import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
+import { defineMessages, useIntl } from 'react-intl';
 
 import { WorkflowBypassStudioAction, WorkflowBypassViolation } from '../../api/bypassApi';
+import { commonMessages } from '../../i18n/commonMessages';
 
 export interface WorkflowBypassDialogProps {
   open: boolean;
@@ -30,28 +32,61 @@ export interface WorkflowBypassDialogProps {
   onConfirm(): void;
 }
 
-function actionLabel(action: WorkflowBypassStudioAction): string {
-  switch (action) {
-    case 'request_publish':
-      return 'request publish';
-    case 'reject':
-      return 'reject';
-    default:
-      return 'publish';
+const messages = defineMessages({
+  checkingTitle: {
+    id: 'org.rd.plugin.crafterwf.workflowBypassDialog.checkingTitle',
+    defaultMessage: 'Checking workflow…'
+  },
+  bypassWarningTitle: {
+    id: 'org.rd.plugin.crafterwf.workflowBypassDialog.bypassWarningTitle',
+    defaultMessage: 'Workflow bypass warning'
+  },
+  stepRequiredTitle: {
+    id: 'org.rd.plugin.crafterwf.workflowBypassDialog.stepRequiredTitle',
+    defaultMessage: 'Workflow step required'
+  },
+  checkingText: {
+    id: 'org.rd.plugin.crafterwf.workflowBypassDialog.checkingText',
+    defaultMessage: 'Checking whether this content is in an active workflow package…'
+  },
+  bypassWarningText: {
+    id: 'org.rd.plugin.crafterwf.workflowBypassDialog.bypassWarningText',
+    defaultMessage:
+      'You are about to {action, select, request_publish {request publish} reject {reject} other {publish}} content outside the configured workflow step. Review the package details below. You may continue after acknowledging this warning.'
+  },
+  blockedText: {
+    id: 'org.rd.plugin.crafterwf.workflowBypassDialog.blockedText',
+    defaultMessage:
+      '{action, select, request_publish {Request publish} reject {Reject} other {Publish}} is blocked because this content is in a workflow package that is not on the correct step. Move the package to the step that runs this action, then try again.'
+  },
+  violationWorkflow: {
+    id: 'org.rd.plugin.crafterwf.workflowBypassDialog.violationWorkflow',
+    defaultMessage: '<strong>Workflow:</strong> {name}'
+  },
+  violationCurrentStep: {
+    id: 'org.rd.plugin.crafterwf.workflowBypassDialog.violationCurrentStep',
+    defaultMessage: '<strong>Current step:</strong> {name}'
+  },
+  acknowledgeLabel: {
+    id: 'org.rd.plugin.crafterwf.workflowBypassDialog.acknowledgeLabel',
+    defaultMessage: 'I understand this action bypasses the workflow step.'
+  },
+  continue: {
+    id: 'org.rd.plugin.crafterwf.workflowBypassDialog.continue',
+    defaultMessage: 'Continue'
   }
-}
+});
 
-function actionNoun(action: WorkflowBypassStudioAction): string {
-  switch (action) {
-    case 'request_publish':
-      return 'Request publish';
-    case 'reject':
-      return 'Reject';
-    default:
-      return 'Publish';
-  }
-}
-
+/**
+ * Dialog shown when a Studio publish, publish request or rejection hits content in a package outside its configured
+ * step, blocking the action or, if the workflow allows it, letting the user acknowledge the bypass and continue.
+ *
+ * @param props the dialog state, the violations found and the callbacks, see {@link WorkflowBypassDialogProps}.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 const WorkflowBypassDialog = ({
   open,
   checking = false,
@@ -62,6 +97,7 @@ const WorkflowBypassDialog = ({
   onCancel,
   onConfirm
 }: WorkflowBypassDialogProps) => {
+  const { formatMessage } = useIntl();
   const [acknowledged, setAcknowledged] = useState(false);
 
   React.useEffect(() => {
@@ -88,19 +124,19 @@ const WorkflowBypassDialog = ({
         ) : (
           <BlockRoundedIcon color="error" />
         )}
-        {checking ? 'Checking workflow…' : allowUiBypass ? 'Workflow bypass warning' : 'Workflow step required'}
+        {formatMessage(
+          checking ? messages.checkingTitle : allowUiBypass ? messages.bypassWarningTitle : messages.stepRequiredTitle
+        )}
       </DialogTitle>
       <DialogContent dividers>
         {checking ? (
           <Typography variant="body2" color="text.secondary">
-            Checking whether this content is in an active workflow package…
+            {formatMessage(messages.checkingText)}
           </Typography>
         ) : (
         <Stack spacing={2}>
           <Typography variant="body2" color="text.secondary">
-            {allowUiBypass
-              ? `You are about to ${actionLabel(action)} content outside the configured workflow step. Review the package details below. You may continue after acknowledging this warning.`
-              : `${actionNoun(action)} is blocked because this content is in a workflow package that is not on the correct step. Move the package to the step that runs this action, then try again.`}
+            {formatMessage(allowUiBypass ? messages.bypassWarningText : messages.blockedText, { action })}
           </Typography>
           {primaryMessage && (
             <Alert severity={allowUiBypass ? 'warning' : 'error'} sx={{ alignItems: 'flex-start' }}>
@@ -119,10 +155,16 @@ const WorkflowBypassDialog = ({
             >
               <Typography variant="subtitle2">{violation.packageTitle}</Typography>
               <Typography variant="body2">
-                <strong>Workflow:</strong> {violation.workflowName}
+                {formatMessage(messages.violationWorkflow, {
+                  name: violation.workflowName,
+                  strong: (chunks) => <strong>{chunks}</strong>
+                })}
               </Typography>
               <Typography variant="body2">
-                <strong>Current step:</strong> {violation.currentStepName}
+                {formatMessage(messages.violationCurrentStep, {
+                  name: violation.currentStepName,
+                  strong: (chunks) => <strong>{chunks}</strong>
+                })}
               </Typography>
               <Typography variant="caption" color="text.secondary">
                 {violation.contentPath}
@@ -138,7 +180,7 @@ const WorkflowBypassDialog = ({
                   disabled={acknowledging}
                 />
               }
-              label="I understand this action bypasses the workflow step."
+              label={formatMessage(messages.acknowledgeLabel)}
             />
           )}
         </Stack>
@@ -147,12 +189,12 @@ const WorkflowBypassDialog = ({
       <DialogActions>
         {checking ? (
           <Button onClick={onCancel} disabled={acknowledging}>
-            Cancel
+            {formatMessage(commonMessages.cancel)}
           </Button>
         ) : allowUiBypass ? (
           <>
             <Button onClick={onCancel} disabled={acknowledging}>
-              Cancel
+              {formatMessage(commonMessages.cancel)}
             </Button>
             <Button
               variant="contained"
@@ -160,12 +202,12 @@ const WorkflowBypassDialog = ({
               disabled={!acknowledged || acknowledging}
               onClick={onConfirm}
             >
-              Continue
+              {formatMessage(messages.continue)}
             </Button>
           </>
         ) : (
           <Button variant="contained" onClick={onCancel}>
-            Close
+            {formatMessage(commonMessages.close)}
           </Button>
         )}
       </DialogActions>

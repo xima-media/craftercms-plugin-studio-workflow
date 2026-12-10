@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { useDispatch } from 'react-redux';
+import { defineMessages, useIntl } from 'react-intl';
 
 import { Typography, Button } from '@mui/material';
 
@@ -52,6 +53,55 @@ export interface CardActionsProps {
   variant?: 'icon' | 'button';
 }
 
+const messages = defineMessages({
+  packageActions: {
+    id: 'org.rd.plugin.crafterwf.cardActions.packageActions',
+    defaultMessage: 'package actions'
+  },
+  actions: {
+    id: 'org.rd.plugin.crafterwf.cardActions.actions',
+    defaultMessage: 'Actions'
+  },
+  newPage: {
+    id: 'org.rd.plugin.crafterwf.cardActions.newPage',
+    defaultMessage: 'New Page'
+  },
+  newComponent: {
+    id: 'org.rd.plugin.crafterwf.cardActions.newComponent',
+    defaultMessage: 'New Component'
+  },
+  existingContent: {
+    id: 'org.rd.plugin.crafterwf.cardActions.existingContent',
+    defaultMessage: 'Existing Content'
+  },
+  requestReview: {
+    id: 'org.rd.plugin.crafterwf.cardActions.requestReview',
+    defaultMessage: 'Request Review'
+  },
+  rejectSubmission: {
+    id: 'org.rd.plugin.crafterwf.cardActions.rejectSubmission',
+    defaultMessage: 'Reject Submission'
+  },
+  publish: {
+    id: 'org.rd.plugin.crafterwf.cardActions.publish',
+    defaultMessage: 'Publish'
+  },
+  archivePackage: {
+    id: 'org.rd.plugin.crafterwf.cardActions.archivePackage',
+    defaultMessage: 'Archive Package'
+  }
+});
+
+/**
+ * Action menu of a package, offering to add new or existing content and to request review, reject, publish or archive
+ * the package.
+ *
+ * @param props see {@link CardActionsProps}.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 const CardActions = ({
   card,
   cardDetails,
@@ -63,6 +113,7 @@ const CardActions = ({
 }: CardActionsProps) => {
   const siteId = useActiveSiteId();
   const dispatch = useDispatch();
+  const { formatMessage } = useIntl();
 
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
   const [contentSearchOpen, setContentSearchOpen] = React.useState(false);
@@ -299,7 +350,7 @@ const CardActions = ({
           id={triggerId}
           size="small"
           variant="outlined"
-          aria-label="package actions"
+          aria-label={formatMessage(messages.packageActions)}
           aria-controls={open ? menuId : undefined}
           aria-expanded={open ? 'true' : undefined}
           aria-haspopup="true"
@@ -314,12 +365,12 @@ const CardActions = ({
             }
           })}
         >
-          Actions
+          {formatMessage(messages.actions)}
         </Button>
       ) : (
         <IconButton
           id={triggerId}
-          aria-label="package actions"
+          aria-label={formatMessage(messages.packageActions)}
           aria-controls={open ? menuId : undefined}
           aria-expanded={open ? 'true' : undefined}
           aria-haspopup="true"
@@ -341,13 +392,13 @@ const CardActions = ({
         }}
       >
         <MenuItem key="createPage" onClick={handleCreatePage}>
-          <Typography>New Page</Typography>
+          <Typography>{formatMessage(messages.newPage)}</Typography>
         </MenuItem>
         <MenuItem key="createComponent" onClick={handleCreateComponent}>
-          <Typography>New Component</Typography>
+          <Typography>{formatMessage(messages.newComponent)}</Typography>
         </MenuItem>
         <MenuItem key="attachExistingContent" onClick={handleAttachExistingContent}>
-          <Typography>Existing Content</Typography>
+          <Typography>{formatMessage(messages.existingContent)}</Typography>
         </MenuItem>
         <Divider />
         <MenuItem
@@ -355,25 +406,25 @@ const CardActions = ({
           onClick={handleRequestReviewOfContent}
           style={{ display: hasItemsForReview ? 'block' : 'none' }}
         >
-          <Typography>Request Review</Typography>
+          <Typography>{formatMessage(messages.requestReview)}</Typography>
         </MenuItem>
         <MenuItem
           key="rejectContent"
           onClick={handleRejectContent}
           style={{ display: hasItemsInReview ? 'block' : 'none' }}
         >
-          <Typography>Reject Submission</Typography>
+          <Typography>{formatMessage(messages.rejectSubmission)}</Typography>
         </MenuItem>
         <MenuItem
           key="publishContent"
           onClick={handlePublishContent}
           style={{ display: hasItemsForPublish ? 'block' : 'none' }}
         >
-          <Typography>Publish</Typography>
+          <Typography>{formatMessage(messages.publish)}</Typography>
         </MenuItem>
         <Divider style={{ display: hasItems ? 'block' : 'none' }} />
         <MenuItem key="archivePackage" onClick={handleArchivePackage}>
-          <Typography>Archive Package</Typography>
+          <Typography>{formatMessage(messages.archivePackage)}</Typography>
         </MenuItem>
       </Menu>
       <ContentSearchAttachDialog

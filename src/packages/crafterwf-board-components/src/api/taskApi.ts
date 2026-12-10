@@ -1,3 +1,14 @@
+/**
+ * Client calls and types for tasks, those of a package and those across the site, along with the browser event
+ * other panels listen to when tasks change.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
+import { getCurrentIntl } from '@craftercms/studio-ui/utils/i18n';
+
+import { commonMessages } from '../i18n/commonMessages';
 import { pluginGet, pluginPost } from './pluginHttp';
 import { openWorkflowBoard } from '../utils/openWorkflowBoard';
 import type { Dispatch } from 'redux';
@@ -229,11 +240,19 @@ export function listPackageTasks(
   );
 }
 
+/**
+ * Opens the workflow board in Studio's widget dialog with the given package's details shown.
+ *
+ * @param dispatch Studio's Redux dispatch
+ * @param workflowId workflow whose board is opened
+ * @param packageId package whose details open on the board
+ * @param boardTitle dialog title, defaults to the translated word for workflow
+ */
 export function openWorkflowPackage(
   dispatch: Dispatch,
   workflowId: string,
   packageId: string,
-  boardTitle = 'Workflow'
+  boardTitle = getCurrentIntl().formatMessage(commonMessages.workflow)
 ) {
   openWorkflowBoard(dispatch, boardTitle, { workflowId, openPackageId: packageId });
 }

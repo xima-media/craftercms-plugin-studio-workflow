@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import { Box, Button, Popover, Stack, Typography } from '@mui/material';
 import ArrowDropDownRoundedIcon from '@mui/icons-material/ArrowDropDownRounded';
+import { defineMessages, useIntl } from 'react-intl';
 
 import { ColorSwatch, resolveStepColor } from '../colors';
 
@@ -18,6 +19,17 @@ export interface ColorSwatchPickerProps {
   variant?: 'inline' | 'menu';
 }
 
+const messages = defineMessages({
+  color: {
+    id: 'org.rd.plugin.crafterwf.colorSwatchPicker.color',
+    defaultMessage: 'Color'
+  },
+  labeledColor: {
+    id: 'org.rd.plugin.crafterwf.colorSwatchPicker.labeledColor',
+    defaultMessage: '{label}: {color}'
+  }
+});
+
 function SwatchButton({
   swatch,
   selected,
@@ -31,14 +43,16 @@ function SwatchButton({
   size: number;
   onSelect(): void;
 }) {
+  const { formatMessage } = useIntl();
+  const swatchLabel = formatMessage(swatch.label);
   return (
     <Box
       component="button"
       type="button"
       role="radio"
       aria-checked={selected}
-      aria-label={swatch.label}
-      title={swatch.label}
+      aria-label={swatchLabel}
+      title={swatchLabel}
       onClick={onSelect}
       sx={(theme) => ({
         width: size,
@@ -64,6 +78,15 @@ function SwatchButton({
   );
 }
 
+/**
+ * Picker for one of a set of color swatches, either as an always visible grid or as a compact trigger opening a popover.
+ *
+ * @param props see {@link ColorSwatchPickerProps}.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 const ColorSwatchPicker = ({
   label,
   swatches,
@@ -73,14 +96,16 @@ const ColorSwatchPicker = ({
   size = 28,
   variant = 'menu'
 }: ColorSwatchPickerProps) => {
+  const { formatMessage } = useIntl();
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const selected = swatches.find((swatch) => swatch.id === value) ?? swatches[0];
+  const selectedLabel = formatMessage(selected.label);
   const open = Boolean(anchorEl);
 
   const grid = (
     <Box
       role="radiogroup"
-      aria-label={label || 'Color'}
+      aria-label={label || formatMessage(messages.color)}
       sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, maxWidth: 320 }}
     >
       {swatches.map((swatch) => (
@@ -120,7 +145,7 @@ const ColorSwatchPicker = ({
         onClick={(event) => setAnchorEl(event.currentTarget)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label={label ? `${label}: ${selected.label}` : selected.label}
+        aria-label={label ? formatMessage(messages.labeledColor, { label, color: selectedLabel }) : selectedLabel}
         sx={{
           minWidth: 0,
           px: 1,

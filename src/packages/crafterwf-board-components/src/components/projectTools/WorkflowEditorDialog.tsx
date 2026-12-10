@@ -30,6 +30,7 @@ import {
   Typography
 } from '@mui/material';
 import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
+import { defineMessages, useIntl } from 'react-intl';
 
 import { ApiResponse, ApiResponseErrorState } from '@craftercms/studio-ui';
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
@@ -55,6 +56,7 @@ import {
   stepActionTypeFromLegacy
 } from '../../stepActions';
 import { defaultContentRule, defaultRoleRule } from '../../stepRules';
+import { commonMessages } from '../../i18n/commonMessages';
 import { EditorEventListener, mapDetailListeners } from '../../eventListeners';
 import {
   EditorPackageBuilder,
@@ -79,6 +81,158 @@ import {
 } from './workflowFlowEdges';
 
 type EditorStep = FlowEditorStep;
+
+const messages = defineMessages({
+  newStepName: {
+    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.newStepName',
+    defaultMessage: 'New Step'
+  },
+  minimumOneStep: {
+    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.minimumOneStep',
+    defaultMessage: 'A workflow must have at least one step.'
+  },
+  workflowNameRequired: {
+    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.workflowNameRequired',
+    defaultMessage: 'Workflow name is required.'
+  },
+  stepNameRequired: {
+    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.stepNameRequired',
+    defaultMessage: 'Every step needs a name.'
+  },
+  stepNameTooLong: {
+    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.stepNameTooLong',
+    defaultMessage: 'Step names must be {maxLength} characters or fewer.'
+  },
+  noActiveSite: {
+    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.noActiveSite',
+    defaultMessage: 'No active site selected.'
+  },
+  invalidEventListener: {
+    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.invalidEventListener',
+    defaultMessage: 'Every event listener needs a package name prefix and target step.'
+  },
+  saveFailed: {
+    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.saveFailed',
+    defaultMessage: 'Unable to save workflow.'
+  },
+  closeEditor: {
+    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.closeEditor',
+    defaultMessage: 'Close workflow editor'
+  },
+  dialogTitle: {
+    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.dialogTitle',
+    defaultMessage: 'Edit workflow — {name}'
+  },
+  untitledWorkflow: {
+    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.untitledWorkflow',
+    defaultMessage: 'Untitled'
+  },
+  saving: {
+    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.saving',
+    defaultMessage: 'Saving…'
+  },
+  saveWorkflow: {
+    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.saveWorkflow',
+    defaultMessage: 'Save workflow'
+  },
+  workflowName: {
+    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.workflowName',
+    defaultMessage: 'Workflow name'
+  },
+  boardBackground: {
+    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.boardBackground',
+    defaultMessage: 'Board background'
+  },
+  workflowFlow: {
+    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.workflowFlow',
+    defaultMessage: 'Workflow flow'
+  },
+  workflowFlowHint: {
+    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.workflowFlowHint',
+    defaultMessage: 'Drag steps to move them. Use the toolbar to zoom. Connect steps with the blue dots on each card.'
+  },
+  stepSettingsTitle: {
+    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.stepSettingsTitle',
+    defaultMessage: 'Step settings — {stepName}'
+  },
+  rules: {
+    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.rules',
+    defaultMessage: 'Rules'
+  },
+  removeStep: {
+    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.removeStep',
+    defaultMessage: 'Remove step'
+  },
+  stepName: {
+    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.stepName',
+    defaultMessage: 'Step name'
+  },
+  color: {
+    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.color',
+    defaultMessage: 'Color'
+  },
+  terminal: {
+    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.terminal',
+    defaultMessage: 'Terminal'
+  },
+  allowAddPackage: {
+    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.allowAddPackage',
+    defaultMessage: 'Allow add package'
+  },
+  noAction: {
+    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.noAction',
+    defaultMessage: 'No Action'
+  },
+  publishActionLegend: {
+    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.publishActionLegend',
+    defaultMessage: 'Publish action (arrow to next step on success)'
+  },
+  otherActionsLegend: {
+    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.otherActionsLegend',
+    defaultMessage: 'Other automated actions'
+  },
+  archiveActionHint: {
+    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.archiveActionHint',
+    defaultMessage:
+      'Archiving removes the package from the board. It is no longer in the workflow — no success step is used.'
+  },
+  successStep: {
+    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.successStep',
+    defaultMessage: 'Step on success'
+  },
+  noSuccessStep: {
+    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.noSuccessStep',
+    defaultMessage: 'None — stay on current step'
+  },
+  selectStepHint: {
+    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.selectStepHint',
+    defaultMessage: 'Click a step in the flow canvas above to edit its settings.'
+  },
+  detailsAndGuardSettings: {
+    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.detailsAndGuardSettings',
+    defaultMessage: 'Workflow details & guard settings'
+  },
+  allowUiBypass: {
+    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.allowUiBypass',
+    defaultMessage: 'Allow workflow bypass after acknowledgement'
+  },
+  guardMessage: {
+    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.guardMessage',
+    defaultMessage: 'Workflow guard message'
+  },
+  guardMessageHelp: {
+    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.guardMessageHelp',
+    defaultMessage: 'Optional message when publish/reject is blocked or bypass acknowledgement is required.'
+  },
+  eventListeners: {
+    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.eventListeners',
+    defaultMessage: 'Content event listeners'
+  },
+  packageBuilder: {
+    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.packageBuilder',
+    defaultMessage: 'Package builder'
+  }
+});
 
 export interface WorkflowEditorDialogProps {
   open: boolean;
@@ -148,8 +302,20 @@ function mapDetailSteps(steps: WorkflowStepDto[]): EditorStep[] {
   return mapped;
 }
 
+/**
+ * Dialog for editing one workflow definition: its steps on the flow canvas, the details and bypass guard settings, the
+ * content event listeners and the package builder, validated on the client before the whole definition is saved.
+ *
+ * @param props dialog state, the definition to edit and the callbacks, see {@link WorkflowEditorDialogProps}.
+ * @return the dialog, which keeps itself open and shows the error when saving fails.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditorDialogProps) => {
   const siteId = useActiveSiteId();
+  const { formatMessage } = useIntl();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [bypassWarningMessage, setBypassWarningMessage] = useState('');
@@ -273,7 +439,7 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
       ...steps,
       {
         clientKey,
-        name: 'New Step',
+        name: formatMessage(messages.newStepName),
         color: STEP_COLOR_SWATCHES[0].id,
         isTerminal: false,
         allowAddPackage: false,
@@ -285,7 +451,7 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
 
   const handleRemoveStep = (index: number) => {
     if (steps.length <= 1) {
-      setValidationError('A workflow must have at least one step.');
+      setValidationError(formatMessage(messages.minimumOneStep));
       return;
     }
     setValidationError(null);
@@ -337,29 +503,29 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
 
   const handleSave = () => {
     if (!name.trim()) {
-      setValidationError('Workflow name is required.');
+      setValidationError(formatMessage(messages.workflowNameRequired));
       return;
     }
     if (steps.some((step) => !step.name?.trim())) {
-      setValidationError('Every step needs a name.');
+      setValidationError(formatMessage(messages.stepNameRequired));
       return;
     }
     if (steps.some((step) => (step.name?.trim().length ?? 0) > STEP_NAME_MAX_LENGTH)) {
-      setValidationError(`Step names must be ${STEP_NAME_MAX_LENGTH} characters or fewer.`);
+      setValidationError(formatMessage(messages.stepNameTooLong, { maxLength: STEP_NAME_MAX_LENGTH }));
       return;
     }
     if (!siteId) {
-      setValidationError('No active site selected.');
+      setValidationError(formatMessage(messages.noActiveSite));
       return;
     }
     const invalidListener = [...createListeners, ...editListeners].find(
       (listener) => !listener.packageNamePrefix?.trim() || !listener.stepId
     );
     if (invalidListener) {
-      setValidationError('Every event listener needs a package name prefix and target step.');
+      setValidationError(formatMessage(messages.invalidEventListener));
       return;
     }
-    const packageBuilderError = validatePackageBuilder(packageBuilder);
+    const packageBuilderError = validatePackageBuilder(packageBuilder, formatMessage);
     if (packageBuilderError) {
       setValidationError(packageBuilderError);
       return;
@@ -420,7 +586,7 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
         console.error(e);
         setSaving(false);
         setError(
-          e.response?.response ?? ({ code: '?', message: 'Unable to save workflow.' } as ApiResponse)
+          e.response?.response ?? ({ code: '?', message: formatMessage(messages.saveFailed) } as ApiResponse)
         );
       }
     });
@@ -438,17 +604,17 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
     >
       <AppBar sx={{ position: 'sticky', top: 0, zIndex: (theme) => theme.zIndex.appBar + 1 }} color="default" elevation={1}>
         <Toolbar>
-          <IconButton edge="start" aria-label="Close workflow editor" onClick={onClose} disabled={saving}>
+          <IconButton edge="start" aria-label={formatMessage(messages.closeEditor)} onClick={onClose} disabled={saving}>
             <CloseRoundedIcon />
           </IconButton>
           <Typography sx={{ flex: 1, ml: 1 }} variant="h6" component="div" noWrap>
-            Edit workflow — {name.trim() || 'Untitled'}
+            {formatMessage(messages.dialogTitle, { name: name.trim() || formatMessage(messages.untitledWorkflow) })}
           </Typography>
           <Button onClick={onClose} disabled={saving} sx={{ mr: 1 }}>
-            Cancel
+            {formatMessage(commonMessages.cancel)}
           </Button>
           <Button variant="contained" onClick={handleSave} disabled={saving}>
-            {saving ? 'Saving…' : 'Save workflow'}
+            {formatMessage(saving ? messages.saving : messages.saveWorkflow)}
           </Button>
         </Toolbar>
       </AppBar>
@@ -464,7 +630,7 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
         >
           <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} alignItems={{ md: 'center' }}>
             <TextField
-              label="Workflow name"
+              label={formatMessage(messages.workflowName)}
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
@@ -474,7 +640,7 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
             />
             <Stack direction="row" alignItems="center" spacing={1.5} flexWrap="wrap">
               <Typography variant="body2" color="text.secondary" sx={{ flexShrink: 0 }}>
-                Board background
+                {formatMessage(messages.boardBackground)}
               </Typography>
               <ColorSwatchPicker
                 swatches={BOARD_BACKGROUND_SWATCHES}
@@ -497,10 +663,10 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
           }}
         >
           <Typography variant="subtitle1" fontWeight={600} gutterBottom>
-            Workflow flow
+            {formatMessage(messages.workflowFlow)}
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-            Drag steps to move them. Use the toolbar to zoom. Connect steps with the blue dots on each card.
+            {formatMessage(messages.workflowFlowHint)}
           </Typography>
           <WorkflowStepsFlowView
             steps={steps}
@@ -540,7 +706,9 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
                   <Stack spacing={2}>
                     <Stack direction="row" alignItems="center" justifyContent="space-between" flexWrap="wrap" gap={1}>
                       <Typography variant="subtitle1" fontWeight={600}>
-                        Step settings — {selectedStep.name?.trim() || 'Untitled step'}
+                        {formatMessage(messages.stepSettingsTitle, {
+                          stepName: selectedStep.name?.trim() || formatMessage(commonMessages.untitledStep)
+                        })}
                       </Typography>
                       <Stack direction="row" spacing={1}>
                         <Button
@@ -549,7 +717,7 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
                           startIcon={<RuleRoundedIcon />}
                           onClick={() => setRulesStepIndex(selectedStepIndex)}
                         >
-                          Rules
+                          {formatMessage(messages.rules)}
                         </Button>
                         <Button
                           size="small"
@@ -558,7 +726,7 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
                           startIcon={<DeleteOutlineRoundedIcon />}
                           onClick={() => handleRemoveStep(selectedStepIndex)}
                         >
-                          Remove step
+                          {formatMessage(messages.removeStep)}
                         </Button>
                       </Stack>
                     </Stack>
@@ -570,7 +738,7 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
                       flexWrap="wrap"
                     >
                       <TextField
-                        label="Step name"
+                        label={formatMessage(messages.stepName)}
                         value={selectedStep.name}
                         onChange={(e) => updateStep(selectedStepIndex, { name: e.target.value })}
                         size="small"
@@ -578,7 +746,7 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
                         sx={{ width: { xs: '100%', sm: 260 } }}
                       />
                       <ColorSwatchPicker
-                        label="Color"
+                        label={formatMessage(messages.color)}
                         swatches={STEP_COLOR_SWATCHES}
                         value={normalizeStepColorId(selectedStep.color)}
                         onChange={(color) => updateStep(selectedStepIndex, { color })}
@@ -592,7 +760,7 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
                             onChange={(e) => updateStep(selectedStepIndex, { isTerminal: e.target.checked })}
                           />
                         }
-                        label="Terminal"
+                        label={formatMessage(messages.terminal)}
                       />
                       <FormControlLabel
                         control={
@@ -602,7 +770,7 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
                             onChange={(e) => updateStep(selectedStepIndex, { allowAddPackage: e.target.checked })}
                           />
                         }
-                        label="Allow add package"
+                        label={formatMessage(messages.allowAddPackage)}
                       />
                     </Stack>
 
@@ -615,11 +783,11 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
                       <FormControlLabel
                         value={STEP_ACTION_NONE}
                         control={<Radio size="small" />}
-                        label="No Action"
+                        label={formatMessage(messages.noAction)}
                       />
                       <FormControl component="fieldset" variant="standard" sx={{ mt: 0.5 }}>
                         <FormLabel component="legend" sx={{ typography: 'caption', color: 'text.secondary' }}>
-                          Publish action (arrow to next step on success)
+                          {formatMessage(messages.publishActionLegend)}
                         </FormLabel>
                         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, pl: 0.5, pt: 0.25 }}>
                           {PUBLISH_ACTION_OPTIONS.map((option) => (
@@ -627,7 +795,7 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
                               key={option.value}
                               value={option.value}
                               control={<Radio size="small" />}
-                              label={option.label}
+                              label={formatMessage(option.label)}
                               disabled={option.requiresStaging && !stagingEnabled}
                               sx={{ mr: 1.5 }}
                             />
@@ -636,7 +804,7 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
                       </FormControl>
                       <FormControl component="fieldset" variant="standard" sx={{ mt: 1 }}>
                         <FormLabel component="legend" sx={{ typography: 'caption', color: 'text.secondary' }}>
-                          Other automated actions
+                          {formatMessage(messages.otherActionsLegend)}
                         </FormLabel>
                         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, pl: 0.5, pt: 0.25 }}>
                           {ARCHIVE_ACTION_OPTIONS.map((option) => (
@@ -644,7 +812,7 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
                               key={option.value}
                               value={option.value}
                               control={<Radio size="small" />}
-                              label={option.label}
+                              label={formatMessage(option.label)}
                               sx={{ mr: 1.5 }}
                             />
                           ))}
@@ -654,8 +822,7 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
 
                     {isArchiveStepAction(selectedStep.actionType) ? (
                       <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 420 }}>
-                        Archiving removes the package from the board. It is no longer in the workflow — no success
-                        step is used.
+                        {formatMessage(messages.archiveActionHint)}
                       </Typography>
                     ) : (
                       <FormControl
@@ -665,10 +832,12 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
                           !selectedStep.actionType || selectedStep.actionType === STEP_ACTION_NONE
                         }
                       >
-                        <InputLabel id={`success-step-label-${selectedStep.clientKey}`}>Step on success</InputLabel>
+                        <InputLabel id={`success-step-label-${selectedStep.clientKey}`}>
+                          {formatMessage(messages.successStep)}
+                        </InputLabel>
                         <Select
                           labelId={`success-step-label-${selectedStep.clientKey}`}
-                          label="Step on success"
+                          label={formatMessage(messages.successStep)}
                           value={
                             selectedStep.actionSuccessStepClientKey ||
                             selectedStep.actionSuccessStepId ||
@@ -689,12 +858,12 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
                             }
                           }}
                         >
-                          <MenuItem value={SUCCESS_STEP_NONE}>None — stay on current step</MenuItem>
+                          <MenuItem value={SUCCESS_STEP_NONE}>{formatMessage(messages.noSuccessStep)}</MenuItem>
                           {steps
                             .filter((candidate) => candidate.clientKey !== selectedStep.clientKey)
                             .map((candidate) => (
                               <MenuItem key={candidate.clientKey} value={candidate.clientKey}>
-                                {candidate.name?.trim() || 'Untitled step'}
+                                {candidate.name?.trim() || formatMessage(commonMessages.untitledStep)}
                               </MenuItem>
                             ))}
                         </Select>
@@ -704,20 +873,20 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
                 </Box>
               ) : (
                 <Typography variant="body2" color="text.secondary">
-                  Click a step in the flow canvas above to edit its settings.
+                  {formatMessage(messages.selectStepHint)}
                 </Typography>
               )}
 
               <Accordion disableGutters elevation={0} sx={{ border: 1, borderColor: 'divider', borderRadius: 1 }}>
                 <AccordionSummary expandIcon={<ExpandMoreRoundedIcon />}>
                   <Typography variant="subtitle1" fontWeight={600}>
-                    Workflow details &amp; guard settings
+                    {formatMessage(messages.detailsAndGuardSettings)}
                   </Typography>
                 </AccordionSummary>
                 <AccordionDetails>
                   <Stack spacing={2}>
                     <TextField
-                      label="Description"
+                      label={formatMessage(commonMessages.description)}
                       value={description}
                       onChange={(e) => setDescription(e.target.value)}
                       fullWidth
@@ -729,17 +898,17 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
                       control={
                         <Checkbox checked={allowUiBypass} onChange={(e) => setAllowUiBypass(e.target.checked)} />
                       }
-                      label="Allow publish/reject bypass with acknowledgement"
+                      label={formatMessage(messages.allowUiBypass)}
                     />
                     <TextField
-                      label="Workflow guard message"
+                      label={formatMessage(messages.guardMessage)}
                       value={bypassWarningMessage}
                       onChange={(e) => setBypassWarningMessage(e.target.value)}
                       fullWidth
                       multiline
                       minRows={2}
                       size="small"
-                      helperText="Optional message when publish/reject is blocked or bypass acknowledgement is required."
+                      helperText={formatMessage(messages.guardMessageHelp)}
                     />
                   </Stack>
                 </AccordionDetails>
@@ -748,7 +917,7 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
               <Accordion disableGutters elevation={0} sx={{ border: 1, borderColor: 'divider', borderRadius: 1 }}>
                 <AccordionSummary expandIcon={<ExpandMoreRoundedIcon />}>
                   <Typography variant="subtitle1" fontWeight={600}>
-                    Content event listeners
+                    {formatMessage(messages.eventListeners)}
                   </Typography>
                 </AccordionSummary>
                 <AccordionDetails>
@@ -765,7 +934,7 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
               <Accordion disableGutters elevation={0} sx={{ border: 1, borderColor: 'divider', borderRadius: 1 }}>
                 <AccordionSummary expandIcon={<ExpandMoreRoundedIcon />}>
                   <Typography variant="subtitle1" fontWeight={600}>
-                    Package builder
+                    {formatMessage(messages.packageBuilder)}
                   </Typography>
                 </AccordionSummary>
                 <AccordionDetails>
@@ -783,7 +952,7 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
       {rulesStepIndex != null && steps[rulesStepIndex] && (
         <WorkflowStepRulesDialog
           open
-          stepName={steps[rulesStepIndex].name?.trim() || 'Step'}
+          stepName={steps[rulesStepIndex].name?.trim() || formatMessage(commonMessages.step)}
           roleRule={steps[rulesStepIndex].roleRule ?? defaultRoleRule()}
           contentRule={steps[rulesStepIndex].contentRule ?? defaultContentRule()}
           onClose={() => setRulesStepIndex(null)}

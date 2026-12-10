@@ -10,7 +10,18 @@ function showWidgetDialogAction() {
   return craftercms.libs.ReduxToolkit.createAction('SHOW_WIDGET_DIALOG');
 }
 
-export function openCalendarDialog(dispatch: Dispatch, title = 'Calendar', siteId?: string) {
+/**
+ * Opens the site calendar in Studio's widget dialog.
+ *
+ * @param dispatch Studio's Redux dispatch
+ * @param title dialog title, already in the user's language
+ * @param siteId project the calendar shows, the active one when omitted
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
+export function openCalendarDialog(dispatch: Dispatch, title: string, siteId?: string) {
   dispatch(
     showWidgetDialogAction()({
       title,

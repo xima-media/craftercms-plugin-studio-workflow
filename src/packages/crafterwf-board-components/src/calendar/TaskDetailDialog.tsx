@@ -22,6 +22,7 @@ import {
 
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
 import { fetchAll as fetchAllUsers, me } from '@craftercms/studio-ui/services/users';
+import { defineMessages, useIntl } from 'react-intl';
 
 import {
   archiveTask,
@@ -42,6 +43,26 @@ import {
   userLabel
 } from '../components/users/studioUserDisplay';
 import { formatDateTime, toDateTimeInputValue } from '../utils/dateTimeFormatting';
+import { commonMessages } from '../i18n/commonMessages';
+
+const messages = defineMessages({
+  dialogTitle: {
+    id: 'org.rd.plugin.crafterwf.taskDetailDialog.dialogTitle',
+    defaultMessage: 'Task'
+  },
+  packageLabel: {
+    id: 'org.rd.plugin.crafterwf.taskDetailDialog.packageLabel',
+    defaultMessage: 'Package:'
+  },
+  userFallback: {
+    id: 'org.rd.plugin.crafterwf.taskDetailDialog.userFallback',
+    defaultMessage: 'User {id}'
+  },
+  unarchive: {
+    id: 'org.rd.plugin.crafterwf.taskDetailDialog.unarchive',
+    defaultMessage: 'Unarchive'
+  }
+});
 
 export interface TaskDetailDialogProps {
   open: boolean;
@@ -51,7 +72,17 @@ export interface TaskDetailDialogProps {
   onChanged?(): void;
 }
 
+/**
+ * Dialog showing a single task, where its fields can be edited and the task completed or archived.
+ *
+ * @param props see {@link TaskDetailDialogProps}.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 const TaskDetailDialog = ({ open, task, onClose, onOpenPackage, onChanged }: TaskDetailDialogProps) => {
+  const { formatMessage } = useIntl();
   const siteId = useActiveSiteId();
   const [currentTask, setCurrentTask] = useState<WorkflowTask | null>(task);
   const [editingTitle, setEditingTitle] = useState(false);
@@ -292,7 +323,7 @@ const TaskDetailDialog = ({ open, task, onClose, onOpenPackage, onChanged }: Tas
       PaperProps={{ sx: { borderRadius: 2 } }}
     >
       <DialogTitle id="calendar-task-detail-title" sx={{ pb: 1 }}>
-        Task
+        {formatMessage(messages.dialogTitle)}
       </DialogTitle>
       <DialogContent dividers sx={{ px: 2, py: 1.5 }}>
         <Stack spacing={1.25}>
@@ -366,13 +397,18 @@ const TaskDetailDialog = ({ open, task, onClose, onOpenPackage, onChanged }: Tas
               </Box>
             )}
             {currentTask.archived && (
-              <Chip label="Archived" size="small" variant="outlined" sx={{ height: 22, fontSize: '0.7rem' }} />
+              <Chip
+                label={formatMessage(commonMessages.archived)}
+                size="small"
+                variant="outlined"
+                sx={{ height: 22, fontSize: '0.7rem' }}
+              />
             )}
           </Stack>
 
           {currentTask.targetType === TASK_TARGET.WORKFLOW_PACKAGE && currentTask.targetId && (
             <Typography variant="body2" color="text.secondary">
-              Package:{' '}
+              {formatMessage(messages.packageLabel)}{' '}
               <Box
                 component="button"
                 type="button"
@@ -390,14 +426,14 @@ const TaskDetailDialog = ({ open, task, onClose, onOpenPackage, onChanged }: Tas
                   textUnderlineOffset: 2
                 }}
               >
-                {currentTask.targetTitle || 'Untitled package'}
+                {currentTask.targetTitle || formatMessage(commonMessages.untitledPackage)}
               </Box>
             </Typography>
           )}
 
           <Stack spacing={0.35}>
             <Typography variant="caption" color="text.secondary">
-              Created {formatDateTime(currentTask.createdOn)}
+              {formatMessage(commonMessages.createdOn, { date: formatDateTime(currentTask.createdOn) })}
             </Typography>
             {editingStartOn && !currentTask.archived ? (
               <TextField
@@ -430,7 +466,9 @@ const TaskDetailDialog = ({ open, task, onClose, onOpenPackage, onChanged }: Tas
                   textUnderlineOffset: 2
                 }}
               >
-                {currentTask.startOn ? `Start ${formatDateTime(currentTask.startOn)}` : 'Add start date'}
+                {currentTask.startOn
+                  ? formatMessage(commonMessages.startsOn, { date: formatDateTime(currentTask.startOn) })
+                  : formatMessage(commonMessages.addStartDate)}
               </Typography>
             )}
             {editingDueOn && !currentTask.archived ? (
@@ -464,17 +502,19 @@ const TaskDetailDialog = ({ open, task, onClose, onOpenPackage, onChanged }: Tas
                   textUnderlineOffset: 2
                 }}
               >
-                {currentTask.dueOn ? `Due ${formatDateTime(currentTask.dueOn)}` : 'Add due date'}
+                {currentTask.dueOn
+                  ? formatMessage(commonMessages.dueOn, { date: formatDateTime(currentTask.dueOn) })
+                  : formatMessage(commonMessages.addDueDate)}
               </Typography>
             )}
           </Stack>
 
           {assigneeOptions.length > 0 ? (
             <FormControl size="small" fullWidth disabled={currentTask.archived}>
-              <InputLabel id="calendar-task-assignee-label">Assignee</InputLabel>
+              <InputLabel id="calendar-task-assignee-label">{formatMessage(commonMessages.assignee)}</InputLabel>
               <Select
                 labelId="calendar-task-assignee-label"
-                label="Assignee"
+                label={formatMessage(commonMessages.assignee)}
                 value={currentTask.assigneeId}
                 onChange={(e) => handleAssigneeChange(e.target.value as number)}
                 renderValue={(value) => {
@@ -509,7 +549,8 @@ const TaskDetailDialog = ({ open, task, onClose, onOpenPackage, onChanged }: Tas
                         lastName: undefined
                       }}
                       label={
-                        currentTask.assigneeUsername || `User ${currentTask.assigneeId}`
+                        currentTask.assigneeUsername ||
+                        formatMessage(messages.userFallback, { id: currentTask.assigneeId })
                       }
                       size={22}
                     />
@@ -529,16 +570,16 @@ const TaskDetailDialog = ({ open, task, onClose, onOpenPackage, onChanged }: Tas
           )}
 
           <FormControl size="small" fullWidth disabled={currentTask.archived}>
-            <InputLabel id="calendar-task-priority-label">Priority</InputLabel>
+            <InputLabel id="calendar-task-priority-label">{formatMessage(commonMessages.priority)}</InputLabel>
             <Select
               labelId="calendar-task-priority-label"
-              label="Priority"
+              label={formatMessage(commonMessages.priority)}
               value={currentTask.priority ?? 'medium'}
               onChange={(e) => handlePriorityChange(e.target.value as TaskPriority)}
             >
-              <MenuItem value="high">High</MenuItem>
-              <MenuItem value="medium">Medium</MenuItem>
-              <MenuItem value="low">Low</MenuItem>
+              <MenuItem value="high">{formatMessage(commonMessages.priorityHigh)}</MenuItem>
+              <MenuItem value="medium">{formatMessage(commonMessages.priorityMedium)}</MenuItem>
+              <MenuItem value="low">{formatMessage(commonMessages.priorityLow)}</MenuItem>
             </Select>
           </FormControl>
         </Stack>
@@ -549,10 +590,10 @@ const TaskDetailDialog = ({ open, task, onClose, onOpenPackage, onChanged }: Tas
           onClick={() => handleArchive(!currentTask.archived)}
           color={currentTask.archived ? 'primary' : 'inherit'}
         >
-          {currentTask.archived ? 'Unarchive' : 'Archive'}
+          {formatMessage(currentTask.archived ? messages.unarchive : commonMessages.archive)}
         </Button>
         <Button onClick={onClose} variant="contained">
-          Close
+          {formatMessage(commonMessages.close)}
         </Button>
       </DialogActions>
     </Dialog>

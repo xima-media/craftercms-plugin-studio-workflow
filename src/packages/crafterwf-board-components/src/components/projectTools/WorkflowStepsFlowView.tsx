@@ -22,11 +22,13 @@ import {
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
 import { Box, Button, FormControlLabel, Stack, Switch, Tooltip, Typography, useTheme } from '@mui/material';
+import { defineMessages, IntlShape, useIntl } from 'react-intl';
 
 import type { WorkflowFlowEdgeLayout, WorkflowFlowLayout, WorkflowFlowViewport, WorkflowStepDto } from '../../api/adminApi';
 import { DEFAULT_FLOW_VIEWPORT } from '../../api/adminApi';
 import { getStepActionLabel, getStepActionDescriptions, hasStepAction, hasPublishStepAction, isArchiveStepAction, SUCCESS_STEP_NONE } from '../../stepActions';
 import { hasConfiguredContentRule, hasConfiguredRoleRule } from '../../stepRules';
+import { commonMessages } from '../../i18n/commonMessages';
 import WorkflowStepFlowNode, {
   WORKFLOW_STEP_NODE_HEIGHT,
   WORKFLOW_STEP_NODE_WIDTH,
@@ -69,6 +71,64 @@ const EDGE_TYPES = {
 
 const NODE_GAP_X = 24;
 const DEFAULT_ORIGIN = { x: 32, y: 48 };
+
+const messages = defineMessages({
+  moveEdgeLabel: {
+    id: 'org.rd.plugin.crafterwf.workflowStepsFlowView.moveEdgeLabel',
+    defaultMessage: 'Move'
+  },
+  moveBackEdgeLabel: {
+    id: 'org.rd.plugin.crafterwf.workflowStepsFlowView.moveBackEdgeLabel',
+    defaultMessage: 'Move (back)'
+  },
+  zoomIn: {
+    id: 'org.rd.plugin.crafterwf.workflowStepsFlowView.zoomIn',
+    defaultMessage: 'Zoom in'
+  },
+  zoomOut: {
+    id: 'org.rd.plugin.crafterwf.workflowStepsFlowView.zoomOut',
+    defaultMessage: 'Zoom out'
+  },
+  resetZoom: {
+    id: 'org.rd.plugin.crafterwf.workflowStepsFlowView.resetZoom',
+    defaultMessage: 'Reset zoom'
+  },
+  alignRowTooltip: {
+    id: 'org.rd.plugin.crafterwf.workflowStepsFlowView.alignRowTooltip',
+    defaultMessage: 'Align steps in a horizontal row'
+  },
+  alignRowAriaLabel: {
+    id: 'org.rd.plugin.crafterwf.workflowStepsFlowView.alignRowAriaLabel',
+    defaultMessage: 'Align steps in a row'
+  },
+  alignRow: {
+    id: 'org.rd.plugin.crafterwf.workflowStepsFlowView.alignRow',
+    defaultMessage: 'Align row'
+  },
+  backwardArrowsTooltip: {
+    id: 'org.rd.plugin.crafterwf.workflowStepsFlowView.backwardArrowsTooltip',
+    defaultMessage: 'Show return / backward Move arrows (display only; does not change saved transitions)'
+  },
+  showBackwardArrows: {
+    id: 'org.rd.plugin.crafterwf.workflowStepsFlowView.showBackwardArrows',
+    defaultMessage: 'Show backward arrows'
+  },
+  backwardArrows: {
+    id: 'org.rd.plugin.crafterwf.workflowStepsFlowView.backwardArrows',
+    defaultMessage: 'Backward arrows'
+  },
+  canvasHint: {
+    id: 'org.rd.plugin.crafterwf.workflowStepsFlowView.canvasHint',
+    defaultMessage:
+      'Drag empty canvas to pan (or hold Space while dragging). Scroll wheel pans when zoom is off. ' +
+      'Drag steps to move. Connect via the blue dots. Click a Move line, then drag the blue handle to reposition ' +
+      'the curve midpoint (forward and backward lines). Press Delete to remove a selected Move line.'
+  },
+  addStep: {
+    id: 'org.rd.plugin.crafterwf.workflowStepsFlowView.addStep',
+    defaultMessage: 'Add step'
+  }
+});
 
 export function buildDefaultRowLayout(steps: FlowEditorStep[]): WorkflowFlowLayout {
   const layout: WorkflowFlowLayout = {};
@@ -119,9 +179,21 @@ function resolveSuccessTarget(
   return steps.find((candidate) => candidate.clientKey === targetKey || candidate.id === targetKey) ?? null;
 }
 
-function buildNodeData(step: FlowEditorStep, selectedClientKey: string | null): WorkflowStepFlowNodeData {
+/**
+ * Builds the data a step node renders.
+ *
+ * @param step the step the node shows
+ * @param selectedClientKey the client key of the selected step, `null` when none is selected
+ * @param formatMessage the caller's `formatMessage`, used for the placeholder of an unnamed step
+ * @return the node data
+ */
+function buildNodeData(
+  step: FlowEditorStep,
+  selectedClientKey: string | null,
+  formatMessage: IntlShape['formatMessage']
+): WorkflowStepFlowNodeData {
   return {
-    label: step.name?.trim() || 'Untitled step',
+    label: step.name?.trim() || formatMessage(commonMessages.untitledStep),
     color: step.color || '',
     isTerminal: !!step.isTerminal,
     allowAddPackage: !!step.allowAddPackage,
@@ -132,10 +204,20 @@ function buildNodeData(step: FlowEditorStep, selectedClientKey: string | null): 
   };
 }
 
+/**
+ * Builds one canvas node per step, placed at its stored position or the default row position.
+ *
+ * @param steps the steps in board order
+ * @param flowLayout the stored node positions by client key
+ * @param selectedClientKey the client key of the selected step, `null` when none is selected
+ * @param formatMessage the caller's `formatMessage`, passed on to the node data
+ * @return the nodes in step order
+ */
 function buildNodes(
   steps: FlowEditorStep[],
   flowLayout: WorkflowFlowLayout,
-  selectedClientKey: string | null
+  selectedClientKey: string | null,
+  formatMessage: IntlShape['formatMessage']
 ): Node[] {
   return steps.map((step, index) => {
     const position = flowLayout[step.clientKey] ?? defaultPosition(index);
@@ -145,7 +227,7 @@ function buildNodes(
       position,
       width: WORKFLOW_STEP_NODE_WIDTH,
       height: WORKFLOW_STEP_NODE_HEIGHT,
-      data: buildNodeData(step, selectedClientKey),
+      data: buildNodeData(step, selectedClientKey, formatMessage),
       draggable: true,
       selectable: true,
       connectable: true
@@ -166,6 +248,19 @@ function isBackwardTransition(steps: FlowEditorStep[], sourceKey: string, target
   return targetIndex < sourceIndex;
 }
 
+/**
+ * Builds a Move edge per step transition and a dashed, fixed edge to each publish action's success step.
+ *
+ * @param steps the steps in board order, which decides whether a transition counts as backward
+ * @param flowEdgeLayout the stored curve offsets by edge key
+ * @param transitionColor the stroke of forward Move edges
+ * @param actionColor the stroke of action edges
+ * @param backwardColor the stroke of backward Move edges
+ * @param showBackwardArrows whether backward Move edges are drawn at all
+ * @param labelBackground the fill behind edge labels
+ * @param formatMessage the caller's `formatMessage`, used for the edge labels
+ * @return the edges, transitions before the action edge of each step
+ */
 function buildEdges(
   steps: FlowEditorStep[],
   flowEdgeLayout: WorkflowFlowEdgeLayout,
@@ -173,7 +268,8 @@ function buildEdges(
   actionColor: string,
   backwardColor: string,
   showBackwardArrows: boolean,
-  labelBackground: string
+  labelBackground: string,
+  formatMessage: IntlShape['formatMessage']
 ): Edge[] {
   const edges: Edge[] = [];
   const stepByKey = new Map(steps.map((step) => [step.clientKey, step]));
@@ -201,7 +297,7 @@ function buildEdges(
         deletable: true,
         focusable: true,
         interactionWidth: WORKFLOW_EDGE_INTERACTION_WIDTH,
-        label: backward ? 'Move (back)' : 'Move',
+        label: formatMessage(backward ? messages.moveBackEdgeLabel : messages.moveEdgeLabel),
         labelStyle: { fill: strokeColor, fontWeight: 700, fontSize: 13 },
         labelBgStyle: { fill: labelBackground, fillOpacity: 0.95 },
         labelBgPadding: [8, 4] as [number, number],
@@ -218,7 +314,7 @@ function buildEdges(
     });
 
     const actionTarget = resolveSuccessTarget(step, steps);
-    const actionLabel = getStepActionLabel(step.actionType);
+    const actionLabel = getStepActionLabel(step.actionType, formatMessage);
     if (!actionTarget || !actionLabel || isArchiveStepAction(step.actionType)) {
       return;
     }
@@ -263,6 +359,7 @@ function FlowZoomToolbar({
   onFlowViewportChange?(viewport: WorkflowFlowViewport): void;
 }) {
   const { zoomIn, zoomOut, setViewport, getViewport } = useReactFlow();
+  const { formatMessage } = useIntl();
 
   const stopCanvasPointer = (event: React.MouseEvent) => {
     event.stopPropagation();
@@ -285,11 +382,11 @@ function FlowZoomToolbar({
           pointerEvents: 'all'
         }}
       >
-        <Tooltip title="Zoom in">
+        <Tooltip title={formatMessage(messages.zoomIn)}>
           <Button
             size="small"
             variant="outlined"
-            aria-label="Zoom in"
+            aria-label={formatMessage(messages.zoomIn)}
             onClick={() => {
               zoomIn({ duration: 150 });
               window.requestAnimationFrame(() => onFlowViewportChange?.(getViewport()));
@@ -298,11 +395,11 @@ function FlowZoomToolbar({
             +
           </Button>
         </Tooltip>
-        <Tooltip title="Zoom out">
+        <Tooltip title={formatMessage(messages.zoomOut)}>
           <Button
             size="small"
             variant="outlined"
-            aria-label="Zoom out"
+            aria-label={formatMessage(messages.zoomOut)}
             onClick={() => {
               zoomOut({ duration: 150 });
               window.requestAnimationFrame(() => onFlowViewportChange?.(getViewport()));
@@ -311,11 +408,11 @@ function FlowZoomToolbar({
             −
           </Button>
         </Tooltip>
-        <Tooltip title="Reset zoom">
+        <Tooltip title={formatMessage(messages.resetZoom)}>
           <Button
             size="small"
             variant="outlined"
-            aria-label="Reset zoom"
+            aria-label={formatMessage(messages.resetZoom)}
             onClick={() => {
               setViewport(DEFAULT_FLOW_VIEWPORT, { duration: 150 });
               window.requestAnimationFrame(() => onFlowViewportChange?.(getViewport()));
@@ -324,9 +421,14 @@ function FlowZoomToolbar({
             100%
           </Button>
         </Tooltip>
-        <Tooltip title="Align steps in a horizontal row">
-          <Button size="small" variant="contained" aria-label="Align steps in a row" onClick={onResetRowLayout}>
-            Align row
+        <Tooltip title={formatMessage(messages.alignRowTooltip)}>
+          <Button
+            size="small"
+            variant="contained"
+            aria-label={formatMessage(messages.alignRowAriaLabel)}
+            onClick={onResetRowLayout}
+          >
+            {formatMessage(messages.alignRow)}
           </Button>
         </Tooltip>
       </Stack>
@@ -341,6 +443,7 @@ function FlowDisplayToolbar({
   showBackwardArrows: boolean;
   onShowBackwardArrowsChange(checked: boolean): void;
 }) {
+  const { formatMessage } = useIntl();
   const stopCanvasPointer = (event: React.MouseEvent) => {
     event.stopPropagation();
   };
@@ -363,19 +466,19 @@ function FlowDisplayToolbar({
           pointerEvents: 'all'
         }}
       >
-        <Tooltip title="Show return / backward Move arrows (display only; does not change saved transitions)">
+        <Tooltip title={formatMessage(messages.backwardArrowsTooltip)}>
           <FormControlLabel
             control={
               <Switch
                 size="small"
                 checked={showBackwardArrows}
                 onChange={(_, checked) => onShowBackwardArrowsChange(checked)}
-                inputProps={{ 'aria-label': 'Show backward arrows' }}
+                inputProps={{ 'aria-label': formatMessage(messages.showBackwardArrows) }}
               />
             }
             label={
               <Typography variant="body2" sx={{ whiteSpace: 'nowrap' }}>
-                Backward arrows
+                {formatMessage(messages.backwardArrows)}
               </Typography>
             }
             sx={{ m: 0, mr: 0.5 }}
@@ -422,6 +525,7 @@ function FlowCanvas({
   const siteId = useActiveSiteId();
   useReactFlowStyles(siteId);
   const theme = useTheme();
+  const { formatMessage } = useIntl();
   const transitionColor = theme.palette.text.secondary;
   const actionColor = theme.palette.primary.main;
   const backwardColor = theme.palette.warning.dark;
@@ -445,7 +549,7 @@ function FlowCanvas({
   );
 
   const [flowNodes, setFlowNodes] = React.useState<Node[]>(() =>
-    buildNodes(steps, flowLayout, selectedClientKey)
+    buildNodes(steps, flowLayout, selectedClientKey, formatMessage)
   );
 
   const builtEdges = useMemo(
@@ -457,9 +561,19 @@ function FlowCanvas({
         actionColor,
         backwardColor,
         showBackwardArrows,
-        labelBackground
+        labelBackground,
+        formatMessage
       ),
-    [steps, flowEdgeLayout, transitionColor, actionColor, backwardColor, showBackwardArrows, labelBackground]
+    [
+      steps,
+      flowEdgeLayout,
+      transitionColor,
+      actionColor,
+      backwardColor,
+      showBackwardArrows,
+      labelBackground,
+      formatMessage
+    ]
   );
 
   const edgeSignature = useMemo(
@@ -493,8 +607,8 @@ function FlowCanvas({
     if (isDraggingRef.current) {
       return;
     }
-    setFlowNodes(buildNodes(steps, flowLayout, selectedClientKey));
-  }, [stepKeys, layoutKey, steps, flowLayout]);
+    setFlowNodes(buildNodes(steps, flowLayout, selectedClientKey, formatMessage));
+  }, [stepKeys, layoutKey, steps, flowLayout, formatMessage]);
 
   useEffect(() => {
     if (isDraggingRef.current) {
@@ -509,11 +623,12 @@ function FlowCanvas({
             clientKey: node.id,
             name: String(node.data?.label ?? '')
           },
-          selectedClientKey
+          selectedClientKey,
+          formatMessage
         )
       }))
     );
-  }, [selectedClientKey, stepLabels, steps]);
+  }, [selectedClientKey, stepLabels, steps, formatMessage]);
 
   const handleNodesChange: OnNodesChange = useCallback((changes) => {
     setFlowNodes((current) => applyNodeChanges(changes, current));
@@ -724,12 +839,10 @@ function FlowCanvas({
         }}
       >
         <Typography variant="body2" color="text.secondary">
-          Drag empty canvas to pan (or hold Space while dragging). Scroll wheel pans when zoom is off.
-          Drag steps to move. Connect via the blue dots. Click a Move line, then drag the blue handle to reposition
-          the curve midpoint (forward and backward lines). Press Delete to remove a selected Move line.
+          {formatMessage(messages.canvasHint)}
         </Typography>
         <Button size="small" startIcon={<AddRoundedIcon />} onClick={onAddStep}>
-          Add step
+          {formatMessage(messages.addStep)}
         </Button>
       </Box>
     </Box>
@@ -737,6 +850,18 @@ function FlowCanvas({
   );
 }
 
+/**
+ * Flow canvas of the workflow editor, where steps are placed, selected and connected by transitions, reporting every
+ * layout, viewport and transition change to the editor instead of keeping it.
+ *
+ * @param props the steps, their stored layout, the selection and the change callbacks, see
+ *   {@link WorkflowStepsFlowViewProps}.
+ * @return the canvas inside its own React Flow provider.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 const WorkflowStepsFlowView = (props: WorkflowStepsFlowViewProps) => (
   <ReactFlowProvider>
     <FlowCanvas {...props} />

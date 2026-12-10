@@ -14,11 +14,45 @@ import {
 } from '@mui/material';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded';
+import { defineMessages, useIntl } from 'react-intl';
 
 import { ApiResponse, ApiResponseErrorState } from '@craftercms/studio-ui';
 import { installSchema, SchemaStatus } from '../../api/adminApi';
 
+import { commonMessages } from '../../i18n/commonMessages';
+
 type InstallPhase = 'installing' | 'success' | 'error';
+
+const messages = defineMessages({
+  installIncomplete: {
+    id: 'org.rd.plugin.crafterwf.schemaInstallDialog.installIncomplete',
+    defaultMessage: 'Schema installation did not complete.'
+  },
+  installRequestFailed: {
+    id: 'org.rd.plugin.crafterwf.schemaInstallDialog.installRequestFailed',
+    defaultMessage: 'Schema installation failed. Check Studio logs and database grants.'
+  },
+  title: {
+    id: 'org.rd.plugin.crafterwf.schemaInstallDialog.title',
+    defaultMessage: 'Install workflow database'
+  },
+  installing: {
+    id: 'org.rd.plugin.crafterwf.schemaInstallDialog.installing',
+    defaultMessage: 'Creating schema and tables…'
+  },
+  installComplete: {
+    id: 'org.rd.plugin.crafterwf.schemaInstallDialog.installComplete',
+    defaultMessage: 'Installation complete'
+  },
+  schemaReady: {
+    id: 'org.rd.plugin.crafterwf.schemaInstallDialog.schemaReady',
+    defaultMessage: 'Schema <strong>{schemaName}</strong> is ready (version {version}).'
+  },
+  installFailed: {
+    id: 'org.rd.plugin.crafterwf.schemaInstallDialog.installFailed',
+    defaultMessage: 'Installation failed'
+  }
+});
 
 export interface SchemaInstallDialogProps {
   open: boolean;
@@ -27,7 +61,18 @@ export interface SchemaInstallDialogProps {
   onInstalled: (status: SchemaStatus) => void;
 }
 
+/**
+ * Dialog that installs the workflow database as soon as it opens and shows the progress, the result or the error.
+ *
+ * @param props dialog state, target site and callbacks, see {@link SchemaInstallDialogProps}.
+ * @return the dialog, which calls `onInstalled` only when the returned status reports the database installed.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 const SchemaInstallDialog = ({ open, siteId, onClose, onInstalled }: SchemaInstallDialogProps) => {
+  const { formatMessage } = useIntl();
   const [phase, setPhase] = useState<InstallPhase>('installing');
   const [status, setStatus] = useState<SchemaStatus | null>(null);
   const [error, setError] = useState<ApiResponse>();
@@ -55,7 +100,7 @@ const SchemaInstallDialog = ({ open, siteId, onClose, onInstalled }: SchemaInsta
             code: '?',
             message:
               [result.error, result.detail].filter(Boolean).join(' — ') ||
-              'Schema installation did not complete.'
+              formatMessage(messages.installIncomplete)
           } as ApiResponse);
         }
       },
@@ -66,7 +111,7 @@ const SchemaInstallDialog = ({ open, siteId, onClose, onInstalled }: SchemaInsta
           e.response?.response ??
             ({
               code: '?',
-              message: 'Schema installation failed. Check Studio logs and database grants.'
+              message: formatMessage(messages.installRequestFailed)
             } as ApiResponse)
         );
       }
@@ -79,12 +124,12 @@ const SchemaInstallDialog = ({ open, siteId, onClose, onInstalled }: SchemaInsta
 
   return (
     <Dialog open={open} onClose={canClose ? onClose : undefined} maxWidth="sm" fullWidth>
-      <DialogTitle>Install workflow database</DialogTitle>
+      <DialogTitle>{formatMessage(messages.title)}</DialogTitle>
       <DialogContent>
         {phase === 'installing' && (
           <Stack direction="row" spacing={2} alignItems="center" sx={{ py: 2 }}>
             <CircularProgress size={28} />
-            <Typography variant="body2">Creating schema and tables…</Typography>
+            <Typography variant="body2">{formatMessage(messages.installing)}</Typography>
           </Stack>
         )}
 
@@ -93,11 +138,15 @@ const SchemaInstallDialog = ({ open, siteId, onClose, onInstalled }: SchemaInsta
             <Stack direction="row" spacing={1} alignItems="center">
               <CheckCircleRoundedIcon color="success" />
               <Typography variant="body1" fontWeight={600}>
-                Installation complete
+                {formatMessage(messages.installComplete)}
               </Typography>
             </Stack>
             <Typography variant="body2" color="text.secondary">
-              Schema <strong>{status.schemaName}</strong> is ready (version {status.version}).
+              {formatMessage(messages.schemaReady, {
+                schemaName: status.schemaName,
+                version: status.version,
+                strong: (chunks) => <strong>{chunks}</strong>
+              })}
             </Typography>
           </Stack>
         )}
@@ -107,7 +156,7 @@ const SchemaInstallDialog = ({ open, siteId, onClose, onInstalled }: SchemaInsta
             <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
               <ErrorOutlineRoundedIcon color="error" />
               <Typography variant="body1" fontWeight={600}>
-                Installation failed
+                {formatMessage(messages.installFailed)}
               </Typography>
             </Stack>
             {status?.remedialAction && (
@@ -121,7 +170,7 @@ const SchemaInstallDialog = ({ open, siteId, onClose, onInstalled }: SchemaInsta
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose} disabled={!canClose} variant="contained">
-          Close
+          {formatMessage(commonMessages.close)}
         </Button>
       </DialogActions>
     </Dialog>

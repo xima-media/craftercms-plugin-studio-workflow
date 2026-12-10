@@ -22,6 +22,7 @@ import {
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
 import { fetchAll as fetchAllUsers, me } from '@craftercms/studio-ui/services/users';
 import { useDispatch } from 'react-redux';
+import { defineMessages, useIntl } from 'react-intl';
 
 import {
   archiveTask,
@@ -46,6 +47,7 @@ import {
 } from '../users/studioUserDisplay';
 import { organizeTasksByAssignee, TaskSortMode } from '../../utils/taskListOrganization';
 import { formatDateTime, toDateTimeInputValue } from '../../utils/dateTimeFormatting';
+import { commonMessages } from '../../i18n/commonMessages';
 
 export type { TaskAssigneeOption };
 
@@ -71,7 +73,54 @@ const taskFieldRowSx = {
   gap: 1
 } as const;
 
+const messages = defineMessages({
+  loadFailed: {
+    id: 'org.rd.plugin.crafterwf.tasksPanel.loadFailed',
+    defaultMessage: 'Unable to load tasks.'
+  },
+  sortBy: {
+    id: 'org.rd.plugin.crafterwf.tasksPanel.sortBy',
+    defaultMessage: 'Sort by'
+  },
+  sortByDueDate: {
+    id: 'org.rd.plugin.crafterwf.tasksPanel.sortByDueDate',
+    defaultMessage: 'Due date'
+  },
+  newTaskPlaceholder: {
+    id: 'org.rd.plugin.crafterwf.tasksPanel.newTaskPlaceholder',
+    defaultMessage: 'New task...'
+  },
+  startDateTime: {
+    id: 'org.rd.plugin.crafterwf.tasksPanel.startDateTime',
+    defaultMessage: 'Start date & time'
+  },
+  dueDateTime: {
+    id: 'org.rd.plugin.crafterwf.tasksPanel.dueDateTime',
+    defaultMessage: 'Due date & time'
+  },
+  noTasks: {
+    id: 'org.rd.plugin.crafterwf.tasksPanel.noTasks',
+    defaultMessage: 'No tasks.'
+  },
+  myTasks: {
+    id: 'org.rd.plugin.crafterwf.tasksPanel.myTasks',
+    defaultMessage: 'My tasks'
+  },
+  workflowPackageLabel: {
+    id: 'org.rd.plugin.crafterwf.tasksPanel.workflowPackageLabel',
+    defaultMessage: 'Workflow Package:'
+  },
+});
+
+/**
+ * ICE panel listing all tasks of the site, in which tasks can be created, edited, completed and archived.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 const TasksPanel = () => {
+  const { formatMessage } = useIntl();
   const siteId = useActiveSiteId();
   const dispatch = useDispatch();
   const [tasks, setTasks] = useState<WorkflowTask[]>([]);
@@ -167,12 +216,12 @@ const TasksPanel = () => {
       },
       error(e) {
         console.error(e);
-        setError('Unable to load tasks.');
+        setError(formatMessage(messages.loadFailed));
         setTasks([]);
         setLoading(false);
       }
     });
-  }, [showArchived, siteId]);
+  }, [formatMessage, showArchived, siteId]);
 
   useEffect(() => {
     loadTasks();
@@ -358,20 +407,20 @@ const TasksPanel = () => {
             <Box />
           ) : (
             <Button size="small" sx={{ px: 0, minWidth: 0 }} onClick={() => setShowAddForm(true)}>
-              Add task
+              {formatMessage(commonMessages.addTask)}
             </Button>
           )}
           {showSortControl && (
             <FormControl size="small" sx={{ minWidth: 130 }}>
-              <InputLabel id="tasks-sort-label">Sort by</InputLabel>
+              <InputLabel id="tasks-sort-label">{formatMessage(messages.sortBy)}</InputLabel>
               <Select
                 labelId="tasks-sort-label"
-                label="Sort by"
+                label={formatMessage(messages.sortBy)}
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as TaskSortMode)}
               >
-                <MenuItem value="due">Due date</MenuItem>
-                <MenuItem value="priority">Priority</MenuItem>
+                <MenuItem value="due">{formatMessage(messages.sortByDueDate)}</MenuItem>
+                <MenuItem value="priority">{formatMessage(commonMessages.priority)}</MenuItem>
               </Select>
             </FormControl>
           )}
@@ -404,7 +453,7 @@ const TasksPanel = () => {
             size="small"
             fullWidth
             autoFocus
-            placeholder="New task..."
+            placeholder={formatMessage(messages.newTaskPlaceholder)}
             value={newTitle}
             onChange={(e) => setNewTitle(e.target.value)}
             onKeyDown={handleCreateKeyDown}
@@ -413,24 +462,24 @@ const TasksPanel = () => {
 
           <Box sx={taskFieldRowSx}>
             <FormControl size="small" fullWidth>
-              <InputLabel id="task-priority-label">Priority</InputLabel>
+              <InputLabel id="task-priority-label">{formatMessage(commonMessages.priority)}</InputLabel>
               <Select
                 labelId="task-priority-label"
-                label="Priority"
+                label={formatMessage(commonMessages.priority)}
                 value={newPriority}
                 onChange={(e) => setNewPriority(e.target.value as TaskPriority)}
               >
-                <MenuItem value="high">High</MenuItem>
-                <MenuItem value="medium">Medium</MenuItem>
-                <MenuItem value="low">Low</MenuItem>
+                <MenuItem value="high">{formatMessage(commonMessages.priorityHigh)}</MenuItem>
+                <MenuItem value="medium">{formatMessage(commonMessages.priorityMedium)}</MenuItem>
+                <MenuItem value="low">{formatMessage(commonMessages.priorityLow)}</MenuItem>
               </Select>
             </FormControl>
 
             <FormControl size="small" fullWidth>
-              <InputLabel id="task-assignee-label">Assignee</InputLabel>
+              <InputLabel id="task-assignee-label">{formatMessage(commonMessages.assignee)}</InputLabel>
               <Select
                 labelId="task-assignee-label"
-                label="Assignee"
+                label={formatMessage(commonMessages.assignee)}
                 value={newAssigneeId === '' ? '' : newAssigneeId}
                 onChange={(e) => setNewAssigneeId(e.target.value as number)}
                 disabled={assigneeOptions.length === 0}
@@ -453,7 +502,7 @@ const TasksPanel = () => {
             <TextField
               size="small"
               type="datetime-local"
-              label="Start date & time"
+              label={formatMessage(messages.startDateTime)}
               fullWidth
               InputLabelProps={{ shrink: true }}
               value={newStartOn}
@@ -462,7 +511,7 @@ const TasksPanel = () => {
             <TextField
               size="small"
               type="datetime-local"
-              label="Due date & time"
+              label={formatMessage(messages.dueDateTime)}
               fullWidth
               InputLabelProps={{ shrink: true }}
               value={newDueOn}
@@ -471,7 +520,7 @@ const TasksPanel = () => {
           </Box>
           <Stack direction="row" spacing={1} alignItems="center" justifyContent="flex-end">
             <IconButton
-              aria-label="Create task"
+              aria-label={formatMessage(commonMessages.createTask)}
               color="primary"
               onClick={handleCreate}
               disabled={!newTitle.trim() || creating || typeof newAssigneeId !== 'number'}
@@ -491,7 +540,7 @@ const TasksPanel = () => {
               setShowAddForm(false);
             }}
           >
-            Cancel
+            {formatMessage(commonMessages.cancel)}
           </Button>
         </Stack>
       </Box>
@@ -500,7 +549,7 @@ const TasksPanel = () => {
       {!listInitialLoading && !error && (
         tasks.length === 0 ? (
         <Typography variant="body2" color="text.secondary" sx={{ py: 1 }}>
-          No tasks.
+          {formatMessage(messages.noTasks)}
         </Typography>
       ) : (
         <Stack spacing={1.5}>
@@ -519,7 +568,7 @@ const TasksPanel = () => {
             };
             const groupTitle =
               currentUserId != null && group.assigneeId === currentUserId
-                ? 'My tasks'
+                ? formatMessage(messages.myTasks)
                 : groupUser.label;
             return (
               <Stack key={group.assigneeId} spacing={0.75}>
@@ -632,7 +681,12 @@ const TasksPanel = () => {
                         </Box>
                       )}
                       {task.archived && (
-                        <Chip label="Archived" size="small" variant="outlined" sx={{ height: 22, fontSize: '0.7rem', flexShrink: 0 }} />
+                        <Chip
+                          label={formatMessage(commonMessages.archived)}
+                          size="small"
+                          variant="outlined"
+                          sx={{ height: 22, fontSize: '0.7rem', flexShrink: 0 }}
+                        />
                       )}
                     </Stack>
 
@@ -643,14 +697,19 @@ const TasksPanel = () => {
                         sx={{ display: 'block', mb: 0.35, wordBreak: 'break-word' }}
                       >
                         <Box component="span" color="text.secondary">
-                          Workflow Package:{' '}
+                          {formatMessage(messages.workflowPackageLabel)}{' '}
                         </Box>
                         <Box
                           component="button"
                           type="button"
                           onClick={() => {
                             if (task.targetWorkflowId) {
-                              openWorkflowPackage(dispatch, task.targetWorkflowId, task.targetId!);
+                              openWorkflowPackage(
+                                dispatch,
+                                task.targetWorkflowId,
+                                task.targetId!,
+                                formatMessage(commonMessages.workflow)
+                              );
                             }
                           }}
                           disabled={!task.targetWorkflowId}
@@ -670,14 +729,14 @@ const TasksPanel = () => {
                             '&:hover': task.targetWorkflowId ? { color: 'primary.dark' } : undefined
                           }}
                         >
-                          {task.targetTitle || 'Untitled package'}
+                          {task.targetTitle || formatMessage(commonMessages.untitledPackage)}
                         </Box>
                       </Typography>
                     )}
 
                     <Stack spacing={0.35} sx={{ mb: 0.75 }}>
                       <Typography variant="caption" color="text.secondary">
-                        Created {formatDateTime(task.createdOn)}
+                        {formatMessage(commonMessages.createdOn, { date: formatDateTime(task.createdOn) })}
                       </Typography>
 
                       {editingStartTaskId === task.id ? (
@@ -713,7 +772,9 @@ const TasksPanel = () => {
                             '&:hover': task.archived ? undefined : { color: 'primary.main' }
                           }}
                         >
-                          {task.startOn ? `Start ${formatDateTime(task.startOn)}` : 'Add start date'}
+                          {task.startOn
+                            ? formatMessage(commonMessages.startsOn, { date: formatDateTime(task.startOn) })
+                            : formatMessage(commonMessages.addStartDate)}
                         </Typography>
                       )}
 
@@ -750,33 +811,39 @@ const TasksPanel = () => {
                             '&:hover': task.archived ? undefined : { color: 'primary.main' }
                           }}
                         >
-                          {task.dueOn ? `Due ${formatDateTime(task.dueOn)}` : 'Add due date'}
+                          {task.dueOn
+                            ? formatMessage(commonMessages.dueOn, { date: formatDateTime(task.dueOn) })
+                            : formatMessage(commonMessages.addDueDate)}
                         </Typography>
                       )}
                     </Stack>
 
                     <Box sx={{ ...taskFieldRowSx, mb: 0.75 }}>
                       <FormControl size="small" fullWidth>
-                        <InputLabel id={`task-${task.id}-priority-label`}>Priority</InputLabel>
+                        <InputLabel id={`task-${task.id}-priority-label`}>
+                          {formatMessage(commonMessages.priority)}
+                        </InputLabel>
                         <Select
                           labelId={`task-${task.id}-priority-label`}
-                          label="Priority"
+                          label={formatMessage(commonMessages.priority)}
                           value={task.priority}
                           onChange={(e) => handlePriorityChange(task, e.target.value as TaskPriority)}
                           disabled={task.archived}
                         >
-                          <MenuItem value="high">High</MenuItem>
-                          <MenuItem value="medium">Medium</MenuItem>
-                          <MenuItem value="low">Low</MenuItem>
+                          <MenuItem value="high">{formatMessage(commonMessages.priorityHigh)}</MenuItem>
+                          <MenuItem value="medium">{formatMessage(commonMessages.priorityMedium)}</MenuItem>
+                          <MenuItem value="low">{formatMessage(commonMessages.priorityLow)}</MenuItem>
                         </Select>
                       </FormControl>
 
                       {assigneeOptions.length > 0 ? (
                         <FormControl size="small" fullWidth>
-                          <InputLabel id={`task-${task.id}-assignee-label`}>Assignee</InputLabel>
+                          <InputLabel id={`task-${task.id}-assignee-label`}>
+                            {formatMessage(commonMessages.assignee)}
+                          </InputLabel>
                           <Select
                             labelId={`task-${task.id}-assignee-label`}
-                            label="Assignee"
+                            label={formatMessage(commonMessages.assignee)}
                             value={task.assigneeId}
                             onChange={(e) => handleAssigneeChange(task, e.target.value as number)}
                             disabled={task.archived}
@@ -831,11 +898,11 @@ const TasksPanel = () => {
 
                     {!task.archived ? (
                       <Button size="small" sx={{ px: 0, minWidth: 0, alignSelf: 'flex-start' }} onClick={() => handleArchive(task.id, true)}>
-                        Archive
+                        {formatMessage(commonMessages.archive)}
                       </Button>
                     ) : (
                       <Button size="small" sx={{ px: 0, minWidth: 0, alignSelf: 'flex-start' }} onClick={() => handleArchive(task.id, false)}>
-                        Restore
+                        {formatMessage(commonMessages.restore)}
                       </Button>
                     )}
                   </Box>
@@ -856,7 +923,7 @@ const TasksPanel = () => {
           sx={{ alignSelf: 'flex-start', px: 0, minWidth: 0 }}
           onClick={() => setShowArchived((prev) => !prev)}
         >
-          {showArchived ? 'Hide archived' : 'Show archived'}
+          {formatMessage(showArchived ? commonMessages.hideArchived : commonMessages.showArchived)}
         </Button>
       )}
     </Stack>

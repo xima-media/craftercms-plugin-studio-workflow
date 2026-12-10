@@ -2,6 +2,7 @@ import * as React from 'react';
 import { useEffect, useState } from 'react';
 
 import { Box, Button, Chip, Stack, Typography } from '@mui/material';
+import { defineMessages, useIntl } from 'react-intl';
 
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
 import { fetchAll as fetchAllUsers } from '@craftercms/studio-ui/services/users';
@@ -11,10 +12,37 @@ import { extractMentionedUserIds } from '../../utils/mentionUtils';
 import { UserAvatarFromUsername, userDisplayName } from '../users/studioUserDisplay';
 import CommentBodyWithMentions from './CommentBodyWithMentions';
 import CommentMentionInput, { MentionUserOption } from './CommentMentionInput';
+import { commonMessages } from '../../i18n/commonMessages';
 
 export type { MentionUserOption };
 
-function formatCommentDate(value?: string | null): string {
+const messages = defineMessages({
+  noCommentsIncludingArchived: {
+    id: 'org.rd.plugin.crafterwf.commentsSection.noCommentsIncludingArchived',
+    defaultMessage: 'No comments (including archived).'
+  },
+  noCommentsYet: {
+    id: 'org.rd.plugin.crafterwf.commentsSection.noCommentsYet',
+    defaultMessage: 'No comments yet.'
+  },
+  userWithId: {
+    id: 'org.rd.plugin.crafterwf.commentsSection.userWithId',
+    defaultMessage: 'User #{userId}'
+  },
+  unknownAuthor: {
+    id: 'org.rd.plugin.crafterwf.commentsSection.unknownAuthor',
+    defaultMessage: 'Unknown'
+  },
+});
+
+/**
+ * Formats a comment's creation time as date and time in the given language.
+ *
+ * @param value ISO timestamp, may be empty
+ * @param locale the user's Studio language
+ * @return the formatted value, an empty string for no value, or the input unchanged when it does not parse
+ */
+function formatCommentDate(value: string | null | undefined, locale: string): string {
   if (!value) {
     return '';
   }
@@ -22,7 +50,7 @@ function formatCommentDate(value?: string | null): string {
   if (Number.isNaN(date.getTime())) {
     return value;
   }
-  return date.toLocaleString();
+  return date.toLocaleString(locale);
 }
 
 export interface CommentsSectionProps {
@@ -36,6 +64,17 @@ export interface CommentsSectionProps {
   mentionUsers?: MentionUserOption[];
 }
 
+/**
+ * Comment thread with resolve and archive actions and, when `onAddComment` is given, an input for new comments whose
+ * mention users are loaded from Studio unless the caller passes them.
+ *
+ * @param props the comments, the optional action callbacks and display options, see {@link CommentsSectionProps}.
+ * @return the thread, without the controls of every action whose callback is missing.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 const CommentsSection = ({
   comments,
   onAddComment,
@@ -47,6 +86,7 @@ const CommentsSection = ({
   mentionUsers: mentionUsersProp
 }: CommentsSectionProps) => {
   const siteId = useActiveSiteId();
+  const { formatMessage, locale } = useIntl();
   const [commentDraft, setCommentDraft] = useState('');
   const [mentionUsers, setMentionUsers] = useState<MentionUserOption[]>(mentionUsersProp ?? []);
   const [mentionUsersLoading, setMentionUsersLoading] = useState(false);
@@ -97,7 +137,9 @@ const CommentsSection = ({
     <Stack spacing={compact ? 0.75 : 1}>
       {visibleComments.length === 0 ? (
         <Typography variant="body2" color="text.secondary" sx={{ py: 0.5 }}>
-          {showArchived && showArchivedToggle ? 'No comments (including archived).' : 'No comments yet.'}
+          {showArchived && showArchivedToggle
+            ? formatMessage(messages.noCommentsIncludingArchived)
+            : formatMessage(messages.noCommentsYet)}
         </Typography>
       ) : (
         <Stack spacing={0.75}>
@@ -119,17 +161,22 @@ const CommentsSection = ({
               <Stack direction="row" spacing={0.75} alignItems="center" flexWrap="wrap" sx={{ mb: 0.5 }}>
                 <UserAvatarFromUsername
                   username={comment.authorUsername || (comment.authorId ? `user-${comment.authorId}` : 'unknown')}
-                  label={comment.authorUsername || (comment.authorId ? `User #${comment.authorId}` : 'Unknown')}
+                  label={
+                    comment.authorUsername ||
+                    (comment.authorId
+                      ? formatMessage(messages.userWithId, { userId: String(comment.authorId) })
+                      : formatMessage(messages.unknownAuthor))
+                  }
                   size={22}
                 />
                 {comment.resolved && (
-                  <Chip label="Resolved" size="small" color="success" variant="outlined" sx={{ height: 20, fontSize: '0.65rem' }} />
+                  <Chip label={formatMessage(commonMessages.resolved)} size="small" color="success" variant="outlined" sx={{ height: 20, fontSize: '0.65rem' }} />
                 )}
                 {comment.archived && (
-                  <Chip label="Archived" size="small" color="default" variant="outlined" sx={{ height: 20, fontSize: '0.65rem' }} />
+                  <Chip label={formatMessage(commonMessages.archived)} size="small" color="default" variant="outlined" sx={{ height: 20, fontSize: '0.65rem' }} />
                 )}
                 <Typography variant="caption" color="text.secondary" sx={{ ml: 'auto' }}>
-                  {formatCommentDate(comment.createdOn)}
+                  {formatCommentDate(comment.createdOn, locale)}
                 </Typography>
               </Stack>
               <CommentBodyWithMentions body={comment.body} mentionUsers={mentionUsers} siteId={siteId} />
@@ -141,7 +188,7 @@ const CommentsSection = ({
                       sx={{ px: 0, minWidth: 0 }}
                       onClick={() => onResolveComment(comment.id, !comment.resolved)}
                     >
-                      {comment.resolved ? 'Reopen' : 'Resolve'}
+                      {comment.resolved ? formatMessage(commonMessages.reopen) : formatMessage(commonMessages.resolve)}
                     </Button>
                   )}
                   {onArchiveComment && (
@@ -150,7 +197,7 @@ const CommentsSection = ({
                       sx={{ px: 0, minWidth: 0 }}
                       onClick={() => onArchiveComment(comment.id, true)}
                     >
-                      Archive
+                      {formatMessage(commonMessages.archive)}
                     </Button>
                   )}
                 </Stack>
@@ -161,7 +208,7 @@ const CommentsSection = ({
                   sx={{ mt: 0.75, px: 0, minWidth: 0 }}
                   onClick={() => onArchiveComment(comment.id, false)}
                 >
-                  Restore
+                  {formatMessage(commonMessages.restore)}
                 </Button>
               )}
             </Box>
@@ -175,7 +222,7 @@ const CommentsSection = ({
           sx={{ alignSelf: 'flex-start', px: 0, minWidth: 0 }}
           onClick={() => onShowArchivedChange?.(!showArchived)}
         >
-          {showArchived ? 'Hide archived' : 'Show archived'}
+          {showArchived ? formatMessage(commonMessages.hideArchived) : formatMessage(commonMessages.showArchived)}
         </Button>
       )}
 

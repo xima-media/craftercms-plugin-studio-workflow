@@ -1,4 +1,14 @@
+/**
+ * Date arithmetic for the calendar views: day, week and month boundaries, the days of a week or month grid, whether a
+ * task falls on a day and the labels of a day.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
+
 import { TaskPriority, WorkflowTask } from '../api/taskApi';
+import { getStudioLocale } from '../i18n/studioLocale';
 
 export type CalendarViewMode = 'day' | 'week' | 'month';
 
@@ -93,35 +103,72 @@ export function getMonthGridDays(anchor: Date): Date[] {
   return Array.from({ length: 42 }, (_, index) => addDays(gridStart, index));
 }
 
+/**
+ * Formats a day as the short column label of the week view, in the user's Studio language.
+ *
+ * @param date the day to label
+ * @return weekday, month and day in short form
+ */
 export function formatCalendarDayLabel(date: Date): string {
-  return date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  return date.toLocaleDateString(getStudioLocale(), { weekday: 'short', month: 'short', day: 'numeric' });
 }
 
+/**
+ * Formats a day as a full heading, in the user's Studio language.
+ *
+ * @param date the day to format
+ * @return weekday, day, month and year written out
+ */
 export function formatCalendarDayHeading(date: Date): string {
-  return date.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  return date.toLocaleDateString(getStudioLocale(), {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric'
+  });
 }
 
+/**
+ * Formats a week as a date range heading in the user's Studio language, naming the start year only when it differs.
+ *
+ * @param start first day of the week
+ * @param end last day of the week
+ * @return both dates joined by a range separator
+ */
 export function formatCalendarWeekHeading(start: Date, end: Date): string {
+  const locale = getStudioLocale();
   const sameYear = start.getFullYear() === end.getFullYear();
-  const startLabel = start.toLocaleDateString(undefined, {
+  const startLabel = start.toLocaleDateString(locale, {
     month: 'short',
     day: 'numeric',
     year: sameYear ? undefined : 'numeric'
   });
-  const endLabel = end.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  const endLabel = end.toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' });
   return `${startLabel} – ${endLabel}`;
 }
 
+/**
+ * Formats a month as a heading, in the user's Studio language.
+ *
+ * @param date any day of the month
+ * @return month name and year
+ */
 export function formatCalendarMonthHeading(date: Date): string {
-  return date.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  return date.toLocaleDateString(getStudioLocale(), { month: 'long', year: 'numeric' });
 }
 
+/**
+ * Formats the time of a task's due date, in the user's Studio language.
+ *
+ * @param dueOn ISO timestamp, may be empty
+ * @return hour and minute, or an empty string when the value is missing or does not parse
+ */
 export function formatTaskDueTime(dueOn?: string | null): string {
   const due = parseTaskDueDate(dueOn);
   if (!due) {
     return '';
   }
-  return due.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  return due.toLocaleTimeString(getStudioLocale(), { hour: 'numeric', minute: '2-digit' });
 }
 
 export function priorityColor(priority: TaskPriority): 'error' | 'warning' | 'info' {

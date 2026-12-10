@@ -4,19 +4,39 @@ import { useCallback, useEffect, useState } from 'react';
 import NotificationsNoneRoundedIcon from '@mui/icons-material/NotificationsNoneRounded';
 import { IconButton, Tooltip } from '@mui/material';
 import { useDispatch } from 'react-redux';
+import { defineMessages } from 'react-intl';
 
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
 
 import { getUnreadNotificationCount, NOTIFICATIONS_UPDATED_EVENT } from '../../api/notificationApi';
+import { useWidgetTitle } from '../../i18n/useWidgetTitle';
 import { buildOpenIcePanelAction } from '../../utils/studioPreview';
 import { ToolbarIconBadge } from '../../utils/toolbarBadge';
 
 const NOTIFICATIONS_PANEL_WIDGET_ID = 'org.rd.plugin.crafterwf.notificationsPanel';
 
+const messages = defineMessages({
+  title: {
+    id: 'org.rd.plugin.crafterwf.notificationsToolbarButton.title',
+    defaultMessage: 'Notifications'
+  }
+});
+
+/**
+ * Toolbar button that opens the notifications panel and badges the unread count, refreshed every 30 seconds and
+ * whenever the plugin announces a notification change.
+ *
+ * @param props widget configuration from `ui.xml`, whose `title` labels the button, everything is passed on to the icon button.
+ * @return the badged button.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 export function NotificationsToolbarButton(props: Record<string, unknown>) {
   const dispatch = useDispatch();
   const siteId = useActiveSiteId();
-  const title = typeof props.title === 'string' && props.title.trim() ? props.title : 'Notifications';
+  const title = useWidgetTitle(props.title, messages.title);
   const [unreadCount, setUnreadCount] = useState(0);
 
   const refreshUnreadCount = useCallback(() => {

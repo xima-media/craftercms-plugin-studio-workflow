@@ -2,6 +2,7 @@ import * as React from 'react';
 import { useCallback, useEffect, useState, SyntheticEvent } from 'react';
 
 import { Box, Tab, Tabs, Typography } from '@mui/material';
+import { defineMessages, useIntl } from 'react-intl';
 
 import { ApiResponse, ApiResponseErrorState } from '@craftercms/studio-ui';
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
@@ -9,6 +10,23 @@ import { getSchemaStatus } from '../../api/adminApi';
 import GeneralTab from './GeneralTab';
 import WorkflowsTab from './WorkflowsTab';
 import AuditLogTab from './AuditLogTab';
+import { studioConfigMessages } from '../../i18n/studioConfigMessages';
+import { commonMessages } from '../../i18n/commonMessages';
+
+const messages = defineMessages({
+  workflowsTab: {
+    id: 'org.rd.plugin.crafterwf.projectToolsConfiguration.workflowsTab',
+    defaultMessage: 'Workflows'
+  },
+  auditLogTab: {
+    id: 'org.rd.plugin.crafterwf.projectToolsConfiguration.auditLogTab',
+    defaultMessage: 'Audit Log'
+  },
+  adminTab: {
+    id: 'org.rd.plugin.crafterwf.projectToolsConfiguration.adminTab',
+    defaultMessage: 'Admin'
+  }
+});
 
 export interface ProjectToolsConfigurationProps {
   onMinimize?: () => void;
@@ -25,6 +43,7 @@ function useInlineProjectToolsShell(props: ProjectToolsConfigurationProps): bool
 
 function ProjectToolsConfigurationPanel() {
   const siteId = useActiveSiteId();
+  const { formatMessage } = useIntl();
   const [tab, setTab] = useState<ProjectToolsTab>('workflows');
   const [schemaReady, setSchemaReady] = useState(false);
   const [error, setError] = useState<ApiResponse>();
@@ -46,7 +65,7 @@ function ProjectToolsConfigurationPanel() {
         console.error(e);
         setError(
           e.response?.response ??
-            ({ code: '?', message: 'Failed to read the workflow database status.' } as ApiResponse)
+            ({ code: '?', message: formatMessage(commonMessages.workflowDatabaseStatusReadFailed) } as ApiResponse)
         );
       }
     });
@@ -75,12 +94,12 @@ function ProjectToolsConfigurationPanel() {
     >
       <Box sx={{ flexShrink: 0, px: 2, pt: 1.5, borderBottom: 1, borderColor: 'divider' }}>
         <Typography variant="h6" sx={{ mb: 1 }}>
-          Crafter Workflow
+          {formatMessage(studioConfigMessages.projectToolsTitle)}
         </Typography>
         <Tabs value={tab} onChange={handleTabChange} variant="scrollable" scrollButtons="auto">
-          <Tab label="Workflows" value="workflows" disabled={!schemaReady} />
-          <Tab label="Audit Log" value="audit" disabled={!schemaReady} />
-          <Tab label="Admin" value="admin" />
+          <Tab label={formatMessage(messages.workflowsTab)} value="workflows" disabled={!schemaReady} />
+          <Tab label={formatMessage(messages.auditLogTab)} value="audit" disabled={!schemaReady} />
+          <Tab label={formatMessage(messages.adminTab)} value="admin" />
         </Tabs>
       </Box>
 
@@ -99,8 +118,16 @@ function ProjectToolsConfigurationPanel() {
 }
 
 /**
- * Project Tools panel for Crafter Workflow (Workflows, Audit Log, Admin tabs).
- * Renders inline when mounted from Site Tools; legacy isolated mounts still work.
+ * Project Tools panel for Crafter Workflow with the Workflows, Audit Log and Admin tabs, rendered inline when Studio
+ * mounts it in its Project Tools shell and with its own padding otherwise.
+ *
+ * @param props the props Studio passes to a Project Tools widget, of which `onMinimize` and `mountMode` decide the
+ *   inline rendering, see {@link ProjectToolsConfigurationProps}.
+ * @return the panel.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
  */
 export default function ProjectToolsConfiguration(props: ProjectToolsConfigurationProps) {
   const inlineShell = useInlineProjectToolsShell(props);

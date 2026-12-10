@@ -1,4 +1,14 @@
+/**
+ * Opens content in the preview of Studio, either in the preview dialog Studio Search uses or in the preview with edit
+ * mode off.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
+
 import type { Dispatch } from 'redux';
+import { defineMessages, IntlShape } from 'react-intl';
 
 import { showEditDialog, showPreviewDialog, updatePreviewDialog } from '@craftercms/studio-ui/state/actions/dialogs';
 import { fetchGuestModel, setPreviewEditMode } from '@craftercms/studio-ui/state/actions/preview';
@@ -19,7 +29,20 @@ export interface StudioPreviewContext {
   site: string;
   authoringBase: string;
   guestBase: string;
+  /** Formats the texts the preview writes itself, such as a load error shown in place of the content. */
+  formatMessage: IntlShape['formatMessage'];
 }
+
+const messages = defineMessages({
+  loadContentFailed: {
+    id: 'org.rd.plugin.crafterwf.studioItemPreview.loadContentFailed',
+    defaultMessage: '// Error loading content: {message}'
+  },
+  unknownError: {
+    id: 'org.rd.plugin.crafterwf.studioItemPreview.unknownError',
+    defaultMessage: 'Unknown error'
+  }
+});
 
 function resolvePreviewType(item: StudioPreviewItem): string {
   if (item.type) {
@@ -95,7 +118,7 @@ export function openContentInInspectMode(item: StudioPreviewItem, context: Studi
  * Opens the same preview dialog used by Studio Search (showPreviewDialog / showEditDialog).
  */
 export function previewStudioItem(item: StudioPreviewItem, context: StudioPreviewContext): void {
-  const { dispatch, site, authoringBase, guestBase } = context;
+  const { dispatch, site, authoringBase, guestBase, formatMessage } = context;
   const path = item.path;
   const title = item.label || item.name || path;
   let type = resolvePreviewType(item);
@@ -190,7 +213,9 @@ export function previewStudioItem(item: StudioPreviewItem, context: StudioPrevie
           console.error('Failed to fetch content for preview:', err);
           dispatch(
             updatePreviewDialog({
-              content: `// Error loading content: ${(err as Error)?.message || 'Unknown error'}`
+              content: formatMessage(messages.loadContentFailed, {
+                message: (err as Error)?.message || formatMessage(messages.unknownError)
+              })
             })
           );
         }

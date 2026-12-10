@@ -21,6 +21,7 @@ import LoadingIconButton from '@craftercms/studio-ui/components/LoadingIconButto
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
 import { createItemStateMap } from '@craftercms/studio-ui/utils/content';
 import palette from '@craftercms/studio-ui/styles/palette';
+import { defineMessages, useIntl } from 'react-intl';
 
 import {
   CreatePackagesResult,
@@ -29,6 +30,7 @@ import {
   createPackagesFromSelection,
   fetchUnpublishedWork
 } from '../../api/packageBuilderApi';
+import { commonMessages } from '../../i18n/commonMessages';
 import useDashletFilterState from '../../hooks/useDashletFilterState';
 import useStudioItemPreview from '../../hooks/useStudioItemPreview';
 import { formatDateTime } from '../../utils/dateTimeFormatting';
@@ -51,6 +53,61 @@ import {
 } from './dashletCommons';
 
 const DEFAULT_PAGE_SIZE = 50;
+
+const messages = defineMessages({
+  title: {
+    id: 'org.rd.plugin.crafterwf.myUnpublishedWorkDashlet.title',
+    defaultMessage: 'My unpublished content'
+  },
+  createPackage: {
+    id: 'org.rd.plugin.crafterwf.myUnpublishedWorkDashlet.createPackage',
+    defaultMessage: 'Create package'
+  },
+  clearSelected: {
+    id: 'org.rd.plugin.crafterwf.myUnpublishedWorkDashlet.clearSelected',
+    defaultMessage: 'Clear {count} selected'
+  },
+  noMatchingWorkflow: {
+    id: 'org.rd.plugin.crafterwf.myUnpublishedWorkDashlet.noMatchingWorkflow',
+    defaultMessage: 'None of the selected content matches a configured workflow.'
+  },
+  createFailed: {
+    id: 'org.rd.plugin.crafterwf.myUnpublishedWorkDashlet.createFailed',
+    defaultMessage: 'Could not create the package.'
+  },
+  loadFailed: {
+    id: 'org.rd.plugin.crafterwf.myUnpublishedWorkDashlet.loadFailed',
+    defaultMessage: 'Unable to load your unpublished content.'
+  },
+  notConfigured: {
+    id: 'org.rd.plugin.crafterwf.myUnpublishedWorkDashlet.notConfigured',
+    defaultMessage: 'Package builder is not configured.'
+  },
+  empty: {
+    id: 'org.rd.plugin.crafterwf.myUnpublishedWorkDashlet.empty',
+    defaultMessage: 'You have no unpublished content to package.'
+  },
+  selectItem: {
+    id: 'org.rd.plugin.crafterwf.myUnpublishedWorkDashlet.selectItem',
+    defaultMessage: 'Select {item}'
+  },
+  editedOn: {
+    id: 'org.rd.plugin.crafterwf.myUnpublishedWorkDashlet.editedOn',
+    defaultMessage: 'Edited on {date}'
+  },
+  newPackage: {
+    id: 'org.rd.plugin.crafterwf.myUnpublishedWorkDashlet.newPackage',
+    defaultMessage: 'New package'
+  },
+  creating: {
+    id: 'org.rd.plugin.crafterwf.myUnpublishedWorkDashlet.creating',
+    defaultMessage: 'Creating…'
+  },
+  create: {
+    id: 'org.rd.plugin.crafterwf.myUnpublishedWorkDashlet.create',
+    defaultMessage: 'Create'
+  }
+});
 
 /** Studio types its item display against its own item models, at runtime it only reads the fields set below. */
 type ItemDisplayItem = React.ComponentProps<typeof ItemDisplay>['item'];
@@ -80,9 +137,13 @@ export interface MyUnpublishedWorkDashletProps {
  * packages it in one step.
  *
  * @param props the props Studio passes to a dashlet, see {@link MyUnpublishedWorkDashletProps}.
+ *
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
  */
 const MyUnpublishedWorkDashlet = (props: MyUnpublishedWorkDashletProps) => {
   const { borderLeftColor = palette.blue.tint } = props;
+  const { formatMessage } = useIntl();
   const siteId = useActiveSiteId();
   const { previewItem } = useStudioItemPreview();
   const filterState = useDashletFilterState('myUnpublishedWorkDashlet');
@@ -152,8 +213,8 @@ const MyUnpublishedWorkDashlet = (props: MyUnpublishedWorkDashletProps) => {
     selectedPaths.length === 0
       ? []
       : [
-          { id: 'createPackage', label: 'Create package' },
-          { id: 'clear', label: `Clear ${selectedPaths.length} selected` }
+          { id: 'createPackage', label: formatMessage(messages.createPackage) },
+          { id: 'clear', label: formatMessage(messages.clearSelected, { count: selectedPaths.length }) }
         ];
 
   const onOptionClicked = (option: string) => {
@@ -179,7 +240,7 @@ const MyUnpublishedWorkDashlet = (props: MyUnpublishedWorkDashletProps) => {
         setCreating(false);
         if (created === 0) {
           // The call succeeded but nothing was packaged: no selected path matches a configured workflow.
-          setCreateError('None of the selected content matches a configured workflow.');
+          setCreateError(formatMessage(messages.noMatchingWorkflow));
           return;
         }
         setDialogOpen(false);
@@ -187,12 +248,12 @@ const MyUnpublishedWorkDashlet = (props: MyUnpublishedWorkDashletProps) => {
         setDescription('');
         // What was packaged drops out of the list, so leaving the skipped paths ticked names them without listing.
         setSelectedPaths(skipped);
-        showStudioSuccessSnack(buildCreateResultMessage(created, skipped.length));
+        showStudioSuccessSnack(buildCreateResultMessage(created, skipped.length, formatMessage));
         loadPage(page, pageSize, filterState.selectedTypes, true);
       },
       error() {
         setCreating(false);
-        setCreateError('Could not create the package.');
+        setCreateError(formatMessage(messages.createFailed));
       }
     });
   };
@@ -202,13 +263,13 @@ const MyUnpublishedWorkDashlet = (props: MyUnpublishedWorkDashletProps) => {
       return <DashletItemsSkeleton numOfItems={3} showCheckbox />;
     }
     if (loadFailed) {
-      return <DashletEmptyMessage>Unable to load your unpublished work.</DashletEmptyMessage>;
+      return <DashletEmptyMessage>{formatMessage(messages.loadFailed)}</DashletEmptyMessage>;
     }
     if (data && !data.configured) {
-      return <DashletEmptyMessage>Package builder is not configured.</DashletEmptyMessage>;
+      return <DashletEmptyMessage>{formatMessage(messages.notConfigured)}</DashletEmptyMessage>;
     }
     if (!entries.length) {
-      return <DashletEmptyMessage>You have no unpublished work to package.</DashletEmptyMessage>;
+      return <DashletEmptyMessage>{formatMessage(messages.empty)}</DashletEmptyMessage>;
     }
     return (
       <DashletList sx={{ pb: 0 }}>
@@ -223,7 +284,7 @@ const MyUnpublishedWorkDashlet = (props: MyUnpublishedWorkDashletProps) => {
                 edge="start"
                 checked={selectedPaths.includes(entry.path)}
                 onChange={(event, checked) => toggleEntry(entry.path, checked)}
-                inputProps={{ 'aria-label': `Select ${entry.label || entry.path}` }}
+                inputProps={{ 'aria-label': formatMessage(messages.selectItem, { item: entry.label || entry.path }) }}
               />
             </DashletListItemIcon>
             <ListItemText
@@ -240,7 +301,7 @@ const MyUnpublishedWorkDashlet = (props: MyUnpublishedWorkDashletProps) => {
               }
               secondary={
                 <Typography color="text.secondary" variant="body2">
-                  Edited on {formatDateTime(entry.lastModifiedOn)}
+                  {formatMessage(messages.editedOn, { date: formatDateTime(entry.lastModifiedOn) })}
                 </Typography>
               }
             />
@@ -256,7 +317,7 @@ const MyUnpublishedWorkDashlet = (props: MyUnpublishedWorkDashletProps) => {
       <DashletCard
         {...props}
         borderLeftColor={borderLeftColor}
-        title="My unpublished work"
+        title={formatMessage(messages.title)}
         headerAction={
           <LoadingIconButton
             onClick={() => loadPage(page, pageSize, filterState.selectedTypes, true)}
@@ -305,15 +366,21 @@ const MyUnpublishedWorkDashlet = (props: MyUnpublishedWorkDashletProps) => {
       </DashletCard>
 
       <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} fullWidth maxWidth="sm">
-        <DialogTitle>New package</DialogTitle>
+        <DialogTitle>{formatMessage(messages.newPackage)}</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
-            <TextField autoFocus fullWidth label="Title" value={title} onChange={(e) => setTitle(e.target.value)} />
+            <TextField
+              autoFocus
+              fullWidth
+              label={formatMessage(commonMessages.title)}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+            />
             <TextField
               fullWidth
               multiline
               minRows={2}
-              label="Description"
+              label={formatMessage(commonMessages.description)}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
             />
@@ -326,10 +393,10 @@ const MyUnpublishedWorkDashlet = (props: MyUnpublishedWorkDashletProps) => {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setDialogOpen(false)} disabled={creating}>
-            Cancel
+            {formatMessage(commonMessages.cancel)}
           </Button>
           <Button onClick={handleCreate} disabled={creating}>
-            {creating ? 'Creating…' : 'Create'}
+            {formatMessage(creating ? messages.creating : messages.create)}
           </Button>
         </DialogActions>
       </Dialog>

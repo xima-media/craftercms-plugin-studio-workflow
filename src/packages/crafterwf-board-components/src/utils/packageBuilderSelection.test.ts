@@ -5,6 +5,9 @@ import {
   toggleSelectedPath,
   toggleSelectedPaths
 } from './packageBuilderSelection';
+import { createIntl } from 'react-intl';
+
+const { formatMessage } = createIntl({ locale: 'en' });
 
 function assert(condition: boolean, message: string): void {
   if (!condition) {
@@ -30,14 +33,15 @@ assert(
 
 assert(countSelectedOnPage(['/a.xml', '/c.xml'], ['/a.xml', '/b.xml']) === 1, 'count only looks at the page');
 
-assert(buildCreateResultMessage(1, 0) === 'Package created.', 'one package, nothing skipped');
-assert(buildCreateResultMessage(2, 0) === '2 packages created.', 'several packages name the count');
+assert(buildCreateResultMessage(1, 0, formatMessage) === 'Package created.', 'one package, nothing skipped');
+assert(buildCreateResultMessage(2, 0, formatMessage) === '2 packages created.', 'several packages name the count');
 assert(
-  buildCreateResultMessage(1, 1) === 'Package created. 1 item matched no workflow and stays selected.',
+  buildCreateResultMessage(1, 1, formatMessage) === 'Package created. 1 item matched no workflow and stays selected.',
   'a single skipped path is named in singular'
 );
 assert(
-  buildCreateResultMessage(2, 3) === '2 packages created. 3 items matched no workflow and stay selected.',
+  buildCreateResultMessage(2, 3, formatMessage) ===
+    '2 packages created. 3 items matched no workflow and stay selected.',
   'several skipped paths are named in plural'
 );
 

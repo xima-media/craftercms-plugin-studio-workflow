@@ -11,7 +11,7 @@
  * from Studio and is deliberately absent here.
  *
  * @author XIMA MEDIA GmbH
- * @since 1.0.12
+ * @since 1.0.0
  */
 
 import * as React from 'react';
@@ -40,6 +40,42 @@ import Pagination from '@craftercms/studio-ui/components/Pagination';
 import { showItemMegaMenu } from '@craftercms/studio-ui/state/actions/dialogs';
 import type { FilterSystemTypeGroups } from '@craftercms/studio-ui/models/SystemType';
 import { useDispatch } from 'react-redux';
+import { defineMessages, MessageDescriptor, useIntl } from 'react-intl';
+
+const messages = defineMessages({
+  currentPage: {
+    id: 'org.rd.plugin.crafterwf.dashletCommons.currentPage',
+    defaultMessage: 'Page {page}'
+  },
+  goToPage: {
+    id: 'org.rd.plugin.crafterwf.dashletCommons.goToPage',
+    defaultMessage: 'Go to page {page}'
+  },
+  options: {
+    id: 'org.rd.plugin.crafterwf.dashletCommons.options',
+    defaultMessage: 'Options'
+  },
+  filterGroupAll: {
+    id: 'org.rd.plugin.crafterwf.dashletCommons.filterGroupAll',
+    defaultMessage: 'All'
+  },
+  filterGroupItems: {
+    id: 'org.rd.plugin.crafterwf.dashletCommons.filterGroupItems',
+    defaultMessage: 'Items'
+  },
+  filterGroupAssets: {
+    id: 'org.rd.plugin.crafterwf.dashletCommons.filterGroupAssets',
+    defaultMessage: 'Assets'
+  },
+  showAll: {
+    id: 'org.rd.plugin.crafterwf.dashletCommons.showAll',
+    defaultMessage: 'Show all'
+  },
+  filtersActive: {
+    id: 'org.rd.plugin.crafterwf.dashletCommons.filtersActive',
+    defaultMessage: 'Filters active: {count}'
+  }
+});
 
 /**
  * The list wrapping a dashlet's rows, without the leading gap MUI adds.
@@ -140,6 +176,7 @@ export interface DashletPagerProps {
 export function DashletPager(props: DashletPagerProps) {
   const { totalPages, totalItems, currentPage, rowsPerPage, onPagePickerChange, onPageChange, onRowsPerPageChange } =
     props;
+  const { formatMessage } = useIntl();
   return (
     <>
       <Select
@@ -151,7 +188,7 @@ export function DashletPager(props: DashletPagerProps) {
       >
         {new Array(totalPages).fill(null).map((nothing, index) => (
           <MenuItem value={index} sx={{ fontSize: (theme) => theme.typography.fontSize }} key={index}>
-            {currentPage === index ? `Page ${index + 1}` : `Go to page ${index + 1}`}
+            {formatMessage(currentPage === index ? messages.currentPage : messages.goToPage, { page: index + 1 })}
           </MenuItem>
         ))}
       </Select>
@@ -181,6 +218,7 @@ export interface DashletItemOptionsProps {
  */
 export function DashletItemOptions({ path, iconButtonProps }: DashletItemOptionsProps) {
   const dispatch = useDispatch();
+  const { formatMessage } = useIntl();
   const onOpenItemMegaMenu = (element: HTMLElement) => {
     const anchorRect = element.getBoundingClientRect();
     dispatch(
@@ -193,7 +231,7 @@ export function DashletItemOptions({ path, iconButtonProps }: DashletItemOptions
     );
   };
   return (
-    <Tooltip title="Options">
+    <Tooltip title={formatMessage(messages.options)}>
       <IconButton
         size="small"
         onClick={(event) => {
@@ -212,7 +250,7 @@ export function DashletItemOptions({ path, iconButtonProps }: DashletItemOptions
 export interface DashletFilterGroup {
   /** The key the selection is stored under, one of the keys Studio's own dashlet filter knows. */
   key: FilterSystemTypeGroups;
-  label: string;
+  label: MessageDescriptor;
   /** The Studio system types the group stands for, empty for the group that lifts the filter. */
   types: string[];
 }
@@ -225,9 +263,9 @@ export interface DashletFilterGroup {
  * selection stored here reads the same as one stored by a Studio dashlet.
  */
 export const DASHLET_FILTER_GROUPS: DashletFilterGroup[] = [
-  { key: 'all', label: 'All', types: [] },
-  { key: 'item', label: 'Items', types: ['page', 'component', 'levelDescriptor', 'taxonomy'] },
-  { key: 'asset', label: 'Assets', types: ['asset'] }
+  { key: 'all', label: messages.filterGroupAll, types: [] },
+  { key: 'item', label: messages.filterGroupItems, types: ['page', 'component', 'levelDescriptor', 'taxonomy'] },
+  { key: 'asset', label: messages.filterGroupAssets, types: ['asset'] }
 ];
 
 /** The filter shown in a dashlet's actions bar while nothing is selected, see {@link DashletFilter}. */
@@ -244,9 +282,10 @@ export interface DashletFilterProps {
  * @param props see {@link DashletFilterProps}.
  */
 export function DashletFilter({ selectedKeys, onChange }: DashletFilterProps) {
+  const { formatMessage } = useIntl();
   const options = DASHLET_FILTER_GROUPS.map((group) => ({
     id: group.key,
-    primaryText: group.label,
+    primaryText: formatMessage(group.label),
     selected: selectedKeys.includes(group.key)
   }));
   return (
@@ -258,7 +297,9 @@ export function DashletFilter({ selectedKeys, onChange }: DashletFilterProps) {
       closeOnSelection={false}
       menuProps={{ sx: { minWidth: 180 } }}
     >
-      {selectedKeys.includes('all') ? 'Show all' : `Filters active: ${selectedKeys.length}`}
+      {selectedKeys.includes('all')
+        ? formatMessage(messages.showAll)
+        : formatMessage(messages.filtersActive, { count: selectedKeys.length })}
     </DropDownMenu>
   );
 }

@@ -1,3 +1,19 @@
+/**
+ * Date and time formatting, for display in the language of Studio and for datetime input fields.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
+
+import { getStudioLocale } from '../i18n/studioLocale';
+
+/**
+ * Formats a timestamp as a short date and time in the user's Studio language.
+ *
+ * @param value ISO timestamp, may be empty
+ * @return the formatted value, an empty string for no value, or the input unchanged when it does not parse
+ */
 export function formatDateTime(value?: string | null): string {
   if (!value) {
     return '';
@@ -6,7 +22,7 @@ export function formatDateTime(value?: string | null): string {
   if (Number.isNaN(date.getTime())) {
     return value;
   }
-  return date.toLocaleString(undefined, {
+  return date.toLocaleString(getStudioLocale(), {
     month: 'short',
     day: 'numeric',
     year: 'numeric',

@@ -1,9 +1,18 @@
+/**
+ * Client calls and types for the board, its packages and the comments on packages and content, together with the
+ * move rules the board checks before it asks the backend.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
+import { defineMessages, IntlShape, MessageDescriptor } from 'react-intl';
+
 import { pluginGet, pluginPost } from './pluginHttp';
 import CardRecord from '../types/CardRecord';
 import { normalizeBoardBackgroundId } from '../colors';
 import { normalizeStepActionType, StepActionType } from '../stepActions';
 import {
-  CONTENT_RULE_BLOCKED_MESSAGE,
   defaultContentRule,
   defaultRoleRule,
   evaluateStepMove,
@@ -12,6 +21,17 @@ import {
 } from '../stepRules';
 
 export const PLUGIN_SERVICE_BASE = '/studio/api/2/plugin/script/plugins/org/rd/plugin/crafterwf/crafterwf';
+
+const messages = defineMessages({
+  transitionBlocked: {
+    id: 'org.rd.plugin.crafterwf.workflowApi.transitionBlocked',
+    defaultMessage: 'Packages cannot be moved directly to that step'
+  },
+  stepActionFailed: {
+    id: 'org.rd.plugin.crafterwf.workflowApi.stepActionFailed',
+    defaultMessage: 'The step action failed. The package was moved back to the previous step.'
+  }
+});
 
 export interface BoardView {
   board: {
@@ -101,11 +121,20 @@ function normalizeContentRule(rule?: StepContentRule): StepContentRule {
   };
 }
 
-export const TRANSITION_BLOCKED_MESSAGE = 'Packages cannot be moved directly to that step';
+export const TRANSITION_BLOCKED_MESSAGE: MessageDescriptor = messages.transitionBlocked;
 
+/**
+ * Checks whether the source step's transitions allow a move into the target step.
+ *
+ * @param sourceList the step the package leaves, no configured transitions allow every target
+ * @param targetStepId the step the package enters
+ * @param formatMessage the caller's `formatMessage`, which decides the language of the reason
+ * @return whether the move is allowed, with the translated reason when it is not
+ */
 export function isTransitionMoveAllowed(
   sourceList: Pick<BoardView['lists'][number], 'transitionStepIds'>,
-  targetStepId: string
+  targetStepId: string,
+  formatMessage: IntlShape['formatMessage']
 ): { allowed: boolean; message?: string } {
   const allowedTargets = sourceList.transitionStepIds ?? [];
   if (!allowedTargets.length) {
@@ -113,33 +142,54 @@ export function isTransitionMoveAllowed(
   }
   return allowedTargets.includes(targetStepId)
     ? { allowed: true }
-    : { allowed: false, message: TRANSITION_BLOCKED_MESSAGE };
+    : { allowed: false, message: formatMessage(TRANSITION_BLOCKED_MESSAGE) };
 }
 
+/**
+ * Checks transitions and the target step's rules for a package being dragged between steps.
+ *
+ * @param sourceList the step the package leaves, `undefined` or the target itself always allows the drop
+ * @param targetList the step the package would enter
+ * @param packageSummary the package's content paths and types, matched against the content rule
+ * @param userGroups the current user's Studio groups, matched against the role rule
+ * @param formatMessage the caller's `formatMessage`, which decides the language of the reason
+ * @return whether the drop is allowed, with the reason when it is not
+ */
 export function isListDropAllowedForDraggedPackage(
   sourceList: BoardView['lists'][number] | undefined,
   targetList: BoardView['lists'][number],
   packageSummary: { contentPaths?: string[]; contentTypes?: string[] },
-  userGroups: string[]
+  userGroups: string[],
+  formatMessage: IntlShape['formatMessage']
 ): { allowed: boolean; message?: string } {
   if (!sourceList || sourceList.id === targetList.id) {
     return { allowed: true };
   }
-  const transition = isTransitionMoveAllowed(sourceList, targetList.id);
+  const transition = isTransitionMoveAllowed(sourceList, targetList.id, formatMessage);
   if (!transition.allowed) {
     return transition;
   }
-  const blocked = isListMoveBlockedForPackage(targetList, packageSummary, userGroups);
+  const blocked = isListMoveBlockedForPackage(targetList, packageSummary, userGroups, formatMessage);
   if (blocked.blocked) {
     return { allowed: false, message: blocked.message };
   }
   return { allowed: true };
 }
 
+/**
+ * Checks whether the step's role and content rules refuse a package.
+ *
+ * @param list the target step, a server-side `moveBlocked` flag wins over the rules
+ * @param packageSummary the package's content paths and types, matched against the content rule
+ * @param userGroups the current user's Studio groups, matched against the role rule
+ * @param formatMessage the caller's `formatMessage`, which decides the language of the reason
+ * @return whether the move is blocked, with the server's reason as is or the translated rule reason
+ */
 export function isListMoveBlockedForPackage(
   list: Pick<BoardView['lists'][number], 'roleRule' | 'contentRule' | 'moveBlocked' | 'moveBlockedMessage'>,
   packageSummary: { contentPaths?: string[]; contentTypes?: string[] },
-  userGroups: string[]
+  userGroups: string[],
+  formatMessage: IntlShape['formatMessage']
 ): { blocked: boolean; message?: string } {
   if (list.moveBlocked) {
     return { blocked: true, message: list.moveBlockedMessage };
@@ -151,7 +201,7 @@ export function isListMoveBlockedForPackage(
     packageSummary.contentPaths ?? [],
     packageSummary.contentTypes ?? []
   );
-  return { blocked: !result.allowed, message: result.message };
+  return { blocked: !result.allowed, message: result.message ? formatMessage(result.message) : undefined };
 }
 
 export function mapBoardResponse(result: BoardApiResponse): BoardView {
@@ -350,7 +400,17 @@ function isStepActionFailed(result?: PackageActionResult): boolean {
   return false;
 }
 
-export function getStepActionFailureMessage(result?: PackageActionResult): string | null {
+/**
+ * Returns the message to show when the server reports a failed step action for a package.
+ *
+ * @param result the step action result of a move or create response, may be `undefined`
+ * @param formatMessage the caller's `formatMessage`, used only when the server sends no text of its own
+ * @return the server's message as is, else a translated generic one, or `null` when nothing failed
+ */
+export function getStepActionFailureMessage(
+  result: PackageActionResult | undefined,
+  formatMessage: IntlShape['formatMessage']
+): string | null {
   if (!isStepActionFailed(result)) {
     return null;
   }
@@ -363,19 +423,28 @@ export function getStepActionFailureMessage(result?: PackageActionResult): strin
     result?.message ||
     ''
   ).trim();
-  return text || 'The step action failed. The package was moved back to the previous step.';
+  return text || formatMessage(messages.stepActionFailed);
 }
 
-/** Resolve a step-action failure message from a move/create package ajax response. */
-export function getPackageActionFailureMessage(response: unknown): string | null {
+/**
+ * Resolves a step action failure message from a move or create package ajax response.
+ *
+ * @param response the raw ajax response
+ * @param formatMessage the caller's `formatMessage`, used only when the server sends no text of its own
+ * @return the message as described at {@link getStepActionFailureMessage}, or `null` when nothing failed
+ */
+export function getPackageActionFailureMessage(
+  response: unknown,
+  formatMessage: IntlShape['formatMessage']
+): string | null {
   const flaggedCandidates = collectResponseCandidates(response);
   for (const candidate of flaggedCandidates) {
-    const message = getStepActionFailureMessage(candidate);
+    const message = getStepActionFailureMessage(candidate, formatMessage);
     if (message) {
       return message;
     }
   }
-  return getStepActionFailureMessage(extractPackageActionResult(response));
+  return getStepActionFailureMessage(extractPackageActionResult(response), formatMessage);
 }
 
 export function archivePackage(siteId: string, workflowPackageId: string) {

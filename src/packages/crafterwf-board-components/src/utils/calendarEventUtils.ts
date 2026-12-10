@@ -1,4 +1,14 @@
+/**
+ * Day arithmetic over the events of the site calendar: which events fall on a day, which count as overdue and where a
+ * multi-day event sits within its range.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
+
 import { WorkflowTask } from '../api/taskApi';
+import { getStudioLocale } from '../i18n/studioLocale';
 import { CalendarEvent } from '../types/calendarEvent';
 import { isSameDay, parseCalendarDate, startOfDay } from './taskCalendarUtils';
 
@@ -81,12 +91,18 @@ export function countOverdueCalendarEvents(events: CalendarEvent[], reference = 
   return events.filter((event) => isOverdueCalendarEvent(event, reference)).length;
 }
 
+/**
+ * Formats the time a calendar event starts, in the user's Studio language.
+ *
+ * @param startsOn ISO timestamp, may be empty
+ * @return hour and minute, or an empty string when the value is missing or does not parse
+ */
 export function formatEventTime(startsOn?: string | null): string {
   const date = parseCalendarDate(startsOn);
   if (!date) {
     return '';
   }
-  return date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  return date.toLocaleTimeString(getStudioLocale(), { hour: 'numeric', minute: '2-digit' });
 }
 
 export type CalendarEventRangePosition = 'single' | 'start' | 'middle' | 'end';

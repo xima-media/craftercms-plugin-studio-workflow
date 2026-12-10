@@ -1,6 +1,16 @@
+/**
+ * Feeds for the dialogs that pick content, the recent activity of the user and the unpublished work of the site, mapped
+ * to one entry shape. Neither feed filters by item type, so both can offer templates, scripts and other code.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
+
 import { fetchMyActivity, fetchUnpublished } from '@craftercms/studio-ui/services/dashboard';
 import type { Activity } from '@craftercms/studio-ui/models/Activity';
 import type { SandboxItem } from '@craftercms/studio-ui/models/Item';
+import { defineMessages, MessageDescriptor } from 'react-intl';
 import { Observable, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 
@@ -11,26 +21,50 @@ const FEED_LIMIT = 50;
 
 const RECENT_ACTIVITY_ACTIONS = ['CREATE', 'UPDATE', 'MOVE'] as const;
 
+const messages = defineMessages({
+  recentActivity: {
+    id: 'org.rd.plugin.crafterwf.contentAttachFeeds.recentActivity',
+    defaultMessage: '{action, select, CREATE {Created} UPDATE {Updated} MOVE {Moved} other {{actionName}}}'
+  },
+  recentActivityAt: {
+    id: 'org.rd.plugin.crafterwf.contentAttachFeeds.recentActivityAt',
+    defaultMessage: '{action, select, CREATE {Created} UPDATE {Updated} MOVE {Moved} other {{actionName}}} · {when}'
+  },
+  modifiedAt: {
+    id: 'org.rd.plugin.crafterwf.contentAttachFeeds.modifiedAt',
+    defaultMessage: 'Modified · {when}'
+  },
+  unpublished: {
+    id: 'org.rd.plugin.crafterwf.contentAttachFeeds.unpublished',
+    defaultMessage: 'Unpublished'
+  }
+});
+
 export type ContentAttachFeedId = 'search' | 'recent' | 'unpublished';
+
+/** A feed entry's secondary line, formatted by the rendering component in the user's Studio language. */
+export interface ContentAttachFeedSubtitle {
+  message: MessageDescriptor;
+  values?: Record<string, string>;
+}
 
 export interface ContentAttachFeedEntry {
   path: string;
   label?: string | null;
   systemType?: string;
-  subtitle?: string;
+  subtitle?: ContentAttachFeedSubtitle;
 }
 
-function activityActionLabel(actionType: Activity['actionType']): string {
-  switch (actionType) {
-    case 'CREATE':
-      return 'Created';
-    case 'UPDATE':
-      return 'Updated';
-    case 'MOVE':
-      return 'Moved';
-    default:
-      return actionType.replace(/_/g, ' ').toLowerCase();
-  }
+/**
+ * Builds the subtitle of a recent-activity entry from the action and, if known, its time.
+ *
+ * @param actionType Studio's activity action, actions without their own text show the raw value in lower case
+ * @param when the already formatted action time, empty when unknown
+ * @return the subtitle message with its values
+ */
+function activitySubtitle(actionType: Activity['actionType'], when: string): ContentAttachFeedSubtitle {
+  const values = { action: actionType, actionName: actionType.replace(/_/g, ' ').toLowerCase(), when };
+  return { message: when ? messages.recentActivityAt : messages.recentActivity, values };
 }
 
 function dedupeRecentActivity(activities: Activity[]): ContentAttachFeedEntry[] {
@@ -43,13 +77,12 @@ function dedupeRecentActivity(activities: Activity[]): ContentAttachFeedEntry[] 
       return;
     }
     seen.add(path);
-    const action = activityActionLabel(activity.actionType);
     const when = activity.actionTimestamp ? formatDateTime(activity.actionTimestamp) : '';
     entries.push({
       path,
       label: activity.item?.label,
       systemType: activity.item?.systemType,
-      subtitle: when ? `${action} · ${when}` : action
+      subtitle: activitySubtitle(activity.actionType, when)
     });
   });
 
@@ -81,7 +114,9 @@ export function loadUnpublishedWorkFeed(siteId: string): Observable<ContentAttac
           path: item.path.trim(),
           label: item.label,
           systemType: item.systemType,
-          subtitle: item.dateModified ? `Modified · ${formatDateTime(item.dateModified)}` : 'Unpublished'
+          subtitle: item.dateModified
+            ? { message: messages.modifiedAt, values: { when: formatDateTime(item.dateModified) } }
+            : { message: messages.unpublished }
         }))
     ),
     catchError(() => of([]))

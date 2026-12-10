@@ -11,6 +11,7 @@ import {
   Tooltip,
   Typography
 } from '@mui/material';
+import { defineMessages, useIntl } from 'react-intl';
 
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
 import { fetchItemsByPath } from '@craftercms/studio-ui/services/content';
@@ -19,6 +20,7 @@ import AttachedContentItemRow from './AttachedContentItemRow';
 import type { AttachedSandboxItem } from '../types/CardDetailsRecord';
 import { ContentAttachFeedEntry } from '../utils/contentAttachFeeds';
 import { filterValidSandboxPaths } from '../utils/attachmentUtils';
+import { commonMessages } from '../i18n/commonMessages';
 
 export interface ContentAttachFeedPanelProps {
   title: string;
@@ -31,6 +33,27 @@ export interface ContentAttachFeedPanelProps {
   onRefresh?(): void;
 }
 
+const messages = defineMessages({
+  refreshFeed: {
+    id: 'org.rd.plugin.crafterwf.contentAttachFeedPanel.refreshFeed',
+    defaultMessage: 'Refresh feed'
+  },
+  emptyFeed: {
+    id: 'org.rd.plugin.crafterwf.contentAttachFeedPanel.emptyFeed',
+    defaultMessage: 'Nothing to show in this feed right now.'
+  }
+});
+
+/**
+ * Panel listing the entries of a content feed, such as recent activity or unpublished work, for selection with a
+ * checkbox each.
+ *
+ * @param props see {@link ContentAttachFeedPanelProps}.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 const ContentAttachFeedPanel = ({
   title,
   description,
@@ -42,6 +65,7 @@ const ContentAttachFeedPanel = ({
   onRefresh
 }: ContentAttachFeedPanelProps) => {
   const siteId = useActiveSiteId();
+  const { formatMessage } = useIntl();
   const [itemsByPath, setItemsByPath] = useState<Record<string, AttachedSandboxItem>>({});
 
   const pathsKey = useMemo(() => entries.map((entry) => entry.path).join('\0'), [entries]);
@@ -107,9 +131,9 @@ const ContentAttachFeedPanel = ({
           </Typography>
         </Box>
         {onRefresh ? (
-          <Tooltip title="Refresh">
+          <Tooltip title={formatMessage(commonMessages.refresh)}>
             <span>
-              <IconButton size="small" aria-label="Refresh feed" onClick={onRefresh} disabled={loading}>
+              <IconButton size="small" aria-label={formatMessage(messages.refreshFeed)} onClick={onRefresh} disabled={loading}>
                 <RefreshRoundedIcon fontSize="small" />
               </IconButton>
             </span>
@@ -128,7 +152,7 @@ const ContentAttachFeedPanel = ({
           </Typography>
         ) : entries.length === 0 ? (
           <Typography variant="body2" color="text.secondary" sx={{ px: 2, py: 2 }}>
-            Nothing to show in this feed right now.
+            {formatMessage(messages.emptyFeed)}
           </Typography>
         ) : (
           entries.map((entry, index) => {
@@ -146,7 +170,7 @@ const ContentAttachFeedPanel = ({
                   />
                   {entry.subtitle ? (
                     <Typography variant="caption" color="text.secondary" sx={{ display: 'block', pl: 5.5, pb: 0.75 }}>
-                      {entry.subtitle}
+                      {formatMessage(entry.subtitle.message, entry.subtitle.values)}
                     </Typography>
                   ) : null}
                 </Box>

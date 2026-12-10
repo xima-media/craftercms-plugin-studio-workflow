@@ -10,12 +10,12 @@ import ListItemText from '@mui/material/ListItemText';
 import ToolsPanelListItemButton from '@craftercms/studio-ui/components/ToolsPanelListItemButton';
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
 import { useDispatch } from 'react-redux';
+import { useIntl } from 'react-intl';
 
 import { listWorkflows, WorkflowSummary } from '../api/adminApi';
 import { openWorkflowBoard } from '../utils/openWorkflowBoard';
+import { commonMessages } from '../i18n/commonMessages';
 
-/** Tools panel label when the site has more than one workflow (accordion). */
-const MULTI_WORKFLOW_LABEL = 'Workflow';
 const DEFAULT_WORKFLOW_ICON = '@mui/icons-material/AccountTreeOutlined';
 
 function resolveWorkflowIcon(props: Record<string, unknown>): string {
@@ -23,9 +23,23 @@ function resolveWorkflowIcon(props: Record<string, unknown>): string {
   return icon?.id?.trim() ? icon.id : DEFAULT_WORKFLOW_ICON;
 }
 
+/**
+ * Tools panel entry that opens the workflow board: with a single workflow it carries its name and opens it directly,
+ * with several it expands into a list of them, and without any it opens the board with no workflow selected.
+ *
+ * @param props widget configuration from `ui.xml`, of which only `icon.id` is read, defaulting to an account tree icon.
+ * @return the panel entry and, for several workflows, the collapsible workflow list.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 export function OpenBoardDialogPanelButton(props: Record<string, unknown>) {
   const dispatch = useDispatch();
   const siteId = useActiveSiteId();
+  const { formatMessage } = useIntl();
+  // Shown when the site has none or several workflows, a single one lends its own name.
+  const multiWorkflowLabel = formatMessage(commonMessages.workflow);
   const workflowIcon = resolveWorkflowIcon(props);
 
   const [workflows, setWorkflows] = useState<WorkflowSummary[]>([]);
@@ -61,7 +75,7 @@ export function OpenBoardDialogPanelButton(props: Record<string, unknown>) {
 
   const singleWorkflow = workflows.length === 1 ? workflows[0] : null;
   const multipleWorkflows = workflows.length > 1;
-  const panelTitle = singleWorkflow ? singleWorkflow.name : MULTI_WORKFLOW_LABEL;
+  const panelTitle = singleWorkflow ? singleWorkflow.name : multiWorkflowLabel;
 
   const handlePrimaryClick = () => {
     if (loading) {
@@ -75,7 +89,7 @@ export function OpenBoardDialogPanelButton(props: Record<string, unknown>) {
       setExpanded((prev) => !prev);
       return;
     }
-    openWorkflowBoard(dispatch, MULTI_WORKFLOW_LABEL, { workflowId: '' });
+    openWorkflowBoard(dispatch, multiWorkflowLabel, { workflowId: '' });
   };
 
   const toggleExpanded = () => {

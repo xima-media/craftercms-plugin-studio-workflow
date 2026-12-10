@@ -17,6 +17,7 @@ import {
 } from '@mui/material';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
+import { defineMessages, useIntl } from 'react-intl';
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
 import { fetchContentTypes } from '@craftercms/studio-ui/services/contentTypes';
 import { WorkflowStepDto } from '../../api/adminApi';
@@ -27,6 +28,7 @@ import {
   newEventListenerClientKey
 } from '../../eventListeners';
 import { formatContentTypeLabel } from '../../utils/contentTypeLabel';
+import { commonMessages } from '../../i18n/commonMessages';
 
 export interface WorkflowEventListenersSectionProps {
   steps: WorkflowStepDto[];
@@ -39,6 +41,69 @@ export interface WorkflowEventListenersSectionProps {
 type ContentTypeOption = { id: string; label: string };
 
 const ANY_CONTENT_TYPE = '*';
+
+const messages = defineMessages({
+  intro: {
+    id: 'org.rd.plugin.crafterwf.workflowEventListenersSection.intro',
+    defaultMessage:
+      'On matching create or edit events, attach content to a package (created when needed) and move it to ' +
+      'the selected step. If no Edit listeners are configured, Create listeners also run when content is ' +
+      'saved. Content picked up by a listener is packaged on save, so it never appears in the Package ' +
+      'builder dashlet.'
+  },
+  createTab: {
+    id: 'org.rd.plugin.crafterwf.workflowEventListenersSection.createTab',
+    defaultMessage: 'Create ({count})'
+  },
+  editTab: {
+    id: 'org.rd.plugin.crafterwf.workflowEventListenersSection.editTab',
+    defaultMessage: 'Edit ({count})'
+  },
+  addListener: {
+    id: 'org.rd.plugin.crafterwf.workflowEventListenersSection.addListener',
+    defaultMessage: 'Add listener'
+  },
+  noCreateListeners: {
+    id: 'org.rd.plugin.crafterwf.workflowEventListenersSection.noCreateListeners',
+    defaultMessage: 'No create listeners configured.'
+  },
+  noEditListeners: {
+    id: 'org.rd.plugin.crafterwf.workflowEventListenersSection.noEditListeners',
+    defaultMessage: 'No edit listeners configured.'
+  },
+  anyContentType: {
+    id: 'org.rd.plugin.crafterwf.workflowEventListenersSection.anyContentType',
+    defaultMessage: 'Any content type'
+  },
+  contentType: {
+    id: 'org.rd.plugin.crafterwf.workflowEventListenersSection.contentType',
+    defaultMessage: 'Content type'
+  },
+  pathRegex: {
+    id: 'org.rd.plugin.crafterwf.workflowEventListenersSection.pathRegex',
+    defaultMessage: 'Path regex'
+  },
+  pathRegexHelper: {
+    id: 'org.rd.plugin.crafterwf.workflowEventListenersSection.pathRegexHelper',
+    defaultMessage: 'Java regex; leave empty to match any path'
+  },
+  packageNamePrefix: {
+    id: 'org.rd.plugin.crafterwf.workflowEventListenersSection.packageNamePrefix',
+    defaultMessage: 'Package name prefix'
+  },
+  packageNamePrefixHelper: {
+    id: 'org.rd.plugin.crafterwf.workflowEventListenersSection.packageNamePrefixHelper',
+    defaultMessage: 'Used when creating a new package'
+  },
+  targetStep: {
+    id: 'org.rd.plugin.crafterwf.workflowEventListenersSection.targetStep',
+    defaultMessage: 'Target step'
+  },
+  removeListener: {
+    id: 'org.rd.plugin.crafterwf.workflowEventListenersSection.removeListener',
+    defaultMessage: 'Remove listener'
+  }
+});
 
 function resolveContentTypeOption(
   contentType: string,
@@ -59,6 +124,18 @@ function resolveContentTypeOption(
   };
 }
 
+/**
+ * Event listener section of the workflow editor, with one tab of matching rules for created content and one for edited
+ * content, each rule choosing a content type from the site, a path pattern, a package name prefix and a target step.
+ *
+ * @param props the workflow's steps, both rule lists and their change handlers, see
+ *   {@link WorkflowEventListenersSectionProps}.
+ * @return the section.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 const WorkflowEventListenersSection = ({
   steps,
   createListeners,
@@ -67,6 +144,7 @@ const WorkflowEventListenersSection = ({
   onEditListenersChange
 }: WorkflowEventListenersSectionProps) => {
   const siteId = useActiveSiteId();
+  const { formatMessage } = useIntl();
   const [tab, setTab] = useState<WorkflowEventListenerKind>('create');
   const [contentTypeOptions, setContentTypeOptions] = useState<ContentTypeOption[]>([]);
 
@@ -133,9 +211,9 @@ const WorkflowEventListenersSection = ({
         .filter((step) => step.id)
         .map((step) => ({
           id: step.id as string,
-          name: step.name?.trim() || step.id || 'Step'
+          name: step.name?.trim() || step.id || formatMessage(commonMessages.step)
         })),
-    [steps]
+    [steps, formatMessage]
   );
 
   const listeners = tab === 'create' ? createListeners : editListeners;
@@ -162,26 +240,24 @@ const WorkflowEventListenersSection = ({
   return (
     <Stack spacing={1.5} sx={{ flexShrink: 0 }}>
       <Typography variant="body2" color="text.secondary">
-        On matching create or edit events, attach content to a package (created when needed) and move it to the
-        selected step. If no Edit listeners are configured, Create listeners also run when content is saved.
-        Content picked up by a listener is packaged on save, so it never appears in the Package builder dashlet.
+        {formatMessage(messages.intro)}
       </Typography>
 
       <Tabs value={tab} onChange={(_, value: WorkflowEventListenerKind) => setTab(value)}>
-        <Tab value="create" label={`Create (${createListeners.length})`} />
-        <Tab value="edit" label={`Edit (${editListeners.length})`} />
+        <Tab value="create" label={formatMessage(messages.createTab, { count: createListeners.length })} />
+        <Tab value="edit" label={formatMessage(messages.editTab, { count: editListeners.length })} />
       </Tabs>
 
       <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
         <Button size="small" startIcon={<AddRoundedIcon />} onClick={handleAdd}>
-          Add listener
+          {formatMessage(messages.addListener)}
         </Button>
       </Box>
 
       <Stack spacing={1.25}>
         {listeners.length === 0 && (
           <Typography variant="body2" color="text.secondary">
-            No {tab} listeners configured.
+            {formatMessage(tab === 'create' ? messages.noCreateListeners : messages.noEditListeners)}
           </Typography>
         )}
         {listeners.map((listener, index) => (
@@ -200,11 +276,11 @@ const WorkflowEventListenersSection = ({
           >
             <Autocomplete<ContentTypeOption, false, false, false>
               size="small"
-              options={[{ id: ANY_CONTENT_TYPE, label: 'Any content type' }, ...contentTypeOptions]}
+              options={[{ id: ANY_CONTENT_TYPE, label: formatMessage(messages.anyContentType) }, ...contentTypeOptions]}
               value={
                 listener.contentType
                   ? resolveContentTypeOption(listener.contentType, contentTypeOptions)
-                  : { id: ANY_CONTENT_TYPE, label: 'Any content type' }
+                  : { id: ANY_CONTENT_TYPE, label: formatMessage(messages.anyContentType) }
               }
               onChange={(_, option) =>
                 updateListener(index, {
@@ -225,29 +301,29 @@ const WorkflowEventListenersSection = ({
                   </Stack>
                 </li>
               )}
-              renderInput={(params) => <TextField {...params} label="Content type" />}
+              renderInput={(params) => <TextField {...params} label={formatMessage(messages.contentType)} />}
             />
             <TextField
               size="small"
-              label="Path regex"
+              label={formatMessage(messages.pathRegex)}
               placeholder="^/site/website/.*"
               value={listener.pathRegex}
               onChange={(e) => updateListener(index, { pathRegex: e.target.value })}
-              helperText="Java regex; leave empty to match any path"
+              helperText={formatMessage(messages.pathRegexHelper)}
             />
             <TextField
               size="small"
-              label="Package name prefix"
+              label={formatMessage(messages.packageNamePrefix)}
               required
               value={listener.packageNamePrefix}
               onChange={(e) => updateListener(index, { packageNamePrefix: e.target.value })}
-              helperText="Used when creating a new package"
+              helperText={formatMessage(messages.packageNamePrefixHelper)}
             />
             <FormControl size="small" required>
-              <InputLabel id={`listener-step-${listener.clientKey}`}>Target step</InputLabel>
+              <InputLabel id={`listener-step-${listener.clientKey}`}>{formatMessage(messages.targetStep)}</InputLabel>
               <Select
                 labelId={`listener-step-${listener.clientKey}`}
-                label="Target step"
+                label={formatMessage(messages.targetStep)}
                 value={listener.stepId || ''}
                 onChange={(e) => updateListener(index, { stepId: e.target.value as string })}
               >
@@ -258,7 +334,11 @@ const WorkflowEventListenersSection = ({
                 ))}
               </Select>
             </FormControl>
-            <IconButton aria-label="Remove listener" onClick={() => handleRemove(index)} sx={{ mt: { xs: 0, md: 0.5 } }}>
+            <IconButton
+              aria-label={formatMessage(messages.removeListener)}
+              onClick={() => handleRemove(index)}
+              sx={{ mt: { xs: 0, md: 0.5 } }}
+            >
               <DeleteOutlineRoundedIcon />
             </IconButton>
           </Box>

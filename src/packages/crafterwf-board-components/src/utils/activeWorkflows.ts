@@ -1,3 +1,13 @@
+/**
+ * Support for the active workflows toolbar button: grouping the packages that hold the previewed content by workflow,
+ * opening such a group on the board and starting a new package for the content. The update event lets the board tell the
+ * button that packages have changed.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
+
 import type { Dispatch } from 'redux';
 
 import { fetchSandboxItem } from '@craftercms/studio-ui/services/content';
@@ -21,11 +31,21 @@ export function notifyWorkflowsUpdated() {
   }
 }
 
-export function groupPackagesByWorkflow(packages: ContentPackageWithComments[]): WorkflowPackageGroup[] {
+/**
+ * Groups packages by their workflow, sorted by workflow name.
+ *
+ * @param packages the packages to group
+ * @param fallbackWorkflowName the name shown for packages that carry no workflow name, already translated
+ * @return one group per workflow id, packages without a workflow id share the group `unknown`
+ */
+export function groupPackagesByWorkflow(
+  packages: ContentPackageWithComments[],
+  fallbackWorkflowName: string
+): WorkflowPackageGroup[] {
   const groups = new Map<string, WorkflowPackageGroup>();
   packages.forEach((pkg) => {
     const workflowId = pkg.workflowId || 'unknown';
-    const workflowName = pkg.workflowName || 'Workflow';
+    const workflowName = pkg.workflowName || fallbackWorkflowName;
     const existing = groups.get(workflowId);
     if (existing) {
       existing.packages.push(pkg);

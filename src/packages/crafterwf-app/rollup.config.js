@@ -47,9 +47,12 @@ module.exports = {
   external: Object.keys(globals).concat(Object.keys(replacementRegExps).map((str) => new RegExp(str))),
   plugins: [
     json(),
+    // The bundled studio-ui hooks and state read import.meta.env, invalid in Studio's plugin script loader.
     replace({
       preventAssignment: true,
-      'process.env.NODE_ENV': JSON.stringify('production')
+      'process.env.NODE_ENV': JSON.stringify('production'),
+      'import.meta.env.NODE_ENV': JSON.stringify('production'),
+      'import.meta.env': JSON.stringify({ MODE: 'production', DEV: false, PROD: true })
     }),
     typescript({
       // The bundle is loaded by Studio, not consumed as a library, so the .d.ts files would only end

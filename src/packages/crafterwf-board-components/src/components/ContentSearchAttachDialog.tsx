@@ -11,6 +11,7 @@ import {
   Tab,
   Tabs
 } from '@mui/material';
+import { defineMessages, useIntl } from 'react-intl';
 
 import Search from '@craftercms/studio-ui/components/Search';
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
@@ -24,6 +25,7 @@ import {
   loadMyRecentActivityFeed,
   loadUnpublishedWorkFeed
 } from '../utils/contentAttachFeeds';
+import { commonMessages } from '../i18n/commonMessages';
 
 export interface ContentSearchAttachDialogProps {
   open: boolean;
@@ -35,10 +37,60 @@ export interface ContentSearchAttachDialogProps {
 
 const EMPTY_ATTACHED_PATHS: string[] = [];
 
+const messages = defineMessages({
+  dialogTitle: {
+    id: 'org.rd.plugin.crafterwf.contentSearchAttachDialog.dialogTitle',
+    defaultMessage: 'Add existing content'
+  },
+  recentActivity: {
+    id: 'org.rd.plugin.crafterwf.contentSearchAttachDialog.recentActivity',
+    defaultMessage: 'My recent activity'
+  },
+  recentActivityDescription: {
+    id: 'org.rd.plugin.crafterwf.contentSearchAttachDialog.recentActivityDescription',
+    defaultMessage: 'Pages and components you created or edited recently — select items to attach'
+  },
+  recentActivityError: {
+    id: 'org.rd.plugin.crafterwf.contentSearchAttachDialog.recentActivityError',
+    defaultMessage: 'Unable to load your recent activity.'
+  },
+  unpublishedWork: {
+    id: 'org.rd.plugin.crafterwf.contentSearchAttachDialog.unpublishedWork',
+    defaultMessage: 'Unpublished work'
+  },
+  unpublishedWorkDescription: {
+    id: 'org.rd.plugin.crafterwf.contentSearchAttachDialog.unpublishedWorkDescription',
+    defaultMessage: 'Sandbox items not yet published — batch your finished work into this package'
+  },
+  unpublishedWorkError: {
+    id: 'org.rd.plugin.crafterwf.contentSearchAttachDialog.unpublishedWorkError',
+    defaultMessage: 'Unable to load unpublished work.'
+  },
+  searchSelectionHint: {
+    id: 'org.rd.plugin.crafterwf.contentSearchAttachDialog.searchSelectionHint',
+    defaultMessage: '{count, plural, one {# item} other {# items}} selected — use Attach to add to package'
+  },
+  attach: {
+    id: 'org.rd.plugin.crafterwf.contentSearchAttachDialog.attach',
+    defaultMessage: '{count, plural, =0 {Attach} other {Attach (#)}}'
+  }
+});
+
 function attachedPathsKey(paths: string[]): string {
   return paths.slice().sort().join('\0');
 }
 
+/**
+ * Dialog for picking existing content to attach to a package, from Studio search, the editor's recent activity or the
+ * site's unpublished items, with paths already on the package hidden from the two feeds.
+ *
+ * @param props dialog state and callbacks, see {@link ContentSearchAttachDialogProps}.
+ * @return the dialog, which resets its selection on close and hands the selected paths to `onAttach`.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 const ContentSearchAttachDialog = ({
   open,
   onClose,
@@ -46,6 +98,7 @@ const ContentSearchAttachDialog = ({
   attachedPaths = EMPTY_ATTACHED_PATHS
 }: ContentSearchAttachDialogProps) => {
   const siteId = useActiveSiteId();
+  const { formatMessage } = useIntl();
   const attachedPathsRef = useRef(attachedPaths);
   attachedPathsRef.current = attachedPaths;
   const stableAttachedPathsKey = attachedPathsKey(attachedPaths);
@@ -104,12 +157,12 @@ const ContentSearchAttachDialog = ({
         setRecentLoading(false);
       },
       error() {
-        setRecentError('Unable to load your recent activity.');
+        setRecentError(formatMessage(messages.recentActivityError));
         setRecentEntries([]);
         setRecentLoading(false);
       }
     });
-  }, [siteId]);
+  }, [formatMessage, siteId]);
 
   const loadUnpublishedFeed = useCallback(() => {
     if (!siteId) {
@@ -124,12 +177,12 @@ const ContentSearchAttachDialog = ({
         setUnpublishedLoading(false);
       },
       error() {
-        setUnpublishedError('Unable to load unpublished work.');
+        setUnpublishedError(formatMessage(messages.unpublishedWorkError));
         setUnpublishedEntries([]);
         setUnpublishedLoading(false);
       }
     });
-  }, [siteId]);
+  }, [formatMessage, siteId]);
 
   useEffect(() => {
     if (!open) {
@@ -176,7 +229,7 @@ const ContentSearchAttachDialog = ({
       }}
     >
       <DialogTitle id="crafterwf-content-search-title" sx={{ pb: 0 }}>
-        Add existing content
+        {formatMessage(messages.dialogTitle)}
       </DialogTitle>
       <DialogContent
         sx={{
@@ -205,9 +258,9 @@ const ContentSearchAttachDialog = ({
             scrollButtons="auto"
             sx={{ px: 2, borderBottom: (theme) => `1px solid ${theme.palette.divider}`, flexShrink: 0 }}
           >
-            <Tab value="recent" label="My recent activity" />
-            <Tab value="unpublished" label="Unpublished work" />
-            <Tab value="search" label="Search" />
+            <Tab value="recent" label={formatMessage(messages.recentActivity)} />
+            <Tab value="unpublished" label={formatMessage(messages.unpublishedWork)} />
+            <Tab value="search" label={formatMessage(commonMessages.search)} />
           </Tabs>
 
           <Box sx={{ flex: 1, minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
@@ -239,8 +292,8 @@ const ContentSearchAttachDialog = ({
 
             {activeTab === 'recent' ? (
               <ContentAttachFeedPanel
-                title="My recent activity"
-                description="Pages and components you created or edited recently — select items to attach"
+                title={formatMessage(messages.recentActivity)}
+                description={formatMessage(messages.recentActivityDescription)}
                 entries={recentEntries}
                 loading={recentLoading}
                 error={recentError}
@@ -252,8 +305,8 @@ const ContentSearchAttachDialog = ({
 
             {activeTab === 'unpublished' ? (
               <ContentAttachFeedPanel
-                title="Unpublished work"
-                description="Sandbox items not yet published — batch your finished work into this package"
+                title={formatMessage(messages.unpublishedWork)}
+                description={formatMessage(messages.unpublishedWorkDescription)}
                 entries={unpublishedEntries}
                 loading={unpublishedLoading}
                 error={unpublishedError}
@@ -271,15 +324,14 @@ const ContentSearchAttachDialog = ({
       <DialogActions sx={{ px: 2, py: 1.5, flexWrap: 'wrap', gap: 1 }}>
         {isSearchTab && selectedPaths.length > 0 ? (
           <Box sx={{ flex: 1, minWidth: 200, typography: 'body2', color: 'text.secondary' }}>
-            {selectedPaths.length} item{selectedPaths.length === 1 ? '' : 's'} selected — use Attach to add to
-            package
+            {formatMessage(messages.searchSelectionHint, { count: selectedPaths.length })}
           </Box>
         ) : (
           <Box sx={{ flex: 1 }} />
         )}
-        <Button onClick={handleClose}>Cancel</Button>
+        <Button onClick={handleClose}>{formatMessage(commonMessages.cancel)}</Button>
         <Button variant="contained" disabled={selectedPaths.length === 0} onClick={handleAttach}>
-          Attach{selectedPaths.length > 0 ? ` (${selectedPaths.length})` : ''}
+          {formatMessage(messages.attach, { count: selectedPaths.length })}
         </Button>
       </DialogActions>
     </Dialog>

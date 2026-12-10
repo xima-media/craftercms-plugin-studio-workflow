@@ -1,12 +1,23 @@
 /**
- * Selection arithmetic and the local date of the "My unpublished work" dashlet.
+ * Selection arithmetic and the local date of the "My unpublished content" dashlet.
  *
  * Kept apart from the component because the dashlet spans pages: a selection survives paging, so adding and
  * removing whole pages is list arithmetic rather than a checkbox state.
  *
  * @author XIMA MEDIA GmbH
- * @since 1.0.12
+ * @since 1.0.0
  */
+
+import { defineMessages, IntlShape } from 'react-intl';
+
+const messages = defineMessages({
+  createResult: {
+    id: 'org.rd.plugin.crafterwf.packageBuilderSelection.createResult',
+    defaultMessage:
+      '{created, plural, one {Package created.} other {# packages created.}}{skippedCount, plural, =0 {} ' +
+      'one { # item matched no workflow and stays selected.} other { # items matched no workflow and stay selected.}}'
+  }
+});
 
 /**
  * Formats a date as an ISO day in the viewer's own time zone.
@@ -72,13 +83,13 @@ export function countSelectedOnPage(selectedPaths: string[], pagePaths: string[]
  *
  * @param created number of packages created; callers handle zero as a failure and never reach here with it.
  * @param skippedCount number of selected paths that matched no workflow.
+ * @param formatMessage the caller's `formatMessage`, which translates the message.
+ * @return the message in the caller's language.
  */
-export function buildCreateResultMessage(created: number, skippedCount: number): string {
-  const packages = created === 1 ? 'Package created.' : `${created} packages created.`;
-  if (skippedCount === 0) {
-    return packages;
-  }
-  const items = skippedCount === 1 ? '1 item matched no workflow and stays selected.'
-    : `${skippedCount} items matched no workflow and stay selected.`;
-  return `${packages} ${items}`;
+export function buildCreateResultMessage(
+  created: number,
+  skippedCount: number,
+  formatMessage: IntlShape['formatMessage']
+): string {
+  return formatMessage(messages.createResult, { created, skippedCount });
 }

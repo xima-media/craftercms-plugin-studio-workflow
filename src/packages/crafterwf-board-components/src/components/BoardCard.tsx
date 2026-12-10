@@ -21,6 +21,7 @@ import AttachmentRoundedIcon from '@mui/icons-material/AttachmentRounded';
 import EditRoundedIcon from '@mui/icons-material/EditRounded';
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
+import { defineMessages, useIntl } from 'react-intl';
 
 import { ApiResponse } from '@craftercms/studio-ui';
 import { fetchItemsByPath } from '@craftercms/studio-ui/services/content';
@@ -63,6 +64,7 @@ import {
   resolveAttachmentDisplayName,
   resolveAttachmentUrl
 } from '../utils/attachmentUtils';
+import { commonMessages } from '../i18n/commonMessages';
 
 export interface BoardCardProps {
   card: CardRecord;
@@ -92,6 +94,39 @@ const emptyDetails: CardDetailsRecord = {
   tasks: null
 };
 
+const messages = defineMessages({
+  attachments: {
+    id: 'org.rd.plugin.crafterwf.boardCard.attachments',
+    defaultMessage: 'attachments'
+  },
+  packageTitle: {
+    id: 'org.rd.plugin.crafterwf.boardCard.packageTitle',
+    defaultMessage: 'Package title'
+  },
+  saveTitle: {
+    id: 'org.rd.plugin.crafterwf.boardCard.saveTitle',
+    defaultMessage: 'Save title'
+  },
+  cancelTitleEdit: {
+    id: 'org.rd.plugin.crafterwf.boardCard.cancelTitleEdit',
+    defaultMessage: 'Cancel title edit'
+  },
+  renamePackage: {
+    id: 'org.rd.plugin.crafterwf.boardCard.renamePackage',
+    defaultMessage: 'Rename package'
+  }
+});
+
+/**
+ * Card of a package on the board together with its details dialog, where title, description, due date, attachments,
+ * comments and tasks are edited.
+ *
+ * @param props see {@link BoardCardProps}.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 const BoardCard = ({
   card,
   detailsOpen = false,
@@ -101,6 +136,7 @@ const BoardCard = ({
   dialogOnly = false
 }: BoardCardProps) => {
   const siteId = useActiveSiteId();
+  const { formatMessage } = useIntl();
   const [error, setError] = useState<ApiResponse>();
   const [cardDetailsData, setCardDetailsData] = useState<CardDetailsRecord>(emptyDetails);
   const [showArchivedComments, setShowArchivedComments] = useState(false);
@@ -163,7 +199,7 @@ const BoardCard = ({
           if (contentPath && isStaticAssetPath(contentPath)) {
             documentItems.push({
               id: attachment.id,
-              name: resolveAttachmentDisplayName(attachment),
+              name: resolveAttachmentDisplayName(attachment, formatMessage),
               url: assetUrl,
               path: contentPath
             });
@@ -174,7 +210,7 @@ const BoardCard = ({
           } else if (contentPath && isValidContentPath(contentPath)) {
             documentItems.push({
               id: attachment.id,
-              name: resolveAttachmentDisplayName(attachment),
+              name: resolveAttachmentDisplayName(attachment, formatMessage),
               url: assetUrl,
               path: contentPath
             });
@@ -182,7 +218,7 @@ const BoardCard = ({
           } else if (attachment.url && !attachment.url.includes('contentId=undefined')) {
             documentItems.push({
               id: attachment.id,
-              name: resolveAttachmentDisplayName(attachment),
+              name: resolveAttachmentDisplayName(attachment, formatMessage),
               url: assetUrl,
               path: contentPath || attachment.url
             });
@@ -225,7 +261,7 @@ const BoardCard = ({
       error(e) {
         console.error(e);
         setError(
-          e.response?.response ?? ({ code: '?', message: 'Unknown Error. Check browser console.' } as ApiResponse)
+          e.response?.response ?? ({ code: '?', message: formatMessage(commonMessages.unknownError) } as ApiResponse)
         );
       }
     });
@@ -605,7 +641,7 @@ const BoardCard = ({
         />
         {card.badges.attachments > 0 && (
           <CardActions disableSpacing>
-            <IconButton size="small" aria-label="attachments">
+            <IconButton size="small" aria-label={formatMessage(messages.attachments)}>
               <Badge badgeContent={card.badges.attachments} color="primary">
                 <AttachmentRoundedIcon />
               </Badge>
@@ -672,10 +708,10 @@ const BoardCard = ({
                   variant="standard"
                   fullWidth
                   autoFocus
-                  placeholder="Package title"
+                  placeholder={formatMessage(messages.packageTitle)}
                   inputProps={{
                     maxLength: PACKAGE_TITLE_MAX_LENGTH,
-                    'aria-label': 'Package title'
+                    'aria-label': formatMessage(messages.packageTitle)
                   }}
                   sx={{
                     flex: 1,
@@ -692,26 +728,26 @@ const BoardCard = ({
                     }
                   }}
                 />
-                <Tooltip title="Save title">
+                <Tooltip title={formatMessage(messages.saveTitle)}>
                   <span>
                     <IconButton
                       size="small"
                       onClick={confirmEditingTitle}
                       disabled={savingTitle}
-                      aria-label="Save title"
+                      aria-label={formatMessage(messages.saveTitle)}
                       sx={{ color: 'inherit' }}
                     >
                       <CheckRoundedIcon fontSize="small" />
                     </IconButton>
                   </span>
                 </Tooltip>
-                <Tooltip title="Cancel">
+                <Tooltip title={formatMessage(commonMessages.cancel)}>
                   <span>
                     <IconButton
                       size="small"
                       onClick={cancelEditingTitle}
                       disabled={savingTitle}
-                      aria-label="Cancel title edit"
+                      aria-label={formatMessage(messages.cancelTitleEdit)}
                       sx={{ color: 'inherit' }}
                     >
                       <CloseRoundedIcon fontSize="small" />
@@ -729,11 +765,11 @@ const BoardCard = ({
                 >
                   {packageTitle}
                 </Typography>
-                <Tooltip title="Rename package">
+                <Tooltip title={formatMessage(messages.renamePackage)}>
                   <IconButton
                     size="small"
                     onClick={startEditingTitle}
-                    aria-label="Rename package"
+                    aria-label={formatMessage(messages.renamePackage)}
                     sx={{ color: 'inherit' }}
                   >
                     <EditRoundedIcon fontSize="small" />
@@ -793,7 +829,7 @@ const BoardCard = ({
         </DialogContent>
         <DialogActions sx={{ px: 2, py: 1.5, justifyContent: 'flex-end' }}>
           <Button onClick={handleCardCloseClick} variant="contained" color="primary" size="medium">
-            Close
+            {formatMessage(commonMessages.close)}
           </Button>
         </DialogActions>
       </Dialog>

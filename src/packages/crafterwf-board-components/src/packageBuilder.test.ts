@@ -4,6 +4,7 @@ import {
   toPackageBuilderPayload,
   validatePackageBuilder
 } from './packageBuilder';
+import { createIntl } from 'react-intl';
 
 function assert(condition: boolean, message: string): void {
   if (!condition) {
@@ -11,10 +12,12 @@ function assert(condition: boolean, message: string): void {
   }
 }
 
+const { formatMessage } = createIntl({ locale: 'en' });
+
 const empty = mapDetailPackageBuilder(null, 'backlog');
 assert(empty.stepId === 'backlog', 'unconfigured workflow preselects the first step');
 assert(isPackageBuilderEmpty(empty), 'preselected step alone does not configure the feature');
-assert(validatePackageBuilder(empty) === null, 'an untouched section saves without complaint');
+assert(validatePackageBuilder(empty, formatMessage) === null, 'an untouched section saves without complaint');
 assert(
   toPackageBuilderPayload(empty).titlePrefix === '' && toPackageBuilderPayload(empty).contentTypeFilters.length === 0,
   'an untouched section is sent as an empty configuration so it can be turned off'
@@ -39,7 +42,10 @@ const assetsOnly = mapDetailPackageBuilder(
   { stepId: 'review', titlePrefix: 'Files:', contentTypeFilters: [], assetFilters: [{ category: '', pathRegex: '' }] },
   'backlog'
 );
-assert(validatePackageBuilder(assetsOnly) === null, 'a static asset rule alone is a valid configuration');
+assert(
+  validatePackageBuilder(assetsOnly, formatMessage) === null,
+  'a static asset rule alone is a valid configuration'
+);
 assert(!isPackageBuilderEmpty(assetsOnly), 'a static asset rule counts as configured');
 
 const legacy = mapDetailPackageBuilder(
@@ -49,15 +55,18 @@ const legacy = mapDetailPackageBuilder(
 assert(legacy.assetFilters.length === 0, 'a definition without an asset list reads as an empty one');
 
 assert(
-  validatePackageBuilder({ ...loaded, titlePrefix: '  ' }) !== null,
+  validatePackageBuilder({ ...loaded, titlePrefix: '  ' }, formatMessage) !== null,
   'a started section without a prefix is rejected'
 );
-assert(validatePackageBuilder({ ...loaded, stepId: '' }) !== null, 'a started section without a step is rejected');
 assert(
-  validatePackageBuilder({ ...loaded, contentTypeFilters: [], assetFilters: [] }) !== null,
+  validatePackageBuilder({ ...loaded, stepId: '' }, formatMessage) !== null,
+  'a started section without a step is rejected'
+);
+assert(
+  validatePackageBuilder({ ...loaded, contentTypeFilters: [], assetFilters: [] }, formatMessage) !== null,
   'a prefix without any rule is rejected'
 );
-assert(validatePackageBuilder(loaded) === null, 'a complete section passes');
+assert(validatePackageBuilder(loaded, formatMessage) === null, 'a complete section passes');
 
 const payload = toPackageBuilderPayload({
   stepId: 'review',

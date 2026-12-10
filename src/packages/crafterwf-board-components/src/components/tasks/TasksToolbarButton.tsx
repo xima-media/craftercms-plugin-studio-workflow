@@ -4,19 +4,38 @@ import { useCallback, useEffect, useState } from 'react';
 import InventoryRoundedIcon from '@mui/icons-material/InventoryRounded';
 import { IconButton, Tooltip } from '@mui/material';
 import { useDispatch } from 'react-redux';
+import { defineMessages } from 'react-intl';
 
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
 
 import { getOpenTaskCount, TASKS_UPDATED_EVENT } from '../../api/taskApi';
+import { useWidgetTitle } from '../../i18n/useWidgetTitle';
 import { buildOpenIcePanelAction } from '../../utils/studioPreview';
 import { ToolbarIconBadge } from '../../utils/toolbarBadge';
 
 const TASKS_PANEL_WIDGET_ID = 'org.rd.plugin.crafterwf.tasksPanel';
 
+const messages = defineMessages({
+  title: {
+    id: 'org.rd.plugin.crafterwf.tasksToolbarButton.title',
+    defaultMessage: 'Tasks'
+  }
+});
+
+/**
+ * Preview toolbar button that opens the tasks panel and shows the number of open and overdue tasks, refreshed every 30
+ * seconds and whenever tasks change.
+ *
+ * @param props the widget configuration from `ui.xml`, of which only an optional `title` is read.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 export function TasksToolbarButton(props: Record<string, unknown>) {
   const dispatch = useDispatch();
   const siteId = useActiveSiteId();
-  const title = typeof props.title === 'string' && props.title.trim() ? props.title : 'Tasks';
+  const title = useWidgetTitle(props.title, messages.title);
   const [openCount, setOpenCount] = useState(0);
   const [overdueCount, setOverdueCount] = useState(0);
 

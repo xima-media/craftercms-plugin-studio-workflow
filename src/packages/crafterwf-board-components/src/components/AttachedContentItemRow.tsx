@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { useDispatch } from 'react-redux';
+import { defineMessages, useIntl } from 'react-intl';
 
 import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
@@ -38,6 +39,54 @@ const iconWrapSx = {
   '& .MuiSvgIcon-root': { fontSize: '1.1rem' }
 };
 
+const messages = defineMessages({
+  selectItem: {
+    id: 'org.rd.plugin.crafterwf.attachedContentItemRow.selectItem',
+    defaultMessage: 'Select {itemName}'
+  },
+  preview: {
+    id: 'org.rd.plugin.crafterwf.attachedContentItemRow.preview',
+    defaultMessage: 'Preview'
+  },
+  previewItem: {
+    id: 'org.rd.plugin.crafterwf.attachedContentItemRow.previewItem',
+    defaultMessage: 'Preview item'
+  },
+  history: {
+    id: 'org.rd.plugin.crafterwf.attachedContentItemRow.history',
+    defaultMessage: 'History'
+  },
+  viewItemHistory: {
+    id: 'org.rd.plugin.crafterwf.attachedContentItemRow.viewItemHistory',
+    defaultMessage: 'View item history'
+  },
+  dependencies: {
+    id: 'org.rd.plugin.crafterwf.attachedContentItemRow.dependencies',
+    defaultMessage: 'Dependencies'
+  },
+  viewItemDependencies: {
+    id: 'org.rd.plugin.crafterwf.attachedContentItemRow.viewItemDependencies',
+    defaultMessage: 'View item dependencies'
+  },
+  remove: {
+    id: 'org.rd.plugin.crafterwf.attachedContentItemRow.remove',
+    defaultMessage: 'Remove'
+  },
+  removeItem: {
+    id: 'org.rd.plugin.crafterwf.attachedContentItemRow.removeItem',
+    defaultMessage: 'Remove item'
+  }
+});
+
+/**
+ * Row for a content item attached to a package, showing its name, path and state with actions to preview or remove it.
+ *
+ * @param props see {@link AttachedContentItemRowProps}.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 const AttachedContentItemRow = ({
   item,
   onRemove,
@@ -48,8 +97,9 @@ const AttachedContentItemRow = ({
 }: AttachedContentItemRowProps) => {
   const dispatch = useDispatch();
   const { previewItem } = useStudioItemPreview();
-  const internalName = resolveSandboxItemInternalName(item);
-  const stateLabel = getSandboxItemStateLabel(item);
+  const { formatMessage } = useIntl();
+  const internalName = resolveSandboxItemInternalName(item, formatMessage);
+  const stateLabel = getSandboxItemStateLabel(item, formatMessage);
   const inWorkflow = isInWorkflow(item.stateMap) || item.systemType === 'folder';
 
   return (
@@ -68,7 +118,7 @@ const AttachedContentItemRow = ({
           size="small"
           checked={selectionChecked}
           onChange={(_, checked) => onSelectionChange?.(checked)}
-          inputProps={{ 'aria-label': `Select ${internalName}` }}
+          inputProps={{ 'aria-label': formatMessage(messages.selectItem, { itemName: internalName }) }}
           sx={{ p: 0.25, flexShrink: 0 }}
         />
       ) : null}
@@ -109,28 +159,32 @@ const AttachedContentItemRow = ({
       </Stack>
 
       <Stack direction="row" spacing={0.25} sx={{ flexShrink: 0, alignItems: 'center' }}>
-        <Tooltip title="Preview">
-          <IconButton size="small" aria-label="Preview item" onClick={() => previewItem(item)}>
+        <Tooltip title={formatMessage(messages.preview)}>
+          <IconButton size="small" aria-label={formatMessage(messages.previewItem)} onClick={() => previewItem(item)}>
             <VisibilityRoundedIcon fontSize="small" />
           </IconButton>
         </Tooltip>
-        <Tooltip title="History">
-          <IconButton size="small" aria-label="View item history" onClick={() => openStudioItemHistory(dispatch, item)}>
+        <Tooltip title={formatMessage(messages.history)}>
+          <IconButton
+            size="small"
+            aria-label={formatMessage(messages.viewItemHistory)}
+            onClick={() => openStudioItemHistory(dispatch, item)}
+          >
             <HistoryRoundedIcon fontSize="small" />
           </IconButton>
         </Tooltip>
-        <Tooltip title="Dependencies">
+        <Tooltip title={formatMessage(messages.dependencies)}>
           <IconButton
             size="small"
-            aria-label="View item dependencies"
+            aria-label={formatMessage(messages.viewItemDependencies)}
             onClick={() => openStudioItemDependencies(dispatch, item)}
           >
             <AccountTreeOutlinedIcon fontSize="small" />
           </IconButton>
         </Tooltip>
         {onRemove ? (
-          <Tooltip title="Remove">
-            <IconButton size="small" aria-label="Remove item" onClick={onRemove}>
+          <Tooltip title={formatMessage(messages.remove)}>
+            <IconButton size="small" aria-label={formatMessage(messages.removeItem)} onClick={onRemove}>
               <DeleteOutlineRoundedIcon fontSize="small" />
             </IconButton>
           </Tooltip>

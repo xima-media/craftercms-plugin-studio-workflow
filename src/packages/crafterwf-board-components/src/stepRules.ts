@@ -1,3 +1,14 @@
+/**
+ * Role and content rules of a workflow step, with their defaults and the checks that decide whether a package may be
+ * moved into the step.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
+
+import { defineMessages, MessageDescriptor } from 'react-intl';
+
 export type StepRoleRuleMode = 'all' | 'include' | 'exclude';
 export type StepContentRuleMode = 'all' | 'any';
 
@@ -12,8 +23,25 @@ export interface StepContentRule {
   contentTypes: string[];
 }
 
-export const CONTENT_RULE_BLOCKED_MESSAGE = 'Content associated with package not allowed in Step';
-export const ROLE_RULE_BLOCKED_MESSAGE = 'Your role is not allowed to move packages into this step';
+const messages = defineMessages({
+  contentRuleBlocked: {
+    id: 'org.rd.plugin.crafterwf.stepRules.contentRuleBlocked',
+    defaultMessage: 'Content associated with package not allowed in Step'
+  },
+  roleRuleBlocked: {
+    id: 'org.rd.plugin.crafterwf.stepRules.roleRuleBlocked',
+    defaultMessage: 'Your role is not allowed to move packages into this step'
+  }
+});
+
+export const CONTENT_RULE_BLOCKED_MESSAGE: MessageDescriptor = messages.contentRuleBlocked;
+export const ROLE_RULE_BLOCKED_MESSAGE: MessageDescriptor = messages.roleRuleBlocked;
+
+/** Outcome of a rule check, with the reason to show the user when the move is refused. */
+export interface StepMoveEvaluation {
+  allowed: boolean;
+  message?: MessageDescriptor;
+}
 
 export function defaultRoleRule(): StepRoleRule {
   return { mode: 'all', roles: [] };
@@ -73,7 +101,7 @@ function contentTypeMatches(contentType: string, configured: string): boolean {
   return contentType === configured || contentType.endsWith(configured);
 }
 
-export function evaluateRoleRule(rule: StepRoleRule | undefined, userGroups: string[]): { allowed: boolean; message?: string } {
+export function evaluateRoleRule(rule: StepRoleRule | undefined, userGroups: string[]): StepMoveEvaluation {
   const mode = rule?.mode ?? 'all';
   const roles = rule?.roles ?? [];
   if (mode === 'all' || roles.length === 0) {
@@ -93,7 +121,7 @@ export function evaluateContentRule(
   rule: StepContentRule | undefined,
   contentPaths: string[],
   contentTypes: string[]
-): { allowed: boolean; message?: string } {
+): StepMoveEvaluation {
   const mode = rule?.mode ?? 'all';
   if (mode === 'all') {
     return { allowed: true };
@@ -124,7 +152,7 @@ export function evaluateStepMove(
   userGroups: string[],
   contentPaths: string[],
   contentTypes: string[]
-): { allowed: boolean; message?: string } {
+): StepMoveEvaluation {
   const roleResult = evaluateRoleRule(roleRule, userGroups);
   if (!roleResult.allowed) {
     return roleResult;

@@ -14,6 +14,7 @@ import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 
 import ClearRoundedIcon from '@mui/icons-material/ClearRounded';
+import { defineMessages, useIntl } from 'react-intl';
 
 import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
@@ -31,6 +32,7 @@ import { resolveAttachmentDisplayName } from '../utils/attachmentUtils';
 import { formatDateTime, toDateTimeInputValue } from '../utils/dateTimeFormatting';
 import useStudioItemPreview from '../hooks/useStudioItemPreview';
 import { PACKAGE_DESCRIPTION_MAX_LENGTH } from '../consts';
+import { commonMessages } from '../i18n/commonMessages';
 
 export interface CardDetailsProps {
   card: CardRecord;
@@ -63,6 +65,66 @@ const dense = true;
 const listItemRowSx = { alignItems: 'flex-start' as const, py: 0.5, minWidth: 0 };
 const listItemTextSx = { minWidth: 0, pr: 1 };
 const longTextSx = { wordBreak: 'break-all' as const, overflowWrap: 'anywhere' as const };
+const UNTYPED_CONTENT_GROUP = '';
+
+const messages = defineMessages({
+  editDescription: {
+    id: 'org.rd.plugin.crafterwf.cardDetails.editDescription',
+    defaultMessage: 'Edit description'
+  },
+  packageDescription: {
+    id: 'org.rd.plugin.crafterwf.cardDetails.packageDescription',
+    defaultMessage: 'Package description'
+  },
+  cancelDescriptionEdit: {
+    id: 'org.rd.plugin.crafterwf.cardDetails.cancelDescriptionEdit',
+    defaultMessage: 'Cancel description edit'
+  },
+  saveDescription: {
+    id: 'org.rd.plugin.crafterwf.cardDetails.saveDescription',
+    defaultMessage: 'Save description'
+  },
+  dueDate: {
+    id: 'org.rd.plugin.crafterwf.cardDetails.dueDate',
+    defaultMessage: 'Due date'
+  },
+  dueOn: {
+    id: 'org.rd.plugin.crafterwf.cardDetails.dueOn',
+    defaultMessage: 'Due {dueOn}'
+  },
+  relatedContent: {
+    id: 'org.rd.plugin.crafterwf.cardDetails.relatedContent',
+    defaultMessage: 'Related content'
+  },
+  noLinkedContentItems: {
+    id: 'org.rd.plugin.crafterwf.cardDetails.noLinkedContentItems',
+    defaultMessage: 'No linked content items.'
+  },
+  otherContentType: {
+    id: 'org.rd.plugin.crafterwf.cardDetails.otherContentType',
+    defaultMessage: 'Other'
+  },
+  documentsAndAssets: {
+    id: 'org.rd.plugin.crafterwf.cardDetails.documentsAndAssets',
+    defaultMessage: 'Documents & assets'
+  },
+  noFileAttachments: {
+    id: 'org.rd.plugin.crafterwf.cardDetails.noFileAttachments',
+    defaultMessage: 'No file attachments.'
+  },
+  removeAttachment: {
+    id: 'org.rd.plugin.crafterwf.cardDetails.removeAttachment',
+    defaultMessage: 'remove attachment'
+  },
+  comments: {
+    id: 'org.rd.plugin.crafterwf.cardDetails.comments',
+    defaultMessage: 'Comments'
+  },
+  tasks: {
+    id: 'org.rd.plugin.crafterwf.cardDetails.tasks',
+    defaultMessage: 'Tasks'
+  }
+});
 
 function formatContentTypeLabel(contentTypeId: string): string {
   const parts = contentTypeId.split('/').filter(Boolean);
@@ -78,18 +140,39 @@ function formatContentTypeLabel(contentTypeId: string): string {
   return label;
 }
 
+/**
+ * Groups attached content items by content type, ordered by type id with untyped items last.
+ *
+ * @param items the attached content items
+ * @return pairs of content type id and its items, the id is {@link UNTYPED_CONTENT_GROUP} for items without a type
+ */
 function groupContentByType(items: AttachedSandboxItem[]): Array<[string, AttachedSandboxItem[]]> {
   const groups = new Map<string, AttachedSandboxItem[]>();
   items.forEach((item) => {
-    const type = item.contentTypeId || 'Other';
+    const type = item.contentTypeId || UNTYPED_CONTENT_GROUP;
     if (!groups.has(type)) {
       groups.set(type, []);
     }
     groups.get(type)!.push(item);
   });
-  return Array.from(groups.entries()).sort(([a], [b]) => a.localeCompare(b));
+  return Array.from(groups.entries()).sort(([a], [b]) => {
+    if (a === UNTYPED_CONTENT_GROUP || b === UNTYPED_CONTENT_GROUP) {
+      return a === b ? 0 : a === UNTYPED_CONTENT_GROUP ? 1 : -1;
+    }
+    return a.localeCompare(b);
+  });
 }
 
+/**
+ * Body of the package details dialog: description, due date, related content grouped by type, file attachments,
+ * comments, tasks and the audit trail.
+ *
+ * @param props see {@link CardDetailsProps}.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 const CardDetails = ({
   card,
   cardDetails,
@@ -115,6 +198,7 @@ const CardDetails = ({
   auditRefreshKey = 0
 }: CardDetailsProps) => {
   const { previewPath } = useStudioItemPreview();
+  const { formatMessage } = useIntl();
   const [editingDescription, setEditingDescription] = useState(false);
   const [descriptionDraft, setDescriptionDraft] = useState(description);
   const [editingDueOn, setEditingDueOn] = useState(false);
@@ -171,11 +255,15 @@ const CardDetails = ({
       <Stack spacing={0.35} sx={{ minWidth: 0 }}>
         <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
           <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, letterSpacing: 0.06, textTransform: 'uppercase' }}>
-            Description
+            {formatMessage(commonMessages.description)}
           </Typography>
           {onSaveDescription && !editingDescription && (
-            <Tooltip title="Edit description">
-              <IconButton size="small" onClick={handleStartEditDescription} aria-label="Edit description">
+            <Tooltip title={formatMessage(messages.editDescription)}>
+              <IconButton
+                size="small"
+                onClick={handleStartEditDescription}
+                aria-label={formatMessage(messages.editDescription)}
+              >
                 <EditRoundedIcon fontSize="small" />
               </IconButton>
             </Tooltip>
@@ -198,32 +286,32 @@ const CardDetails = ({
               maxRows={8}
               fullWidth
               size="small"
-              placeholder="Package description"
+              placeholder={formatMessage(messages.packageDescription)}
               inputProps={{
                 maxLength: PACKAGE_DESCRIPTION_MAX_LENGTH,
-                'aria-label': 'Package description'
+                'aria-label': formatMessage(messages.packageDescription)
               }}
             />
             <Stack direction="row" spacing={1} justifyContent="flex-end">
-              <Tooltip title="Cancel">
+              <Tooltip title={formatMessage(commonMessages.cancel)}>
                 <span>
                   <IconButton
                     size="small"
                     onClick={handleCancelEditDescription}
                     disabled={savingDescription}
-                    aria-label="Cancel description edit"
+                    aria-label={formatMessage(messages.cancelDescriptionEdit)}
                   >
                     <CloseRoundedIcon fontSize="small" />
                   </IconButton>
                 </span>
               </Tooltip>
-              <Tooltip title="Save description">
+              <Tooltip title={formatMessage(messages.saveDescription)}>
                 <span>
                   <IconButton
                     size="small"
                     onClick={handleConfirmEditDescription}
                     disabled={savingDescription}
-                    aria-label="Save description"
+                    aria-label={formatMessage(messages.saveDescription)}
                     color="primary"
                   >
                     <CheckRoundedIcon fontSize="small" />
@@ -248,7 +336,7 @@ const CardDetails = ({
           <Divider flexItem sx={{ my: 0.25 }} />
           <Stack spacing={0.35} sx={{ minWidth: 0 }}>
             <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, letterSpacing: 0.06, textTransform: 'uppercase' }}>
-              Due date
+              {formatMessage(messages.dueDate)}
             </Typography>
             {editingDueOn ? (
               <TextField
@@ -286,7 +374,9 @@ const CardDetails = ({
                   '&:hover': savingDueOn ? undefined : { color: 'primary.main' }
                 }}
               >
-                {dueOn ? `Due ${formatDateTime(dueOn)}` : 'Add due date'}
+                {dueOn
+                  ? formatMessage(messages.dueOn, { dueOn: formatDateTime(dueOn) })
+                  : formatMessage(commonMessages.addDueDate)}
               </Typography>
             )}
           </Stack>
@@ -297,18 +387,20 @@ const CardDetails = ({
 
       <Stack spacing={0.75}>
         <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, letterSpacing: 0.06, textTransform: 'uppercase' }}>
-          Related content
+          {formatMessage(messages.relatedContent)}
         </Typography>
         {contentItems.length === 0 ? (
           <Typography variant="body2" color="text.secondary" sx={{ py: 0.5 }}>
-            No linked content items.
+            {formatMessage(messages.noLinkedContentItems)}
           </Typography>
         ) : (
           <Stack spacing={1}>
             {contentGroups.map(([contentTypeId, items]) => (
               <Stack key={contentTypeId} spacing={0.35}>
                 <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, pl: 0.25 }}>
-                  {formatContentTypeLabel(contentTypeId)}
+                  {contentTypeId === UNTYPED_CONTENT_GROUP
+                    ? formatMessage(messages.otherContentType)
+                    : formatContentTypeLabel(contentTypeId)}
                 </Typography>
                 <List
                   dense={dense}
@@ -340,11 +432,11 @@ const CardDetails = ({
 
       <Stack spacing={0.5}>
         <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, letterSpacing: 0.06, textTransform: 'uppercase' }}>
-          Documents &amp; assets
+          {formatMessage(messages.documentsAndAssets)}
         </Typography>
         {documents.length === 0 ? (
           <Typography variant="body2" color="text.secondary" sx={{ py: 0.5 }}>
-            No file attachments.
+            {formatMessage(messages.noFileAttachments)}
           </Typography>
         ) : (
           <List
@@ -354,14 +446,14 @@ const CardDetails = ({
           >
             {documents.map((document, docIndex) => {
               const displayPath = document.path || document.url || '';
-              const fileName = resolveAttachmentDisplayName(document);
+              const fileName = resolveAttachmentDisplayName(document, formatMessage);
               return (
                 <ListItem
                   key={document.id ?? document.url ?? docIndex}
                   secondaryAction={
                     <IconButton
                       edge="end"
-                      aria-label="remove attachment"
+                      aria-label={formatMessage(messages.removeAttachment)}
                       size="small"
                       onClick={() => handleRemoveAttachment(document.id)}
                     >
@@ -418,7 +510,7 @@ const CardDetails = ({
 
       <Stack spacing={0.75}>
         <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, letterSpacing: 0.06, textTransform: 'uppercase' }}>
-          Comments
+          {formatMessage(messages.comments)}
         </Typography>
         <CommentsSection
           comments={comments}
@@ -434,7 +526,7 @@ const CardDetails = ({
 
       <Stack spacing={0.75}>
         <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, letterSpacing: 0.06, textTransform: 'uppercase' }}>
-          Tasks
+          {formatMessage(messages.tasks)}
         </Typography>
         <PackageTasksSection
           tasks={tasks}

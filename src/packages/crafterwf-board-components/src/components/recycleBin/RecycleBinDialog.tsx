@@ -39,8 +39,10 @@ import {
 } from '@mui/material';
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
 import { useDispatch } from 'react-redux';
+import { defineMessages, MessageDescriptor, useIntl } from 'react-intl';
 
 import useStudioItemPreview from '../../hooks/useStudioItemPreview';
+import { commonMessages } from '../../i18n/commonMessages';
 import {
   checkRecycleBinRestore,
   listRecycleBinItems,
@@ -64,11 +66,156 @@ import { showStudioErrorSnack } from '../../utils/showStudioErrorSnack';
 const PAGE_SIZE_OPTIONS = [5, 10, 25, 50];
 const FILTER_DEBOUNCE_MS = 300;
 
-const SORT_COLUMNS: Array<{ id: RecycleBinSortField; label: string }> = [
-  { id: 'internalName', label: 'Name' },
-  { id: 'originalCreatedOn', label: 'Created' },
-  { id: 'originalModifiedOn', label: 'Last modified' },
-  { id: 'binnedOn', label: 'Binned' }
+const messages = defineMessages({
+  columnName: {
+    id: 'org.rd.plugin.crafterwf.recycleBinDialog.columnName',
+    defaultMessage: 'Name'
+  },
+  columnCreated: {
+    id: 'org.rd.plugin.crafterwf.recycleBinDialog.columnCreated',
+    defaultMessage: 'Created'
+  },
+  columnLastModified: {
+    id: 'org.rd.plugin.crafterwf.recycleBinDialog.columnLastModified',
+    defaultMessage: 'Last modified'
+  },
+  columnBinned: {
+    id: 'org.rd.plugin.crafterwf.recycleBinDialog.columnBinned',
+    defaultMessage: 'Binned'
+  },
+  columnLastState: {
+    id: 'org.rd.plugin.crafterwf.recycleBinDialog.columnLastState',
+    defaultMessage: 'Last state'
+  },
+  columnActions: {
+    id: 'org.rd.plugin.crafterwf.recycleBinDialog.columnActions',
+    defaultMessage: 'Actions'
+  },
+  loadFailed: {
+    id: 'org.rd.plugin.crafterwf.recycleBinDialog.loadFailed',
+    defaultMessage: 'Unable to load recycle bin.'
+  },
+  restoreFailed: {
+    id: 'org.rd.plugin.crafterwf.recycleBinDialog.restoreFailed',
+    defaultMessage: 'Unable to restore item. Check permissions and try again.'
+  },
+  purgeFailed: {
+    id: 'org.rd.plugin.crafterwf.recycleBinDialog.purgeFailed',
+    defaultMessage: 'Unable to permanently delete item. Check permissions and try again.'
+  },
+  checkRestoreFailed: {
+    id: 'org.rd.plugin.crafterwf.recycleBinDialog.checkRestoreFailed',
+    defaultMessage: 'Unable to check restore path.'
+  },
+  heading: {
+    id: 'org.rd.plugin.crafterwf.recycleBinDialog.heading',
+    defaultMessage: 'Recycle bin'
+  },
+  subheading: {
+    id: 'org.rd.plugin.crafterwf.recycleBinDialog.subheading',
+    defaultMessage: 'Review metadata, preview binned content, restore, or permanently delete.'
+  },
+  itemCount: {
+    id: 'org.rd.plugin.crafterwf.recycleBinDialog.itemCount',
+    defaultMessage: '{count, plural, one {# item} other {# items}}'
+  },
+  filterPlaceholder: {
+    id: 'org.rd.plugin.crafterwf.recycleBinDialog.filterPlaceholder',
+    defaultMessage: 'Filter by name, path, user, state, or date…'
+  },
+  clearFilter: {
+    id: 'org.rd.plugin.crafterwf.recycleBinDialog.clearFilter',
+    defaultMessage: 'Clear filter'
+  },
+  sortBy: {
+    id: 'org.rd.plugin.crafterwf.recycleBinDialog.sortBy',
+    defaultMessage: 'Sort by'
+  },
+  order: {
+    id: 'org.rd.plugin.crafterwf.recycleBinDialog.order',
+    defaultMessage: 'Order'
+  },
+  newestFirst: {
+    id: 'org.rd.plugin.crafterwf.recycleBinDialog.newestFirst',
+    defaultMessage: 'Newest first'
+  },
+  oldestFirst: {
+    id: 'org.rd.plugin.crafterwf.recycleBinDialog.oldestFirst',
+    defaultMessage: 'Oldest first'
+  },
+  noMatches: {
+    id: 'org.rd.plugin.crafterwf.recycleBinDialog.noMatches',
+    defaultMessage: 'No items match your filter'
+  },
+  empty: {
+    id: 'org.rd.plugin.crafterwf.recycleBinDialog.empty',
+    defaultMessage: 'The recycle bin is empty'
+  },
+  previewTooltip: {
+    id: 'org.rd.plugin.crafterwf.recycleBinDialog.previewTooltip',
+    defaultMessage: 'Preview in Studio'
+  },
+  previewAriaLabel: {
+    id: 'org.rd.plugin.crafterwf.recycleBinDialog.previewAriaLabel',
+    defaultMessage: 'Preview {name}'
+  },
+  restoreTooltip: {
+    id: 'org.rd.plugin.crafterwf.recycleBinDialog.restoreTooltip',
+    defaultMessage: 'Restore to original path'
+  },
+  restoreAriaLabel: {
+    id: 'org.rd.plugin.crafterwf.recycleBinDialog.restoreAriaLabel',
+    defaultMessage: 'Restore {name}'
+  },
+  purgeTooltip: {
+    id: 'org.rd.plugin.crafterwf.recycleBinDialog.purgeTooltip',
+    defaultMessage: 'Delete permanently'
+  },
+  purgeAriaLabel: {
+    id: 'org.rd.plugin.crafterwf.recycleBinDialog.purgeAriaLabel',
+    defaultMessage: 'Delete permanently {name}'
+  },
+  collisionTitle: {
+    id: 'org.rd.plugin.crafterwf.recycleBinDialog.collisionTitle',
+    defaultMessage: 'Path already exists'
+  },
+  collisionText: {
+    id: 'org.rd.plugin.crafterwf.recycleBinDialog.collisionText',
+    defaultMessage: 'Restoring <strong>{name}</strong> will move content back to:'
+  },
+  collisionWarning: {
+    id: 'org.rd.plugin.crafterwf.recycleBinDialog.collisionWarning',
+    defaultMessage:
+      'That path already exists in the sandbox. Confirm only if you intend to overwrite or merge with the existing item.'
+  },
+  restoreAnyway: {
+    id: 'org.rd.plugin.crafterwf.recycleBinDialog.restoreAnyway',
+    defaultMessage: 'Restore anyway'
+  },
+  purgeTitle: {
+    id: 'org.rd.plugin.crafterwf.recycleBinDialog.purgeTitle',
+    defaultMessage: 'Delete permanently?'
+  },
+  purgeQuestion: {
+    id: 'org.rd.plugin.crafterwf.recycleBinDialog.purgeQuestion',
+    defaultMessage: 'Permanently delete <strong>{name}</strong>?'
+  },
+  purgeWarning: {
+    id: 'org.rd.plugin.crafterwf.recycleBinDialog.purgeWarning',
+    defaultMessage:
+      'This cannot be undone. The sandbox content will be removed and the recycle bin record will be marked purged.'
+  },
+  purgeConfirm: {
+    id: 'org.rd.plugin.crafterwf.recycleBinDialog.purgeConfirm',
+    defaultMessage: 'Delete permanently'
+  }
+});
+
+const SORT_COLUMNS: Array<{ id: RecycleBinSortField; label: MessageDescriptor }> = [
+  { id: 'internalName', label: messages.columnName },
+  { id: 'originalCreatedOn', label: messages.columnCreated },
+  { id: 'originalModifiedOn', label: messages.columnLastModified },
+  { id: 'binnedOn', label: messages.columnBinned }
 ];
 
 function MetadataCell({ username, date }: { username?: string | null; date?: string | null }) {
@@ -79,11 +226,18 @@ function MetadataCell({ username, date }: { username?: string | null; date?: str
   );
 }
 
-/** Content widget for Studio's SHOW_WIDGET_DIALOG shell. */
+/**
+ * Content widget for Studio's SHOW_WIDGET_DIALOG shell.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 const RecycleBinDialog = () => {
   const dispatch = useDispatch();
   const siteId = useActiveSiteId();
   const { previewPath } = useStudioItemPreview();
+  const { formatMessage } = useIntl();
 
   const [items, setItems] = useState<RecycleBinItem[]>([]);
   const [total, setTotal] = useState(0);
@@ -126,13 +280,13 @@ const RecycleBinDialog = () => {
       },
       error(e) {
         console.error(e);
-        setError('Unable to load recycle bin.');
+        setError(formatMessage(messages.loadFailed));
         setItems([]);
         setTotal(0);
         setLoading(false);
       }
     });
-  }, [filterQuery, page, pageSize, siteId, sortBy, sortOrder]);
+  }, [filterQuery, formatMessage, page, pageSize, siteId, sortBy, sortOrder]);
 
   useEffect(() => {
     const handle = window.setTimeout(() => setFilterQuery(filterInput.trim()), FILTER_DEBOUNCE_MS);
@@ -182,7 +336,7 @@ const RecycleBinDialog = () => {
       notifyRecycleBinUpdated();
     } catch (e) {
       console.error(e);
-      showStudioErrorSnack('Unable to restore item. Check permissions and try again.');
+      showStudioErrorSnack(formatMessage(messages.restoreFailed));
     } finally {
       setBusyId(null);
       setBusyAction(null);
@@ -211,7 +365,7 @@ const RecycleBinDialog = () => {
       notifyRecycleBinUpdated();
     } catch (e) {
       console.error(e);
-      showStudioErrorSnack('Unable to permanently delete item. Check permissions and try again.');
+      showStudioErrorSnack(formatMessage(messages.purgeFailed));
     } finally {
       setBusyId(null);
       setBusyAction(null);
@@ -237,7 +391,7 @@ const RecycleBinDialog = () => {
       },
       error(e) {
         console.error(e);
-        showStudioErrorSnack('Unable to check restore path.');
+        showStudioErrorSnack(formatMessage(messages.checkRestoreFailed));
       }
     });
   };
@@ -277,19 +431,19 @@ const RecycleBinDialog = () => {
         </Box>
         <Box sx={{ minWidth: 0, flex: 1 }}>
           <Typography variant="subtitle1" sx={{ fontWeight: 600, lineHeight: 1.3 }}>
-            Recycle bin
+            {formatMessage(messages.heading)}
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Review metadata, preview binned content, restore, or permanently delete.
+            {formatMessage(messages.subheading)}
           </Typography>
         </Box>
-        {!loading ? <Chip size="small" label={`${total} item${total === 1 ? '' : 's'}`} /> : null}
+        {!loading ? <Chip size="small" label={formatMessage(messages.itemCount, { count: total })} /> : null}
       </Stack>
 
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ mb: 1.5, flexShrink: 0 }} alignItems={{ sm: 'center' }}>
         <TextField
           size="small"
-          placeholder="Filter by name, path, user, state, or date…"
+          placeholder={formatMessage(messages.filterPlaceholder)}
           value={filterInput}
           onChange={(event) => {
             setFilterInput(event.target.value);
@@ -306,7 +460,7 @@ const RecycleBinDialog = () => {
               <InputAdornment position="end">
                 <IconButton
                   size="small"
-                  aria-label="Clear filter"
+                  aria-label={formatMessage(messages.clearFilter)}
                   onClick={() => setFilterInput('')}
                   edge="end"
                 >
@@ -317,10 +471,10 @@ const RecycleBinDialog = () => {
           }}
         />
         <FormControl size="small" sx={{ minWidth: 180 }}>
-          <InputLabel id="crafterwf-recycle-bin-sort-label">Sort by</InputLabel>
+          <InputLabel id="crafterwf-recycle-bin-sort-label">{formatMessage(messages.sortBy)}</InputLabel>
           <Select
             labelId="crafterwf-recycle-bin-sort-label"
-            label="Sort by"
+            label={formatMessage(messages.sortBy)}
             value={sortBy}
             onChange={(event) => {
               setSortBy(event.target.value as RecycleBinSortField);
@@ -329,24 +483,24 @@ const RecycleBinDialog = () => {
           >
             {SORT_COLUMNS.map((column) => (
               <MenuItem key={column.id} value={column.id}>
-                {column.label}
+                {formatMessage(column.label)}
               </MenuItem>
             ))}
           </Select>
         </FormControl>
         <FormControl size="small" sx={{ minWidth: 140 }}>
-          <InputLabel id="crafterwf-recycle-bin-order-label">Order</InputLabel>
+          <InputLabel id="crafterwf-recycle-bin-order-label">{formatMessage(messages.order)}</InputLabel>
           <Select
             labelId="crafterwf-recycle-bin-order-label"
-            label="Order"
+            label={formatMessage(messages.order)}
             value={sortOrder}
             onChange={(event) => {
               setSortOrder(event.target.value as RecycleBinSortOrder);
               setPage(0);
             }}
           >
-            <MenuItem value="desc">Newest first</MenuItem>
-            <MenuItem value="asc">Oldest first</MenuItem>
+            <MenuItem value="desc">{formatMessage(messages.newestFirst)}</MenuItem>
+            <MenuItem value="asc">{formatMessage(messages.oldestFirst)}</MenuItem>
           </Select>
         </FormControl>
       </Stack>
@@ -370,11 +524,11 @@ const RecycleBinDialog = () => {
           <Stack spacing={1} alignItems="center" sx={{ py: 6, px: 2, textAlign: 'center' }}>
             <DeleteOutlineRoundedIcon sx={{ fontSize: 48, color: 'text.disabled', opacity: 0.5 }} />
             <Typography variant="subtitle1" color="text.secondary">
-              {filterQuery ? 'No items match your filter' : 'The recycle bin is empty'}
+              {formatMessage(filterQuery ? messages.noMatches : messages.empty)}
             </Typography>
             {filterQuery ? (
               <Button size="small" onClick={() => setFilterInput('')}>
-                Clear filter
+                {formatMessage(messages.clearFilter)}
               </Button>
             ) : null}
           </Stack>
@@ -391,12 +545,12 @@ const RecycleBinDialog = () => {
                       direction={sortBy === column.id ? sortOrder : 'asc'}
                       onClick={() => handleSort(column.id)}
                     >
-                      {column.label}
+                      {formatMessage(column.label)}
                     </TableSortLabel>
                   </TableCell>
                 ))}
-                <TableCell>Last state</TableCell>
-                <TableCell align="right">Actions</TableCell>
+                <TableCell>{formatMessage(messages.columnLastState)}</TableCell>
+                <TableCell align="right">{formatMessage(messages.columnActions)}</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -429,15 +583,15 @@ const RecycleBinDialog = () => {
                       <Chip
                         size="small"
                         variant="outlined"
-                        label={formatSandboxStateLabel(item.originalSandboxState)}
+                        label={formatSandboxStateLabel(item.originalSandboxState, formatMessage)}
                       />
                     </TableCell>
                     <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                      <Tooltip title="Preview in Studio">
+                      <Tooltip title={formatMessage(messages.previewTooltip)}>
                         <span>
                           <IconButton
                             size="small"
-                            aria-label={`Preview ${displayRecycleBinName(item)}`}
+                            aria-label={formatMessage(messages.previewAriaLabel, { name: displayRecycleBinName(item) })}
                             onClick={() => handlePreview(item)}
                             disabled={isBusy}
                           >
@@ -445,12 +599,12 @@ const RecycleBinDialog = () => {
                           </IconButton>
                         </span>
                       </Tooltip>
-                      <Tooltip title="Restore to original path">
+                      <Tooltip title={formatMessage(messages.restoreTooltip)}>
                         <span>
                           <IconButton
                             size="small"
                             color="primary"
-                            aria-label={`Restore ${displayRecycleBinName(item)}`}
+                            aria-label={formatMessage(messages.restoreAriaLabel, { name: displayRecycleBinName(item) })}
                             onClick={() => handleRestoreClick(item)}
                             disabled={isBusy}
                           >
@@ -462,12 +616,12 @@ const RecycleBinDialog = () => {
                           </IconButton>
                         </span>
                       </Tooltip>
-                      <Tooltip title="Delete permanently">
+                      <Tooltip title={formatMessage(messages.purgeTooltip)}>
                         <span>
                           <IconButton
                             size="small"
                             color="error"
-                            aria-label={`Delete permanently ${displayRecycleBinName(item)}`}
+                            aria-label={formatMessage(messages.purgeAriaLabel, { name: displayRecycleBinName(item) })}
                             onClick={() => setPurgeDialog(item)}
                             disabled={isBusy}
                           >
@@ -500,69 +654,74 @@ const RecycleBinDialog = () => {
             setPage(0);
           }}
           rowsPerPageOptions={PAGE_SIZE_OPTIONS}
+          labelRowsPerPage={formatMessage(commonMessages.rowsPerPage)}
+          labelDisplayedRows={({ from, to, count }) => formatMessage(commonMessages.displayedRows, { from, to, count })}
           sx={{ flexShrink: 0, borderTop: 1, borderColor: 'divider' }}
         />
       ) : null}
 
       <Dialog open={Boolean(collisionDialog)} onClose={() => setCollisionDialog(null)} maxWidth="sm" fullWidth>
-        <DialogTitle>Path already exists</DialogTitle>
+        <DialogTitle>{formatMessage(messages.collisionTitle)}</DialogTitle>
         <DialogContent>
           <DialogContentText component="div">
             <Stack spacing={1.5}>
               <Typography variant="body2">
-                Restoring <strong>{collisionDialog ? displayRecycleBinName(collisionDialog.item) : ''}</strong> will
-                move content back to:
+                {formatMessage(messages.collisionText, {
+                  name: collisionDialog ? displayRecycleBinName(collisionDialog.item) : '',
+                  strong: (chunks) => <strong>{chunks}</strong>
+                })}
               </Typography>
               <Typography variant="body2" sx={{ fontFamily: 'monospace' }}>
                 {collisionDialog?.originalPath}
               </Typography>
               <Typography variant="body2" color="warning.main">
-                That path already exists in the sandbox. Confirm only if you intend to overwrite or merge with the
-                existing item.
+                {formatMessage(messages.collisionWarning)}
               </Typography>
             </Stack>
           </DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setCollisionDialog(null)}>Cancel</Button>
+          <Button onClick={() => setCollisionDialog(null)}>{formatMessage(commonMessages.cancel)}</Button>
           <Button
             variant="contained"
             color="warning"
             onClick={() => collisionDialog && void performRestore(collisionDialog.item, true)}
             disabled={busyId === collisionDialog?.item.id}
           >
-            Restore anyway
+            {formatMessage(messages.restoreAnyway)}
           </Button>
         </DialogActions>
       </Dialog>
 
       <Dialog open={Boolean(purgeDialog)} onClose={() => setPurgeDialog(null)} maxWidth="sm" fullWidth>
-        <DialogTitle>Delete permanently?</DialogTitle>
+        <DialogTitle>{formatMessage(messages.purgeTitle)}</DialogTitle>
         <DialogContent>
           <DialogContentText component="div">
             <Stack spacing={1.5}>
               <Typography variant="body2">
-                Permanently delete <strong>{purgeDialog ? displayRecycleBinName(purgeDialog) : ''}</strong>?
+                {formatMessage(messages.purgeQuestion, {
+                  name: purgeDialog ? displayRecycleBinName(purgeDialog) : '',
+                  strong: (chunks) => <strong>{chunks}</strong>
+                })}
               </Typography>
               <Typography variant="body2" sx={{ fontFamily: 'monospace' }}>
                 {purgeDialog?.binPath}
               </Typography>
               <Typography variant="body2" color="error">
-                This cannot be undone. The sandbox content will be removed and the recycle bin record will be marked
-                purged.
+                {formatMessage(messages.purgeWarning)}
               </Typography>
             </Stack>
           </DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setPurgeDialog(null)}>Cancel</Button>
+          <Button onClick={() => setPurgeDialog(null)}>{formatMessage(commonMessages.cancel)}</Button>
           <Button
             variant="contained"
             color="error"
             onClick={() => purgeDialog && void performPurge(purgeDialog)}
             disabled={busyId === purgeDialog?.id}
           >
-            Delete permanently
+            {formatMessage(messages.purgeConfirm)}
           </Button>
         </DialogActions>
       </Dialog>

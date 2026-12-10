@@ -19,11 +19,14 @@ import {
   Typography
 } from '@mui/material';
 import { useDispatch } from 'react-redux';
+import { defineMessages, useIntl } from 'react-intl';
 
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
 
 import { listWorkflows, WorkflowSummary } from '../../api/adminApi';
 import { findPackagesByContentPath, ContentPackageWithComments } from '../../api/workflowApi';
+import { commonMessages } from '../../i18n/commonMessages';
+import { useWidgetTitle } from '../../i18n/useWidgetTitle';
 import {
   groupPackagesByWorkflow,
   openWorkflowBoardForGroup,
@@ -36,12 +39,63 @@ import { showStudioErrorSnack } from '../../utils/showStudioErrorSnack';
 import { parseCalendarDate } from '../../utils/taskCalendarUtils';
 import { ToolbarIconBadge } from '../../utils/toolbarBadge';
 
+const messages = defineMessages({
+  title: {
+    id: 'org.rd.plugin.crafterwf.activeWorkflowsToolbarButton.title',
+    defaultMessage: 'Page packages'
+  },
+  startWorkflowFailed: {
+    id: 'org.rd.plugin.crafterwf.activeWorkflowsToolbarButton.startWorkflowFailed',
+    defaultMessage: 'Unable to start workflow. Check Project Tools → Workflows and try again.'
+  },
+  noWorkflowsConfigured: {
+    id: 'org.rd.plugin.crafterwf.activeWorkflowsToolbarButton.noWorkflowsConfigured',
+    defaultMessage: 'No workflows are configured for this site. Create one in Project Tools → Crafter Workflow.'
+  },
+  noPreviewPage: {
+    id: 'org.rd.plugin.crafterwf.activeWorkflowsToolbarButton.noPreviewPage',
+    defaultMessage: 'Open a page in preview to see active workflows'
+  },
+  tooltipWithPackages: {
+    id: 'org.rd.plugin.crafterwf.activeWorkflowsToolbarButton.tooltipWithPackages',
+    defaultMessage:
+      '{title} — {count, plural, =0 {start a workflow for this page} one {# active package on this page} other {# active packages on this page}}'
+  },
+  packageCount: {
+    id: 'org.rd.plugin.crafterwf.activeWorkflowsToolbarButton.packageCount',
+    defaultMessage: '{count, plural, one {# package} other {# packages}}'
+  },
+  startDialogTitle: {
+    id: 'org.rd.plugin.crafterwf.activeWorkflowsToolbarButton.startDialogTitle',
+    defaultMessage: 'Start a workflow'
+  },
+  startDialogText: {
+    id: 'org.rd.plugin.crafterwf.activeWorkflowsToolbarButton.startDialogText',
+    defaultMessage:
+      'Choose a workflow for this page. A new package will be created on the first step with this content attached.'
+  }
+});
+
+/**
+ * Preview toolbar button listing the active packages that hold the previewed page, grouped by workflow, and starting a
+ * new package for it, directly when the site has one workflow and through a choice dialog when it has several.
+ *
+ * The package list refreshes every 30 seconds and whenever the plugin announces a workflow change.
+ *
+ * @param props widget configuration from `ui.xml`, whose `title` labels the button, everything is passed on to the icon button.
+ * @return the button with its package menu and the workflow choice dialog.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 export function ActiveWorkflowsToolbarButton(props: Record<string, unknown>) {
   const dispatch = useDispatch();
   const siteId = useActiveSiteId();
   const contentPath = usePreviewContentPath();
-  const title =
-    typeof props.title === 'string' && props.title.trim() ? props.title : 'Page packages';
+  const { formatMessage } = useIntl();
+  const title = useWidgetTitle(props.title, messages.title);
+  const fallbackWorkflowName = formatMessage(commonMessages.workflow);
 
   const [packages, setPackages] = useState<ContentPackageWithComments[]>([]);
   const [loading, setLoading] = useState(false);
@@ -50,7 +104,10 @@ export function ActiveWorkflowsToolbarButton(props: Record<string, unknown>) {
   const [startDialogOpen, setStartDialogOpen] = useState(false);
   const [workflows, setWorkflows] = useState<WorkflowSummary[]>([]);
 
-  const workflowGroups = useMemo(() => groupPackagesByWorkflow(packages), [packages]);
+  const workflowGroups = useMemo(
+    () => groupPackagesByWorkflow(packages, fallbackWorkflowName),
+    [packages, fallbackWorkflowName]
+  );
   const packageCount = packages.length;
   const overduePackageCount = useMemo(
     () =>
@@ -120,7 +177,7 @@ export function ActiveWorkflowsToolbarButton(props: Record<string, unknown>) {
       await startWorkflowPackageForContent(dispatch, siteId, contentPath, workflow);
     } catch (e) {
       console.error(e);
-      showStudioErrorSnack('Unable to start workflow. Check Project Tools → Workflows and try again.');
+      showStudioErrorSnack(formatMessage(messages.startWorkflowFailed));
     } finally {
       setStarting(false);
     }
@@ -133,9 +190,7 @@ export function ActiveWorkflowsToolbarButton(props: Record<string, unknown>) {
     try {
       const available = workflows.length ? workflows : await loadWorkflows();
       if (!available.length) {
-        showStudioErrorSnack(
-          'No workflows are configured for this site. Create one in Project Tools → Crafter Workflow.'
-        );
+        showStudioErrorSnack(formatMessage(messages.noWorkflowsConfigured));
         return;
       }
       if (available.length === 1) {
@@ -169,12 +224,8 @@ export function ActiveWorkflowsToolbarButton(props: Record<string, unknown>) {
   };
 
   const tooltipTitle = !contentPath
-    ? 'Open a page in preview to see active workflows'
-    : packageCount === 0
-      ? `${title} — start a workflow for this page`
-      : packageCount === 1
-        ? `${title} — 1 active package on this page`
-        : `${title} — ${packageCount} active packages on this page`;
+    ? formatMessage(messages.noPreviewPage)
+    : formatMessage(messages.tooltipWithPackages, { title, count: packageCount });
 
   return (
     <>
@@ -214,17 +265,17 @@ export function ActiveWorkflowsToolbarButton(props: Record<string, unknown>) {
           <MenuItem key={group.workflowId} onClick={() => handleOpenWorkflowGroup(group)}>
             <ListItemText
               primary={group.workflowName}
-              secondary={`${group.packages.length} package${group.packages.length === 1 ? '' : 's'}`}
+              secondary={formatMessage(messages.packageCount, { count: group.packages.length })}
             />
           </MenuItem>
         ))}
       </Menu>
 
       <Dialog open={startDialogOpen} onClose={() => setStartDialogOpen(false)} fullWidth maxWidth="xs">
-        <DialogTitle>Start a workflow</DialogTitle>
+        <DialogTitle>{formatMessage(messages.startDialogTitle)}</DialogTitle>
         <DialogContent>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-            Choose a workflow for this page. A new package will be created on the first step with this content attached.
+            {formatMessage(messages.startDialogText)}
           </Typography>
           <List disablePadding dense>
             {workflows.map((workflow) => (
@@ -236,7 +287,7 @@ export function ActiveWorkflowsToolbarButton(props: Record<string, unknown>) {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setStartDialogOpen(false)} disabled={starting}>
-            Cancel
+            {formatMessage(commonMessages.cancel)}
           </Button>
         </DialogActions>
       </Dialog>

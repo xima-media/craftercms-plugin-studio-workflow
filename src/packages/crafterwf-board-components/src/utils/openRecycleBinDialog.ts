@@ -10,7 +10,18 @@ function showWidgetDialogAction() {
   return craftercms?.libs?.ReduxToolkit?.createAction('SHOW_WIDGET_DIALOG');
 }
 
-export function openRecycleBinDialog(dispatch: Dispatch, title = 'Recycle bin', siteId?: string) {
+/**
+ * Opens the recycle bin as a Studio widget dialog, does nothing when Studio's Redux Toolkit is not reachable.
+ *
+ * @param dispatch the Studio Redux dispatch
+ * @param title the dialog title, already translated
+ * @param siteId the project to bind the widget to, resolved from the URL or the Studio store when omitted
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
+export function openRecycleBinDialog(dispatch: Dispatch, title: string, siteId?: string) {
   const showWidgetDialog = showWidgetDialogAction();
   if (!showWidgetDialog) {
     return;

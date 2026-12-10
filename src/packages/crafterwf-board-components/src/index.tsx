@@ -18,14 +18,10 @@ import { mountWorkflowStudioHooks } from './utils/mountWorkflowStudioHooks';
 import MyUnpublishedWorkDashlet from './components/dashboard/MyUnpublishedWorkDashlet';
 import ProjectToolsConfiguration from './components/projectTools/ProjectToolsConfiguration';
 import { projectToolsConfigurationWidgetId } from './consts';
-import { messages } from './messages';
+import { locales } from './i18n/locales';
 
 const plugin: PluginDescriptor = {
-  locales: {
-    en: {
-      [messages.projectToolsTitle.id]: messages.projectToolsTitle.defaultMessage
-    }
-  },
+  locales,
   scripts: undefined,
   stylesheets: ['react-flow.css'],
   id: 'org.rd.plugin.crafterwf',

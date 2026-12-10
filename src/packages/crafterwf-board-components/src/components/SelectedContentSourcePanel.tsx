@@ -2,6 +2,7 @@ import * as React from 'react';
 import { useEffect, useMemo, useState } from 'react';
 
 import { Box, CircularProgress, Divider, Typography } from '@mui/material';
+import { defineMessages, useIntl } from 'react-intl';
 
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
 import { fetchItemsByPath } from '@craftercms/studio-ui/services/content';
@@ -15,8 +16,39 @@ export interface SelectedContentSourcePanelProps {
   onRemove(path: string): void;
 }
 
+const messages = defineMessages({
+  selectedSource: {
+    id: 'org.rd.plugin.crafterwf.selectedContentSourcePanel.selectedSource',
+    defaultMessage: 'Selected source'
+  },
+  selectHint: {
+    id: 'org.rd.plugin.crafterwf.selectedContentSourcePanel.selectHint',
+    defaultMessage: 'Select content from search — use checkboxes to build your attach list'
+  },
+  selectedCount: {
+    id: 'org.rd.plugin.crafterwf.selectedContentSourcePanel.selectedCount',
+    defaultMessage: '{count, plural, one {# item} other {# items}} selected — uncheck to remove'
+  },
+  noContentSelected: {
+    id: 'org.rd.plugin.crafterwf.selectedContentSourcePanel.noContentSelected',
+    defaultMessage: 'No content selected yet.'
+  }
+});
+
+/**
+ * Side panel listing the content selected for attaching, loading each item's details from Studio and falling back to
+ * the bare path when an item cannot be loaded.
+ *
+ * @param props the selection and its removal callback, see {@link SelectedContentSourcePanelProps}.
+ * @return the panel with a hint while nothing is selected.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 const SelectedContentSourcePanel = ({ selectedPaths, onRemove }: SelectedContentSourcePanelProps) => {
   const siteId = useActiveSiteId();
+  const { formatMessage } = useIntl();
   const [itemsByPath, setItemsByPath] = useState<Record<string, AttachedSandboxItem>>({});
   const [loading, setLoading] = useState(false);
 
@@ -78,12 +110,12 @@ const SelectedContentSourcePanel = ({ selectedPaths, onRemove }: SelectedContent
     >
       <Box sx={{ px: 2, py: 1.25, borderBottom: (theme) => `1px solid ${theme.palette.divider}` }}>
         <Typography variant="subtitle2" fontWeight={600}>
-          Selected source
+          {formatMessage(messages.selectedSource)}
         </Typography>
         <Typography variant="caption" color="text.secondary">
           {selectedPaths.length === 0
-            ? 'Select content from search — use checkboxes to build your attach list'
-            : `${selectedPaths.length} item${selectedPaths.length === 1 ? '' : 's'} selected — uncheck to remove`}
+            ? formatMessage(messages.selectHint)
+            : formatMessage(messages.selectedCount, { count: selectedPaths.length })}
         </Typography>
       </Box>
 
@@ -94,7 +126,7 @@ const SelectedContentSourcePanel = ({ selectedPaths, onRemove }: SelectedContent
           </Box>
         ) : selectedPaths.length === 0 ? (
           <Typography variant="body2" color="text.secondary" sx={{ px: 2, py: 2 }}>
-            No content selected yet.
+            {formatMessage(messages.noContentSelected)}
           </Typography>
         ) : (
           selectedPaths.map((path, index) => (

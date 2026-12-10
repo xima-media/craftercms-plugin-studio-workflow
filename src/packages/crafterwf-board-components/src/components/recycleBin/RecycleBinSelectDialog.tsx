@@ -11,10 +11,12 @@ import {
   Tab,
   Tabs
 } from '@mui/material';
+import { defineMessages, useIntl } from 'react-intl';
 
 import Search from '@craftercms/studio-ui/components/Search';
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
 
+import { commonMessages } from '../../i18n/commonMessages';
 import ContentAttachFeedPanel from '../ContentAttachFeedPanel';
 import SelectedContentSourcePanel from '../SelectedContentSourcePanel';
 import {
@@ -35,6 +37,51 @@ export interface RecycleBinSelectDialogProps {
 
 const EMPTY_EXCLUDED: string[] = [];
 
+const messages = defineMessages({
+  recentLoadFailed: {
+    id: 'org.rd.plugin.crafterwf.recycleBinSelectDialog.recentLoadFailed',
+    defaultMessage: 'Unable to load your recent activity.'
+  },
+  unpublishedLoadFailed: {
+    id: 'org.rd.plugin.crafterwf.recycleBinSelectDialog.unpublishedLoadFailed',
+    defaultMessage: 'Unable to load unpublished work.'
+  },
+  dialogTitle: {
+    id: 'org.rd.plugin.crafterwf.recycleBinSelectDialog.dialogTitle',
+    defaultMessage: 'Select items to put in recycle bin'
+  },
+  recentTab: {
+    id: 'org.rd.plugin.crafterwf.recycleBinSelectDialog.recentTab',
+    defaultMessage: 'My recent activity'
+  },
+  unpublishedTab: {
+    id: 'org.rd.plugin.crafterwf.recycleBinSelectDialog.unpublishedTab',
+    defaultMessage: 'Unpublished work'
+  },
+  recentDescription: {
+    id: 'org.rd.plugin.crafterwf.recycleBinSelectDialog.recentDescription',
+    defaultMessage: 'Select sandbox items to move to the recycle bin'
+  },
+  unpublishedDescription: {
+    id: 'org.rd.plugin.crafterwf.recycleBinSelectDialog.unpublishedDescription',
+    defaultMessage: 'Select unpublished items to move to the recycle bin'
+  },
+  moveToRecycleBin: {
+    id: 'org.rd.plugin.crafterwf.recycleBinSelectDialog.moveToRecycleBin',
+    defaultMessage: 'Move to recycle bin ({count})'
+  }
+});
+
+/**
+ * Dialog in which the user picks items from their recent activity, the unpublished work of the site or a search, handing
+ * the selected paths to `onConfirm` without moving anything itself.
+ *
+ * @param props the dialog state and callbacks, see {@link RecycleBinSelectDialogProps}.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 const RecycleBinSelectDialog = ({
   open,
   onClose,
@@ -42,6 +89,7 @@ const RecycleBinSelectDialog = ({
   excludedPaths = EMPTY_EXCLUDED
 }: RecycleBinSelectDialogProps) => {
   const siteId = useActiveSiteId();
+  const { formatMessage } = useIntl();
   const excludedRef = useRef(excludedPaths);
   excludedRef.current = excludedPaths;
   const [selectedPaths, setSelectedPaths] = useState<string[]>([]);
@@ -102,12 +150,12 @@ const RecycleBinSelectDialog = ({
         setRecentLoading(false);
       },
       error() {
-        setRecentError('Unable to load your recent activity.');
+        setRecentError(formatMessage(messages.recentLoadFailed));
         setRecentEntries([]);
         setRecentLoading(false);
       }
     });
-  }, [siteId]);
+  }, [formatMessage, siteId]);
 
   const loadUnpublishedFeed = useCallback(() => {
     if (!siteId) {
@@ -122,12 +170,12 @@ const RecycleBinSelectDialog = ({
         setUnpublishedLoading(false);
       },
       error() {
-        setUnpublishedError('Unable to load unpublished work.');
+        setUnpublishedError(formatMessage(messages.unpublishedLoadFailed));
         setUnpublishedEntries([]);
         setUnpublishedLoading(false);
       }
     });
-  }, [siteId]);
+  }, [formatMessage, siteId]);
 
   useEffect(() => {
     if (!open) {
@@ -148,7 +196,7 @@ const RecycleBinSelectDialog = ({
 
   return (
     <Dialog open={open} onClose={handleClose} fullWidth maxWidth="lg" scroll="paper">
-      <DialogTitle>Select items to put in recycle bin</DialogTitle>
+      <DialogTitle>{formatMessage(messages.dialogTitle)}</DialogTitle>
       <DialogContent dividers sx={{ p: 0, display: 'flex', flexDirection: 'column', minHeight: 420 }}>
         <Box sx={{ display: 'flex', flex: 1, minHeight: 0, flexDirection: { xs: 'column', md: 'row' } }}>
           <Box
@@ -168,9 +216,9 @@ const RecycleBinSelectDialog = ({
               scrollButtons="auto"
               sx={{ px: 2, borderBottom: (theme) => `1px solid ${theme.palette.divider}`, flexShrink: 0 }}
             >
-              <Tab value="recent" label="My recent activity" />
-              <Tab value="unpublished" label="Unpublished work" />
-              <Tab value="search" label="Search" />
+              <Tab value="recent" label={formatMessage(messages.recentTab)} />
+              <Tab value="unpublished" label={formatMessage(messages.unpublishedTab)} />
+              <Tab value="search" label={formatMessage(commonMessages.search)} />
             </Tabs>
 
             <Box sx={{ flex: 1, minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
@@ -192,8 +240,8 @@ const RecycleBinSelectDialog = ({
 
               {activeTab === 'recent' ? (
                 <ContentAttachFeedPanel
-                  title="My recent activity"
-                  description="Select sandbox items to move to the recycle bin"
+                  title={formatMessage(messages.recentTab)}
+                  description={formatMessage(messages.recentDescription)}
                   entries={recentEntries}
                   loading={recentLoading}
                   error={recentError}
@@ -205,8 +253,8 @@ const RecycleBinSelectDialog = ({
 
               {activeTab === 'unpublished' ? (
                 <ContentAttachFeedPanel
-                  title="Unpublished work"
-                  description="Select unpublished items to move to the recycle bin"
+                  title={formatMessage(messages.unpublishedTab)}
+                  description={formatMessage(messages.unpublishedDescription)}
                   entries={unpublishedEntries}
                   loading={unpublishedLoading}
                   error={unpublishedError}
@@ -223,9 +271,9 @@ const RecycleBinSelectDialog = ({
         </Box>
       </DialogContent>
       <DialogActions sx={{ px: 2, py: 1.5 }}>
-        <Button onClick={handleClose}>Cancel</Button>
+        <Button onClick={handleClose}>{formatMessage(commonMessages.cancel)}</Button>
         <Button variant="contained" color="error" onClick={handleConfirm} disabled={selectedPaths.length === 0}>
-          Move to recycle bin ({selectedPaths.length})
+          {formatMessage(messages.moveToRecycleBin, { count: selectedPaths.length })}
         </Button>
       </DialogActions>
     </Dialog>

@@ -1,3 +1,21 @@
+/**
+ * Path and label helpers for package attachments, telling content paths from static assets and links and resolving what
+ * an attachment shows and links to.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
+
+import { defineMessages, IntlShape } from 'react-intl';
+
+const messages = defineMessages({
+  attachment: {
+    id: 'org.rd.plugin.crafterwf.attachmentUtils.attachment',
+    defaultMessage: 'Attachment'
+  }
+});
+
 export function resolveAttachmentLabel(item: Record<string, unknown> | string): string {
   if (typeof item === 'string') {
     return resolveAttachmentLabel({ path: item });
@@ -141,7 +159,17 @@ export function resolveAttachmentUrl(attachment: { url?: string }): string {
   return attachment.url || '#';
 }
 
-export function resolveAttachmentDisplayName(attachment: { name?: string; url?: string }): string {
+/**
+ * Resolves the name an attachment is shown under: its stored name, else the last path segment, else its URL.
+ *
+ * @param attachment the attachment as the package details return it
+ * @param formatMessage formats the generic fallback name used when the attachment has neither name nor URL
+ * @return a non-empty display name
+ */
+export function resolveAttachmentDisplayName(
+  attachment: { name?: string; url?: string },
+  formatMessage: IntlShape['formatMessage']
+): string {
   const name = attachment.name?.trim();
   if (name && name !== 'undefined' && name !== 'null') {
     return name;
@@ -153,7 +181,7 @@ export function resolveAttachmentDisplayName(attachment: { name?: string; url?: 
     return segments[segments.length - 1] || path;
   }
 
-  return attachment.url || 'Attachment';
+  return attachment.url || formatMessage(messages.attachment);
 }
 
 export function resolveAttachmentLinkUrl(attachment: { url?: string }): string {

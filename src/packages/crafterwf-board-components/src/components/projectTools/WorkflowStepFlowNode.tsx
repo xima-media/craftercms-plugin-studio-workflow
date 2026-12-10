@@ -2,6 +2,7 @@ import * as React from 'react';
 import { memo } from 'react';
 import { type NodeProps } from '@xyflow/react';
 import { Chip, Typography, useTheme } from '@mui/material';
+import { defineMessages, useIntl } from 'react-intl';
 
 import { resolveStepColor } from '../../colors';
 import { getStepActionLabel, hasStepAction } from '../../stepActions';
@@ -21,12 +22,45 @@ export interface WorkflowStepFlowNodeData extends Record<string, unknown> {
 export const WORKFLOW_STEP_NODE_WIDTH = 340;
 export const WORKFLOW_STEP_NODE_HEIGHT = 140;
 
+const messages = defineMessages({
+  terminal: {
+    id: 'org.rd.plugin.crafterwf.workflowStepFlowNode.terminal',
+    defaultMessage: 'Terminal'
+  },
+  allowAddPackage: {
+    id: 'org.rd.plugin.crafterwf.workflowStepFlowNode.allowAddPackage',
+    defaultMessage: '+ Package'
+  },
+  roleRules: {
+    id: 'org.rd.plugin.crafterwf.workflowStepFlowNode.roleRules',
+    defaultMessage: 'Role rules'
+  },
+  contentRules: {
+    id: 'org.rd.plugin.crafterwf.workflowStepFlowNode.contentRules',
+    defaultMessage: 'Content rules'
+  }
+});
+
+/**
+ * React Flow node for one workflow step in the editor canvas, showing its name, color, action and the chips for
+ * terminal step, package creation and configured rules.
+ *
+ * @param props the React Flow node props, whose `data` is a {@link WorkflowStepFlowNodeData}.
+ * @return the node with its connection handles, highlighted while selected on the canvas or in the editor.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 const WorkflowStepFlowNode = ({ data, selected }: NodeProps) => {
   const theme = useTheme();
+  const { formatMessage } = useIntl();
   const stepData = data as WorkflowStepFlowNodeData;
   const stepColor = resolveStepColor(stepData.color);
   const isSelected = selected || stepData.selected;
-  const actionLabel = hasStepAction(stepData.actionType) ? getStepActionLabel(stepData.actionType) : null;
+  const actionLabel = hasStepAction(stepData.actionType)
+    ? getStepActionLabel(stepData.actionType, formatMessage)
+    : null;
 
   const handleStyle: React.CSSProperties = {
     width: 20,
@@ -63,10 +97,14 @@ const WorkflowStepFlowNode = ({ data, selected }: NodeProps) => {
         </Typography>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
           {stepData.isTerminal ? (
-            <Chip label="Terminal" size="medium" sx={{ height: 28, fontSize: '0.8rem' }} />
+            <Chip label={formatMessage(messages.terminal)} size="medium" sx={{ height: 28, fontSize: '0.8rem' }} />
           ) : null}
           {stepData.allowAddPackage ? (
-            <Chip label="+ Package" size="medium" sx={{ height: 28, fontSize: '0.8rem' }} />
+            <Chip
+              label={formatMessage(messages.allowAddPackage)}
+              size="medium"
+              sx={{ height: 28, fontSize: '0.8rem' }}
+            />
           ) : null}
           {actionLabel ? (
             <Chip
@@ -78,10 +116,20 @@ const WorkflowStepFlowNode = ({ data, selected }: NodeProps) => {
             />
           ) : null}
           {stepData.hasRoleRules ? (
-            <Chip label="Role rules" size="medium" variant="outlined" sx={{ height: 28, fontSize: '0.8rem' }} />
+            <Chip
+              label={formatMessage(messages.roleRules)}
+              size="medium"
+              variant="outlined"
+              sx={{ height: 28, fontSize: '0.8rem' }}
+            />
           ) : null}
           {stepData.hasContentRules ? (
-            <Chip label="Content rules" size="medium" variant="outlined" sx={{ height: 28, fontSize: '0.8rem' }} />
+            <Chip
+              label={formatMessage(messages.contentRules)}
+              size="medium"
+              variant="outlined"
+              sx={{ height: 28, fontSize: '0.8rem' }}
+            />
           ) : null}
         </div>
       </div>

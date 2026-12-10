@@ -1,6 +1,6 @@
 /**
  * Model of the package builder section of a workflow definition, the configuration behind the
- * "My unpublished work" dashlet.
+ * "My unpublished content" dashlet.
  *
  * The section carries two rule lists with their own vocabulary, content types and static asset categories. The
  * editor form keeps a client key per row so React can track rows that have no id of their own yet. The pure
@@ -8,8 +8,25 @@
  * one has to be complete.
  *
  * @author XIMA MEDIA GmbH
- * @since 1.0.12
+ * @since 1.0.0
  */
+
+import { defineMessages, IntlShape } from 'react-intl';
+
+const messages = defineMessages({
+  missingTitlePrefix: {
+    id: 'org.rd.plugin.crafterwf.packageBuilder.missingTitlePrefix',
+    defaultMessage: 'Package builder: enter a package name prefix.'
+  },
+  missingTargetStep: {
+    id: 'org.rd.plugin.crafterwf.packageBuilder.missingTargetStep',
+    defaultMessage: 'Package builder: select a target step.'
+  },
+  missingRule: {
+    id: 'org.rd.plugin.crafterwf.packageBuilder.missingRule',
+    defaultMessage: 'Package builder: add at least one content type or static asset.'
+  }
+});
 
 export interface PackageBuilderContentTypeFilter {
   /** Content type path, empty means every content item under /site/. */
@@ -99,20 +116,25 @@ export function isPackageBuilderEmpty(config: EditorPackageBuilder): boolean {
 /**
  * Checks a started section for the fields the backend requires.
  *
+ * @param config the section as edited in the form.
+ * @param formatMessage the caller's `formatMessage`, which translates the returned message.
  * @return the message to show, or null when the section is either empty or complete.
  */
-export function validatePackageBuilder(config: EditorPackageBuilder): string | null {
+export function validatePackageBuilder(
+  config: EditorPackageBuilder,
+  formatMessage: IntlShape['formatMessage']
+): string | null {
   if (isPackageBuilderEmpty(config)) {
     return null;
   }
   if (!config.titlePrefix.trim()) {
-    return 'Package builder: enter a package name prefix.';
+    return formatMessage(messages.missingTitlePrefix);
   }
   if (!config.stepId) {
-    return 'Package builder: select a target step.';
+    return formatMessage(messages.missingTargetStep);
   }
   if (config.contentTypeFilters.length === 0 && config.assetFilters.length === 0) {
-    return 'Package builder: add at least one content type or static asset.';
+    return formatMessage(messages.missingRule);
   }
   return null;
 }

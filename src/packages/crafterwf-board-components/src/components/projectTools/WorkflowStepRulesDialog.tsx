@@ -17,6 +17,7 @@ import {
   TextField,
   Typography
 } from '@mui/material';
+import { defineMessages, useIntl } from 'react-intl';
 import { fetchAll as fetchAllGroups } from '@craftercms/studio-ui/services/groups';
 import {
   defaultContentRule,
@@ -26,6 +27,7 @@ import {
   StepRoleRule,
   StepRoleRuleMode
 } from '../../stepRules';
+import { commonMessages } from '../../i18n/commonMessages';
 
 export interface WorkflowStepRulesDialogProps {
   open: boolean;
@@ -38,6 +40,93 @@ export interface WorkflowStepRulesDialogProps {
 
 type GroupOption = { id: number; name: string };
 
+const messages = defineMessages({
+  dialogTitle: {
+    id: 'org.rd.plugin.crafterwf.workflowStepRulesDialog.dialogTitle',
+    defaultMessage: 'Step rules — {stepName}'
+  },
+  rolesHeading: {
+    id: 'org.rd.plugin.crafterwf.workflowStepRulesDialog.rolesHeading',
+    defaultMessage: 'Roles'
+  },
+  rolesHint: {
+    id: 'org.rd.plugin.crafterwf.workflowStepRulesDialog.rolesHint',
+    defaultMessage: 'Controls which Studio groups can move a package into this step.'
+  },
+  allRoles: {
+    id: 'org.rd.plugin.crafterwf.workflowStepRulesDialog.allRoles',
+    defaultMessage: 'All roles'
+  },
+  includeRoles: {
+    id: 'org.rd.plugin.crafterwf.workflowStepRulesDialog.includeRoles',
+    defaultMessage: 'Include only these roles'
+  },
+  excludeRoles: {
+    id: 'org.rd.plugin.crafterwf.workflowStepRulesDialog.excludeRoles',
+    defaultMessage: 'Exclude these roles'
+  },
+  allowedRoles: {
+    id: 'org.rd.plugin.crafterwf.workflowStepRulesDialog.allowedRoles',
+    defaultMessage: 'Allowed roles'
+  },
+  excludedRoles: {
+    id: 'org.rd.plugin.crafterwf.workflowStepRulesDialog.excludedRoles',
+    defaultMessage: 'Excluded roles'
+  },
+  selectGroups: {
+    id: 'org.rd.plugin.crafterwf.workflowStepRulesDialog.selectGroups',
+    defaultMessage: 'Select Studio groups'
+  },
+  contentHeading: {
+    id: 'org.rd.plugin.crafterwf.workflowStepRulesDialog.contentHeading',
+    defaultMessage: 'Content'
+  },
+  contentHint: {
+    id: 'org.rd.plugin.crafterwf.workflowStepRulesDialog.contentHint',
+    defaultMessage:
+      'Every content item attached to the package must match at least one path pattern or content type when restricted.'
+  },
+  allContent: {
+    id: 'org.rd.plugin.crafterwf.workflowStepRulesDialog.allContent',
+    defaultMessage: 'All content'
+  },
+  matchingContentOnly: {
+    id: 'org.rd.plugin.crafterwf.workflowStepRulesDialog.matchingContentOnly',
+    defaultMessage: 'Only matching paths or content types'
+  },
+  pathPatterns: {
+    id: 'org.rd.plugin.crafterwf.workflowStepRulesDialog.pathPatterns',
+    defaultMessage: 'Path patterns'
+  },
+  pathPatternsHelp: {
+    id: 'org.rd.plugin.crafterwf.workflowStepRulesDialog.pathPatternsHelp',
+    defaultMessage: 'One pattern per line. Use * and ** wildcards.'
+  },
+  contentTypes: {
+    id: 'org.rd.plugin.crafterwf.workflowStepRulesDialog.contentTypes',
+    defaultMessage: 'Content types'
+  },
+  contentTypesHelp: {
+    id: 'org.rd.plugin.crafterwf.workflowStepRulesDialog.contentTypesHelp',
+    defaultMessage: 'One content type per line (e.g. /page/article).'
+  },
+  apply: {
+    id: 'org.rd.plugin.crafterwf.workflowStepRulesDialog.apply',
+    defaultMessage: 'Apply'
+  }
+});
+
+/**
+ * Dialog for the rules of one workflow step: which Studio groups may move packages into it and which content paths and
+ * types it accepts, reset to the given rules whenever it opens.
+ *
+ * @param props dialog state, the step's current rules and the callbacks, see {@link WorkflowStepRulesDialogProps}.
+ * @return the dialog, which hands the edited rules to `onSave` without saving them itself.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 const WorkflowStepRulesDialog = ({
   open,
   stepName,
@@ -46,6 +135,7 @@ const WorkflowStepRulesDialog = ({
   onClose,
   onSave
 }: WorkflowStepRulesDialogProps) => {
+  const { formatMessage } = useIntl();
   const [roleMode, setRoleMode] = useState<StepRoleRuleMode>('all');
   const [roleSelections, setRoleSelections] = useState<string[]>([]);
   const [contentMode, setContentMode] = useState<StepContentRuleMode>('all');
@@ -117,21 +207,33 @@ const WorkflowStepRulesDialog = ({
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle>Step rules — {stepName}</DialogTitle>
+      <DialogTitle>{formatMessage(messages.dialogTitle, { stepName })}</DialogTitle>
       <DialogContent dividers>
         <Stack spacing={2.5}>
           <Box>
             <Typography variant="subtitle2" fontWeight={600} gutterBottom>
-              Roles
+              {formatMessage(messages.rolesHeading)}
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-              Controls which Studio groups can move a package into this step.
+              {formatMessage(messages.rolesHint)}
             </Typography>
             <FormControl component="fieldset" variant="standard">
               <RadioGroup value={roleMode} onChange={(e) => setRoleMode(e.target.value as StepRoleRuleMode)}>
-                <FormControlLabel value="all" control={<Radio size="small" />} label="All roles" />
-                <FormControlLabel value="include" control={<Radio size="small" />} label="Include only these roles" />
-                <FormControlLabel value="exclude" control={<Radio size="small" />} label="Exclude these roles" />
+                <FormControlLabel
+                  value="all"
+                  control={<Radio size="small" />}
+                  label={formatMessage(messages.allRoles)}
+                />
+                <FormControlLabel
+                  value="include"
+                  control={<Radio size="small" />}
+                  label={formatMessage(messages.includeRoles)}
+                />
+                <FormControlLabel
+                  value="exclude"
+                  control={<Radio size="small" />}
+                  label={formatMessage(messages.excludeRoles)}
+                />
               </RadioGroup>
             </FormControl>
             {roleMode !== 'all' && (
@@ -150,8 +252,8 @@ const WorkflowStepRulesDialog = ({
                 renderInput={(params) => (
                   <TextField
                     {...params}
-                    label={roleMode === 'include' ? 'Allowed roles' : 'Excluded roles'}
-                    placeholder="Select Studio groups"
+                    label={formatMessage(roleMode === 'include' ? messages.allowedRoles : messages.excludedRoles)}
+                    placeholder={formatMessage(messages.selectGroups)}
                     size="small"
                     sx={{ mt: 1 }}
                   />
@@ -162,43 +264,46 @@ const WorkflowStepRulesDialog = ({
 
           <Box>
             <Typography variant="subtitle2" fontWeight={600} gutterBottom>
-              Content
+              {formatMessage(messages.contentHeading)}
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-              Every content item attached to the package must match at least one path pattern or content type when
-              restricted.
+              {formatMessage(messages.contentHint)}
             </Typography>
             <FormControl component="fieldset" variant="standard">
               <RadioGroup value={contentMode} onChange={(e) => setContentMode(e.target.value as StepContentRuleMode)}>
-                <FormControlLabel value="all" control={<Radio size="small" />} label="All content" />
+                <FormControlLabel
+                  value="all"
+                  control={<Radio size="small" />}
+                  label={formatMessage(messages.allContent)}
+                />
                 <FormControlLabel
                   value="any"
                   control={<Radio size="small" />}
-                  label="Only matching paths or content types"
+                  label={formatMessage(messages.matchingContentOnly)}
                 />
               </RadioGroup>
             </FormControl>
             {contentMode === 'any' && (
               <Stack spacing={1.5} sx={{ mt: 1 }}>
                 <TextField
-                  label="Path patterns"
+                  label={formatMessage(messages.pathPatterns)}
                   value={pathPatterns}
                   onChange={(e) => setPathPatterns(e.target.value)}
                   multiline
                   minRows={3}
                   placeholder={'/site/website/**\n/static-assets/images/**'}
-                  helperText="One pattern per line. Use * and ** wildcards."
+                  helperText={formatMessage(messages.pathPatternsHelp)}
                   fullWidth
                   size="small"
                 />
                 <TextField
-                  label="Content types"
+                  label={formatMessage(messages.contentTypes)}
                   value={contentTypes}
                   onChange={(e) => setContentTypes(e.target.value)}
                   multiline
                   minRows={2}
                   placeholder={'/page/home\n/component/hero'}
-                  helperText="One content type per line (e.g. /page/article)."
+                  helperText={formatMessage(messages.contentTypesHelp)}
                   fullWidth
                   size="small"
                 />
@@ -208,9 +313,9 @@ const WorkflowStepRulesDialog = ({
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>Cancel</Button>
+        <Button onClick={onClose}>{formatMessage(commonMessages.cancel)}</Button>
         <Button variant="contained" onClick={handleSave}>
-          Apply
+          {formatMessage(messages.apply)}
         </Button>
       </DialogActions>
     </Dialog>

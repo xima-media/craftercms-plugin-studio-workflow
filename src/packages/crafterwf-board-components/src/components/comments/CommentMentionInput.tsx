@@ -12,6 +12,7 @@ import {
   Typography
 } from '@mui/material';
 import SendRoundedIcon from '@mui/icons-material/SendRounded';
+import { defineMessages, useIntl } from 'react-intl';
 
 import { getMentionQuery, MentionUserRef, parseCommentDraftSegments } from '../../utils/mentionUtils';
 import { UserAvatarLabel } from '../users/studioUserDisplay';
@@ -34,6 +35,29 @@ export interface CommentMentionInputProps {
 const INPUT_FONT_SIZE = '0.875rem';
 const INPUT_LINE_HEIGHT = 1.43;
 const INPUT_PADDING = '8.5px 36px 8.5px 14px';
+
+const messages = defineMessages({
+  placeholder: {
+    id: 'org.rd.plugin.crafterwf.commentMentionInput.placeholder',
+    defaultMessage: 'Add a comment… Use @ to mention someone'
+  },
+  loadingUsers: {
+    id: 'org.rd.plugin.crafterwf.commentMentionInput.loadingUsers',
+    defaultMessage: 'Loading users…'
+  },
+  noUsersAvailable: {
+    id: 'org.rd.plugin.crafterwf.commentMentionInput.noUsersAvailable',
+    defaultMessage: 'No users available'
+  },
+  noMatchingUsers: {
+    id: 'org.rd.plugin.crafterwf.commentMentionInput.noMatchingUsers',
+    defaultMessage: 'No matching users'
+  },
+  sendComment: {
+    id: 'org.rd.plugin.crafterwf.commentMentionInput.sendComment',
+    defaultMessage: 'Send comment'
+  }
+});
 
 const mentionOptionId = (userId: number) => `crafterwf-mention-option-${userId}`;
 
@@ -74,16 +98,28 @@ function renderDraftSegment(segment: ReturnType<typeof parseCommentDraftSegments
   return <React.Fragment key={key}>{segment.value}</React.Fragment>;
 }
 
+/**
+ * Comment text field with `@` mention suggestions, highlighting mentions through a mirror box behind the transparent
+ * textarea, where Enter submits, Shift+Enter breaks the line and Enter or Tab picks a suggestion while one is open.
+ *
+ * @param props draft value, callbacks and the users offered for mentions, see {@link CommentMentionInputProps}.
+ * @return the input with its suggestion list.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 const CommentMentionInput = ({
   value,
   onChange,
   onSubmit,
   mentionUsers,
   mentionUsersLoading = false,
-  placeholder = 'Add a comment… Use @ to mention someone',
+  placeholder,
   minRows = 2,
   maxRows = 6
 }: CommentMentionInputProps) => {
+  const { formatMessage } = useIntl();
   const [mentionOpen, setMentionOpen] = useState(false);
   const [mentionQuery, setMentionQuery] = useState('');
   const [cursorPosition, setCursorPosition] = useState(0);
@@ -218,7 +254,7 @@ const CommentMentionInput = ({
             draftSegments.map((segment, index) => renderDraftSegment(segment, index))
           ) : (
             <Box component="span" sx={{ color: 'text.disabled' }}>
-              {placeholder}
+              {placeholder ?? formatMessage(messages.placeholder)}
             </Box>
           )}
         </Box>
@@ -311,11 +347,13 @@ const CommentMentionInput = ({
         <Paper elevation={4} sx={{ maxHeight: 220, overflow: 'auto', minWidth: 240, mt: 0.5 }}>
           {mentionUsersLoading ? (
             <Typography variant="body2" color="text.secondary" sx={{ px: 1.5, py: 1 }}>
-              Loading users…
+              {formatMessage(messages.loadingUsers)}
             </Typography>
           ) : filteredMentionUsers.length === 0 ? (
             <Typography variant="body2" color="text.secondary" sx={{ px: 1.5, py: 1 }}>
-              {mentionUsers.length === 0 ? 'No users available' : 'No matching users'}
+              {mentionUsers.length === 0
+                ? formatMessage(messages.noUsersAvailable)
+                : formatMessage(messages.noMatchingUsers)}
             </Typography>
           ) : (
             <List dense disablePadding role="listbox">
@@ -353,7 +391,7 @@ const CommentMentionInput = ({
         color="primary"
         disabled={!value.trim()}
         onClick={onSubmit}
-        aria-label="Send comment"
+        aria-label={formatMessage(messages.sendComment)}
         sx={{
           position: 'absolute',
           right: 6,

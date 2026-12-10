@@ -13,6 +13,7 @@ import {
   Typography
 } from '@mui/material';
 import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
+import { defineMessages, useIntl } from 'react-intl';
 
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
 
@@ -33,6 +34,25 @@ import { resolveStepColor } from '../../colors';
 import { markCommentsViewed, notifyCommentsUpdated } from '../../utils/commentBadgeUtils';
 import { usePreviewContentPath } from '../../utils/studioPreview';
 
+const messages = defineMessages({
+  loadError: {
+    id: 'org.rd.plugin.crafterwf.contentCommentsPanel.loadError',
+    defaultMessage: 'Unable to load comments.'
+  },
+  noContentInPreview: {
+    id: 'org.rd.plugin.crafterwf.contentCommentsPanel.noContentInPreview',
+    defaultMessage: 'Open a content item in preview to see comments.'
+  },
+  pageComments: {
+    id: 'org.rd.plugin.crafterwf.contentCommentsPanel.pageComments',
+    defaultMessage: 'Page comments'
+  },
+  workflowCards: {
+    id: 'org.rd.plugin.crafterwf.contentCommentsPanel.workflowCards',
+    defaultMessage: 'Workflow cards'
+  }
+});
+
 function coverColorDot(color: string | undefined): string | undefined {
   if (!color) {
     return undefined;
@@ -40,9 +60,20 @@ function coverColorDot(color: string | undefined): string | undefined {
   return resolveStepColor(color) || color;
 }
 
+/**
+ * ICE panel showing the comments on the previewed content and on every workflow package holding it, marking them as
+ * viewed once loaded.
+ *
+ * @return the panel, with a hint instead of comments while no content is open in preview.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 const ContentCommentsPanel = () => {
   const siteId = useActiveSiteId();
   const contentPath = usePreviewContentPath();
+  const { formatMessage } = useIntl();
 
   const [contentComments, setContentComments] = useState<WorkflowComment[]>([]);
   const [packages, setPackages] = useState<ContentPackageWithComments[]>([]);
@@ -75,13 +106,13 @@ const ContentCommentsPanel = () => {
       },
       error(e) {
         console.error(e);
-        setError('Unable to load comments.');
+        setError(formatMessage(messages.loadError));
         setContentComments([]);
         setPackages([]);
         setLoading(false);
       }
     });
-  }, [contentPath, siteId, showArchived]);
+  }, [contentPath, formatMessage, siteId, showArchived]);
 
   useEffect(() => {
     loadData();
@@ -178,7 +209,7 @@ const ContentCommentsPanel = () => {
     <Stack spacing={1.5} sx={{ p: 2, minWidth: 0 }}>
       {!contentPath ? (
         <Typography variant="body2" color="text.secondary">
-          Open a content item in preview to see comments.
+          {formatMessage(messages.noContentInPreview)}
         </Typography>
       ) : loading ? (
         <Box sx={{ display: 'flex', justifyContent: 'center', pt: 2, pb: 4 }}>
@@ -192,7 +223,7 @@ const ContentCommentsPanel = () => {
         <>
           <Stack spacing={0.75}>
             <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, letterSpacing: 0.06, textTransform: 'uppercase' }}>
-              Page comments
+              {formatMessage(messages.pageComments)}
             </Typography>
             <CommentsSection
               compact
@@ -209,7 +240,7 @@ const ContentCommentsPanel = () => {
             <>
               <Divider flexItem />
               <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, letterSpacing: 0.06, textTransform: 'uppercase' }}>
-                Workflow cards
+                {formatMessage(messages.workflowCards)}
               </Typography>
               {packages.map((pkg) => {
                 const open = expandedId === pkg.workflowPackageId;

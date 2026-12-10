@@ -21,6 +21,7 @@ import {
 
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
 import { fetchAll as fetchAllUsers, me } from '@craftercms/studio-ui/services/users';
+import { defineMessages, useIntl } from 'react-intl';
 
 import {
   formatDueOnForApi,
@@ -38,8 +39,32 @@ import {
   userLabel
 } from '../users/studioUserDisplay';
 import { formatDateTime, toDateTimeInputValue } from '../../utils/dateTimeFormatting';
+import { commonMessages } from '../../i18n/commonMessages';
 
 export type { TaskAssigneeOption };
+
+const messages = defineMessages({
+  noTasksIncludingArchived: {
+    id: 'org.rd.plugin.crafterwf.packageTasksSection.noTasksIncludingArchived',
+    defaultMessage: 'No tasks (including archived).'
+  },
+  noTasksYet: {
+    id: 'org.rd.plugin.crafterwf.packageTasksSection.noTasksYet',
+    defaultMessage: 'No tasks yet.'
+  },
+  addTaskPlaceholder: {
+    id: 'org.rd.plugin.crafterwf.packageTasksSection.addTaskPlaceholder',
+    defaultMessage: 'Add a task…'
+  },
+  start: {
+    id: 'org.rd.plugin.crafterwf.packageTasksSection.start',
+    defaultMessage: 'Start'
+  },
+  due: {
+    id: 'org.rd.plugin.crafterwf.packageTasksSection.due',
+    defaultMessage: 'Due'
+  }
+});
 
 export interface PackageTasksSectionProps {
   tasks: WorkflowTask[];
@@ -51,6 +76,16 @@ export interface PackageTasksSectionProps {
   onShowArchivedChange?: (show: boolean) => void;
 }
 
+/**
+ * Tasks section of the package details, listing the tasks of one package and editing them in place, while creating,
+ * completing and archiving go through the callbacks of the caller.
+ *
+ * @param props the tasks and callbacks of the package, see {@link PackageTasksSectionProps}.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 const PackageTasksSection = ({
   tasks,
   onCreateTask,
@@ -60,6 +95,7 @@ const PackageTasksSection = ({
   showArchived = false,
   onShowArchivedChange
 }: PackageTasksSectionProps) => {
+  const { formatMessage } = useIntl();
   const siteId = useActiveSiteId();
   const [titleDraft, setTitleDraft] = useState('');
   const [priority, setPriority] = useState<TaskPriority>('medium');
@@ -254,7 +290,7 @@ const PackageTasksSection = ({
     <Stack spacing={1}>
       {tasks.length === 0 ? (
         <Typography variant="body2" color="text.secondary" sx={{ py: 0.5 }}>
-          {showArchived && showArchivedToggle ? 'No tasks (including archived).' : 'No tasks yet.'}
+          {formatMessage(showArchived && showArchivedToggle ? messages.noTasksIncludingArchived : messages.noTasksYet)}
         </Typography>
       ) : (
         <Stack spacing={0.75}>
@@ -362,13 +398,18 @@ const PackageTasksSection = ({
                       </Box>
                     )}
                     {task.archived && (
-                      <Chip label="Archived" size="small" variant="outlined" sx={{ height: 22, fontSize: '0.7rem', flexShrink: 0 }} />
+                      <Chip
+                        label={formatMessage(commonMessages.archived)}
+                        size="small"
+                        variant="outlined"
+                        sx={{ height: 22, fontSize: '0.7rem', flexShrink: 0 }}
+                      />
                     )}
                   </Stack>
 
                   <Stack spacing={0.35} sx={{ mb: 0.75 }}>
                     <Typography variant="caption" color="text.secondary">
-                      Created {formatDateTime(task.createdOn)}
+                      {formatMessage(commonMessages.createdOn, { date: formatDateTime(task.createdOn) })}
                     </Typography>
 
                     {editingStartTaskId === task.id ? (
@@ -404,7 +445,9 @@ const PackageTasksSection = ({
                           '&:hover': task.archived ? undefined : { color: 'primary.main' }
                         }}
                       >
-                        {task.startOn ? `Start ${formatDateTime(task.startOn)}` : 'Add start date'}
+                        {task.startOn
+                          ? formatMessage(commonMessages.startsOn, { date: formatDateTime(task.startOn) })
+                          : formatMessage(commonMessages.addStartDate)}
                       </Typography>
                     )}
 
@@ -441,7 +484,9 @@ const PackageTasksSection = ({
                           '&:hover': task.archived ? undefined : { color: 'primary.main' }
                         }}
                       >
-                        {task.dueOn ? `Due ${formatDateTime(task.dueOn)}` : 'Add due date'}
+                        {task.dueOn
+                          ? formatMessage(commonMessages.dueOn, { date: formatDateTime(task.dueOn) })
+                          : formatMessage(commonMessages.addDueDate)}
                       </Typography>
                     )}
                   </Stack>
@@ -455,26 +500,30 @@ const PackageTasksSection = ({
                     }}
                   >
                     <FormControl size="small" fullWidth>
-                      <InputLabel id={`package-task-${task.id}-priority-label`}>Priority</InputLabel>
+                      <InputLabel id={`package-task-${task.id}-priority-label`}>
+                        {formatMessage(commonMessages.priority)}
+                      </InputLabel>
                       <Select
                         labelId={`package-task-${task.id}-priority-label`}
-                        label="Priority"
+                        label={formatMessage(commonMessages.priority)}
                         value={task.priority}
                         onChange={(e) => handlePriorityChange(task, e.target.value as TaskPriority)}
                         disabled={task.archived}
                       >
-                        <MenuItem value="high">High</MenuItem>
-                        <MenuItem value="medium">Medium</MenuItem>
-                        <MenuItem value="low">Low</MenuItem>
+                        <MenuItem value="high">{formatMessage(commonMessages.priorityHigh)}</MenuItem>
+                        <MenuItem value="medium">{formatMessage(commonMessages.priorityMedium)}</MenuItem>
+                        <MenuItem value="low">{formatMessage(commonMessages.priorityLow)}</MenuItem>
                       </Select>
                     </FormControl>
 
                     {assigneeOptions.length > 0 ? (
                       <FormControl size="small" fullWidth>
-                        <InputLabel id={`package-task-${task.id}-assignee-label`}>Assignee</InputLabel>
+                        <InputLabel id={`package-task-${task.id}-assignee-label`}>
+                          {formatMessage(commonMessages.assignee)}
+                        </InputLabel>
                         <Select
                           labelId={`package-task-${task.id}-assignee-label`}
-                          label="Assignee"
+                          label={formatMessage(commonMessages.assignee)}
                           value={task.assigneeId}
                           onChange={(e) => handleAssigneeChange(task, e.target.value as number)}
                           disabled={task.archived}
@@ -529,12 +578,12 @@ const PackageTasksSection = ({
 
                   {onArchiveTask && !task.archived && (
                     <Button size="small" sx={{ px: 0, minWidth: 0 }} onClick={() => onArchiveTask(task.id, true)}>
-                      Archive
+                      {formatMessage(commonMessages.archive)}
                     </Button>
                   )}
                   {onArchiveTask && task.archived && (
                     <Button size="small" sx={{ px: 0, minWidth: 0 }} onClick={() => onArchiveTask(task.id, false)}>
-                      Restore
+                      {formatMessage(commonMessages.restore)}
                     </Button>
                   )}
                 </Box>
@@ -550,7 +599,7 @@ const PackageTasksSection = ({
           sx={{ alignSelf: 'flex-start', px: 0, minWidth: 0 }}
           onClick={() => onShowArchivedChange?.(!showArchived)}
         >
-          {showArchived ? 'Hide archived' : 'Show archived'}
+          {formatMessage(showArchived ? commonMessages.hideArchived : commonMessages.showArchived)}
         </Button>
       )}
 
@@ -560,7 +609,7 @@ const PackageTasksSection = ({
           sx={{ alignSelf: 'flex-start', px: 0, minWidth: 0 }}
           onClick={() => setShowAddForm(true)}
         >
-          Add task
+          {formatMessage(commonMessages.addTask)}
         </Button>
       )}
 
@@ -571,7 +620,7 @@ const PackageTasksSection = ({
               size="small"
               fullWidth
               autoFocus
-              placeholder="Add a task…"
+              placeholder={formatMessage(messages.addTaskPlaceholder)}
               value={titleDraft}
               onChange={(e) => setTitleDraft(e.target.value)}
               onKeyDown={(e) => {
@@ -587,7 +636,7 @@ const PackageTasksSection = ({
               color="primary"
               disabled={!titleDraft.trim()}
               onClick={handleSubmit}
-              aria-label="Create task"
+              aria-label={formatMessage(commonMessages.createTask)}
               sx={{ position: 'absolute', right: 4, top: '50%', transform: 'translateY(-50%)' }}
             >
               <SendRoundedIcon fontSize="small" />
@@ -595,22 +644,22 @@ const PackageTasksSection = ({
           </Box>
           <Stack direction="row" spacing={1}>
             <FormControl size="small" sx={{ minWidth: 110, flex: 1 }}>
-              <InputLabel id="package-task-priority-label">Priority</InputLabel>
+              <InputLabel id="package-task-priority-label">{formatMessage(commonMessages.priority)}</InputLabel>
               <Select
                 labelId="package-task-priority-label"
-                label="Priority"
+                label={formatMessage(commonMessages.priority)}
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as TaskPriority)}
               >
-                <MenuItem value="high">High</MenuItem>
-                <MenuItem value="medium">Medium</MenuItem>
-                <MenuItem value="low">Low</MenuItem>
+                <MenuItem value="high">{formatMessage(commonMessages.priorityHigh)}</MenuItem>
+                <MenuItem value="medium">{formatMessage(commonMessages.priorityMedium)}</MenuItem>
+                <MenuItem value="low">{formatMessage(commonMessages.priorityLow)}</MenuItem>
               </Select>
             </FormControl>
             <TextField
               size="small"
               type="datetime-local"
-              label="Start"
+              label={formatMessage(messages.start)}
               InputLabelProps={{ shrink: true }}
               value={startOn}
               onChange={(e) => setStartOn(e.target.value)}
@@ -619,7 +668,7 @@ const PackageTasksSection = ({
             <TextField
               size="small"
               type="datetime-local"
-              label="Due"
+              label={formatMessage(messages.due)}
               InputLabelProps={{ shrink: true }}
               value={dueOn}
               onChange={(e) => setDueOn(e.target.value)}
@@ -634,7 +683,7 @@ const PackageTasksSection = ({
               setShowAddForm(false);
             }}
           >
-            Cancel
+            {formatMessage(commonMessages.cancel)}
           </Button>
         </Stack>
       )}

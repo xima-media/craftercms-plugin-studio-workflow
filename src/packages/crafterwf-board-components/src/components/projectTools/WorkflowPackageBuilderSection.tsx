@@ -16,6 +16,7 @@ import {
 } from '@mui/material';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
+import { defineMessages, useIntl } from 'react-intl';
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
 import { fetchContentTypes } from '@craftercms/studio-ui/services/contentTypes';
 import { WorkflowStepDto } from '../../api/adminApi';
@@ -29,11 +30,12 @@ import {
 } from '../../packageBuilder';
 import {
   ANY_ASSET_CATEGORY,
-  ASSET_CATEGORY_OPTIONS,
   AssetCategoryOption,
+  getAssetCategoryOptions,
   resolveAssetCategoryOption
 } from '../../assetCategories';
 import { formatContentTypeLabel } from '../../utils/contentTypeLabel';
+import { commonMessages } from '../../i18n/commonMessages';
 
 export interface WorkflowPackageBuilderSectionProps {
   steps: WorkflowStepDto[];
@@ -66,6 +68,89 @@ const ruleRowSx = {
   bgcolor: 'background.paper'
 };
 
+const messages = defineMessages({
+  intro: {
+    id: 'org.rd.plugin.crafterwf.workflowPackageBuilderSection.intro',
+    defaultMessage:
+      'Content picked up by a content event listener is packaged automatically and does not show up in the ' +
+      'dashlet. Split the paths between both mechanisms as needed. An empty section means the workflow ' +
+      'takes no part in the package builder.'
+  },
+  clearConfiguration: {
+    id: 'org.rd.plugin.crafterwf.workflowPackageBuilderSection.clearConfiguration',
+    defaultMessage: 'Clear configuration'
+  },
+  packageNamePrefix: {
+    id: 'org.rd.plugin.crafterwf.workflowPackageBuilderSection.packageNamePrefix',
+    defaultMessage: 'Package name prefix'
+  },
+  packageNamePrefixHelper: {
+    id: 'org.rd.plugin.crafterwf.workflowPackageBuilderSection.packageNamePrefixHelper',
+    defaultMessage:
+      'Prepended to the title the editor enters. Supports {datePlaceholder} and {creatorPlaceholder}.'
+  },
+  targetStep: {
+    id: 'org.rd.plugin.crafterwf.workflowPackageBuilderSection.targetStep',
+    defaultMessage: 'Target step'
+  },
+  contentTypesHeading: {
+    id: 'org.rd.plugin.crafterwf.workflowPackageBuilderSection.contentTypesHeading',
+    defaultMessage: 'Content types in this package'
+  },
+  addContentType: {
+    id: 'org.rd.plugin.crafterwf.workflowPackageBuilderSection.addContentType',
+    defaultMessage: 'Add content type'
+  },
+  noContentTypes: {
+    id: 'org.rd.plugin.crafterwf.workflowPackageBuilderSection.noContentTypes',
+    defaultMessage: 'No content types configured. The dashlet stays empty until at least one is added.'
+  },
+  anyContentType: {
+    id: 'org.rd.plugin.crafterwf.workflowPackageBuilderSection.anyContentType',
+    defaultMessage: 'Any content type'
+  },
+  contentType: {
+    id: 'org.rd.plugin.crafterwf.workflowPackageBuilderSection.contentType',
+    defaultMessage: 'Content type'
+  },
+  pathRegex: {
+    id: 'org.rd.plugin.crafterwf.workflowPackageBuilderSection.pathRegex',
+    defaultMessage: 'Path regex'
+  },
+  pathRegexHelper: {
+    id: 'org.rd.plugin.crafterwf.workflowPackageBuilderSection.pathRegexHelper',
+    defaultMessage: 'Java regex; leave empty to match any path'
+  },
+  removeContentType: {
+    id: 'org.rd.plugin.crafterwf.workflowPackageBuilderSection.removeContentType',
+    defaultMessage: 'Remove content type'
+  },
+  staticAssetsHeading: {
+    id: 'org.rd.plugin.crafterwf.workflowPackageBuilderSection.staticAssetsHeading',
+    defaultMessage: 'Static assets in this package'
+  },
+  addStaticAsset: {
+    id: 'org.rd.plugin.crafterwf.workflowPackageBuilderSection.addStaticAsset',
+    defaultMessage: 'Add static asset'
+  },
+  noStaticAssets: {
+    id: 'org.rd.plugin.crafterwf.workflowPackageBuilderSection.noStaticAssets',
+    defaultMessage: 'No static assets configured. Uploaded files stay out of the dashlet until one is added.'
+  },
+  anyStaticAsset: {
+    id: 'org.rd.plugin.crafterwf.workflowPackageBuilderSection.anyStaticAsset',
+    defaultMessage: 'Any static asset'
+  },
+  staticAsset: {
+    id: 'org.rd.plugin.crafterwf.workflowPackageBuilderSection.staticAsset',
+    defaultMessage: 'Static asset'
+  },
+  removeStaticAsset: {
+    id: 'org.rd.plugin.crafterwf.workflowPackageBuilderSection.removeStaticAsset',
+    defaultMessage: 'Remove static asset'
+  }
+});
+
 /**
  * Resolves a stored content type to the option the autocomplete shows.
  *
@@ -88,6 +173,9 @@ function resolveContentTypeOption(contentType: string, options: ContentTypeOptio
  * Package builder section of the workflow editor: title prefix, target step and the two rule lists.
  *
  * @param props the section's state and change handler, see {@link WorkflowPackageBuilderSectionProps}.
+ *
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
  */
 const WorkflowPackageBuilderSection = ({
   steps,
@@ -95,6 +183,7 @@ const WorkflowPackageBuilderSection = ({
   onPackageBuilderChange
 }: WorkflowPackageBuilderSectionProps) => {
   const siteId = useActiveSiteId();
+  const { formatMessage } = useIntl();
   const [contentTypeOptions, setContentTypeOptions] = useState<ContentTypeOption[]>([]);
 
   useEffect(() => {
@@ -125,10 +214,13 @@ const WorkflowPackageBuilderSection = ({
         .filter((step) => step.id)
         .map((step) => ({
           id: step.id as string,
-          name: step.name?.trim() || step.id || 'Step'
+          name: step.name?.trim() || step.id || formatMessage(commonMessages.step)
         })),
-    [steps]
+    [steps, formatMessage]
   );
+
+  const anyContentTypeOption = { id: ANY_CONTENT_TYPE, label: formatMessage(messages.anyContentType) };
+  const anyStaticAssetOption = { id: ANY_ASSET_CATEGORY, label: formatMessage(messages.anyStaticAsset) };
 
   const handleAddContentTypeRule = () => {
     onPackageBuilderChange({
@@ -186,9 +278,7 @@ const WorkflowPackageBuilderSection = ({
       <Box sx={{ display: 'flex', alignItems: 'flex-start', flexWrap: 'wrap', gap: 1, pb: 1 }}>
         {/* The text keeps the row until it would run into the button, which then drops to its own line. */}
         <Typography variant="body2" color="text.secondary" sx={{ flex: '1 1 30rem', minWidth: 0 }}>
-          Content picked up by a content event listener is packaged automatically and does not show up in the dashlet.
-          Split the paths between both mechanisms as needed. An empty section means the workflow takes no part in the
-          package builder.
+          {formatMessage(messages.intro)}
         </Typography>
         <Button
           size="small"
@@ -197,24 +287,27 @@ const WorkflowPackageBuilderSection = ({
           disabled={isPackageBuilderEmpty(packageBuilder)}
           sx={{ flexShrink: 0, ml: 'auto' }}
         >
-          Clear configuration
+          {formatMessage(messages.clearConfiguration)}
         </Button>
       </Box>
 
       <Box sx={sectionColumnsSx}>
         <TextField
           size="small"
-          label="Package name prefix"
+          label={formatMessage(messages.packageNamePrefix)}
           required
           value={packageBuilder.titlePrefix}
           onChange={(e) => onPackageBuilderChange({ ...packageBuilder, titlePrefix: e.target.value })}
-          helperText="Prepended to the title the editor enters. Supports {date} and {creator}."
+          helperText={formatMessage(messages.packageNamePrefixHelper, {
+            datePlaceholder: '{date}',
+            creatorPlaceholder: '{creator}'
+          })}
         />
         <FormControl size="small" required>
-          <InputLabel id="package-builder-step">Target step</InputLabel>
+          <InputLabel id="package-builder-step">{formatMessage(messages.targetStep)}</InputLabel>
           <Select
             labelId="package-builder-step"
-            label="Target step"
+            label={formatMessage(messages.targetStep)}
             value={packageBuilder.stepId || ''}
             onChange={(e) => onPackageBuilderChange({ ...packageBuilder, stepId: e.target.value as string })}
           >
@@ -233,29 +326,29 @@ const WorkflowPackageBuilderSection = ({
             sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}
           >
             <Stack direction="row" spacing={1} alignItems="center">
-              <Typography variant="subtitle2">Content types in this package</Typography>
+              <Typography variant="subtitle2">{formatMessage(messages.contentTypesHeading)}</Typography>
               <Chip size="small" label={packageBuilder.contentTypeFilters.length} />
             </Stack>
             <Button size="small" startIcon={<AddRoundedIcon />} onClick={handleAddContentTypeRule}>
-              Add content type
+              {formatMessage(messages.addContentType)}
             </Button>
           </Box>
 
           <Stack spacing={1.25}>
             {packageBuilder.contentTypeFilters.length === 0 && (
               <Typography variant="body2" color="text.secondary">
-                No content types configured. The dashlet stays empty until at least one is added.
+                {formatMessage(messages.noContentTypes)}
               </Typography>
             )}
             {packageBuilder.contentTypeFilters.map((filter, index) => (
               <Box key={filter.clientKey} sx={ruleRowSx}>
                 <Autocomplete<ContentTypeOption, false, false, false>
                   size="small"
-                  options={[{ id: ANY_CONTENT_TYPE, label: 'Any content type' }, ...contentTypeOptions]}
+                  options={[anyContentTypeOption, ...contentTypeOptions]}
                   value={
                     filter.contentType
                       ? resolveContentTypeOption(filter.contentType, contentTypeOptions)
-                      : { id: ANY_CONTENT_TYPE, label: 'Any content type' }
+                      : anyContentTypeOption
                   }
                   onChange={(_, option) =>
                     updateContentTypeRule(index, {
@@ -276,18 +369,18 @@ const WorkflowPackageBuilderSection = ({
                       </Stack>
                     </li>
                   )}
-                  renderInput={(params) => <TextField {...params} label="Content type" />}
+                  renderInput={(params) => <TextField {...params} label={formatMessage(messages.contentType)} />}
                 />
                 <TextField
                   size="small"
-                  label="Path regex"
+                  label={formatMessage(messages.pathRegex)}
                   placeholder="^/site/website/.*"
                   value={filter.pathRegex}
                   onChange={(e) => updateContentTypeRule(index, { pathRegex: e.target.value })}
-                  helperText="Java regex; leave empty to match any path"
+                  helperText={formatMessage(messages.pathRegexHelper)}
                 />
                 <IconButton
-                  aria-label="Remove content type"
+                  aria-label={formatMessage(messages.removeContentType)}
                   onClick={() => handleRemoveContentTypeRule(index)}
                   sx={{ mt: { xs: 0, md: 0.5 } }}
                 >
@@ -303,26 +396,28 @@ const WorkflowPackageBuilderSection = ({
             sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}
           >
             <Stack direction="row" spacing={1} alignItems="center">
-              <Typography variant="subtitle2">Static assets in this package</Typography>
+              <Typography variant="subtitle2">{formatMessage(messages.staticAssetsHeading)}</Typography>
               <Chip size="small" label={packageBuilder.assetFilters.length} />
             </Stack>
             <Button size="small" startIcon={<AddRoundedIcon />} onClick={handleAddAssetRule}>
-              Add static asset
+              {formatMessage(messages.addStaticAsset)}
             </Button>
           </Box>
 
           <Stack spacing={1.25}>
             {packageBuilder.assetFilters.length === 0 && (
               <Typography variant="body2" color="text.secondary">
-                No static assets configured. Uploaded files stay out of the dashlet until one is added.
+                {formatMessage(messages.noStaticAssets)}
               </Typography>
             )}
             {packageBuilder.assetFilters.map((filter, index) => (
               <Box key={filter.clientKey} sx={ruleRowSx}>
                 <Autocomplete<AssetCategoryOption, false, false, false>
                   size="small"
-                  options={[{ id: ANY_ASSET_CATEGORY, label: 'Any static asset' }, ...ASSET_CATEGORY_OPTIONS]}
-                  value={resolveAssetCategoryOption(filter.category)}
+                  options={[anyStaticAssetOption, ...getAssetCategoryOptions(formatMessage)]}
+                  value={
+                    filter.category ? resolveAssetCategoryOption(filter.category, formatMessage) : anyStaticAssetOption
+                  }
                   onChange={(_, option) =>
                     updateAssetRule(index, {
                       category: option?.id === ANY_ASSET_CATEGORY ? '' : option?.id || ''
@@ -335,18 +430,18 @@ const WorkflowPackageBuilderSection = ({
                       <Typography variant="body2">{option.label}</Typography>
                     </li>
                   )}
-                  renderInput={(params) => <TextField {...params} label="Static asset" />}
+                  renderInput={(params) => <TextField {...params} label={formatMessage(messages.staticAsset)} />}
                 />
                 <TextField
                   size="small"
-                  label="Path regex"
+                  label={formatMessage(messages.pathRegex)}
                   placeholder="^/static-assets/documents/.*"
                   value={filter.pathRegex}
                   onChange={(e) => updateAssetRule(index, { pathRegex: e.target.value })}
-                  helperText="Java regex; leave empty to match any path"
+                  helperText={formatMessage(messages.pathRegexHelper)}
                 />
                 <IconButton
-                  aria-label="Remove static asset"
+                  aria-label={formatMessage(messages.removeStaticAsset)}
                   onClick={() => handleRemoveAssetRule(index)}
                   sx={{ mt: { xs: 0, md: 0.5 } }}
                 >

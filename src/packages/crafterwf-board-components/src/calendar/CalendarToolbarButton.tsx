@@ -4,10 +4,12 @@ import { useCallback, useEffect, useState } from 'react';
 import CalendarMonthRoundedIcon from '@mui/icons-material/CalendarMonthRounded';
 import { IconButton, Tooltip } from '@mui/material';
 import { useDispatch } from 'react-redux';
+import { defineMessages } from 'react-intl';
 
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
 
 import { TASKS_UPDATED_EVENT } from '../api/taskApi';
+import { useWidgetTitle } from '../i18n/useWidgetTitle';
 import { loadSiteCalendarEvents } from './loadSiteCalendarEvents';
 import { CALENDAR_UPDATED_EVENT } from '../types/calendarEvent';
 import { countEventsOnDay, countOverdueCalendarEvents } from '../utils/calendarEventUtils';
@@ -15,10 +17,27 @@ import { openCalendarDialog } from '../utils/openCalendarDialog';
 import { startOfDay } from '../utils/taskCalendarUtils';
 import { ToolbarIconBadge } from '../utils/toolbarBadge';
 
+const messages = defineMessages({
+  title: {
+    id: 'org.rd.plugin.crafterwf.calendarToolbarButton.title',
+    defaultMessage: 'Calendar'
+  }
+});
+
+/**
+ * Studio toolbar button that opens the site calendar, its badge counting today's entries and turning red while any are
+ * overdue.
+ *
+ * @param props the widget configuration, whose `title` overrides the default label.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 export function CalendarToolbarButton(props: Record<string, unknown>) {
   const dispatch = useDispatch();
   const siteId = useActiveSiteId();
-  const title = typeof props.title === 'string' && props.title.trim() ? props.title : 'Calendar';
+  const title = useWidgetTitle(props.title, messages.title);
   const [todayCount, setTodayCount] = useState(0);
   const [overdueCount, setOverdueCount] = useState(0);
 

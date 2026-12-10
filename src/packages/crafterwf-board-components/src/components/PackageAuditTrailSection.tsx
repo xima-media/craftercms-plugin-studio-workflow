@@ -19,16 +19,64 @@ import {
   Typography
 } from '@mui/material';
 import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
+import { defineMessages, IntlShape, useIntl } from 'react-intl';
 
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
 import { AuditLogEntry, AuditLogSearchParams, listPackageAuditLog } from '../api/auditApi';
 import { UserAvatarFromUsername } from './users/studioUserDisplay';
+import { commonMessages } from '../i18n/commonMessages';
 
 type SortableColumn = NonNullable<AuditLogSearchParams['sortBy']>;
 
 const DEFAULT_PAGE_SIZE = 10;
 
-function formatDate(value?: string) {
+const messages = defineMessages({
+  rowsPerPage: {
+    id: 'org.rd.plugin.crafterwf.packageAuditTrailSection.rowsPerPage',
+    defaultMessage: 'Rows:'
+  },
+  loadFailed: {
+    id: 'org.rd.plugin.crafterwf.packageAuditTrailSection.loadFailed',
+    defaultMessage: 'Unable to load audit trail.'
+  },
+  auditTrail: {
+    id: 'org.rd.plugin.crafterwf.packageAuditTrailSection.auditTrail',
+    defaultMessage: 'Audit trail'
+  },
+  packageAuditTrail: {
+    id: 'org.rd.plugin.crafterwf.packageAuditTrailSection.packageAuditTrail',
+    defaultMessage: 'Package audit trail'
+  },
+  date: {
+    id: 'org.rd.plugin.crafterwf.packageAuditTrailSection.date',
+    defaultMessage: 'Date'
+  },
+  operation: {
+    id: 'org.rd.plugin.crafterwf.packageAuditTrailSection.operation',
+    defaultMessage: 'Operation'
+  },
+  note: {
+    id: 'org.rd.plugin.crafterwf.packageAuditTrailSection.note',
+    defaultMessage: 'Note'
+  },
+  noEntries: {
+    id: 'org.rd.plugin.crafterwf.packageAuditTrailSection.noEntries',
+    defaultMessage: 'No audit entries for this package.'
+  },
+  unknownUser: {
+    id: 'org.rd.plugin.crafterwf.packageAuditTrailSection.unknownUser',
+    defaultMessage: 'unknown'
+  },
+});
+
+/**
+ * Formats an audit entry timestamp as date and time in the user's Studio language.
+ *
+ * @param value ISO timestamp, may be empty
+ * @param formatDate the date formatter of the current intl instance
+ * @return the formatted value, a dash for no value, or the input unchanged when it does not parse
+ */
+function formatEntryDate(value: string | undefined, formatDate: IntlShape['formatDate']) {
   if (!value) {
     return '—';
   }
@@ -36,7 +84,14 @@ function formatDate(value?: string) {
   if (Number.isNaN(date.getTime())) {
     return value;
   }
-  return date.toLocaleString();
+  return formatDate(date, {
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: 'numeric',
+    second: 'numeric'
+  });
 }
 
 function formatOperation(operation: string) {
@@ -48,8 +103,19 @@ export interface PackageAuditTrailSectionProps {
   refreshKey?: number;
 }
 
+/**
+ * Collapsible, sortable and paginated audit trail of one package, loaded only while expanded.
+ *
+ * @param props the package and a reload trigger, see {@link PackageAuditTrailSectionProps}.
+ * @return the section, showing an error state instead of the table when loading fails.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 const PackageAuditTrailSection = ({ packageId, refreshKey = 0 }: PackageAuditTrailSectionProps) => {
   const siteId = useActiveSiteId();
+  const { formatMessage, formatDate } = useIntl();
   const [expanded, setExpanded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [entries, setEntries] = useState<AuditLogEntry[]>([]);
@@ -78,10 +144,10 @@ const PackageAuditTrailSection = ({ packageId, refreshKey = 0 }: PackageAuditTra
         setEntries([]);
         setTotal(0);
         setLoading(false);
-        setError(e.response?.response?.message || 'Unable to load audit trail.');
+        setError(e.response?.response?.message || formatMessage(messages.loadFailed));
       }
     });
-  }, [siteId, packageId, page, pageSize, sortBy, sortOrder, refreshKey]);
+  }, [siteId, packageId, page, pageSize, sortBy, sortOrder, refreshKey, formatMessage]);
 
   useEffect(() => {
     setExpanded(false);
@@ -151,7 +217,7 @@ const PackageAuditTrailSection = ({ packageId, refreshKey = 0 }: PackageAuditTra
         sx={{ minHeight: 44, '& .MuiAccordionSummary-content': { my: 0.5 } }}
       >
         <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-          Audit trail
+          {formatMessage(messages.auditTrail)}
         </Typography>
       </AccordionSummary>
       <AccordionDetails sx={{ pt: 0, px: 1.5, pb: 1.5 }}>
@@ -162,16 +228,20 @@ const PackageAuditTrailSection = ({ packageId, refreshKey = 0 }: PackageAuditTra
         ) : (
           <Paper variant="outlined" sx={{ overflow: 'hidden' }}>
             <TableContainer>
-              <Table size="small" aria-label="Package audit trail">
+              <Table size="small" aria-label={formatMessage(messages.packageAuditTrail)}>
                 <TableHead>
                   <TableRow sx={{ bgcolor: 'action.hover' }}>
                     <TableCell sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
-                      {renderSortLabel('createdOn', 'Date')}
+                      {renderSortLabel('createdOn', formatMessage(messages.date))}
                     </TableCell>
-                    <TableCell sx={{ fontWeight: 600 }}>{renderSortLabel('username', 'User')}</TableCell>
-                    <TableCell sx={{ fontWeight: 600 }}>{renderSortLabel('operation', 'Operation')}</TableCell>
+                    <TableCell sx={{ fontWeight: 600 }}>
+                      {renderSortLabel('username', formatMessage(commonMessages.user))}
+                    </TableCell>
+                    <TableCell sx={{ fontWeight: 600 }}>
+                      {renderSortLabel('operation', formatMessage(messages.operation))}
+                    </TableCell>
                     <TableCell sx={{ fontWeight: 600, width: '50%' }}>
-                      {renderSortLabel('note', 'Note')}
+                      {renderSortLabel('note', formatMessage(messages.note))}
                     </TableCell>
                   </TableRow>
                 </TableHead>
@@ -186,7 +256,7 @@ const PackageAuditTrailSection = ({ packageId, refreshKey = 0 }: PackageAuditTra
                     <TableRow>
                       <TableCell colSpan={4} align="center" sx={{ py: 3 }}>
                         <Typography variant="body2" color="text.secondary">
-                          No audit entries for this package.
+                          {formatMessage(messages.noEntries)}
                         </Typography>
                       </TableCell>
                     </TableRow>
@@ -194,13 +264,13 @@ const PackageAuditTrailSection = ({ packageId, refreshKey = 0 }: PackageAuditTra
                     entries.map((entry) => (
                       <TableRow key={entry.id} hover>
                         <TableCell sx={{ whiteSpace: 'nowrap', verticalAlign: 'top' }}>
-                          {formatDate(entry.createdOn)}
+                          {formatEntryDate(entry.createdOn, formatDate)}
                         </TableCell>
                         <TableCell sx={{ verticalAlign: 'top' }}>
                           {entry.username ? (
                             <UserAvatarFromUsername username={entry.username} size={22} />
                           ) : (
-                            'unknown'
+                            formatMessage(messages.unknownUser)
                           )}
                         </TableCell>
                         <TableCell sx={{ textTransform: 'capitalize', verticalAlign: 'top' }}>
@@ -232,7 +302,8 @@ const PackageAuditTrailSection = ({ packageId, refreshKey = 0 }: PackageAuditTra
                 setPage(0);
               }}
               rowsPerPageOptions={[5, 10, 25]}
-              labelRowsPerPage="Rows:"
+              labelRowsPerPage={formatMessage(messages.rowsPerPage)}
+              labelDisplayedRows={({ from, to, count }) => formatMessage(commonMessages.displayedRows, { from, to, count })}
               sx={{
                 borderTop: 1,
                 borderColor: 'divider',

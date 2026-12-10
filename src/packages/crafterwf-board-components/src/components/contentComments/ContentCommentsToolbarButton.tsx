@@ -6,8 +6,10 @@ import { IconButton, Tooltip } from '@mui/material';
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
 import { me } from '@craftercms/studio-ui/services/users';
 import { useDispatch } from 'react-redux';
+import { defineMessages, useIntl } from 'react-intl';
 
 import { findPackagesByContentPath } from '../../api/workflowApi';
+import { useWidgetTitle } from '../../i18n/useWidgetTitle';
 import {
   collectCommentsForContentPath,
   COMMENTS_UPDATED_EVENT,
@@ -19,11 +21,34 @@ import { ToolbarIconBadge } from '../../utils/toolbarBadge';
 
 const CONTENT_COMMENTS_PANEL_WIDGET_ID = 'org.rd.plugin.crafterwf.contentCommentsPanel';
 
+const messages = defineMessages({
+  title: {
+    id: 'org.rd.plugin.crafterwf.contentCommentsToolbarButton.title',
+    defaultMessage: 'Comments'
+  },
+  noPageInPreview: {
+    id: 'org.rd.plugin.crafterwf.contentCommentsToolbarButton.noPageInPreview',
+    defaultMessage: 'Open a page in preview to see comments'
+  }
+});
+
+/**
+ * Preview toolbar button that opens the comments panel for the previewed content and badges unread comments and
+ * mentions of the current user, refreshed every 30 seconds and whenever the plugin announces a comment change.
+ *
+ * @param props widget configuration from `ui.xml`, whose `title` labels the button, everything is passed on to the icon button.
+ * @return the badged button, which marks the comments as viewed when it opens the panel.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 export function ContentCommentsToolbarButton(props: Record<string, unknown>) {
   const dispatch = useDispatch();
   const siteId = useActiveSiteId();
   const contentPath = usePreviewContentPath();
-  const title = typeof props.title === 'string' && props.title.trim() ? props.title : 'Comments';
+  const { formatMessage } = useIntl();
+  const title = useWidgetTitle(props.title, messages.title);
   const [unreadCount, setUnreadCount] = useState(0);
   const [mentionCount, setMentionCount] = useState(0);
   const [currentUserId, setCurrentUserId] = useState<number | undefined>();
@@ -93,7 +118,7 @@ export function ContentCommentsToolbarButton(props: Record<string, unknown>) {
   };
 
   return (
-    <Tooltip title={!contentPath ? 'Open a page in preview to see comments' : title}>
+    <Tooltip title={!contentPath ? formatMessage(messages.noPageInPreview) : title}>
       <span>
         <IconButton
           aria-label={title}

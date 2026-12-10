@@ -18,6 +18,7 @@ import {
   Tooltip
 } from '@mui/material';
 import { useDispatch } from 'react-redux';
+import { defineMessages, useIntl } from 'react-intl';
 
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
 
@@ -27,17 +28,82 @@ import {
   notifyRecycleBinUpdated,
   RecycleBinItem
 } from '../../api/recycleBinApi';
+import { commonMessages } from '../../i18n/commonMessages';
+import { useWidgetTitle } from '../../i18n/useWidgetTitle';
 import { openRecycleBinDialog } from '../../utils/openRecycleBinDialog';
 import { usePreviewContentPath } from '../../utils/studioPreview';
 import { emitStudioMoveContentEvent } from '../../utils/studioContentEvents';
 import { showStudioErrorSnack } from '../../utils/showStudioErrorSnack';
 import RecycleBinSelectDialog from './RecycleBinSelectDialog';
 
+const messages = defineMessages({
+  title: {
+    id: 'org.rd.plugin.crafterwf.recycleBinToolbarButton.title',
+    defaultMessage: 'Recycle bin'
+  },
+  binFailed: {
+    id: 'org.rd.plugin.crafterwf.recycleBinToolbarButton.binFailed',
+    defaultMessage: 'Unable to move {count, plural, one {item} other {items}} to recycle bin.'
+  },
+  noPreviewPage: {
+    id: 'org.rd.plugin.crafterwf.recycleBinToolbarButton.noPreviewPage',
+    defaultMessage: 'Open a page in preview to recycle it.'
+  },
+  binCurrentPage: {
+    id: 'org.rd.plugin.crafterwf.recycleBinToolbarButton.binCurrentPage',
+    defaultMessage: 'Put current page in recycle bin'
+  },
+  noPreviewContent: {
+    id: 'org.rd.plugin.crafterwf.recycleBinToolbarButton.noPreviewContent',
+    defaultMessage: 'Open preview content first'
+  },
+  selectItems: {
+    id: 'org.rd.plugin.crafterwf.recycleBinToolbarButton.selectItems',
+    defaultMessage: 'Select items to put in recycle bin'
+  },
+  openRecycleBin: {
+    id: 'org.rd.plugin.crafterwf.recycleBinToolbarButton.openRecycleBin',
+    defaultMessage: 'Open recycle bin'
+  },
+  confirmCurrentTitle: {
+    id: 'org.rd.plugin.crafterwf.recycleBinToolbarButton.confirmCurrentTitle',
+    defaultMessage: 'Move to recycle bin?'
+  },
+  confirmCurrentText: {
+    id: 'org.rd.plugin.crafterwf.recycleBinToolbarButton.confirmCurrentText',
+    defaultMessage:
+      'Move <strong>{path}</strong> to the recycle bin? You can restore it later from the recycle bin dialog.'
+  },
+  moveToRecycleBin: {
+    id: 'org.rd.plugin.crafterwf.recycleBinToolbarButton.moveToRecycleBin',
+    defaultMessage: 'Move to recycle bin'
+  },
+  confirmSelectedTitle: {
+    id: 'org.rd.plugin.crafterwf.recycleBinToolbarButton.confirmSelectedTitle',
+    defaultMessage: 'Move {count, plural, one {# item} other {# items}} to recycle bin?'
+  },
+  confirmSelectedText: {
+    id: 'org.rd.plugin.crafterwf.recycleBinToolbarButton.confirmSelectedText',
+    defaultMessage: 'Selected items will be moved to the recycle bin and can be restored later.'
+  }
+});
+
+/**
+ * Preview toolbar button with a menu to move the previewed page or selected items to the recycle bin and to open the
+ * recycle bin, rendering nothing for users without recycle bin access.
+ *
+ * @param props the widget configuration from `ui.xml`, of which only an optional `title` is read.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 export function RecycleBinToolbarButton(props: Record<string, unknown>) {
   const dispatch = useDispatch();
   const siteId = useActiveSiteId();
   const contentPath = usePreviewContentPath();
-  const title = typeof props.title === 'string' && props.title.trim() ? props.title : 'Recycle bin';
+  const { formatMessage } = useIntl();
+  const title = useWidgetTitle(props.title, messages.title);
 
   const [allowed, setAllowed] = useState(false);
   const [checkingAccess, setCheckingAccess] = useState(true);
@@ -111,7 +177,7 @@ export function RecycleBinToolbarButton(props: Record<string, unknown>) {
       notifyRecycleBinUpdated();
     } catch (e) {
       console.error(e);
-      showStudioErrorSnack('Unable to move item(s) to recycle bin.');
+      showStudioErrorSnack(formatMessage(messages.binFailed, { count: paths.length }));
     } finally {
       setBinning(false);
       setConfirmCurrentOpen(false);
@@ -123,7 +189,7 @@ export function RecycleBinToolbarButton(props: Record<string, unknown>) {
   const handleBinCurrentPage = () => {
     setMenuAnchor(null);
     if (!contentPath) {
-      showStudioErrorSnack('Open a page in preview to recycle it.');
+      showStudioErrorSnack(formatMessage(messages.noPreviewPage));
       return;
     }
     setConfirmCurrentOpen(true);
@@ -168,29 +234,31 @@ export function RecycleBinToolbarButton(props: Record<string, unknown>) {
       >
         <MenuItem onClick={handleBinCurrentPage} disabled={!contentPath || binning}>
           <ListItemText
-            primary="Put current page in recycle bin"
-            secondary={contentPath ? contentPath : 'Open preview content first'}
+            primary={formatMessage(messages.binCurrentPage)}
+            secondary={contentPath ? contentPath : formatMessage(messages.noPreviewContent)}
           />
         </MenuItem>
         <MenuItem onClick={handleSelectItems} disabled={binning}>
-          <ListItemText primary="Select items to put in recycle bin" />
+          <ListItemText primary={formatMessage(messages.selectItems)} />
         </MenuItem>
         <MenuItem onClick={handleOpenRecycleBin} disabled={binning}>
-          <ListItemText primary="Open recycle bin" />
+          <ListItemText primary={formatMessage(messages.openRecycleBin)} />
         </MenuItem>
       </Menu>
 
       <Dialog open={confirmCurrentOpen} onClose={() => setConfirmCurrentOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Move to recycle bin?</DialogTitle>
+        <DialogTitle>{formatMessage(messages.confirmCurrentTitle)}</DialogTitle>
         <DialogContent>
           <DialogContentText>
-            Move <strong>{contentPath}</strong> to the recycle bin? You can restore it later from the recycle bin
-            dialog.
+            {formatMessage(messages.confirmCurrentText, {
+              path: contentPath ?? '',
+              strong: (chunks) => <strong>{chunks}</strong>
+            })}
           </DialogContentText>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setConfirmCurrentOpen(false)} disabled={binning}>
-            Cancel
+            {formatMessage(commonMessages.cancel)}
           </Button>
           <Button
             variant="contained"
@@ -198,7 +266,7 @@ export function RecycleBinToolbarButton(props: Record<string, unknown>) {
             onClick={() => contentPath && void runBinPaths([contentPath])}
             disabled={binning || !contentPath}
           >
-            Move to recycle bin
+            {formatMessage(messages.moveToRecycleBin)}
           </Button>
         </DialogActions>
       </Dialog>
@@ -215,15 +283,17 @@ export function RecycleBinToolbarButton(props: Record<string, unknown>) {
         maxWidth="sm"
         fullWidth
       >
-        <DialogTitle>Move {confirmSelectPaths?.length ?? 0} item(s) to recycle bin?</DialogTitle>
+        <DialogTitle>
+          {formatMessage(messages.confirmSelectedTitle, { count: confirmSelectPaths?.length ?? 0 })}
+        </DialogTitle>
         <DialogContent>
           <DialogContentText>
-            Selected items will be moved under <strong>/recyclebin</strong> and can be restored later.
+            {formatMessage(messages.confirmSelectedText)}
           </DialogContentText>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setConfirmSelectPaths(null)} disabled={binning}>
-            Cancel
+            {formatMessage(commonMessages.cancel)}
           </Button>
           <Button
             variant="contained"
@@ -231,7 +301,7 @@ export function RecycleBinToolbarButton(props: Record<string, unknown>) {
             onClick={() => confirmSelectPaths && void runBinPaths(confirmSelectPaths)}
             disabled={binning}
           >
-            Move to recycle bin
+            {formatMessage(messages.moveToRecycleBin)}
           </Button>
         </DialogActions>
       </Dialog>
