@@ -1,12 +1,14 @@
 const path = require('path');
 
 /**
- * Optional post-build copy into the Crafter Studio plugin static-assets tree.
- * Set PLUGIN_DEPLOY_PATH to enable, e.g.:
- *   PLUGIN_DEPLOY_PATH=../../../authoring/static-assets/plugins/org/rd/plugin/crafterwf/apps/crafterwf yarn dist
+ * Builds the rollup-plugin-copy targets that copy `dist/app.js` into the plugin's static-assets tree after a
+ * build. A relative `PLUGIN_DEPLOY_PATH` is resolved against this package, so rollup deploys into the same tree
+ * wherever it is called from.
  *
- * A relative path is resolved against this package, not against the working directory, so calling
- * rollup from anywhere still deploys into the same tree.
+ * @returns the copy targets, empty when `PLUGIN_DEPLOY_PATH` is not set.
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
  */
 function getPluginCopyTargets() {
   const deployPath = process.env.PLUGIN_DEPLOY_PATH;

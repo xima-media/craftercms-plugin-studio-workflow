@@ -1,3 +1,12 @@
+/**
+ * Builds the widget descriptors and plugin file bindings Studio needs to render a widget of this plugin outside the
+ * descriptor, such as in a dialog or an ICE panel, and resolves the active site for them.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
+
 import { createFileBuilder } from '@craftercms/studio-ui/services/plugin';
 import type { PluginFileBuilder } from '@craftercms/studio-ui/models/PluginFileBuilder';
 

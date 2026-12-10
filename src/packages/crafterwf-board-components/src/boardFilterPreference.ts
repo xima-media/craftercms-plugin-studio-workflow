@@ -2,7 +2,7 @@
  * Persists the board filter state per project and workflow, so that it survives a page reload.
  *
  * @author XIMA MEDIA GmbH
- * @since 1.0.12
+ * @since 1.0.0
  */
 import { BoardFilterState, defaultBoardFilterState } from './boardFilters';
 

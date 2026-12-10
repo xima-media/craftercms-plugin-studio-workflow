@@ -26,6 +26,9 @@ export interface DashletFilterState {
  *
  * @param storageKey the name this dashlet's selection is stored under.
  * @return the selection along with the types it stands for, see {@link DashletFilterState}.
+ *
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
  */
 export function useDashletFilterState(storageKey: string): DashletFilterState {
   const { uuid } = useActiveSite();

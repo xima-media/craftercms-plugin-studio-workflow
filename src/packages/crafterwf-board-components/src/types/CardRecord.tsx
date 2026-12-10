@@ -1,3 +1,10 @@
+/**
+ * A package as the board renders it on a card.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 export interface CardRecord {
   id: string;
   name: string;

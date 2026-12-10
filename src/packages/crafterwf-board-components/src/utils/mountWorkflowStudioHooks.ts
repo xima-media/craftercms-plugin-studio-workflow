@@ -22,7 +22,13 @@ function CrafterwfStudioHooksRoot() {
   return React.createElement(React.Fragment, null, React.createElement(WorkflowBypassGuard, null));
 }
 
-/** Mount headless workflow hooks once in the Studio shell (shared Redux store). */
+/**
+ * Mount headless workflow hooks once in the Studio shell (shared Redux store).
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 export function mountWorkflowStudioHooks(): void {
   if (typeof window === 'undefined' || window.__crafterwfStudioHooksMounted) {
     return;

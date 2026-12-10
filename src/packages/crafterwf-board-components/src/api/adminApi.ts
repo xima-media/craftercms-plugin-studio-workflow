@@ -1,3 +1,11 @@
+/**
+ * Client calls and types for the plugin's administration: the workflow database schema, the workflow definitions
+ * together with the layout of their flow editor, and the publishing targets a step action can choose from.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 import { get, post } from '@craftercms/studio-ui/utils/ajax';
 import { pluginDelete, pluginPost } from './pluginHttp';
 import { PLUGIN_SERVICE_BASE } from './workflowApi';

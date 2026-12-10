@@ -2,6 +2,13 @@ package plugins.org.rd.plugin.crafterwf.dao
 
 import plugins.org.rd.plugin.crafterwf.db.WorkflowDb
 
+/**
+ * Reads and writes workflow packages, including their position within a step, which a move changes under row locks.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 class WorkflowPackageDao {
 
     private static final BigDecimal POSITION_STRIDE = new BigDecimal('1000')

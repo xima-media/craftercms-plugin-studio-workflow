@@ -1,3 +1,12 @@
+/**
+ * Reads the Redux store of the Studio shell from the global `craftercms` object, so code outside a React provider can
+ * reach it, and the active site from that store.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
+
 import { resolveActiveSiteId } from './pluginWidgets';
 
 export type StudioStore = {

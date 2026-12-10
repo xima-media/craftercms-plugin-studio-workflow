@@ -4,7 +4,7 @@ package plugins.org.rd.plugin.crafterwf.model
  * Static asset categories a package builder rule can narrow to, each a pattern on the MIME type of an item.
  *
  * @author XIMA MEDIA GmbH
- * @since 1.0.12
+ * @since 1.0.0
  */
 class AssetCategory {
 

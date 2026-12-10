@@ -3,6 +3,14 @@ package plugins.org.rd.plugin.crafterwf.db
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 
+/**
+ * Brings the plugin's MariaDB schema up to the latest version and reports its status, applying each missing migration
+ * once while holding a database lock so that concurrent nodes do not migrate twice.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 class SchemaMigrator {
 
     private static final Logger logger = LoggerFactory.getLogger(SchemaMigrator)

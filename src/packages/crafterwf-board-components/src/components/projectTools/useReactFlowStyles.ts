@@ -128,6 +128,18 @@ function getReactFlowCssPath(siteId?: string | null): string {
   return `${base}?siteId=${encodeURIComponent(siteId)}`;
 }
 
+/**
+ * Injects the React Flow stylesheet from the plugin bundle into the document head, together with critical inline
+ * styles in the current theme's colors that apply before the stylesheet has loaded.
+ *
+ * Both elements carry fixed ids, so every canvas shares them and they stay in the document after unmount.
+ *
+ * @param siteId the active site, passed to the stylesheet URL as `siteId` parameter, omitted when missing.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 export function useReactFlowStyles(siteId?: string | null) {
   const theme = useTheme();
 

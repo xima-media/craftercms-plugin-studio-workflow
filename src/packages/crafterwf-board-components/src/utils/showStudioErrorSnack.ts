@@ -4,6 +4,10 @@ const SHOW_SYSTEM_NOTIFICATION = 'SHOW_SYSTEM_NOTIFICATION';
  * Show Studio's bottom-left snackbar (notistack via GlobalDialogManager).
  * Widget plugins publish through the host bus when available; otherwise Redux dispatch.
  * Do not use both — Studio listens to both and would show duplicate snackbars.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
  */
 export function showStudioErrorSnack(message: string) {
   showStudioSnack(message, 'error', 8000);

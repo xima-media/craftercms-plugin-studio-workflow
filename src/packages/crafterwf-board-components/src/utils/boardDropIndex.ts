@@ -15,7 +15,7 @@
  * endpoint contract.
  *
  * @author XIMA MEDIA GmbH
- * @since 1.0.12
+ * @since 1.0.0
  */
 
 function clamp(value: number, max: number): number {

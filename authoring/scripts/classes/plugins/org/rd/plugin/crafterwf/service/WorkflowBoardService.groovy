@@ -7,6 +7,13 @@ import plugins.org.rd.plugin.crafterwf.util.SiteGroupSupport
 import plugins.org.rd.plugin.crafterwf.util.StepRuleJson
 import plugins.org.rd.plugin.crafterwf.util.WorkflowDefinitionSupport
 
+/**
+ * Assembles the board of a workflow: its steps with the active packages in each, as the board UI renders them.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 class WorkflowBoardService {
 
     private final WorkflowDefinitionService definitionService

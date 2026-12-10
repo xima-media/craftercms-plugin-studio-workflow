@@ -11,6 +11,14 @@ import plugins.org.rd.plugin.crafterwf.util.ContentTypeSupport
 import plugins.org.rd.plugin.crafterwf.util.WorkflowBeanLookup
 import plugins.org.rd.plugin.crafterwf.util.WorkflowDefinitionSupport
 
+/**
+ * Manages workflow packages: creating and moving them, editing title, due date and description, attaching content and
+ * archiving, each change recorded in the audit log.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 class WorkflowPackageService {
 
     private final WorkflowPackageDao packageDao

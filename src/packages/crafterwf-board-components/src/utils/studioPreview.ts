@@ -1,3 +1,12 @@
+/**
+ * Access to the preview state of Studio without importing studio-ui modules that break the plugin build: the previewed
+ * path and the action that opens an ICE panel from a toolbar button.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
+
 import { useSelector } from 'react-redux';
 
 import { createCrafterwfWidgetDescriptor } from './pluginWidgets';

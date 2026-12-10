@@ -19,7 +19,7 @@ import plugins.org.rd.plugin.crafterwf.util.WorkflowBeanLookup
  * workflow whose rules the paths match.
  *
  * @author XIMA MEDIA GmbH
- * @since 1.0.12
+ * @since 1.0.0
  */
 class PackageBuilderService {
 

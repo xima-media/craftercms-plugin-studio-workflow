@@ -4,6 +4,13 @@ import plugins.org.rd.plugin.crafterwf.model.StepActionType
 import plugins.org.rd.plugin.crafterwf.util.EventListenerJson
 import plugins.org.rd.plugin.crafterwf.util.PackageBuilderJson
 
+/**
+ * Static helpers that read a parsed workflow definition and turn it and its steps into the DTOs the UI receives.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 class WorkflowDefinitionSupport {
 
     static String slugify(String value) {

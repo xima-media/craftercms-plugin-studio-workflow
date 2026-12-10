@@ -12,7 +12,7 @@ import plugins.org.rd.plugin.crafterwf.util.PackageBuilderJson
  * behind Studio's own unpublished dashlet.
  *
  * @author XIMA MEDIA GmbH
- * @since 1.0.12
+ * @since 1.0.0
  */
 class StudioItemDao {
 

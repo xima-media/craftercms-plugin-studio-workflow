@@ -10,6 +10,14 @@ import plugins.org.rd.plugin.crafterwf.util.PackageBuilderJson
 import plugins.org.rd.plugin.crafterwf.util.WorkflowBeanLookup
 import plugins.org.rd.plugin.crafterwf.util.WorkflowDefinitionSupport
 
+/**
+ * Loads, creates and writes the workflow definitions, which live as JSON files in the site configuration under
+ * {@code /config/studio/workflow/definitions}.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 class WorkflowDefinitionService {
 
     private static final Logger logger = LoggerFactory.getLogger(WorkflowDefinitionService)

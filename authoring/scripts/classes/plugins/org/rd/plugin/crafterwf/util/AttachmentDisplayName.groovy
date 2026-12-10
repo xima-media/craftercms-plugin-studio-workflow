@@ -4,7 +4,7 @@ package plugins.org.rd.plugin.crafterwf.util
  * Name an attached content item is shown under, for every path that puts content into a package.
  *
  * @author XIMA MEDIA GmbH
- * @since 1.0.12
+ * @since 1.0.0
  */
 class AttachmentDisplayName {
 

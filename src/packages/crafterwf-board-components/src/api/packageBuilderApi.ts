@@ -1,11 +1,11 @@
 /**
- * Calls behind the "My unpublished work" dashlet, the listing and the package creation.
+ * Calls behind the "My unpublished content" dashlet, the listing and the package creation.
  *
  * Neither call names a workflow: the backend reads the `packageBuilder` block of every workflow itself and
  * decides from it what is listed and where a package is written.
  *
  * @author XIMA MEDIA GmbH
- * @since 1.0.12
+ * @since 1.0.0
  */
 
 import { post } from '@craftercms/studio-ui/utils/ajax';

@@ -6,7 +6,7 @@
  * unchanged, only their cards are filtered, so an empty column still shows where a package could go.
  *
  * @author XIMA MEDIA GmbH
- * @since 1.0.12
+ * @since 1.0.0
  */
 import CardRecord from './types/CardRecord';
 import { evaluateRoleRule, hasConfiguredRoleRule, StepRoleRule } from './stepRules';

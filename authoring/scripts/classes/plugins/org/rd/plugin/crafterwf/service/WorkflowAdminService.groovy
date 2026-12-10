@@ -4,6 +4,14 @@ import plugins.org.rd.plugin.crafterwf.dao.WorkflowPackageDao
 import plugins.org.rd.plugin.crafterwf.db.WorkflowDb
 import plugins.org.rd.plugin.crafterwf.util.WorkflowDefinitionSupport
 
+/**
+ * Backs the administration of the plugin: schema status and installation, the workflow definitions of a site and the
+ * publishing targets the step actions can choose from.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 class WorkflowAdminService {
 
     private final WorkflowDb db

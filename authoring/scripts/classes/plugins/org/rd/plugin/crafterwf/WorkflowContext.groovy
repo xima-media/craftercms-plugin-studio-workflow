@@ -31,6 +31,10 @@ import plugins.org.rd.plugin.crafterwf.util.WorkflowBeanLookup
 
 /**
  * Factory for plugin services backed by Studio's JDBC pool.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
  */
 class WorkflowContext {
 

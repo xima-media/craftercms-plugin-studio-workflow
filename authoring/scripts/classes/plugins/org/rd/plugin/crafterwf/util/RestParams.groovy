@@ -1,5 +1,13 @@
 package plugins.org.rd.plugin.crafterwf.util
 
+/**
+ * Reads and validates the parameters of the plugin's REST scripts, failing with an {@link IllegalArgumentException} that
+ * names the offending parameter.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 class RestParams {
 
     static String requireString(Map params, String name, String message = null) {

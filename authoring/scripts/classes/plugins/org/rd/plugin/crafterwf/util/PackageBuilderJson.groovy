@@ -13,7 +13,7 @@ import plugins.org.rd.plugin.crafterwf.model.AssetCategory
  * without the block takes no part in the package builder.
  *
  * @author XIMA MEDIA GmbH
- * @since 1.0.12
+ * @since 1.0.0
  */
 class PackageBuilderJson {
 
