@@ -211,7 +211,7 @@ Sets `status = archived`. **Requires:** site member
 
 ## Package builder
 
-Feeds the **My unpublished work** dashlet. Both endpoints read the `packageBuilder` block of every workflow themselves, see [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md#package-builder), so no `workflowId` is part of the contract.
+Feeds the **My unpublished content** dashlet. Both endpoints read the `packageBuilder` block of every workflow themselves, see [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md#package-builder), so no `workflowId` is part of the contract.
 
 ### `package-builder/content.json`
 

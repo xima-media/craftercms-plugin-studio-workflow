@@ -220,7 +220,7 @@ See [RECYCLE_BIN.md](./RECYCLE_BIN.md).
 
 ### C13 — Package builder dashlet
 
-Dashboard dashlet **My unpublished work**: the editor's own unpublished content, selectable and packaged in one step.
+Dashboard dashlet **My unpublished content**: the editor's own unpublished content, selectable and packaged in one step.
 
 | Aspect | Behavior |
 |--------|----------|
@@ -231,7 +231,7 @@ Dashboard dashlet **My unpublished work**: the editor's own unpublished content,
 | Filtering | **Items** and **Assets**, as the drop down Studio's own dashlets carry; narrowed in the query, so paging and counts follow the filter. The choice is remembered per project |
 | Workflows | Not shown and not selectable; the configuration decides which workflow takes which path |
 | Creating | Title and description apply to every package created; one package per matching workflow, each in its configured step with its own title prefix |
-| Empty states | Named apart: no configuration anywhere versus no unpublished work of one's own |
+| Empty states | Named apart: no configuration anywhere versus no unpublished content of one's own |
 
 Configured per workflow in **Project Tools → Workflows → Edit workflow → Package builder**, see [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md#package-builder).
 
@@ -246,7 +246,7 @@ Configured per workflow in **Project Tools → Workflows → Edit workflow → P
 | `contentCommentsToolbarButton` / `contentCommentsPanel` | Content-scoped comments |
 | `recycleBinToolbarButton` / `recycleBinDialog` | Recycle bin — [RECYCLE_BIN.md](./RECYCLE_BIN.md) |
 | `projectToolsConfiguration` | Project Tools admin (General, Workflows, Audit Log) |
-| `myUnpublishedWorkDashlet` | Dashboard dashlet — own unpublished work, packaged in one step |
+| `myUnpublishedWorkDashlet` | Dashboard dashlet — own unpublished content, packaged in one step |
 
 ## User workflows
 

@@ -47,7 +47,7 @@ Root object:
 | `position` | number | no | Sort order in admin list (default `0`) |
 | `isDefault` | boolean | no | Default board when `workflowId` is omitted |
 | `steps` | array | yes | Ordered workflow steps |
-| `packageBuilder` | object | no | Package builder configuration for the **My unpublished work** dashlet (see below) |
+| `packageBuilder` | object | no | Package builder configuration for the **My unpublished content** dashlet (see below) |
 | `createListeners` | array | no | Content **create** event listeners (see below) |
 | `editListeners` | array | no | Content **edit** event listeners (see below) |
 | `flowLayout` | object | no | React Flow node positions keyed by step id (see [Workflow flow editor](#workflow-flow-editor)) |
@@ -116,7 +116,7 @@ Example listener block:
 
 ### Package builder
 
-A workflow carrying a `packageBuilder` block takes part in the **My unpublished work** dashlet: editors see their own unpublished content matching its rules and package a selection of it in one step. Several workflows may carry the block. The dashlet then bundles across all of them, and a selection produces one package per matching workflow.
+A workflow carrying a `packageBuilder` block takes part in the **My unpublished content** dashlet: editors see their own unpublished content matching its rules and package a selection of it in one step. Several workflows may carry the block. The dashlet then bundles across all of them, and a selection produces one package per matching workflow.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|

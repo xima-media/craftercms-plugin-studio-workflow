@@ -31,6 +31,7 @@ These documents describe **what** the system does and **how** it is structured. 
 | [TASKS.md](./TASKS.md) | User tasks — optional links, independent of workflow |
 | [AUDIT_LOG.md](./AUDIT_LOG.md) | Append-only audit trail |
 | [EXTENSIONS.md](./EXTENSIONS.md) | Cross-cutting features index |
+| [I18N.md](./I18N.md) | Frontend translations, catalogs and adding a language |
 | [GROOVY_SANDBOX.md](./GROOVY_SANDBOX.md) | Studio Groovy sandbox rules and whitelist |
 | [POTENTIAL_REQUIREMENTS.md](./POTENTIAL_REQUIREMENTS.md) | Stakeholder requirements + **plugin remediation analysis** |
 | [../scripts/tests/README.md](../scripts/tests/README.md) | curl API test suite (REST endpoints) + `scripts/run-unit-tests.sh` for TS unit tests |
@@ -110,7 +111,7 @@ See [CANONICAL_MODEL.md](./CANONICAL_MODEL.md) and [ARCHITECTURE_DIAGRAM.md](./A
 | Step publish actions on package move | ✅ |
 | Package due dates / site calendar | ✅ |
 | Recycle bin (soft-delete, restore) | ✅ |
-| Package builder dashlet (own unpublished work, packaged in one step) | ✅ |
+| Package builder dashlet (own unpublished content, packaged in one step) | ✅ |
 | Per-workflow RBAC tables, Groovy hooks | ❌ deferred |
 
 ## Schema version
