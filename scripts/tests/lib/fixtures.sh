@@ -44,23 +44,6 @@ fixtures_archive_package() {
   api_post workflow-package/archive "workflowPackageId=${FIX_PACKAGE_ID}"
 }
 
-fixtures_create_task() {
-  local title="${1:-${TEST_PREFIX} task}"
-  api_post task/create \
-    "title=${title}" \
-    "priority=medium" \
-    "targetType=workflow_package" \
-    "targetId=${FIX_PACKAGE_ID}"
-  if [[ ! "${LAST_HTTP_STATUS}" =~ ^2 ]]; then
-    test_fail "fixtures: create task" "HTTP ${LAST_HTTP_STATUS}: $(api_pretty_body)"
-    return 1
-  fi
-  FIX_TASK_ID="$(api_result_json | jq -r '.id // empty')"
-  export FIX_TASK_ID
-  test_log "fixture task: ${FIX_TASK_ID}"
-  return 0
-}
-
 fixtures_create_comment() {
   local body="${1:-${TEST_PREFIX} comment}"
   api_post comment/create \

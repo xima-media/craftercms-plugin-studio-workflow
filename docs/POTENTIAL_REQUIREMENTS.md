@@ -25,14 +25,14 @@ This document has two parts:
 
 ### Executive summary
 
-The plugin is a **coordination layer** (kanban packages, tasks, comments, audit, in-app notifications) integrated with Crafter Studio publish/review actions. It is **not** a mandatory content lifecycle engine: it does not lock content items, enforce per-page workflow status, gate publication site-wide, or send email.
+The plugin is a **coordination layer** (kanban packages, comments, audit, in-app notifications) integrated with Crafter Studio publish/review actions. It is **not** a mandatory content lifecycle engine: it does not lock content items, enforce per-page workflow status, gate publication site-wide, or send email.
 
 | Theme | Overall | Notes |
 |-------|---------|-------|
 | Workflow definition & admin | ✅ | JSON definitions in site repo; Project Tools editor |
 | Kanban / package movement | ✅ | Drag-and-drop + REST; step rules on move |
 | Publish integration | ✅ | Step `actionType` and board menus delegate to stock Studio `workflowService` as the acting user; delivery unchanged until publish succeeds. UI bypass guard ✅ (**FB-014**); server-side API block still ❌. |
-| Tasks & dashboards | 🟡 | Tasks panel + board filters; not a full enterprise task dashboard |
+| Tasks & dashboards | 🟡 | A package in a step is the open work item; board filters **My packages** and **My responsibility**; no cross-workflow dashboard |
 | Notifications | 🟡 | In-app only; email deferred |
 | Audit & compliance logging | 🟡 | Append-only audit log; not full content revision history |
 | Content lock / write protection | ❌ | No repository-level lock |
@@ -48,7 +48,7 @@ The plugin is a **coordination layer** (kanban packages, tasks, comments, audit,
 |----------------------|--------|-----------------|---------------------|
 | System-integrated workflow engine in CMS | 🟡 | Kanban + packages + Studio widgets | Position as editorial coordination; not replacement for Studio workflow state |
 | Structure/automate/document editorial steps | 🟡 | Steps, moves, audit, comments | Add email + stronger gates if stakeholder needs mandatory process |
-| Audit-compliant lifecycle documentation | 🟡 | `wf_audit_log`, package/task events | Extend audit to all content mutations; export/report UI |
+| Audit-compliant lifecycle documentation | 🟡 | `wf_audit_log`, package events | Extend audit to all content mutations; export/report UI |
 | Three-stage Author/Editor/Approver | 🟡 | Step `roleRule` + Studio roles | Map roles in workflow JSON; no built-in role templates |
 | 100% pages through mandatory workflow | 🚫 | — | Requires content lock + enrollment (out of scope) |
 | 30% throughput reduction | ❌ | — | Product metric; not measurable in plugin alone |
@@ -56,9 +56,9 @@ The plugin is a **coordination layer** (kanban packages, tasks, comments, audit,
 | Status dashboard with filter/search | 🟡 | Board + active workflows toolbar | Add cross-workflow reporting if required |
 | Automated email on status change | ⏸ | In-app notifications only | Implement `wf_user_notification_preference` + mailer |
 | 90% fewer manual reminder emails | ⏸ | — | Depends on email delivery |
-| 100% status changes logged | 🟡 | Package moves, tasks, comments in audit | Does not log every CMS content save |
+| 100% status changes logged | 🟡 | Package moves and changes in audit | Does not log every CMS content save |
 | API email triggers | ⏸ | REST exists; no outbound email | Integrate corporate SMTP/API |
-| Task dashboard for all team members | 🟡 | Tasks panel widget | Expand filters, assignment views, SLA |
+| Task dashboard for all team members | 🟡 | Board filter **My responsibility** per workflow | Cross-workflow view, assignment views, SLA |
 
 #### Market / capability targets
 
@@ -110,8 +110,8 @@ The plugin is a **coordination layer** (kanban packages, tasks, comments, audit,
 
 | Requirement | Status | Implementation |
 |-------------|--------|----------------|
-| Auto-generate tasks on workflow/step | 🟡 | Manual tasks + notifications on comments/assign | Auto-task rules deferred |
-| Assign to roles or users | ✅ | Task assignees; step `roleRule` for moves |
+| Auto-generate tasks on workflow/step | 🟡 | Content event listeners put edited content into a package on the board | Notify the responsible role on step entry |
+| Assign to roles or users | ✅ | Step `roleRule` for moves |
 | Standard statuses (Draft, In Review, …) | 🟡 | Step names are configurable | Not synced to content item metadata |
 | Automated state transitions | 🟡 | `actionSuccessStepId` after publish action | Not full rules engine |
 | Immediate transition logging | ✅ | Audit on package move / step action |
@@ -120,7 +120,7 @@ The plugin is a **coordination layer** (kanban packages, tasks, comments, audit,
 
 | Requirement | Status | Implementation |
 |-------------|--------|----------------|
-| Notify on new tasks / status changes | 🟡 | In-app: tasks, comments, @mentions | Package move does not notify all role members |
+| Notify on new tasks / status changes | 🟡 | In-app: @mentions, workflow bypass | Package move does not notify all role members |
 | Email + in-app | ⏸ | In-app only | Email table exists; send logic deferred |
 | Title, link, required action in notification | 🟡 | Notification payload with deep links | Email channel missing |
 
@@ -137,9 +137,9 @@ The plugin is a **coordination layer** (kanban packages, tasks, comments, audit,
 
 | Requirement | Status | Implementation |
 |-------------|--------|----------------|
-| Filter by item, creator, status, assignee | 🟡 | Board scoped to workflow; tasks/notifications panels | Cross-site workflow search limited |
-| Full-text search on logs / task descriptions | ❌ | — | Add OpenSearch or DB full-text on audit/tasks |
-| Central open-task dashboard | 🟡 | Tasks panel | Aggregate dashboard / reporting UI |
+| Filter by item, creator, status, assignee | 🟡 | Board scoped to workflow; notifications panel | Cross-site workflow search limited |
+| Full-text search on logs / task descriptions | ❌ | — | Add OpenSearch or DB full-text on audit |
+| Central open-task dashboard | 🟡 | Board per workflow | Aggregate dashboard / reporting UI |
 
 #### §6.1 Technical integration
 
@@ -169,7 +169,7 @@ The plugin is a **coordination layer** (kanban packages, tasks, comments, audit,
 
 | Requirement | Status | Notes |
 |-------------|--------|-------|
-| GDPR for user logging | 🟡 | Stores Studio user IDs in audit/tasks/comments | Data retention/export policy is operational |
+| GDPR for user logging | 🟡 | Stores Studio user IDs in audit/comments | Data retention/export policy is operational |
 | No new security vulnerabilities | 🟡 | Groovy sandbox, parameterized SQL, step rule checks | Ongoing review; see [GROOVY_SANDBOX.md](./GROOVY_SANDBOX.md) |
 | Central Crafter permission model | ✅ | Studio site roles; admin for workflow config | No parallel plugin RBAC tables yet |
 
@@ -199,7 +199,7 @@ The plugin is a **coordination layer** (kanban packages, tasks, comments, audit,
 |----------------|--------|-------|
 | Draft → Review → Approve + log | 🟡 | Package flow + audit | Content “Draft” status not on item |
 | Unauthorized transition blocked | ✅ | Step `roleRule` / `contentRule` → HTTP 409 | Studio admin bypass |
-| Notification on In Review | ⏸ | In-app if task/comment triggered | Role-wide notify on move |
+| Notification on In Review | ⏸ | In-app if a comment mentions the user | Role-wide notify on move |
 | Invalid transition error message | ✅ | Step rules return user-visible errors | — |
 
 ### Prioritized remediation backlog
@@ -212,7 +212,7 @@ Items below close the largest gaps between the stakeholder PDF and current plugi
 | P2 | Notify role members on package step change | §5.4, UC1/UC2 | Small |
 | P3 | Auto-task creation rules (on enter step / on create package) | §5.3, editorial scenarios | Medium |
 | P4 | Content-create hook: suggest/auto-assign workflow package | UC7, content-type assignment | Medium |
-| P5 | Cross-workflow search & reporting (audit + tasks) | §5.6 | Medium |
+| P5 | Cross-workflow search & reporting (audit + packages) | §5.6 | Medium |
 | P6 | Explicit workflow reset action + audit reason | UC8 | Small |
 | P7 | Terminal step behavior (`is_terminal` enforcement) | Done-column semantics | Small |
 | P8 | Content lock / publish gate (Studio integration) | §5.2, §5.5, mandatory workflow | Large — likely core/permissions |

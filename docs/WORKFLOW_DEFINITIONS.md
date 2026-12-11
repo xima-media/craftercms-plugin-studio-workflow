@@ -1,6 +1,6 @@
 # Workflow definitions (site repository)
 
-Workflow **definitions** (metadata and ordered steps) live in the site sandbox as version-controlled JSON. **Runtime state** (packages, positions, comments, tasks, audit) stays in the MariaDB schema `` `crafter-workflow` ``.
+Workflow **definitions** (metadata and ordered steps) live in the site sandbox as version-controlled JSON. **Runtime state** (packages, positions, comments, audit) stays in the MariaDB schema `` `crafter-workflow` ``.
 
 ## Storage split
 

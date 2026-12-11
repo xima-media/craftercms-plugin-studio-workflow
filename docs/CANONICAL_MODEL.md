@@ -8,42 +8,39 @@ Authoritative names for the Crafter Workflow domain. Use these in code, database
 |----------------|--------------|-------------|
 | **Workflow** | Board | A named editorial process for a site. Contains ordered **WorkflowSteps**. |
 | **WorkflowStep** | List, Stage, Column | One step in a workflow. WorkflowPackages sit in exactly one step at a time. |
-| **WorkflowPackage** | Card, Package | A unit of work moving through workflow steps. Owns **content refs** and **external links** only — not comments or tasks (those link via optional targets). |
+| **WorkflowPackage** | Card, Package | A unit of work moving through workflow steps. Owns **content refs** and **external links** only — not comments (those link via optional targets). |
 | **WorkflowPackageContentRef** | Content attachment | Reference to a Crafter CMS content item (sandbox path). |
 | **WorkflowPackageLink** | Document attachment | External URL attached to a package. |
 | **Comment** | WorkflowPackageComment | User comment on a **target** (`workflow_package` or `content`). Package comments capture step snapshot. |
-| **Task** | — | Assignable work item with optional `target_type` / `target_id` link. |
 | **Notification** | — | In-app alert to a Studio user. See [NOTIFICATIONS.md](./NOTIFICATIONS.md). |
 | **AuditLogEntry** | — | Append-only audit record. See [AUDIT_LOG.md](./AUDIT_LOG.md). |
 
 ## Independent collaboration entities
 
-**Comments**, **tasks**, **notifications**, and **audit log entries** are first-class entities. They are **not owned by** `WorkflowPackage` or `Workflow`. A package may *reference* them only in the sense that UI and APIs can attach optional `target_type` / `target_id` links.
+**Comments**, **notifications**, and **audit log entries** are first-class entities. They are **not owned by** `WorkflowPackage` or `Workflow`. A package may *reference* them only in the sense that UI and APIs can attach optional `target_type` / `target_id` links.
 
 ### Design rules
 
 | Rule | Implementation |
 |------|----------------|
-| Separate tables | `wf_comment`, `wf_task`, `wf_notification`, `wf_audit_log` — no FK to `wf_workflow_package` |
-| Polymorphic optional link | `target_type` + `target_id` on comment, task, notification (audit uses its own target for the audited entity) |
-| Separate REST namespaces | `comment/*`, `task/*`, `notification/*`, `audit/*` vs `workflow-package/*` |
-| Separate services | `CommentService`, `TaskService`, `NotificationService`, `AuditLogService` |
-| Separate Studio widgets | Tasks panel, content-comments panel, notifications bell — independent of the board |
-| Tasks without workflow | `target_type` / `target_id` nullable; task create does not require a package |
+| Separate tables | `wf_comment`, `wf_notification`, `wf_audit_log` — no FK to `wf_workflow_package` |
+| Polymorphic optional link | `target_type` + `target_id` on comment, notification (audit uses its own target for the audited entity) |
+| Separate REST namespaces | `comment/*`, `notification/*`, `audit/*` vs `workflow-package/*` |
+| Separate services | `CommentService`, `NotificationService`, `AuditLogService` |
+| Separate Studio widgets | Content-comments panel, notifications bell — independent of the board |
 | Content without workflow | Comments with `target_type=content` need no package or workflow |
-| No lifecycle cascade | Archiving a package does **not** delete or update linked comments/tasks |
+| No lifecycle cascade | Archiving a package does **not** delete or update linked comments |
 
 ### Target types (collaboration link)
 
 | `target_type` | `target_id` | Used by |
 |---------------|-------------|---------|
-| `workflow_package` | Package UUID | Comment, task, notification (optional) |
-| `content` | Sandbox content path | Comment, task (optional) |
-| `task` | Task UUID | Notification, audit |
+| `workflow_package` | Package UUID | Comment, notification (optional) |
+| `content` | Sandbox content path | Comment, notification (optional) |
 | `package` | Package UUID | Audit (`AuditTargetType.PACKAGE`) |
 | `workflow` | Workflow definition id | Audit (admin events) |
 
-Backend constant: `CommentTargetType` (`workflow_package`, `content`). Tasks and notifications reuse the same string values; a shared `CollaborationTargetType` would be clearer — see [coupling notes](#coupling-notes-known-gaps).
+Backend constant: `CommentTargetType` (`workflow_package`, `content`). Notifications reuse the same string values; a shared `CollaborationTargetType` would be clearer — see [coupling notes](#coupling-notes-known-gaps).
 
 ### How entities relate (loose coupling)
 
@@ -62,7 +59,6 @@ flowchart TB
 
     subgraph Collaboration["Collaboration domain — independent tables"]
         CM[Comment]
-        TK[Task]
         N[Notification]
         AL[AuditLogEntry]
     end
@@ -70,15 +66,11 @@ flowchart TB
     CONTENT[Content path]
 
     WP -.->|optional target| CM
-    WP -.->|optional target| TK
     CONTENT -.->|optional target| CM
-    CONTENT -.->|optional target| TK
-    TK --> N
     CM --> N
-    TK --> AL
     WP --> AL
 
-    linkStyle 6,7,8,9 stroke-dasharray: 5 5
+    linkStyle 4,5 stroke-dasharray: 5 5
 ```
 
 Solid arrows = composition (owned children). Dashed arrows = optional polymorphic association — **not** database foreign keys.
@@ -98,7 +90,7 @@ flowchart TB
     WP --> LK[WorkflowPackageLink]
 ```
 
-Comments, tasks, notifications, and audit entries are documented above and in [COMMENTS.md](./COMMENTS.md), [TASKS.md](./TASKS.md), [NOTIFICATIONS.md](./NOTIFICATIONS.md), [AUDIT_LOG.md](./AUDIT_LOG.md).
+Comments, notifications, and audit entries are documented above and in [COMMENTS.md](./COMMENTS.md), [NOTIFICATIONS.md](./NOTIFICATIONS.md), [AUDIT_LOG.md](./AUDIT_LOG.md).
 
 ## Coupling notes (known gaps)
 
@@ -106,20 +98,19 @@ These are intentional or minor inconsistencies — not violations of the indepen
 
 | Gap | Severity | Detail |
 |-----|----------|--------|
-| **Task target not validated** | Low | `CommentService` verifies a package exists when `target_type=workflow_package`; `TaskService.createTask` does not — tasks can point at missing package IDs |
-| **Shared `CommentTargetType` for tasks** | Low | Backend tasks import `CommentTargetType`; name suggests comment-only scope |
-| **Package archive leaves dangling targets** | By design | Archived packages remain valid target IDs; comments/tasks are not auto-archived or re-linked |
+| **Shared `CommentTargetType` for notifications** | Low | Notifications use `CommentTargetType`; name suggests comment-only scope |
+| **Package archive leaves dangling targets** | By design | Archived packages remain valid target IDs; comments are not auto-archived or re-linked |
 | **Step snapshot on package comments only** | By design | `wf_comment.workflow_id` / `workflow_step_id` populated only for `workflow_package` targets — metadata, not a FK |
-| **Board UI entry points** | UX | Primary create flows for package comments/tasks live in the card detail dialog; standalone widgets exist for tasks and content comments |
+| **Board UI entry points** | UX | Package comments are created in the card detail dialog; a standalone widget exists for content comments |
 
 No code change required for loose coupling to hold; tighten validation or rename `CommentTargetType` only if you want stricter symmetry.
 
 - A **Workflow** contains ordered **WorkflowSteps** (definition JSON).
 - A **WorkflowPackage** belongs to one **WorkflowStep** at a time (and one **Workflow**).
 - Moving a package changes its **WorkflowStep** and position within that step. Positions are gap-free multiples of 1000 per step, so the order within a step is unambiguous.
-- A **WorkflowPackage** carries a creator name snapshot (`created_by_username`) next to the numeric `created_by`, like comment authors and task assignees.
-- **Comments** and **tasks** may optionally reference a package or content path via `target_type` / `target_id` — see [Independent collaboration entities](#independent-collaboration-entities).
-- **AuditLogEntry** records selected task and package lifecycle events on its own table.
+- A **WorkflowPackage** carries a creator name snapshot (`created_by_username`) next to the numeric `created_by`, like comment authors.
+- **Comments** may optionally reference a package or content path via `target_type` / `target_id` — see [Independent collaboration entities](#independent-collaboration-entities).
+- **AuditLogEntry** records selected package lifecycle events on its own table.
 
 ## WorkflowPackage contents
 
@@ -128,7 +119,6 @@ No code change required for loose coupling to hold; tighten validation or rename
 | **Content references** | Crafter content paths (pages, components, assets) |
 | **External links** | Non-CMS URLs (docs, tickets, etc.) |
 | **Comments** | Discussion thread (via generic `wf_comment`) |
-| **Tasks** | Assignable work items linked to the package |
 
 ## Comment
 
@@ -175,7 +165,6 @@ See [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md).
 | WorkflowPackageContentRef | `wf_workflow_package_content_ref` |
 | WorkflowPackageLink | `wf_workflow_package_link` |
 | Comment | `wf_comment` |
-| Task | `wf_task` |
 | Notification | `wf_notification` |
 | User notification preference | `wf_user_notification_preference` |
 | AuditLogEntry | `wf_audit_log` |
@@ -206,7 +195,6 @@ The original Trello-based plugin used different terms. All REST APIs use canonic
 ## Related documents
 
 - [COMMENTS.md](./COMMENTS.md)
-- [TASKS.md](./TASKS.md)
 - [NOTIFICATIONS.md](./NOTIFICATIONS.md)
 - [AUDIT_LOG.md](./AUDIT_LOG.md)
 - [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md)

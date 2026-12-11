@@ -201,7 +201,7 @@
     {
       "path": "comment/list",
       "method": "GET",
-      "suite": "12-read-comments-tasks-notifications",
+      "suite": "12-read-comments-notifications",
       "params": [
         "targetType",
         "targetId"
@@ -243,83 +243,15 @@
       "httpNote": "Served by *.get.groovy (Crafter plugin REST convention)"
     },
     {
-      "path": "task/list",
-      "method": "GET",
-      "suite": "12-read-comments-tasks-notifications",
-      "description": "List tasks for current user"
-    },
-    {
-      "path": "task/get",
-      "method": "GET",
-      "suite": "22-mutations-tasks",
-      "params": [
-        "taskId"
-      ],
-      "description": "Get single task"
-    },
-    {
-      "path": "task/open-count",
-      "method": "GET",
-      "suite": "12-read-comments-tasks-notifications",
-      "description": "Open task badge counts"
-    },
-    {
-      "path": "task/create",
-      "method": "GET",
-      "suite": "22-mutations-tasks",
-      "params": [
-        "title",
-        "priority",
-        "targetType",
-        "targetId"
-      ],
-      "description": "Create task",
-      "httpNote": "Served by *.get.groovy (Crafter plugin REST convention)"
-    },
-    {
-      "path": "task/update",
-      "method": "GET",
-      "suite": "22-mutations-tasks",
-      "params": [
-        "taskId",
-        "title",
-        "priority"
-      ],
-      "description": "Update task fields",
-      "httpNote": "Served by *.get.groovy (Crafter plugin REST convention)"
-    },
-    {
-      "path": "task/complete",
-      "method": "GET",
-      "suite": "22-mutations-tasks",
-      "params": [
-        "taskId",
-        "complete"
-      ],
-      "description": "Mark task complete or reopen",
-      "httpNote": "Served by *.get.groovy (Crafter plugin REST convention)"
-    },
-    {
-      "path": "task/archive",
-      "method": "GET",
-      "suite": "22-mutations-tasks",
-      "params": [
-        "taskId",
-        "archived"
-      ],
-      "description": "Archive task",
-      "httpNote": "Served by *.get.groovy (Crafter plugin REST convention)"
-    },
-    {
       "path": "notification/list",
       "method": "GET",
-      "suite": "12-read-comments-tasks-notifications",
+      "suite": "12-read-comments-notifications",
       "description": "List notifications for current user"
     },
     {
       "path": "notification/unread-count",
       "method": "GET",
-      "suite": "12-read-comments-tasks-notifications",
+      "suite": "12-read-comments-notifications",
       "description": "Unread notification count"
     },
     {
@@ -370,7 +302,7 @@
     {
       "path": "audit/list",
       "method": "GET",
-      "suite": "12-read-comments-tasks-notifications",
+      "suite": "12-read-comments-notifications",
       "params": [
         "page",
         "pageSize"

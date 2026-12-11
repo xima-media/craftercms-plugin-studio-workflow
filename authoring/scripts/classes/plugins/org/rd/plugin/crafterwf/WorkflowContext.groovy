@@ -6,7 +6,6 @@ import plugins.org.rd.plugin.crafterwf.dao.CommentDao
 import plugins.org.rd.plugin.crafterwf.dao.NotificationDao
 import plugins.org.rd.plugin.crafterwf.dao.NotificationPreferenceDao
 import plugins.org.rd.plugin.crafterwf.dao.RecycleBinDao
-import plugins.org.rd.plugin.crafterwf.dao.TaskDao
 import plugins.org.rd.plugin.crafterwf.dao.WorkflowPackageAttachmentDao
 import plugins.org.rd.plugin.crafterwf.dao.WorkflowPackageDao
 import plugins.org.rd.plugin.crafterwf.db.WorkflowDb
@@ -15,8 +14,6 @@ import plugins.org.rd.plugin.crafterwf.service.CommentService
 import plugins.org.rd.plugin.crafterwf.service.NotificationEmailService
 import plugins.org.rd.plugin.crafterwf.service.NotificationService
 import plugins.org.rd.plugin.crafterwf.service.RecycleBinService
-import plugins.org.rd.plugin.crafterwf.service.TaskNotificationSupport
-import plugins.org.rd.plugin.crafterwf.service.TaskService
 import plugins.org.rd.plugin.crafterwf.service.WorkflowAdminService
 import plugins.org.rd.plugin.crafterwf.service.WorkflowBoardService
 import plugins.org.rd.plugin.crafterwf.service.WorkflowDefinitionService
@@ -41,7 +38,6 @@ class WorkflowContext {
     final WorkflowPackageService packageService
     final CommentService commentService
     final NotificationService notificationService
-    final TaskService taskService
     final AuditLogService auditLogService
     final WorkflowAdminService adminService
     final StepRuleService stepRuleService
@@ -49,6 +45,12 @@ class WorkflowContext {
     final WorkflowBypassService bypassService
     final RecycleBinService recycleBinService
 
+    /**
+     * Wires all plugin services and their DAOs onto one database connection, in the order their dependencies require.
+     *
+     * @param db the plugin database, already migrated.
+     * @param applicationContext Studio's Spring context, passed on to the services that look up Studio beans.
+     */
     private WorkflowContext(WorkflowDb db, def applicationContext) {
         this.db = db
         def packageDao = new WorkflowPackageDao(db)
@@ -57,15 +59,12 @@ class WorkflowContext {
         def commentDao = new CommentDao(db)
         def notificationDao = new NotificationDao(db)
         def preferenceDao = new NotificationPreferenceDao(db)
-        def taskDao = new TaskDao(db)
         def auditLogDao = new AuditLogDao(db)
         this.auditLogService = new AuditLogService(auditLogDao)
         def emailService = new NotificationEmailService(applicationContext, preferenceDao)
         this.notificationService = new NotificationService(
-            notificationDao, preferenceDao, emailService, packageDao, taskDao
+            notificationDao, preferenceDao, emailService, packageDao
         )
-        def taskNotifications = new TaskNotificationSupport(notificationService)
-        this.taskService = new TaskService(taskDao, packageDao, taskNotifications, auditLogService)
         this.commentService = new CommentService(commentDao, packageDao, definitionService, notificationService, applicationContext)
         this.stepRuleService = new StepRuleService(applicationContext, attachmentDao, db.jdbcDataSource)
         this.boardService = new WorkflowBoardService(
@@ -85,7 +84,6 @@ class WorkflowContext {
             definitionService,
             packageDao,
             attachmentDao,
-            taskDao,
             commentDao,
             auditLogService,
             notificationService,

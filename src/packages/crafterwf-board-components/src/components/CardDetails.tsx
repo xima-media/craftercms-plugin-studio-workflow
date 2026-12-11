@@ -25,9 +25,7 @@ import CardDetailsRecord, { AttachedSandboxItem } from '../types/CardDetailsReco
 import AttachedSandboxItemDisplay from './AttachedSandboxItemDisplay';
 import AttachedContentItemRow from './AttachedContentItemRow';
 import CommentsSection from './comments/CommentsSection';
-import PackageTasksSection from './tasks/PackageTasksSection';
 import PackageAuditTrailSection from './PackageAuditTrailSection';
-import { TaskPriority } from '../api/taskApi';
 import { resolveAttachmentDisplayName } from '../utils/attachmentUtils';
 import { formatDateTime, toDateTimeInputValue } from '../utils/dateTimeFormatting';
 import useStudioItemPreview from '../hooks/useStudioItemPreview';
@@ -44,12 +42,6 @@ export interface CardDetailsProps {
   onArchiveComment?(commentId: string, archived: boolean): void;
   showArchivedComments?: boolean;
   onShowArchivedCommentsChange?(show: boolean): void;
-  onCreateTask?(title: string, priority: TaskPriority, dueOn?: string): void;
-  onCompleteTask?(taskId: string, complete: boolean): void;
-  onArchiveTask?(taskId: string, archived: boolean): void;
-  onTasksChange?(): void;
-  showArchivedTasks?: boolean;
-  onShowArchivedTasksChange?(show: boolean): void;
   description: string;
   onSaveDescription?(description: string): void;
   savingDescription?: boolean;
@@ -119,10 +111,6 @@ const messages = defineMessages({
   comments: {
     id: 'org.rd.plugin.crafterwf.cardDetails.comments',
     defaultMessage: 'Comments'
-  },
-  tasks: {
-    id: 'org.rd.plugin.crafterwf.cardDetails.tasks',
-    defaultMessage: 'Tasks'
   }
 });
 
@@ -165,7 +153,7 @@ function groupContentByType(items: AttachedSandboxItem[]): Array<[string, Attach
 
 /**
  * Body of the package details dialog: description, due date, related content grouped by type, file attachments,
- * comments, tasks and the audit trail.
+ * comments and the audit trail.
  *
  * @param props see {@link CardDetailsProps}.
  *
@@ -183,12 +171,6 @@ const CardDetails = ({
   onArchiveComment,
   showArchivedComments = false,
   onShowArchivedCommentsChange,
-  onCreateTask,
-  onCompleteTask,
-  onArchiveTask,
-  onTasksChange,
-  showArchivedTasks = false,
-  onShowArchivedTasksChange,
   description,
   onSaveDescription,
   savingDescription = false,
@@ -246,7 +228,6 @@ const CardDetails = ({
   const contentItems = cardDetails.attachedContentItems ?? [];
   const documents = cardDetails.attachedDocuments ?? [];
   const comments = cardDetails.comments ?? [];
-  const tasks = cardDetails.tasks ?? [];
 
   const contentGroups = useMemo(() => groupContentByType(contentItems), [contentItems]);
 
@@ -519,23 +500,6 @@ const CardDetails = ({
           onArchiveComment={onArchiveComment}
           showArchived={showArchivedComments}
           onShowArchivedChange={onShowArchivedCommentsChange}
-        />
-      </Stack>
-
-      <Divider flexItem sx={{ my: 0.25 }} />
-
-      <Stack spacing={0.75}>
-        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, letterSpacing: 0.06, textTransform: 'uppercase' }}>
-          {formatMessage(messages.tasks)}
-        </Typography>
-        <PackageTasksSection
-          tasks={tasks}
-          onCreateTask={onCreateTask}
-          onCompleteTask={onCompleteTask}
-          onArchiveTask={onArchiveTask}
-          onTasksChange={onTasksChange}
-          showArchived={showArchivedTasks}
-          onShowArchivedChange={onShowArchivedTasksChange}
         />
       </Stack>
 

@@ -1,5 +1,4 @@
 import plugins.org.rd.plugin.crafterwf.WorkflowContext
-import plugins.org.rd.plugin.crafterwf.service.TaskService
 import plugins.org.rd.plugin.crafterwf.util.RestParams
 
 def siteId = WorkflowContext.requireSiteId(params)
@@ -11,7 +10,7 @@ def workflowPackageId = RestParams.requireOneOf(params, ['workflowPackageId', 'c
 
 def dueOn = null
 if (params.containsKey('dueOn')) {
-    dueOn = RestParams.parseDueOn('dueOn', params.dueOn) { TaskService.parseDueOn(it) }
+    dueOn = RestParams.optionalDateTime(params, 'dueOn')
 }
 
 return ctx.packageService.updatePackageDueOn(siteId, workflowPackageId, dueOn, userId, username)

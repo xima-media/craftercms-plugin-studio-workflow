@@ -44,10 +44,6 @@ const messages = defineMessages({
     id: 'org.rd.plugin.crafterwf.auditLogTab.allTargetTypes',
     defaultMessage: 'All target types'
   },
-  targetTypeTask: {
-    id: 'org.rd.plugin.crafterwf.auditLogTab.targetTypeTask',
-    defaultMessage: 'Task'
-  },
   targetTypePackage: {
     id: 'org.rd.plugin.crafterwf.auditLogTab.targetTypePackage',
     defaultMessage: 'Package'
@@ -55,14 +51,6 @@ const messages = defineMessages({
   allOperations: {
     id: 'org.rd.plugin.crafterwf.auditLogTab.allOperations',
     defaultMessage: 'All operations'
-  },
-  operationTaskCreated: {
-    id: 'org.rd.plugin.crafterwf.auditLogTab.operationTaskCreated',
-    defaultMessage: 'Task created'
-  },
-  operationTaskModified: {
-    id: 'org.rd.plugin.crafterwf.auditLogTab.operationTaskModified',
-    defaultMessage: 'Task modified'
   },
   operationPackageCreated: {
     id: 'org.rd.plugin.crafterwf.auditLogTab.operationPackageCreated',
@@ -141,15 +129,12 @@ interface FilterOption {
 
 const TARGET_TYPE_OPTIONS: FilterOption[] = [
   { value: '', label: messages.allTargetTypes },
-  { value: 'task', label: messages.targetTypeTask },
   { value: 'package', label: messages.targetTypePackage },
   { value: 'workflow', label: commonMessages.workflow }
 ];
 
 const OPERATION_OPTIONS: FilterOption[] = [
   { value: '', label: messages.allOperations },
-  { value: 'task_created', label: messages.operationTaskCreated },
-  { value: 'task_modified', label: messages.operationTaskModified },
   { value: 'package_created', label: messages.operationPackageCreated },
   { value: 'package_step_changed', label: messages.operationPackageStepChanged },
   { value: 'package_step_action', label: messages.operationPackageStepAction },

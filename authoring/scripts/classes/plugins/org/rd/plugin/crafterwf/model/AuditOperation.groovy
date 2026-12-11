@@ -1,9 +1,14 @@
 package plugins.org.rd.plugin.crafterwf.model
 
+/**
+ * Operations the plugin records in its audit log, as stored in {@code wf_audit_log.operation}.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 class AuditOperation {
 
-    static final String TASK_CREATED = 'task_created'
-    static final String TASK_MODIFIED = 'task_modified'
     static final String PACKAGE_CREATED = 'package_created'
     static final String PACKAGE_STEP_CHANGED = 'package_step_changed'
     static final String PACKAGE_STEP_ACTION = 'package_step_action'

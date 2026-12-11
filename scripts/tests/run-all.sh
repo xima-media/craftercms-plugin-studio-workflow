@@ -116,10 +116,9 @@ _suite_name_from_file() {
     00-auth) printf 'Auth & prerequisites' ;;
     10-read-admin) printf 'Read — admin' ;;
     11-read-workflow) printf 'Read — workflow board & packages' ;;
-    12-read-comments-tasks-notifications) printf 'Read — comments, tasks, notifications, audit' ;;
+    12-read-comments-notifications) printf 'Read — comments, notifications, audit' ;;
     20-mutations-workflow-package) printf 'Mutations — workflow packages' ;;
     21-mutations-comments) printf 'Mutations — comments' ;;
-    22-mutations-tasks) printf 'Mutations — tasks' ;;
     23-mutations-notifications) printf 'Mutations — notifications' ;;
     24-mutations-admin) printf 'Mutations — admin workflows' ;;
     25-mutations-workflow-publishing) printf 'Mutations — publishing & step actions' ;;
@@ -150,12 +149,11 @@ run_auth() { _run_suite_file "${TESTS_ROOT}/suites/00-auth.sh"; }
 run_read() {
   _run_suite_file "${TESTS_ROOT}/suites/10-read-admin.sh"
   _run_suite_file "${TESTS_ROOT}/suites/11-read-workflow.sh"
-  _run_suite_file "${TESTS_ROOT}/suites/12-read-comments-tasks-notifications.sh"
+  _run_suite_file "${TESTS_ROOT}/suites/12-read-comments-notifications.sh"
 }
 run_mutations() {
   _run_suite_file "${TESTS_ROOT}/suites/20-mutations-workflow-package.sh"
   _run_suite_file "${TESTS_ROOT}/suites/21-mutations-comments.sh"
-  _run_suite_file "${TESTS_ROOT}/suites/22-mutations-tasks.sh"
   _run_suite_file "${TESTS_ROOT}/suites/23-mutations-notifications.sh"
   _run_suite_file "${TESTS_ROOT}/suites/24-mutations-admin.sh"
   _run_suite_file "${TESTS_ROOT}/suites/25-mutations-workflow-publishing.sh"

@@ -1,5 +1,14 @@
+/**
+ * Opening the workflow board in Studio's widget dialog, optionally with the details of one package shown.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 import type { Dispatch } from 'redux';
+import { getCurrentIntl } from '@craftercms/studio-ui/utils/i18n';
 
+import { commonMessages } from '../i18n/commonMessages';
 import { createCrafterwfWidgetDescriptor } from './pluginWidgets';
 
 export const WORKFLOW_BOARD_WIDGET_ID = 'org.rd.plugin.crafterwf.board';
@@ -31,4 +40,21 @@ export function openWorkflowBoard(
       widget: createCrafterwfWidgetDescriptor(WORKFLOW_BOARD_WIDGET_ID, siteId)
     }) as never
   );
+}
+
+/**
+ * Opens the workflow board in Studio's widget dialog with the given package's details shown.
+ *
+ * @param dispatch Studio's Redux dispatch
+ * @param workflowId workflow whose board is opened
+ * @param packageId package whose details open on the board
+ * @param boardTitle dialog title, defaults to the translated word for workflow
+ */
+export function openWorkflowPackage(
+  dispatch: Dispatch,
+  workflowId: string,
+  packageId: string,
+  boardTitle = getCurrentIntl().formatMessage(commonMessages.workflow)
+) {
+  openWorkflowBoard(dispatch, boardTitle, { workflowId, openPackageId: packageId });
 }

@@ -3,10 +3,17 @@ package plugins.org.rd.plugin.crafterwf.service
 import org.slf4j.LoggerFactory
 import plugins.org.rd.plugin.crafterwf.dao.NotificationDao
 import plugins.org.rd.plugin.crafterwf.dao.NotificationPreferenceDao
-import plugins.org.rd.plugin.crafterwf.dao.TaskDao
 import plugins.org.rd.plugin.crafterwf.dao.WorkflowPackageDao
 import plugins.org.rd.plugin.crafterwf.model.CommentTargetType
 
+/**
+ * Creates the in-app notifications of Studio users, hands each new one to {@link NotificationEmailService} for email
+ * delivery, and serves a user's inbox, read and resolve state and email preferences.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 class NotificationService {
 
     private static final def LOGGER = LoggerFactory.getLogger(NotificationService)
@@ -15,15 +22,13 @@ class NotificationService {
     private final NotificationPreferenceDao preferenceDao
     private final NotificationEmailService emailService
     private final WorkflowPackageDao packageDao
-    private final TaskDao taskDao
 
     NotificationService(NotificationDao notificationDao, NotificationPreferenceDao preferenceDao,
-                        NotificationEmailService emailService, WorkflowPackageDao packageDao, TaskDao taskDao) {
+                        NotificationEmailService emailService, WorkflowPackageDao packageDao) {
         this.notificationDao = notificationDao
         this.preferenceDao = preferenceDao
         this.emailService = emailService
         this.packageDao = packageDao
-        this.taskDao = taskDao
     }
 
     List<Map> listNotifications(String siteId, Long userId, boolean unreadOnly = false,
@@ -146,6 +151,13 @@ class NotificationService {
         return dto
     }
 
+    /**
+     * Adds what the inbox needs to label and open a notification's target: the package title and workflow for a package,
+     * the path as title for content.
+     *
+     * @param siteId the site the notification belongs to.
+     * @param dto the notification, extended in place, left unchanged for an unknown target or a deleted package.
+     */
     private void enrichTarget(String siteId, Map dto) {
         if (!dto.targetType || !dto.targetId) {
             return
@@ -160,20 +172,6 @@ class NotificationService {
         }
         if (CommentTargetType.CONTENT == dto.targetType) {
             dto.targetTitle = dto.targetId
-            return
-        }
-        if ('task' == dto.targetType) {
-            def task = taskDao.findById(siteId, dto.targetId as String)
-            if (task) {
-                dto.targetTitle = task.title
-                if (CommentTargetType.WORKFLOW_PACKAGE == task.target_type && task.target_id) {
-                    def pkg = packageDao.findById(siteId, task.target_id as String)
-                    if (pkg) {
-                        dto.targetWorkflowId = pkg.workflow_id
-                        dto.targetPackageId = pkg.id
-                    }
-                }
-            }
         }
     }
 

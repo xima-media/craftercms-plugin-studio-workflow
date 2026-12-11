@@ -10,7 +10,6 @@ flowchart TB
         BOARD[Board dialog]
         PT[Project Tools]
         NB[Notifications bell]
-        TP[Tasks panel]
         CC[Content comments]
     end
 
@@ -19,7 +18,6 @@ flowchart TB
         R2[workflow-package/*]
         R3[comment/*]
         R4[notification/*]
-        R5[task/*]
         R6[audit/*]
         R7[admin/*]
     end
@@ -31,7 +29,6 @@ flowchart TB
         PS[WorkflowPackageService]
         CS[CommentService]
         NS[NotificationService]
-        TS[TaskService]
         ALS[AuditLogService]
         ADM[WorkflowAdminService]
         SRS[StepRuleService]
@@ -47,7 +44,6 @@ flowchart TB
         AD[WorkflowPackageAttachmentDao]
         CD[CommentDao]
         ND[NotificationDao]
-        TD[TaskDao]
         ALD[AuditLogDao]
     end
 
@@ -57,15 +53,14 @@ flowchart TB
 
     StudioUI --> PluginREST
     PluginREST --> CTX
-    CTX --> BS & PS & CS & NS & TS & ALS & ADM & WDS
+    CTX --> BS & PS & CS & NS & ALS & ADM & WDS
     PS --> SRS & SAS
     WDS --> DEF
     BS --> WDS & PD
     PS --> PD & AD & CS & ALS & WDS
     CS --> CD & NS & WDS
     ADM --> WDS & PD
-    TS --> TD & ALS
-    NS --> ND & PD & TD
+    NS --> ND & PD
     ALS --> ALD
     DAO --> SCHEMA
 ```
@@ -79,8 +74,6 @@ flowchart LR
         B2[board]
         B3[notificationsToolbarButton]
         B4[notificationsPanel]
-        B5[tasksToolbarButton]
-        B6[tasksPanel]
         B7[contentCommentsToolbarButton]
         B8[contentCommentsPanel]
         B9[projectToolsConfiguration]
@@ -88,7 +81,6 @@ flowchart LR
 
     B1 --> B2
     B3 --> B4
-    B5 --> B6
     B7 --> B8
     B9 --> PT[General / Workflows / Audit Log tabs]
 ```
@@ -106,19 +98,14 @@ flowchart TB
     WP --> LK[Link]
 
     CM[Comment]
-    TK[Task]
     N[Notification]
     AL[AuditLogEntry]
     CONTENT[Content path]
 
     WP -.->|optional target| CM
-    WP -.->|optional target| TK
     CONTENT -.->|optional target| CM
-    CONTENT -.->|optional target| TK
-    TK --> N
     CM --> N
     WP --> AL
-    TK --> AL
 ```
 
 ## Authorization flow
@@ -142,9 +129,8 @@ Per-workflow RBAC (`WorkflowRole`) is **deferred**. See [AUTHORIZATION.md](./AUT
 
 ```mermaid
 flowchart TD
-    A[Task or package service action] --> B{Audit-worthy event?}
-    B -->|task create/update/complete/archive| C[AuditLogService.record]
-    B -->|package create| C
+    A[Package service action] --> B{Audit-worthy event?}
+    B -->|package create| C[AuditLogService.record]
     B -->|package step change| C
     B -->|other| D[No audit row]
     C --> E[INSERT wf_audit_log]
@@ -154,9 +140,9 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    E1[Task lifecycle event] --> TN[TaskNotificationSupport]
+    E1[Workflow bypass action] --> WBS[WorkflowBypassService]
     E2[Comment @mention] --> CS[CommentService]
-    TN --> NS[NotificationService.createNotification]
+    WBS --> NS[NotificationService.createNotification]
     CS --> NS
     NS --> INS[INSERT wf_notification]
     INS --> UI[NotificationsPanel / bell badge]
@@ -171,17 +157,22 @@ flowchart LR
     V1[V001 Core] --> V2[V002 Comments]
     V2 --> V3[V003 Comment archive]
     V3 --> V4[V004 Notifications]
-    V4 --> V5[V005 Tasks]
+    V4 --> V5[V005 Tasks, removed in V017]
     V5 --> V6[V006 Audit log]
     V6 --> V7[V007 Step actions]
     V7 --> V8[V008 Action type]
     V8 --> V9[V009 allowAddPackage]
     V9 --> V10[V010 Package due_on]
-    V10 --> V11[V011 Task start_on]
+    V10 --> V11[V011 Task start_on, removed in V017]
     V11 --> V12[V012 Content type + legacy step rules]
+    V12 --> V13[V013 Recycle bin]
+    V13 --> V14[V014 Recycle bin metadata]
+    V14 --> V15[V015 Package creator snapshot]
+    V15 --> V16[V016 Content ref path index]
+    V16 --> V17[V017 Remove tasks]
 ```
 
-Current target: **V12**. See [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md).
+Current target: **V17**. See [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md).
 
 ## Implementation phases
 
@@ -190,7 +181,7 @@ flowchart LR
     P1[Phase 1 Foundation] --> P2[Phase 2 Attachments]
     P2 --> P3[Phase 3 Comments]
     P3 --> P4[Phase 4 Notifications]
-    P4 --> P5[Phase 5 Tasks]
+    P4 --> P5[Phase 5 Tasks, removed]
     P5 --> P6[Phase 6 Audit log]
     P6 --> P7[Phase 7 Step rules and actions]
     P7 --> P8[Phase 8 Email / RBAC DB / hooks]
@@ -202,7 +193,7 @@ flowchart LR
 | 2 — Attachments | ✅ |
 | 3 — Comments | ✅ |
 | 4 — Notifications (in-app) | ✅ |
-| 5 — Tasks | ✅ |
+| 5 — Tasks | removed |
 | 6 — Audit log | ✅ |
 | 7 — Step rules, publish actions, package due dates | ✅ |
 | 8 — Email, hooks, WorkflowRole (DB) | ❌ deferred |
@@ -214,7 +205,6 @@ flowchart TB
     subgraph Current["Implemented"]
         W[Workflow / Step / Package]
         N[Notifications in-app]
-        T[Tasks]
         A[Audit log]
     end
 
@@ -234,7 +224,6 @@ flowchart LR
     README --> FS[FUNCTIONAL_SPEC]
     README --> DS[DATABASE_SCHEMA]
     README --> AC[API_CONTRACT]
-    README --> TASKS[TASKS]
     README --> AUDIT[AUDIT_LOG]
     README --> NOTIF[NOTIFICATIONS]
     README --> AD[ARCHITECTURE_DIAGRAM]

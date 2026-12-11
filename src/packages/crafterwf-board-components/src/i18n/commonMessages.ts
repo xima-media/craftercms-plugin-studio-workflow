@@ -51,26 +51,6 @@ export const commonMessages = defineMessages({
     id: 'org.rd.plugin.crafterwf.common.workflow',
     defaultMessage: 'Workflow'
   },
-  assignee: {
-    id: 'org.rd.plugin.crafterwf.common.assignee',
-    defaultMessage: 'Assignee'
-  },
-  priority: {
-    id: 'org.rd.plugin.crafterwf.common.priority',
-    defaultMessage: 'Priority'
-  },
-  priorityLow: {
-    id: 'org.rd.plugin.crafterwf.common.priorityLow',
-    defaultMessage: 'Low'
-  },
-  priorityMedium: {
-    id: 'org.rd.plugin.crafterwf.common.priorityMedium',
-    defaultMessage: 'Medium'
-  },
-  priorityHigh: {
-    id: 'org.rd.plugin.crafterwf.common.priorityHigh',
-    defaultMessage: 'High'
-  },
   archived: {
     id: 'org.rd.plugin.crafterwf.common.archived',
     defaultMessage: 'Archived'
@@ -119,30 +99,6 @@ export const commonMessages = defineMessages({
     id: 'org.rd.plugin.crafterwf.common.addDueDate',
     defaultMessage: 'Add due date'
   },
-  addStartDate: {
-    id: 'org.rd.plugin.crafterwf.common.addStartDate',
-    defaultMessage: 'Add start date'
-  },
-  addTask: {
-    id: 'org.rd.plugin.crafterwf.common.addTask',
-    defaultMessage: 'Add task'
-  },
-  createTask: {
-    id: 'org.rd.plugin.crafterwf.common.createTask',
-    defaultMessage: 'Create task'
-  },
-  createdOn: {
-    id: 'org.rd.plugin.crafterwf.common.createdOn',
-    defaultMessage: 'Created {date}'
-  },
-  dueOn: {
-    id: 'org.rd.plugin.crafterwf.common.dueOn',
-    defaultMessage: 'Due {date}'
-  },
-  startsOn: {
-    id: 'org.rd.plugin.crafterwf.common.startsOn',
-    defaultMessage: 'Start {date}'
-  },
   unknownError: {
     id: 'org.rd.plugin.crafterwf.common.unknownError',
     defaultMessage: 'Unknown Error. Check browser console.'
@@ -150,9 +106,5 @@ export const commonMessages = defineMessages({
   workflowDatabaseStatusReadFailed: {
     id: 'org.rd.plugin.crafterwf.common.workflowDatabaseStatusReadFailed',
     defaultMessage: 'Failed to read the workflow database status.'
-  },
-  untitledPackage: {
-    id: 'org.rd.plugin.crafterwf.common.untitledPackage',
-    defaultMessage: 'Untitled package'
   }
 });

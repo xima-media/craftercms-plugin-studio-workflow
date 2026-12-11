@@ -21,7 +21,6 @@ PLUGIN_API_BASE="/studio/api/2/plugin/script/plugins/org/rd/plugin/crafterwf/cra
 
 # Populated by fixtures during mutation/integration suites.
 FIX_PACKAGE_ID=""
-FIX_TASK_ID=""
 FIX_COMMENT_ID=""
 FIX_NOTIFICATION_ID=""
 FIX_TEMP_WORKFLOW_ID=""

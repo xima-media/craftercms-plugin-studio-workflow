@@ -329,72 +329,6 @@ Response: `{ siteId, userId, deliveryMode, summaryTime, emailEnabled, modifiedOn
 
 Returns saved preference object (same shape as get).
 
-## Tasks
-
-User tasks with optional links to arbitrary targets (`targetType` / `targetId`). See [TASKS.md](./TASKS.md).
-
-### `task/list.json`
-
-| Param | Description |
-|-------|-------------|
-| `assigneeId` | Defaults to current user |
-| `includeComplete` | `true` \| `false` (default: true) |
-| `includeArchived` | `true` \| `false` (default: false) |
-| `targetType` | Optional filter |
-| `targetId` | Optional filter |
-| `allTasks` | `true` to list all tasks for the site (ignores assignee filter). Alias: `scope=all` |
-
-Returns `{ tasks: [...] }`.
-
-Task object fields: `id`, `siteId`, `title`, `priority` (`high` \| `medium` \| `low`), `assigneeId`, `assigneeUsername`, `dueOn`, `complete`, `archived`, `targetType`, `targetId`, `targetTitle`, `targetWorkflowId`, `createdOn`, `modifiedOn`, `completedOn`.
-
-### `task/get.json`
-
-| Param | Description |
-|-------|-------------|
-| `taskId` | Required |
-
-Returns a single task DTO.
-
-### `task/open-count.json`
-
-Open (incomplete, non-archived) task count for badge display.
-
-**Response:** `{ openCount, overdueCount }` — badge turns red when `overdueCount > 0`.
-
-### `task/create.json`
-
-| Param | Description |
-|-------|-------------|
-| `title` | Required |
-| `priority` | `high` \| `medium` \| `low` (default: medium) |
-| `dueOn` | ISO date or `yyyy-MM-dd` |
-| `assigneeId` | Defaults to current user |
-| `assigneeUsername` | Defaults to current username |
-| `targetType` | Optional |
-| `targetId` | Optional |
-
-### `task/update.json`
-
-| Param | Description |
-|-------|-------------|
-| `taskId` | Required |
-| `title`, `priority`, `dueOn`, `assigneeId`, `assigneeUsername`, `targetType`, `targetId` | Optional updates |
-
-### `task/complete.json`
-
-| Param | Description |
-|-------|-------------|
-| `taskId` | Required |
-| `complete` | `true` \| `false` (default: true) |
-
-### `task/archive.json`
-
-| Param | Description |
-|-------|-------------|
-| `taskId` | Required |
-| `archived` | `true` \| `false` (default: true) |
-
 ## Audit log
 
 See [AUDIT_LOG.md](./AUDIT_LOG.md).
@@ -404,8 +338,8 @@ See [AUDIT_LOG.md](./AUDIT_LOG.md).
 | Param | Description |
 |-------|-------------|
 | `username` | Filter by username |
-| `operation` | e.g. `task_created`, `task_modified`, `package_created`, `package_step_changed` |
-| `targetType` | `task`, `package`, `workflow` |
+| `operation` | e.g. `package_created`, `package_step_changed` |
+| `targetType` | `package`, `workflow` |
 | `targetId` | Exact target ID |
 | `q` / `query` | Search note, username, target_id, operation |
 | `from`, `to` | Date range |
@@ -491,7 +425,6 @@ flowchart TB
     CTX --> PS[WorkflowPackageService]
     CTX --> CS[CommentService]
     CTX --> NS[NotificationService]
-    CTX --> TS[TaskService]
     CTX --> ALS[AuditLogService]
     CTX --> ADM[WorkflowAdminService]
     CTX --> CES[WorkflowContentEventService]
@@ -500,7 +433,6 @@ flowchart TB
     PS --> DAO
     CS --> DAO
     NS --> DAO
-    TS --> DAO
     ALS --> DAO
     ADM --> DAO
     DAO --> DB[(crafter-workflow)]

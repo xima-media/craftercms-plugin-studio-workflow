@@ -1,3 +1,11 @@
+/**
+ * Client calls and types for the in-app notifications of the current user and their email preferences, along with the
+ * browser event other widgets listen to when notifications change.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 import { pluginGet, pluginPost } from './pluginHttp';
 import { PLUGIN_SERVICE_BASE } from './workflowApi';
 
@@ -11,7 +19,6 @@ export interface WorkflowNotification {
   targetId?: string;
   targetTitle?: string;
   targetWorkflowId?: string;
-  targetPackageId?: string;
   read: boolean;
   resolved: boolean;
   archived: boolean;

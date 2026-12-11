@@ -62,7 +62,7 @@ Complements existing package history: `package_created`, `package_step_changed`,
 
 Recipients:
 
-- Users **referenced on the package** — creator, last modifier, task assignees, comment authors, `@mention` targets in package comments
+- Users **referenced on the package** — creator, last modifier, authors of comments that are not archived, `@mention` targets in those comments
 - **Site admins** (`securityService.isSiteAdmin`) and **system admins**
 
 Excludes the acting user.

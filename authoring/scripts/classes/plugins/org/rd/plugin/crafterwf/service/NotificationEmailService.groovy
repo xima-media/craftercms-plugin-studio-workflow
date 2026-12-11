@@ -7,6 +7,14 @@ import plugins.org.rd.plugin.crafterwf.dao.NotificationPreferenceDao
 import plugins.org.rd.plugin.crafterwf.model.CommentTargetType
 import plugins.org.rd.plugin.crafterwf.util.WorkflowBeanLookup
 
+/**
+ * Emails a new notification to its recipient right away when their preferences ask for it, as custom HTML sent
+ * directly through Studio's mail sender rather than Studio's notification queue.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 class NotificationEmailService {
 
     private static final def LOGGER = LoggerFactory.getLogger(NotificationEmailService)
@@ -318,11 +326,16 @@ class NotificationEmailService {
         return "<p style=\"margin:0 0 8px;font-size:14px;color:#555;\"><strong>${label}:</strong> ${display}</p>"
     }
 
+    /**
+     * Names the kind of a notification's target in the email body.
+     *
+     * @param targetType the notification's target type.
+     * @return the English label, a generic one for an unknown type.
+     */
     private static String targetTypeLabel(String targetType) {
         switch (targetType) {
             case CommentTargetType.CONTENT: return 'Content'
             case CommentTargetType.WORKFLOW_PACKAGE: return 'Workflow package'
-            case 'task': return 'Task'
             default: return 'Related item'
         }
     }

@@ -3,7 +3,6 @@ package plugins.org.rd.plugin.crafterwf.service
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import plugins.org.rd.plugin.crafterwf.dao.CommentDao
-import plugins.org.rd.plugin.crafterwf.dao.TaskDao
 import plugins.org.rd.plugin.crafterwf.dao.WorkflowPackageAttachmentDao
 import plugins.org.rd.plugin.crafterwf.dao.WorkflowPackageDao
 import plugins.org.rd.plugin.crafterwf.model.AuditOperation
@@ -13,6 +12,14 @@ import plugins.org.rd.plugin.crafterwf.util.MentionParser
 import plugins.org.rd.plugin.crafterwf.util.WorkflowBeanLookup
 import plugins.org.rd.plugin.crafterwf.util.WorkflowDefinitionSupport
 
+/**
+ * Detects Studio publish, request-review and reject actions on content whose package is not on a step that runs such an
+ * action, and records acknowledged bypasses in the audit log and as notifications to the people involved.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 class WorkflowBypassService {
 
     private static final Logger logger = LoggerFactory.getLogger(WorkflowBypassService)
@@ -30,7 +37,6 @@ class WorkflowBypassService {
     private final WorkflowDefinitionService definitionService
     private final WorkflowPackageDao packageDao
     private final WorkflowPackageAttachmentDao attachmentDao
-    private final TaskDao taskDao
     private final CommentDao commentDao
     private final AuditLogService auditLogService
     private final NotificationService notificationService
@@ -39,7 +45,6 @@ class WorkflowBypassService {
     WorkflowBypassService(WorkflowDefinitionService definitionService,
                           WorkflowPackageDao packageDao,
                           WorkflowPackageAttachmentDao attachmentDao,
-                          TaskDao taskDao,
                           CommentDao commentDao,
                           AuditLogService auditLogService,
                           NotificationService notificationService,
@@ -47,7 +52,6 @@ class WorkflowBypassService {
         this.definitionService = definitionService
         this.packageDao = packageDao
         this.attachmentDao = attachmentDao
-        this.taskDao = taskDao
         this.commentDao = commentDao
         this.auditLogService = auditLogService
         this.notificationService = notificationService
@@ -195,6 +199,16 @@ class WorkflowBypassService {
         }
     }
 
+    /**
+     * Collects who is told about a bypass on a package: its creator and last modifier, the authors of its comments that
+     * are not archived and the users mentioned in them, and the site and system admins, never the acting user.
+     *
+     * @param siteId the site of the package.
+     * @param packageId the package the bypass happened on.
+     * @param actorUserId the acting user, removed from the result, may be null.
+     * @param actorUsername the acting user's name, passed on to the admin lookup.
+     * @return the Studio user ids, empty when the package no longer exists.
+     */
     private Set<Long> resolveRecipientUserIds(String siteId, String packageId, Long actorUserId, String actorUsername) {
         def recipients = [] as LinkedHashSet<Long>
         def pkg = packageDao.findById(siteId, packageId)
@@ -203,9 +217,6 @@ class WorkflowBypassService {
         }
         addUserId(recipients, pkg.created_by)
         addUserId(recipients, pkg.modified_by)
-        taskDao.findByTarget(siteId, CommentTargetType.WORKFLOW_PACKAGE, packageId, true, true).each { task ->
-            addUserId(recipients, task.assignee_id)
-        }
         commentDao.findByTarget(siteId, CommentTargetType.WORKFLOW_PACKAGE, packageId, true, false).each { comment ->
             addUserId(recipients, comment.author_id)
             MentionParser.extractUsernames(comment.body as String).each { mentioned ->

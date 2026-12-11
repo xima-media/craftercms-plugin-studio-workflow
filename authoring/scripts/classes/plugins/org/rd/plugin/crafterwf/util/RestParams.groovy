@@ -88,14 +88,45 @@ class RestParams {
         return value == true || value == 'true' || value == 1 || value == '1'
     }
 
-    static Date parseDueOn(String paramName, def value, Closure<Date> parser) {
+    /**
+     * Reads a date or timestamp parameter in one of the formats {@link #parseDateTime} accepts.
+     *
+     * @param params the request parameters.
+     * @param name the parameter name.
+     * @return the parsed date, null when the parameter is absent or empty.
+     * @throws IllegalArgumentException when the value matches none of the accepted formats.
+     */
+    static Date optionalDateTime(Map params, String name) {
+        def value = params[name]
         if (value == null || value.toString().trim().isEmpty()) {
             return null
         }
-        try {
-            return parser(value)
-        } catch (Exception e) {
-            throw new IllegalArgumentException("Invalid ${paramName} format: ${value}")
+        def text = value.toString().trim()
+        def parsed = parseDateTime(text)
+        if (parsed == null) {
+            throw new IllegalArgumentException("Invalid ${name} format: ${text}")
         }
+        return parsed
+    }
+
+    /**
+     * Parses an ISO timestamp, read as UTC when it carries no zone, or else the first of {@code yyyy-MM-dd},
+     * {@code yyyy-MM-dd'T'HH:mm} and {@code yyyy-MM-dd'T'HH:mm:ss} that matches, in the server's time zone.
+     *
+     * @param text the trimmed value.
+     * @return the parsed date, null when no format matches.
+     */
+    private static Date parseDateTime(String text) {
+        try {
+            return javax.xml.bind.DatatypeConverter.parseDateTime(text.endsWith('Z') ? text : text + 'Z').time
+        } catch (Exception ignored) {
+        }
+        for (String pattern : ['yyyy-MM-dd', 'yyyy-MM-dd\'T\'HH:mm', 'yyyy-MM-dd\'T\'HH:mm:ss']) {
+            try {
+                return Date.parse(pattern, text)
+            } catch (Exception ignored) {
+            }
+        }
+        return null
     }
 }

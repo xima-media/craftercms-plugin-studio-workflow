@@ -15,7 +15,7 @@ Record **who** did **what**, to **which target**, **when**, with an optional hum
 | `user_id` | BIGINT | Studio user ID (nullable) |
 | `username` | VARCHAR(255) | Studio username at action time |
 | `operation` | VARCHAR(64) | Operation code (see below) |
-| `target_type` | VARCHAR(64) | `task`, `package`, or `workflow` |
+| `target_type` | VARCHAR(64) | `package` or `workflow` |
 | `target_id` | VARCHAR(1024) | Target entity ID |
 | `note` | TEXT | Human-readable description |
 | `created_on` | DATETIME | Action timestamp |
@@ -24,8 +24,6 @@ Record **who** did **what**, to **which target**, **when**, with an optional hum
 
 | Operation | Target type | When recorded |
 |-----------|-------------|---------------|
-| `task_created` | `task` | Task created |
-| `task_modified` | `task` | Task updated, completed/reopened, or archived/restored |
 | `package_created` | `package` | WorkflowPackage created |
 | `package_step_changed` | `package` | Package moved to a **different** WorkflowStep (reorder within same step is not logged) |
 | `package_modified` | `package` | Title, description, due date, attachment changes, or **package archived** (manual or automated) |
@@ -37,7 +35,6 @@ Record **who** did **what**, to **which target**, **when**, with an optional hum
 
 | Value | Meaning |
 |-------|---------|
-| `task` | `wf_task.id` |
 | `package` | `wf_workflow_package.id` |
 | `workflow` | Reserved for future workflow-admin events |
 
@@ -52,7 +49,7 @@ Paginated, filterable search for site administrators and Project Tools.
 | `siteId` | Required |
 | `username` | Exact username filter |
 | `operation` | Exact operation filter |
-| `targetType` | `task`, `package`, or `workflow` |
+| `targetType` | `package` or `workflow` |
 | `targetId` | Exact target ID |
 | `q` / `query` | LIKE search on note, username, target_id, operation |
 | `from`, `to` | Date range on `created_on` |
@@ -95,7 +92,7 @@ Requires schema version **12** (install/upgrade on the General tab).
 
 - **`AuditLogDao`** — insert, search
 - **`AuditLogService`** — `record()`, `search()`
-- Wired into **`TaskService`** and **`WorkflowPackageService`** (not REST callers directly)
+- Wired into **`WorkflowPackageService`**, **`WorkflowStepActionService`**, **`WorkflowBypassService`** and **`RecycleBinService`** (not REST callers directly)
 
 ## Not yet audited
 

@@ -48,6 +48,27 @@ export function toDateTimeInputValue(value?: string | null): string {
 }
 
 /**
+ * Converts the value of a date or datetime input field into the timestamp format the plugin's REST scripts accept,
+ * filling in missing seconds and, for a date alone, midnight.
+ *
+ * @param value input value as `yyyy-MM-dd` or `yyyy-MM-ddTHH:mm`, may be empty
+ * @return the timestamp, null for no value, or the trimmed input unchanged in any other format
+ */
+export function toApiDateTime(value?: string | null): string | null {
+  if (!value?.trim()) {
+    return null;
+  }
+  const trimmed = value.trim();
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(trimmed)) {
+    return `${trimmed}:00`;
+  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    return `${trimmed}T00:00:00`;
+  }
+  return trimmed;
+}
+
+/**
  * Parses a stored date or timestamp into a Date.
  *
  * @param value ISO date or timestamp, may be empty

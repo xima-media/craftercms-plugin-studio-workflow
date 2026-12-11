@@ -15,7 +15,7 @@ class SchemaMigrator {
 
     private static final Logger logger = LoggerFactory.getLogger(SchemaMigrator)
     private static final String LOCK_NAME = 'crafter_workflow_schema_migrate'
-    private static final int LATEST_SCHEMA_VERSION = 16
+    private static final int LATEST_SCHEMA_VERSION = 17
 
     private final WorkflowDb db
 
@@ -23,6 +23,10 @@ class SchemaMigrator {
         this.db = db
     }
 
+    /**
+     * Applies every migration the schema is still missing, unless the schema is already complete or another node holds
+     * the migration lock, in which case the migration is deferred to a later call.
+     */
     void migrateIfNeeded() {
         db.withSql { sql ->
             if (isSchemaReady(sql)) {
@@ -73,7 +77,8 @@ class SchemaMigrator {
                     recordVersion(sql, 4, 'User notifications')
                 }
                 current = currentVersion(sql)
-                if (current < 5 || !taskTableReady(sql)) {
+                // V017 drops the table again, so only the version decides whether V005 and V011 still run.
+                if (current < 5) {
                     applyV005(sql)
                 }
                 if (currentVersion(sql) < 5) {
@@ -115,7 +120,7 @@ class SchemaMigrator {
                     recordVersion(sql, 10, 'Package due date')
                 }
                 current = currentVersion(sql)
-                if (current < 11 || !taskStartOnColumnReady(sql)) {
+                if (current < 11) {
                     applyV011(sql)
                 }
                 if (currentVersion(sql) < 11) {
@@ -156,12 +161,25 @@ class SchemaMigrator {
                 if (currentVersion(sql) < 16) {
                     recordVersion(sql, 16, 'Content ref path index')
                 }
+                current = currentVersion(sql)
+                if (current < 17 || !taskTablesRemoved(sql)) {
+                    applyV017(sql)
+                }
+                if (currentVersion(sql) < 17) {
+                    recordVersion(sql, 17, 'Remove tasks')
+                }
             } finally {
                 sql.execute('SELECT RELEASE_LOCK(?)', [LOCK_NAME])
             }
         }
     }
 
+    /**
+     * Tells whether the schema exists at the latest version with every structure the migrations create or remove.
+     *
+     * @param sql open connection to the database.
+     * @return true when no migration needs to run, false as well when the check itself fails.
+     */
     private boolean isSchemaReady(sql) {
         try {
             def schemaRow = sql.firstRow(
@@ -180,7 +198,7 @@ class SchemaMigrator {
             if (!notificationTableReady(sql)) {
                 return false
             }
-            if (!taskTableReady(sql)) {
+            if (!taskTablesRemoved(sql)) {
                 return false
             }
             if (!auditTableReady(sql)) {
@@ -198,9 +216,6 @@ class SchemaMigrator {
             if (!packageDueOnColumnReady(sql)) {
                 return false
             }
-            if (!taskStartOnColumnReady(sql)) {
-                return false
-            }
             if (!packageCreatedByUsernameReady(sql)) {
                 return false
             }
@@ -215,6 +230,12 @@ class SchemaMigrator {
         }
     }
 
+    /**
+     * Reports the state of the schema for Project Tools without changing it, with {@code installed} false and the cause
+     * under {@code detail} or {@code error} when the check fails.
+     *
+     * @return a map with {@code installed}, {@code schemaName} and {@code version}.
+     */
     Map getStatus() {
         try {
             return db.withSql { sql ->
@@ -245,11 +266,11 @@ class SchemaMigrator {
                     } catch (Exception ignored) {
                         notificationReady = false
                     }
-                    def taskReady = false
+                    def tasksRemoved = false
                     try {
-                        taskReady = taskTableReady(sql)
+                        tasksRemoved = taskTablesRemoved(sql)
                     } catch (Exception ignored) {
-                        taskReady = false
+                        tasksRemoved = false
                     }
                     def auditReady = false
                     try {
@@ -281,12 +302,6 @@ class SchemaMigrator {
                     } catch (Exception ignored) {
                         packageDueOnReady = false
                     }
-                    def taskStartReady = false
-                    try {
-                        taskStartReady = taskStartOnColumnReady(sql)
-                    } catch (Exception ignored) {
-                        taskStartReady = false
-                    }
                     def stepRulesReady = false
                     try {
                         stepRulesReady = stepRulesColumnsReady(sql)
@@ -306,7 +321,10 @@ class SchemaMigrator {
                         contentRefPathReady = false
                     }
                     return [
-                        installed  : version >= LATEST_SCHEMA_VERSION && commentTableReady && archiveColumnsReady && notificationReady && taskReady && auditReady && stepActionsReady && stepActionTypeReady && allowAddPackageReady && packageDueOnReady && taskStartReady && stepRulesReady && packageCreatorReady && contentRefPathReady,
+                        installed  : version >= LATEST_SCHEMA_VERSION && commentTableReady && archiveColumnsReady &&
+                            notificationReady && tasksRemoved && auditReady && stepActionsReady && stepActionTypeReady &&
+                            allowAddPackageReady && packageDueOnReady && stepRulesReady && packageCreatorReady &&
+                            contentRefPathReady,
                         schemaName : db.schemaName,
                         version    : version
                     ]
@@ -693,10 +711,6 @@ class SchemaMigrator {
         logger.info('Applied crafter-workflow schema migration V011 to `{}`', db.schemaName)
     }
 
-    private boolean taskStartOnColumnReady(sql) {
-        return columnExists(sql, 'wf_task', 'start_on')
-    }
-
     private void applyV012(sql) {
         def stepTable = db.table('wf_workflow_step')
         if (!columnExists(sql, 'wf_workflow_step', 'role_rule_mode')) {
@@ -844,6 +858,20 @@ class SchemaMigrator {
         return indexExists(sql, 'wf_workflow_package_content_ref', 'idx_content_ref_site_path')
     }
 
+    /**
+     * Removes the tasks: drops their table and deletes the audit entries and notifications that refer to them. A
+     * notification about a task linked to a package carries the package as target and is recognized by its fixed title.
+     *
+     * @param sql open connection of the running migration.
+     */
+    private void applyV017(sql) {
+        sql.execute('DROP TABLE IF EXISTS ' + db.table('wf_task'))
+        sql.execute('DELETE FROM ' + db.table('wf_audit_log') + " WHERE target_type = 'task'")
+        sql.execute('DELETE FROM ' + db.table('wf_notification') + " WHERE target_type = 'task' OR title IN (" +
+            "'Task assigned to you', 'Task updated', 'Task completed', 'Task reopened', 'Task archived', 'Task restored')")
+        logger.info('Applied crafter-workflow schema migration V017 to `{}`', db.schemaName)
+    }
+
     private boolean indexExists(sql, String tableName, String indexName) {
         def row = sql.firstRow(
             'SELECT COUNT(*) AS c FROM information_schema.statistics ' +
@@ -865,10 +893,14 @@ class SchemaMigrator {
             columnExists(sql, 'wf_notification', 'read_b')
     }
 
-    private boolean taskTableReady(sql) {
-        return tableExists(sql, 'wf_task') &&
-            columnExists(sql, 'wf_task', 'priority') &&
-            columnExists(sql, 'wf_task', 'complete_b')
+    /**
+     * Tells whether V017 has removed the task table.
+     *
+     * @param sql open connection to the database.
+     * @return true when {@code wf_task} does not exist.
+     */
+    private boolean taskTablesRemoved(sql) {
+        return !tableExists(sql, 'wf_task')
     }
 
     private boolean auditTableReady(sql) {

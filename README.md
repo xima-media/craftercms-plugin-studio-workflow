@@ -20,13 +20,9 @@ Kanban workflow board inside CrafterCMS Studio, backed by MariaDB.
 
 ![Content comments panel in CrafterCMS Studio](./docs/images/content-comments-panel.png)
 
-**Notifications** — in-app inbox for mentions, tasks, and bypass alerts; optional immediate email:
+**Notifications** — in-app inbox for mentions and bypass alerts; optional immediate email:
 
 ![Notifications panel in CrafterCMS Studio](./docs/images/notifications-panel.png)
-
-**Tasks** — assignable work items with priority, dates, and optional package/content links:
-
-![Tasks panel in CrafterCMS Studio](./docs/images/tasks-panel.png)
 
 ## CrafterCMS 4.x Compatibility
 
@@ -37,7 +33,7 @@ It is intended for CrafterCMS `4.0` through `4.4`.
 
 The **`crafter-workflow`** plugin (MariaDB schema, Groovy services, Studio UI) is documented in [docs/README.md](./docs/README.md).
 
-Implemented features include kanban workflows, comments, in-app notifications, tasks, audit log, and Project Tools administration. See [docs/FUNCTIONAL_SPEC.md](./docs/FUNCTIONAL_SPEC.md) for the full capability list.
+Implemented features include kanban workflows, comments, in-app notifications, audit log, and Project Tools administration. See [docs/FUNCTIONAL_SPEC.md](./docs/FUNCTIONAL_SPEC.md) for the full capability list.
 
 ### Workflow flow editor
 
@@ -98,7 +94,7 @@ Optional widget configuration — pin a specific workflow by id (legacy config k
 </widget>
 ```
 
-See [docs/DATABASE_SCHEMA.md](./docs/DATABASE_SCHEMA.md) and [docs/WORKFLOW_DEFINITIONS.md](./docs/WORKFLOW_DEFINITIONS.md) for database (schema **V013**) and workflow setup.
+See [docs/DATABASE_SCHEMA.md](./docs/DATABASE_SCHEMA.md) and [docs/WORKFLOW_DEFINITIONS.md](./docs/WORKFLOW_DEFINITIONS.md) for database (schema **V017**) and workflow setup.
 
 ### Recycle bin
 

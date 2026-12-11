@@ -28,10 +28,3 @@ else
     test_fail "GET workflow-package/get invalid id" "expected error, got $(api_pretty_body)"
   fi
 fi
-
-api_post task/create "title="
-if [[ ! "${LAST_HTTP_STATUS}" =~ ^2 ]]; then
-  test_pass "POST task/create missing title rejected"
-else
-  test_fail "POST task/create missing title rejected" "got HTTP ${LAST_HTTP_STATUS}"
-fi

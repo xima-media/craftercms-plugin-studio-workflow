@@ -1,5 +1,5 @@
 /**
- * Labels for the target of a notification, a content item, a package or a task, and the navigation that opens it.
+ * Labels for the target of a notification, a content item or a package, and the navigation that opens it.
  *
  * @author Russ Danner
  * @author XIMA MEDIA GmbH
@@ -10,10 +10,7 @@ import { defineMessages, IntlShape } from 'react-intl';
 import type { Dispatch } from 'redux';
 
 import { COMMENT_TARGET, getWorkflowPackage } from '../api/workflowApi';
-import { getTask, openWorkflowPackage, TASK_TARGET } from '../api/taskApi';
-import { buildOpenIcePanelAction } from './studioPreview';
-
-const TASKS_PANEL_WIDGET_ID = 'org.rd.plugin.crafterwf.tasksPanel';
+import { openWorkflowPackage } from './openWorkflowBoard';
 
 const messages = defineMessages({
   targetContent: {
@@ -24,24 +21,15 @@ const messages = defineMessages({
     id: 'org.rd.plugin.crafterwf.notificationNavigation.targetWorkflowPackage',
     defaultMessage: 'Workflow Package'
   },
-  targetTask: {
-    id: 'org.rd.plugin.crafterwf.notificationNavigation.targetTask',
-    defaultMessage: 'Task'
-  },
   open: {
     id: 'org.rd.plugin.crafterwf.notificationNavigation.open',
     defaultMessage: 'Open'
-  },
-  tasksPanelTitle: {
-    id: 'org.rd.plugin.crafterwf.notificationNavigation.tasksPanelTitle',
-    defaultMessage: 'Tasks'
   }
 });
 
 export const NOTIFICATION_TARGET = {
   CONTENT: COMMENT_TARGET.CONTENT,
-  WORKFLOW_PACKAGE: COMMENT_TARGET.WORKFLOW_PACKAGE,
-  TASK: 'task'
+  WORKFLOW_PACKAGE: COMMENT_TARGET.WORKFLOW_PACKAGE
 } as const;
 
 export interface NotificationTargetRef {
@@ -49,7 +37,6 @@ export interface NotificationTargetRef {
   targetId?: string;
   targetTitle?: string;
   targetWorkflowId?: string;
-  targetPackageId?: string;
 }
 
 /**
@@ -68,8 +55,6 @@ export function notificationTargetTypeLabel(
       return formatMessage(messages.targetContent);
     case NOTIFICATION_TARGET.WORKFLOW_PACKAGE:
       return formatMessage(messages.targetWorkflowPackage);
-    case NOTIFICATION_TARGET.TASK:
-      return formatMessage(messages.targetTask);
     default:
       return targetType || null;
   }
@@ -100,13 +85,11 @@ export function canOpenNotificationTarget(notification: NotificationTargetRef): 
 }
 
 /**
- * Opens a notification's target: content in inspect mode or preview, a package on its board, a task on its package or,
- * failing that, in the tasks panel.
+ * Opens a notification's target: content in inspect mode or preview, a package on its board.
  *
  * @param dispatch Studio's Redux dispatch
  * @param siteId the active project, nothing opens without it
  * @param notification the notification whose target is opened, nothing opens without target type and id
- * @param formatMessage the caller's `formatMessage`, for the title of the tasks panel
  * @param previewPath opens a content path in preview, used when `inspectPath` is missing
  * @param inspectPath opens a content path in inspect mode, preferred for content targets
  */
@@ -114,12 +97,10 @@ export function openNotificationTarget(
   dispatch: Dispatch,
   siteId: string,
   notification: NotificationTargetRef,
-  formatMessage: IntlShape['formatMessage'],
   previewPath: (path: string, label?: string) => void,
   inspectPath?: (path: string, label?: string) => void
 ) {
-  const tasksPanelTitle = formatMessage(messages.tasksPanelTitle);
-  const { targetType, targetId, targetWorkflowId, targetPackageId } = notification;
+  const { targetType, targetId, targetWorkflowId } = notification;
   if (!targetType || !targetId || !siteId) {
     return;
   }
@@ -149,31 +130,6 @@ export function openNotificationTarget(
           }
         });
       }
-      break;
-
-    case NOTIFICATION_TARGET.TASK:
-      if (targetWorkflowId && targetPackageId) {
-        openWorkflowPackage(dispatch, targetWorkflowId, targetPackageId);
-        break;
-      }
-      getTask(siteId, targetId).subscribe({
-        next(response) {
-          const task = response.response?.result;
-          if (
-            task?.targetType === TASK_TARGET.WORKFLOW_PACKAGE &&
-            task.targetId &&
-            task.targetWorkflowId
-          ) {
-            openWorkflowPackage(dispatch, task.targetWorkflowId, task.targetId);
-          } else {
-            dispatch(buildOpenIcePanelAction(tasksPanelTitle, TASKS_PANEL_WIDGET_ID, siteId) as never);
-          }
-        },
-        error(e) {
-          console.error(e);
-          dispatch(buildOpenIcePanelAction(tasksPanelTitle, TASKS_PANEL_WIDGET_ID, siteId) as never);
-        }
-      });
       break;
 
     default:

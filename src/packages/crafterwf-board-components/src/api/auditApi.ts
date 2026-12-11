@@ -1,11 +1,25 @@
+/**
+ * Client calls and types for searching the plugin's audit log across the project or for one package, filtered, sorted and
+ * paged on the server.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 import { get } from '@craftercms/studio-ui/utils/ajax';
 import { PLUGIN_SERVICE_BASE } from './workflowApi';
 
-export type AuditTargetType = 'workflow' | 'package' | 'task';
+/**
+ * Known kinds of object an audit entry refers to; the server may send others, which {@link AuditLogEntry} keeps as plain
+ * strings.
+ */
+export type AuditTargetType = 'workflow' | 'package';
 
+/**
+ * Known operations an audit entry records, covering packages and workflow bypasses; the server may send others, which
+ * {@link AuditLogEntry} keeps as plain strings.
+ */
 export type AuditOperation =
-  | 'task_created'
-  | 'task_modified'
   | 'package_created'
   | 'package_step_changed'
   | 'package_step_action'

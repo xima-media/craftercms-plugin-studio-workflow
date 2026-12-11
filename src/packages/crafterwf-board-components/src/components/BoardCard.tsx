@@ -42,15 +42,6 @@ import {
   updatePackageDescription,
   updatePackageDueOn
 } from '../api/workflowApi';
-import {
-  archiveTask,
-  completeTask,
-  createPackageTask,
-  formatDueOnForApi,
-  listPackageTasks,
-  notifyTasksUpdated,
-  TaskPriority
-} from '../api/taskApi';
 import { resolveStepColor } from '../colors';
 import { PACKAGE_TITLE_MAX_LENGTH } from '../consts';
 import { notifyWorkflowsUpdated } from '../utils/activeWorkflows';
@@ -64,6 +55,7 @@ import {
   resolveAttachmentUrl
 } from '../utils/attachmentUtils';
 import { commonMessages } from '../i18n/commonMessages';
+import { toApiDateTime } from '../utils/dateTimeFormatting';
 
 export interface BoardCardProps {
   card: CardRecord;
@@ -89,8 +81,7 @@ const emptyDetails: CardDetailsRecord = {
   attachedContentItems: null,
   attachedDocuments: null,
   attachments: null,
-  comments: null,
-  tasks: null
+  comments: null
 };
 
 const messages = defineMessages({
@@ -117,8 +108,8 @@ const messages = defineMessages({
 });
 
 /**
- * Card of a package on the board together with its details dialog, where title, description, due date, attachments,
- * comments and tasks are edited.
+ * Card of a package on the board together with its details dialog, where title, description, due date, attachments
+ * and comments are edited.
  *
  * @param props see {@link BoardCardProps}.
  *
@@ -139,7 +130,6 @@ const BoardCard = ({
   const [error, setError] = useState<ApiResponse>();
   const [cardDetailsData, setCardDetailsData] = useState<CardDetailsRecord>(emptyDetails);
   const [showArchivedComments, setShowArchivedComments] = useState(false);
-  const [showArchivedTasks, setShowArchivedTasks] = useState(false);
   const [packageTitle, setPackageTitle] = useState(card.name);
   const [packageDescription, setPackageDescription] = useState(card.desc);
   const [packageDueOn, setPackageDueOn] = useState(card.dueOn);
@@ -161,18 +151,6 @@ const BoardCard = ({
       next: (response) => {
         const comments = response.response?.result?.comments ?? [];
         setCardDetailsData((prev) => ({ ...prev, comments }));
-      },
-      error(e) {
-        console.error(e);
-      }
-    });
-  };
-
-  const loadTasksOnly = (includeArchived = showArchivedTasks) => {
-    listPackageTasks(siteId, card.id, true, includeArchived).subscribe({
-      next: (response) => {
-        const tasks = response.response?.result?.tasks ?? [];
-        setCardDetailsData((prev) => ({ ...prev, tasks }));
       },
       error(e) {
         console.error(e);
@@ -266,7 +244,6 @@ const BoardCard = ({
     });
 
     loadCommentsOnly();
-    loadTasksOnly();
   };
 
   const scheduleBoardRefresh = () => {
@@ -416,8 +393,8 @@ const BoardCard = ({
   };
 
   const handleDueOnChange = (dueOn: string | null) => {
-    const apiValue = formatDueOnForApi(dueOn);
-    const currentApi = formatDueOnForApi(packageDueOn ?? null);
+    const apiValue = toApiDateTime(dueOn);
+    const currentApi = toApiDateTime(packageDueOn ?? null);
     if (apiValue === currentApi || savingDueOn) {
       return;
     }
@@ -529,69 +506,6 @@ const BoardCard = ({
       next: (response) => {
         const comments = response.response?.result?.comments ?? [];
         setCardDetailsData((prev) => ({ ...prev, comments }));
-      },
-      error(e) {
-        console.error(e);
-      }
-    });
-  };
-
-  const handleCreateTask = (
-    title: string,
-    priority: TaskPriority,
-    dueOn?: string,
-    startOn?: string
-  ) => {
-    createPackageTask(
-      siteId,
-      card.id,
-      title,
-      priority,
-      formatDueOnForApi(dueOn) || undefined,
-      undefined,
-      undefined,
-      formatDueOnForApi(startOn) || undefined
-    ).subscribe({
-      next: () => {
-        loadTasksOnly();
-        notifyTasksUpdated();
-      },
-      error(e) {
-        console.error(e);
-      }
-    });
-  };
-
-  const handleCompleteTask = (taskId: string, complete: boolean) => {
-    completeTask(siteId, taskId, complete).subscribe({
-      next: () => {
-        loadTasksOnly();
-        notifyTasksUpdated();
-      },
-      error(e) {
-        console.error(e);
-      }
-    });
-  };
-
-  const handleArchiveTask = (taskId: string, archived: boolean) => {
-    archiveTask(siteId, taskId, archived).subscribe({
-      next: () => {
-        loadTasksOnly();
-        notifyTasksUpdated();
-      },
-      error(e) {
-        console.error(e);
-      }
-    });
-  };
-
-  const handleShowArchivedTasksChange = (show: boolean) => {
-    setShowArchivedTasks(show);
-    listPackageTasks(siteId, card.id, true, show).subscribe({
-      next: (response) => {
-        const tasks = response.response?.result?.tasks ?? [];
-        setCardDetailsData((prev) => ({ ...prev, tasks }));
       },
       error(e) {
         console.error(e);
@@ -817,12 +731,6 @@ const BoardCard = ({
             onArchiveComment={handleArchiveComment}
             showArchivedComments={showArchivedComments}
             onShowArchivedCommentsChange={handleShowArchivedCommentsChange}
-            onCreateTask={handleCreateTask}
-            onCompleteTask={handleCompleteTask}
-            onArchiveTask={handleArchiveTask}
-            onTasksChange={() => loadTasksOnly()}
-            showArchivedTasks={showArchivedTasks}
-            onShowArchivedTasksChange={handleShowArchivedTasksChange}
           />
         </DialogContent>
         <DialogActions sx={{ px: 2, py: 1.5, justifyContent: 'flex-end' }}>

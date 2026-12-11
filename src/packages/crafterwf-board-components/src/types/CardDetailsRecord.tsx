@@ -1,6 +1,13 @@
+/**
+ * Details of a package as the details dialog loads them: attachments, the content items and documents behind them, and
+ * comments.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 import type { DetailedItem, SandboxItem } from '@craftercms/studio-ui/models/Item';
 import { WorkflowComment } from '../api/workflowApi';
-import { WorkflowTask } from '../api/taskApi';
 
 /** Item metadata from Studio `sandbox_items_by_path` (often cast as detailed). */
 export type AttachedSandboxItem = SandboxItem | DetailedItem;
@@ -24,7 +31,6 @@ export interface CardDetailsRecord {
   }> | null;
 
   comments?: WorkflowComment[] | null;
-  tasks?: WorkflowTask[] | null;
 }
 
 export default CardDetailsRecord;

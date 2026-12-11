@@ -11,9 +11,8 @@ Provide a **visual workflow board inside CrafterCMS Studio** so editorial teams 
 - Link CrafterCMS content (pages, components, assets) to packages
 - Attach **external links** to packages
 - Discuss work via **comments** on packages and content paths
-- Assign and track **tasks** with due dates and priorities
-- Receive **in-app notifications** for task and mention events
-- Review an **audit log** of task and package actions
+- Receive **in-app notifications** for mentions and workflow bypasses
+- Review an **audit log** of package actions
 - Perform CrafterCMS workflow actions (request review, reject, publish) on linked content
 - Open linked content via deep links back into Studio preview/edit
 - Administer workflows via **Project Tools**
@@ -24,14 +23,14 @@ The plugin is **Studio-only**. It does not render boards on the delivery site or
 
 | Actor | Role |
 |-------|------|
-| **Content author** | Uses board, moves packages, links content, comments, tasks |
+| **Content author** | Uses board, moves packages, links content, comments |
 | **Workflow admin** | Manages workflows and steps in Project Tools |
 | **Site administrator** | Installs plugin, runs schema migration, grants DB privileges |
 | **CrafterCMS Studio** | Hosts UI, content APIs, workflow dialogs, plugin REST scripts |
 
 ## Domain model
 
-Workflow packages **do not own** comments or tasks. Those are independent entities linked optionally via `target_type` / `target_id`. See [CANONICAL_MODEL.md](./CANONICAL_MODEL.md#independent-collaboration-entities).
+Workflow packages **do not own** comments. They are independent entities linked optionally via `target_type` / `target_id`. See [CANONICAL_MODEL.md](./CANONICAL_MODEL.md#independent-collaboration-entities).
 
 ```mermaid
 classDiagram
@@ -55,11 +54,6 @@ classDiagram
         +author, body
         +step snapshot, resolved, archived
     }
-    class Task {
-        +title, priority, assignee
-        +due_on, complete, archived
-        +target_type, target_id optional
-    }
     class Notification {
         +user_id, title, message
         +target_type, target_id
@@ -73,14 +67,9 @@ classDiagram
     WorkflowPackage "1" --> "*" WorkflowPackageContentRef
     Comment ..> WorkflowPackage : optional target
     Comment ..> ContentPath : optional target
-    Task ..> WorkflowPackage : optional target
-    Task ..> ContentPath : optional target
-    Task --> Notification
     Comment --> Notification
-    Task --> AuditLogEntry
     WorkflowPackage --> AuditLogEntry
     note for Comment "Independent table wf_comment"
-    note for Task "Independent table wf_task; target nullable"
 ```
 
 Crafter workflow state (`availableActionsMap`) is read at action time from linked content — **not** mirrored in the plugin database.
@@ -94,12 +83,12 @@ Crafter workflow state (`availableActionsMap`) is read at action time from linke
 - Tools panel button opens kanban dialog
 - Multiple workflows per site via widget `workflowId` or default workflow
 - Drag-and-drop **WorkflowPackages** between **WorkflowSteps**
-- Package detail: description, attachments, comments, tasks
+- Package detail: description, attachments, comments
 - Filter bar with two combinable toggles, **My packages** (creator is the signed-in user) and **My responsibility** (the step defines a role rule the signed-in user satisfies), plus the board reload button
 
 The two toggles are combined additively: a package stays visible as soon as one active toggle matches it. Steps without a match stay visible, only their cards are filtered, and steps the user is responsible for are marked at their header. The toggle state is kept per project and workflow in `localStorage`.
 
-Comments and tasks shown in package detail are loaded via `CommentService` / `TaskService` by target — not stored on the package row. The same comment and task rows are available from standalone widgets without opening the board.
+Comments shown in package detail are loaded via `CommentService` by target — not stored on the package row. The same comment rows are available from standalone widgets without opening the board.
 
 ### C2 — WorkflowPackage lifecycle
 
@@ -108,7 +97,7 @@ Comments and tasks shown in package detail are loaded via `CommentService` / `Ta
 | Create | Title + description in a chosen WorkflowStep; appended behind the last package of that step; audit `package_created` |
 | Move | Drag or API; renumbers the target step to gap-free multiples of 1000; audit `package_step_changed` when step changes |
 | Archive | Soft close (`status = archived`) |
-| View details | Description, content refs, links, comments, tasks |
+| View details | Description, content refs, links, comments |
 
 ### C3 — Content and link attachments
 
@@ -159,7 +148,7 @@ When a package **enters a step** with a configured `actionType` (see [WORKFLOW_D
 
 Attaching sandbox content to a workflow package does **not** change Crafter’s publish model. **In-flight sandbox edits are not on delivery** until a successful Studio publish (manual or step action). Delivery continues to serve the **last published** version — the same rule as stock Studio without this plugin.
 
-What the plugin adds: visibility (board, audit, comments, tasks), step rules, optional automation of Studio publish actions on step entry, and a **soft bypass guard** (block or acknowledge + audit + notify — see [WORKFLOW_BYPASS_GUARD.md](./WORKFLOW_BYPASS_GUARD.md)). What it does **not** add today: mandatory enrollment, content locks, or **server-side** publish blocking — see [Out of scope](#out-of-scope).
+What the plugin adds: visibility (board, audit, comments), step rules, optional automation of Studio publish actions on step entry, and a **soft bypass guard** (block or acknowledge + audit + notify — see [WORKFLOW_BYPASS_GUARD.md](./WORKFLOW_BYPASS_GUARD.md)). What it does **not** add today: mandatory enrollment, content locks, or **server-side** publish blocking — see [Out of scope](#out-of-scope).
 
 ### C7 — Notifications (in-app)
 
@@ -167,30 +156,20 @@ What the plugin adds: visibility (board, audit, comments, tasks), step rules, op
 
 | Trigger | Recipient |
 |---------|-----------|
-| Task assigned / updated / completed / archived | Assignee (not actor) |
 | Comment `@mention` | Mentioned users |
+| Workflow bypass action | Package stakeholders and site/system admins, see [WORKFLOW_BYPASS_GUARD.md](./WORKFLOW_BYPASS_GUARD.md) |
 
-Bell widget with unread count; panel with navigation to package, task, or content preview.
+Bell widget with unread count; panel with navigation to package or content preview.
 
 **Email:** immediate delivery via Studio SMTP — see [NOTIFICATIONS.md](./NOTIFICATIONS.md). Daily digest deferred.
 
-### C8 — Tasks
+### C8 — Audit log
 
-![Tasks panel](./images/tasks-panel.png)
-
-- Create from Tasks panel or package detail
-- Assignee picker, priority, due date, inline edit
-- Optional link to `workflow_package` or `content`
-- Toolbar badge: open count; red when overdue
-- See [TASKS.md](./TASKS.md)
-
-### C9 — Audit log
-
-- Records task create/modify and package create/step-change
+- Records package create/step-change
 - Project Tools → **Audit Log** tab with filters and pagination
 - See [AUDIT_LOG.md](./AUDIT_LOG.md)
 
-### C10 — Project Tools administration
+### C9 — Project Tools administration
 
 | Tab | Purpose |
 |-----|---------|
@@ -198,13 +177,13 @@ Bell widget with unread count; panel with navigation to package, task, or conten
 | **Workflows** | Create, edit, delete workflows; visual flow editor (React Flow) for step layout, manual **Move** transitions, publish actions, role/content rules, and content event listeners |
 | **Audit Log** | Search audit history |
 
-### C11 — Content comments panel
+### C10 — Content comments panel
 
 ![Content comments on preview content](./images/content-comments-panel.png)
 
 Separate Tools panel widget for commenting on the currently selected content item in Studio.
 
-### C12 — Recycle bin
+### C11 — Recycle bin
 
 ![Recycle bin dialog](./images/recycle-bin-dialog.png)
 
@@ -227,7 +206,6 @@ The bundle registers every widget below. The plugin descriptor wires only those 
 | `workflowBypassGuard` | Hidden host of the workflow bypass guard, renders no UI of its own; see [WORKFLOW_BYPASS_GUARD.md](./WORKFLOW_BYPASS_GUARD.md) | ✅ |
 | `activeWorkflowsToolbarButton` | Packages of the page open in preview | ❌ |
 | `notificationsToolbarButton` / `notificationsPanel` | Notification bell and inbox | ❌ |
-| `tasksToolbarButton` / `tasksPanel` | Tasks list | ❌ |
 | `contentCommentsToolbarButton` / `contentCommentsPanel` | Content-scoped comments | ❌ |
 | `recycleBinToolbarButton` / `recycleBinDialog` | Recycle bin, see [RECYCLE_BIN.md](./RECYCLE_BIN.md) | ❌ |
 | `projectToolsConfiguration` | Project Tools admin (General, Workflows, Audit Log) | ✅ |
@@ -244,13 +222,13 @@ The **Workflow** entry in the Studio **Tools** panel (left sidebar) opens the ka
 | **More than one** | **Workflow** | Click expands an accordion listing each workflow by name; choose one to open its board. |
 | **None** | **Workflow** | Click opens the board shell (configure workflows in Project Tools → Crafter Workflow). |
 
-This is separate from Crafter’s built-in **asset workflow** (publish states on content items). Preview toolbar widgets use distinct labels: **Page packages**, **Content comments**, **Tasks**, **Notifications**.
+This is separate from Crafter’s built-in **asset workflow** (publish states on content items). Preview toolbar widgets use distinct labels: **Page packages**, **Content comments**, **Notifications**.
 
 ### Open and use a workflow board
 
 1. Author clicks Tools panel workflow button (or a workflow name in the accordion)
 2. Board loads via `workflow/board.json`
-3. Author drags packages, adds packages, opens details, comments, tasks
+3. Author drags packages, adds packages, opens details, comments
 
 ### Move package between WorkflowSteps
 
@@ -292,7 +270,6 @@ See [POTENTIAL_REQUIREMENTS.md](./POTENTIAL_REQUIREMENTS.md#plugin-remediation-a
 
 - [API_CONTRACT.md](./API_CONTRACT.md)
 - [AUTHORIZATION.md](./AUTHORIZATION.md)
-- [TASKS.md](./TASKS.md)
 - [AUDIT_LOG.md](./AUDIT_LOG.md)
 - [NOTIFICATIONS.md](./NOTIFICATIONS.md)
 - [ARCHITECTURE_DIAGRAM.md](./ARCHITECTURE_DIAGRAM.md)

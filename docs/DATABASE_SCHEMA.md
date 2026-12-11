@@ -11,7 +11,7 @@ Canonical entity names: [CANONICAL_MODEL.md](./CANONICAL_MODEL.md).
 | Schema name | `` `crafter-workflow` `` (hardcoded in `WorkflowDb`) |
 | DB user | Same as Studio (`crafter` or equivalent) |
 | Table references | Fully qualified: `` `crafter-workflow`.wf_workflow `` |
-| Latest version | **12** (`SchemaMigrator.LATEST_SCHEMA_VERSION`) |
+| Latest version | **17** (`SchemaMigrator.LATEST_SCHEMA_VERSION`) |
 
 ### Database privileges
 
@@ -147,24 +147,6 @@ erDiagram
         datetime modified_on
     }
 
-    wf_task {
-        char36 id PK
-        varchar site_id
-        varchar title
-        varchar priority
-        bigint assignee_id
-        varchar assignee_username
-        datetime start_on
-        datetime due_on
-        boolean complete_b
-        boolean archived_b
-        varchar target_type
-        varchar target_id
-        datetime created_on
-        datetime modified_on
-        datetime completed_on
-    }
-
     wf_audit_log {
         char36 id PK
         varchar site_id
@@ -183,12 +165,10 @@ erDiagram
     wf_workflow_package ||--o{ wf_workflow_package_content_ref : content
     wf_workflow_package ||--o{ wf_workflow_package_link : links
     wf_workflow_package ||--o{ wf_comment : "logical target only"
-    wf_task }o--o| wf_workflow_package : "optional target"
     wf_notification }o--o| wf_workflow_package : "optional target"
-    wf_notification }o--o| wf_task : "optional target"
 ```
 
-> **Note:** `wf_comment` and `wf_task` associate with packages through `target_type` + `target_id` only — **no foreign key**. Content-path comments (`target_type=content`) have no workflow relationship.
+> **Note:** `wf_comment` associates with packages through `target_type` + `target_id` only — **no foreign key**. Content-path comments (`target_type=content`) have no workflow relationship.
 
 ## Logical grouping
 
@@ -212,7 +192,6 @@ flowchart TB
 
     subgraph Collaboration["Collaboration — independent"]
         CM[wf_comment]
-        TK[wf_task]
         N[wf_notification]
         NP[wf_user_notification_preference]
     end
@@ -226,11 +205,8 @@ flowchart TB
     end
 
     P -.->|optional target| CM
-    P -.->|optional target| TK
-    TK --> N
     CM --> N
     P --> AL
-    TK --> AL
 ```
 
 ## Table reference
@@ -287,10 +263,6 @@ Generic **Comment** targets (`workflow_package`, `content`).
 
 See [NOTIFICATIONS.md](./NOTIFICATIONS.md).
 
-### `wf_task`
-
-See [TASKS.md](./TASKS.md).
-
 ### `wf_audit_log`
 
 See [AUDIT_LOG.md](./AUDIT_LOG.md).
@@ -307,18 +279,19 @@ Plugin migration version tracking.
 | 2 | V002 | Generic `wf_comment`; migrate from package-only comments |
 | 3 | V003 | `archived_on`, `archived_by` on comments |
 | 4 | V004 | Replace notification table with target-based model |
-| 5 | V005 | `wf_task` |
+| 5 | V005 | `wf_task`, removed again in V017 |
 | 6 | V006 | `wf_audit_log` |
 | 7 | V007 | Legacy step publish-action flags on `wf_workflow_step` |
 | 8 | V008 | `step_action_type`, `step_action_success_step_id` on `wf_workflow_step` |
 | 9 | V009 | `allow_add_package` on `wf_workflow_step` |
 | 10 | V010 | `due_on` on `wf_workflow_package` + due date index |
-| 11 | V011 | `start_on` on `wf_task` |
+| 11 | V011 | `start_on` on `wf_task`, removed again in V017 |
 | 12 | V012 | `content_type` on content refs; legacy step rule columns on `wf_workflow_step` |
 | 13 | V013 | `wf_recycle_bin_item` — recycle bin |
 | 14 | V014 | Original metadata and purge audit on `wf_recycle_bin_item` |
 | 15 | V015 | `created_by_username` on `wf_workflow_package`; normalizes package positions per step |
 | 16 | V016 | `idx_content_ref_site_path` on `wf_workflow_package_content_ref` — lookups of packages by content path |
+| 17 | V017 | Drops `wf_task` and deletes the audit entries and notifications about tasks |
 
 ### `wf_recycle_bin_item`
 
@@ -337,7 +310,7 @@ Migrations are applied in `SchemaMigrator.groovy` (embedded SQL, not separate `.
 flowchart TB
     API[Plugin REST call] --> LOCK[GET_LOCK crafter_workflow_schema_migrate]
     LOCK --> MIG[SchemaMigrator.migrateIfNeeded]
-    MIG --> V1[V001 … V012]
+    MIG --> V1[V001 … V017]
     V1 --> RUN[Continue request]
 ```
 
@@ -359,6 +332,5 @@ Lazy migrate on first API call. Install explicitly via **Project Tools → Gener
 ## Related documents
 
 - [CANONICAL_MODEL.md](./CANONICAL_MODEL.md)
-- [TASKS.md](./TASKS.md)
 - [AUDIT_LOG.md](./AUDIT_LOG.md)
 - [NOTIFICATIONS.md](./NOTIFICATIONS.md)

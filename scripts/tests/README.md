@@ -67,8 +67,8 @@ SITE_ID=demo WORKFLOW_ID=editorial ./scripts/run-api-tests.sh --smoke
 |-------|------|----------------|
 | `smoke` | `--smoke` | Auth + all GET read endpoints |
 | `auth` | `--suite auth` | Token and schema status |
-| `read` | `--suite read` | Admin, board, packages, comments, tasks, notifications, audit (GET) |
-| `mutations` | `--suite mutations` | Create/update packages, comments, tasks, notifications, admin workflow CRUD |
+| `read` | `--suite read` | Admin, board, packages, comments, notifications, audit (GET) |
+| `mutations` | `--suite mutations` | Create/update packages, comments, notifications, admin workflow CRUD |
 | `admin` | `--suite admin` | Admin workflow read + create/save/delete |
 | `negative` | `--suite negative` | Missing params, invalid IDs |
 | `cleanup` | `--suite cleanup` | Archive test package, delete temp workflow |
@@ -88,15 +88,14 @@ scripts/tests/
 │   ├── env.sh              # Defaults + token load
 │   ├── http.sh             # api_get/post/delete/post_json
 │   ├── assert.sh           # HTTP + jq assertions
-│   └── fixtures.sh         # Package/task/comment/workflow fixtures
+│   └── fixtures.sh         # Package/comment/workflow fixtures
 └── suites/
     ├── 00-auth.sh
     ├── 10-read-admin.sh
     ├── 11-read-workflow.sh
-    ├── 12-read-comments-tasks-notifications.sh
+    ├── 12-read-comments-notifications.sh
     ├── 20-mutations-workflow-package.sh
     ├── 21-mutations-comments.sh
-    ├── 22-mutations-tasks.sh
     ├── 23-mutations-notifications.sh
     ├── 24-mutations-admin.sh
     ├── 25-mutations-workflow-publishing.sh
@@ -128,8 +127,8 @@ api_get workflow/board "workflowId=${WORKFLOW_ID}"
 assert_http_2xx "GET workflow/board"
 assert_result_has "board has workflowSteps" '(.workflowSteps | type) == "array"'
 
-api_post task/create "title=My task" "priority=medium"
-assert_http_2xx "POST task/create"
+api_post comment/create "targetType=content" "targetId=${TEST_CONTENT_PATH}" "body=My comment"
+assert_http_2xx "POST comment/create"
 ```
 
 `api_post_json` uses real HTTP POST for `admin/workflow/save` (JSON body). All other mutations use HTTP GET against `*.get.groovy` scripts — Crafter Studio plugin REST does not reliably execute query-parameter mutations via POST/DELETE.

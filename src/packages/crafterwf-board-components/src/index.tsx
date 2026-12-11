@@ -13,8 +13,6 @@ import ContentCommentsPanel from './components/contentComments/ContentCommentsPa
 import ContentCommentsToolbarButton from './components/contentComments/ContentCommentsToolbarButton';
 import NotificationsPanel from './components/notifications/NotificationsPanel';
 import NotificationsToolbarButton from './components/notifications/NotificationsToolbarButton';
-import TasksPanel from './components/tasks/TasksPanel';
-import TasksToolbarButton from './components/tasks/TasksToolbarButton';
 import ActiveWorkflowsToolbarButton from './components/activeWorkflows/ActiveWorkflowsToolbarButton';
 import RecycleBinDialog from './components/recycleBin/RecycleBinDialog';
 import RecycleBinToolbarButton from './components/recycleBin/RecycleBinToolbarButton';
@@ -37,8 +35,6 @@ const plugin: PluginDescriptor = {
     'org.rd.plugin.crafterwf.contentCommentsPanel': ContentCommentsPanel,
     'org.rd.plugin.crafterwf.notificationsToolbarButton': NotificationsToolbarButton,
     'org.rd.plugin.crafterwf.notificationsPanel': NotificationsPanel,
-    'org.rd.plugin.crafterwf.tasksToolbarButton': TasksToolbarButton,
-    'org.rd.plugin.crafterwf.tasksPanel': TasksPanel,
     'org.rd.plugin.crafterwf.activeWorkflowsToolbarButton': ActiveWorkflowsToolbarButton,
     'org.rd.plugin.crafterwf.recycleBinToolbarButton': RecycleBinToolbarButton,
     'org.rd.plugin.crafterwf.recycleBinDialog': RecycleBinDialog,
@@ -56,8 +52,6 @@ export {
   ContentCommentsToolbarButton,
   NotificationsPanel,
   NotificationsToolbarButton,
-  TasksPanel,
-  TasksToolbarButton,
   ActiveWorkflowsToolbarButton,
   RecycleBinDialog,
   RecycleBinToolbarButton,
