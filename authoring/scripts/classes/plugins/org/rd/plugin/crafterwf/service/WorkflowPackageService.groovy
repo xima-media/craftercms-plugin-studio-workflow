@@ -266,21 +266,6 @@ class WorkflowPackageService {
         ]
     }
 
-    List<Map> listCalendarPackages(String siteId) {
-        return packageDao.findScheduledForCalendar(siteId).collect { row ->
-            def workflowId = row.workflow_id as String
-            def definition = resolveDefinitionSummary(siteId, workflowId)
-            [
-                id                     : row.id,
-                workflowId             : workflowId,
-                title                  : row.title,
-                dueOn                  : row.due_on,
-                workflowName           : definition.name,
-                workflowBackgroundUrl  : definition.backgroundUrl
-            ]
-        }
-    }
-
     Map updatePackageDueOn(String siteId, String workflowPackageId, Date dueOn, Long userId, String username) {
         def pkg = requirePackage(siteId, workflowPackageId)
         packageDao.updateDueOn(siteId, workflowPackageId, dueOn, userId)
@@ -481,18 +466,6 @@ class WorkflowPackageService {
         return commentService.createComment(
             siteId, CommentTargetType.WORKFLOW_PACKAGE, workflowPackageId, body, userId, authorUsername
         )
-    }
-
-    Map resolveDefinitionSummary(String siteId, String workflowId) {
-        try {
-            def definition = definitionService.loadDefinition(siteId, workflowId)
-            return [
-                name          : definition.name ?: workflowId,
-                backgroundUrl : definition.backgroundUrl
-            ]
-        } catch (Exception ignored) {
-            return [name: workflowId, backgroundUrl: null]
-        }
     }
 
     private Map requirePackage(String siteId, String workflowPackageId) {

@@ -178,8 +178,6 @@ Bell widget with unread count; panel with navigation to package, task, or conten
 
 ![Tasks panel](./images/tasks-panel.png)
 
-![Site calendar](./images/site-calendar.png)
-
 - Create from Tasks panel or package detail
 - Assignee picker, priority, due date, inline edit
 - Optional link to `workflow_package` or `content`
@@ -233,7 +231,6 @@ The bundle registers every widget below. The plugin descriptor wires only those 
 | `contentCommentsToolbarButton` / `contentCommentsPanel` | Content-scoped comments | ❌ |
 | `recycleBinToolbarButton` / `recycleBinDialog` | Recycle bin, see [RECYCLE_BIN.md](./RECYCLE_BIN.md) | ❌ |
 | `projectToolsConfiguration` | Project Tools admin (General, Workflows, Audit Log) | ✅ |
-| `calendarToolbarButton` / `calendarDialog` | Site calendar of tasks and package due dates | ❌ |
 
 ## User workflows
 
@@ -247,7 +244,7 @@ The **Workflow** entry in the Studio **Tools** panel (left sidebar) opens the ka
 | **More than one** | **Workflow** | Click expands an accordion listing each workflow by name; choose one to open its board. |
 | **None** | **Workflow** | Click opens the board shell (configure workflows in Project Tools → Crafter Workflow). |
 
-This is separate from Crafter’s built-in **asset workflow** (publish states on content items). Preview toolbar widgets use distinct labels: **Page packages**, **Content comments**, **Tasks**, **Notifications**, **Calendar**.
+This is separate from Crafter’s built-in **asset workflow** (publish states on content items). Preview toolbar widgets use distinct labels: **Page packages**, **Content comments**, **Tasks**, **Notifications**.
 
 ### Open and use a workflow board
 

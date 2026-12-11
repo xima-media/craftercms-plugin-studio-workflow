@@ -11,7 +11,6 @@ These documents describe **what** the system does and **how** it is structured. 
 | Content comments (preview) | [content-comments-panel.png](./images/content-comments-panel.png) |
 | Notifications (bell widget) | [notifications-panel.png](./images/notifications-panel.png) |
 | Tasks panel | [tasks-panel.png](./images/tasks-panel.png) |
-| Site calendar | [site-calendar.png](./images/site-calendar.png) |
 | Recycle bin (preview toolbar) | [recycle-bin-dialog.png](./images/recycle-bin-dialog.png) |
 
 ## Documents
@@ -109,7 +108,7 @@ See [CANONICAL_MODEL.md](./CANONICAL_MODEL.md) and [ARCHITECTURE_DIAGRAM.md](./A
 | Visual workflow flow editor (React Flow, transitions, layout) | ✅ |
 | Step role/content rules (JSON) | ✅ |
 | Step publish actions on package move | ✅ |
-| Package due dates / site calendar | ✅ |
+| Package due dates | ✅ |
 | Recycle bin (soft-delete, restore) | ✅ |
 | Per-workflow RBAC tables, Groovy hooks | ❌ deferred |
 

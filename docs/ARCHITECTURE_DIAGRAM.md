@@ -204,7 +204,7 @@ flowchart LR
 | 4 — Notifications (in-app) | ✅ |
 | 5 — Tasks | ✅ |
 | 6 — Audit log | ✅ |
-| 7 — Step rules, publish actions, calendar | ✅ |
+| 7 — Step rules, publish actions, package due dates | ✅ |
 | 8 — Email, hooks, WorkflowRole (DB) | ❌ deferred |
 
 ## Deferred (future)

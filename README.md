@@ -28,10 +28,6 @@ Kanban workflow board inside CrafterCMS Studio, backed by MariaDB.
 
 ![Tasks panel in CrafterCMS Studio](./docs/images/tasks-panel.png)
 
-**Site calendar** — month/week/day view of tasks and package due dates across the site:
-
-![Site calendar in CrafterCMS Studio](./docs/images/site-calendar.png)
-
 ## CrafterCMS 4.x Compatibility
 
 This plugin is modernized for CrafterCMS 4.x and uses the `@craftercms/studio-ui` 4.x SDK.

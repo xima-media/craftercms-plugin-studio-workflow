@@ -64,14 +64,9 @@ Each audit-worthy task event also writes to **`wf_audit_log`** (see [AUDIT_LOG.m
 
 ![Tasks panel with assignee, priority, and due dates](./images/tasks-panel.png)
 
-![Site calendar month view with tasks and package due dates](./images/site-calendar.png)
-
 | Widget | Purpose |
 |--------|---------|
-| `tasksToolbarButton` / `tasksPanel` | Tasks list (assignee-scoped) with optional calendar tab |
-| `calendarToolbarButton` / `calendarPanel` | Site calendar (day view default, today’s events); aggregates date-based items from multiple sources |
-
-The calendar uses a generic `CalendarEvent` model. Tasks are the first source (`sourceId: task`); additional sources (e.g. campaigns) can be registered in `loadSiteCalendarEvents`.
+| `tasksToolbarButton` / `tasksPanel` | Tasks list (assignee-scoped) |
 
 Tasks can also be created from a **WorkflowPackage** card detail dialog.
 

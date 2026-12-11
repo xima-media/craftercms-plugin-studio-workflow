@@ -1,5 +1,5 @@
 /**
- * Date and time formatting, for display in the language of Studio and for datetime input fields.
+ * Parsing and formatting of dates and times, for display in the language of Studio and for datetime input fields.
  *
  * @author Russ Danner
  * @author XIMA MEDIA GmbH
@@ -45,4 +45,18 @@ export function toDateTimeInputValue(value?: string | null): string {
   const hours = String(date.getHours()).padStart(2, '0');
   const minutes = String(date.getMinutes()).padStart(2, '0');
   return `${year}-${month}-${day}T${hours}:${minutes}`;
+}
+
+/**
+ * Parses a stored date or timestamp into a Date.
+ *
+ * @param value ISO date or timestamp, may be empty
+ * @return the parsed date, or null for no value or a value that does not parse
+ */
+export function parseDate(value?: string | null): Date | null {
+  if (!value?.trim()) {
+    return null;
+  }
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
 }

@@ -12,10 +12,6 @@ api_get workflow/board
 assert_http_2xx "GET workflow/board (default workflow, no workflowId)"
 assert_result_has "default board has workflow" '.workflow.id != null'
 
-api_get workflow-package/calendar-list
-assert_http_2xx "GET workflow-package/calendar-list"
-assert_result_has "calendar-list has packages" '(.packages | type) == "array"'
-
 api_get workflow-package/packages-by-content "contentPath=${TEST_CONTENT_PATH}"
 assert_http_2xx "GET workflow-package/packages-by-content"
 assert_result_has "packages-by-content has packages" '(.packages | type) == "array"'

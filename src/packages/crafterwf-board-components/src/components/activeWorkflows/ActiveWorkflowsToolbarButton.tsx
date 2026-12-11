@@ -36,7 +36,7 @@ import {
 } from '../../utils/activeWorkflows';
 import { usePreviewContentPath } from '../../utils/studioPreview';
 import { showStudioErrorSnack } from '../../utils/showStudioErrorSnack';
-import { parseCalendarDate } from '../../utils/taskCalendarUtils';
+import { parseDate } from '../../utils/dateTimeFormatting';
 import { ToolbarIconBadge } from '../../utils/toolbarBadge';
 
 const messages = defineMessages({
@@ -112,7 +112,7 @@ export function ActiveWorkflowsToolbarButton(props: Record<string, unknown>) {
   const overduePackageCount = useMemo(
     () =>
       packages.filter((pkg) => {
-        const due = parseCalendarDate(pkg.dueOn);
+        const due = parseDate(pkg.dueOn);
         return !!(due && due.getTime() < Date.now());
       }).length,
     [packages]

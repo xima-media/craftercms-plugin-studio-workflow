@@ -196,27 +196,6 @@ class WorkflowPackageDao {
         }
     }
 
-    List<Map> findScheduledForCalendar(String siteId) {
-        db.withSql { sql ->
-            return sql.rows(
-                'SELECT id, workflow_id, site_id, title, due_on, status FROM ' +
-                db.table('wf_workflow_package') +
-                ' WHERE site_id = ? AND status = \'active\' AND due_on IS NOT NULL ' +
-                'ORDER BY due_on ASC, title ASC',
-                [siteId]
-            ).collect {
-                [
-                    id          : it.id,
-                    workflow_id : it.workflow_id,
-                    site_id     : it.site_id,
-                    title       : it.title,
-                    due_on      : it.due_on,
-                    status      : it.status
-                ]
-            }
-        }
-    }
-
     void updateDueOn(String siteId, String packageId, Date dueOn, Long userId) {
         def now = WorkflowDb.now()
         db.withSql { sql ->

@@ -259,7 +259,7 @@ A **WorkflowPackage** in one step at a time.
 |--------|-------|
 | `workflow_step_id` | Current step (definition slug) |
 | `position` | Gap-free multiples of 1000 per step; rewritten for the whole target step on every move |
-| `due_on` | Optional due date (V010); used by calendar |
+| `due_on` | Optional due date (V010) |
 | `status` | `active` \| `archived` |
 | `created_by_username` | Creator name snapshot (V015); `NULL` for packages created before V015 |
 
@@ -312,7 +312,7 @@ Plugin migration version tracking.
 | 7 | V007 | Legacy step publish-action flags on `wf_workflow_step` |
 | 8 | V008 | `step_action_type`, `step_action_success_step_id` on `wf_workflow_step` |
 | 9 | V009 | `allow_add_package` on `wf_workflow_step` |
-| 10 | V010 | `due_on` on `wf_workflow_package` + calendar index |
+| 10 | V010 | `due_on` on `wf_workflow_package` + due date index |
 | 11 | V011 | `start_on` on `wf_task` |
 | 12 | V012 | `content_type` on content refs; legacy step rule columns on `wf_workflow_step` |
 | 13 | V013 | `wf_recycle_bin_item` — recycle bin |

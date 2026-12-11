@@ -80,12 +80,6 @@
       "description": "Kanban board payload (default workflow when workflowId/boardId omitted)"
     },
     {
-      "path": "workflow-package/calendar-list",
-      "method": "GET",
-      "suite": "11-read-workflow",
-      "description": "Packages for calendar view"
-    },
-    {
       "path": "workflow-package/packages-by-content",
       "method": "GET",
       "suite": "11-read-workflow",

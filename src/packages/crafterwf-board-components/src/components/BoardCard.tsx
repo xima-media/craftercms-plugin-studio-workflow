@@ -55,7 +55,6 @@ import { resolveStepColor } from '../colors';
 import { PACKAGE_TITLE_MAX_LENGTH } from '../consts';
 import { notifyWorkflowsUpdated } from '../utils/activeWorkflows';
 import { notifyCommentsUpdated } from '../utils/commentBadgeUtils';
-import { notifyCalendarUpdated } from '../types/calendarEvent';
 import {
   extractContentPathFromAttachmentUrl,
   isStaticAssetPath,
@@ -428,7 +427,6 @@ const BoardCard = ({
         setSavingDueOn(false);
         setPackageDueOn(apiValue ?? undefined);
         scheduleBoardRefresh();
-        notifyCalendarUpdated();
         bumpAuditRefresh();
       },
       error(e) {
