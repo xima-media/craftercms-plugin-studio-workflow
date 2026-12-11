@@ -111,7 +111,6 @@ See [CANONICAL_MODEL.md](./CANONICAL_MODEL.md) and [ARCHITECTURE_DIAGRAM.md](./A
 | Step publish actions on package move | ✅ |
 | Package due dates / site calendar | ✅ |
 | Recycle bin (soft-delete, restore) | ✅ |
-| Package builder dashlet (own unpublished content, packaged in one step) | ✅ |
 | Per-workflow RBAC tables, Groovy hooks | ❌ deferred |
 
 ## Schema version

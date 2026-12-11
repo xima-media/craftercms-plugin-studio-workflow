@@ -154,7 +154,7 @@ class SchemaMigrator {
                     applyV016(sql)
                 }
                 if (currentVersion(sql) < 16) {
-                    recordVersion(sql, 16, 'Content ref path index for the package builder dashlet')
+                    recordVersion(sql, 16, 'Content ref path index')
                 }
             } finally {
                 sql.execute('SELECT RELEASE_LOCK(?)', [LOCK_NAME])
@@ -824,10 +824,10 @@ class SchemaMigrator {
     }
 
     /**
-     * Adds the content ref index the package builder dashlet queries by path.
+     * Adds an index on site and content path to the content refs, for every lookup of packages by content path.
      *
-     * Both existing indexes of the table start with the package id, so hiding content that already sits in one of
-     * the editor's own packages would read the whole table on every listing.
+     * Both existing indexes of the table start with the package id, so such a lookup would otherwise read the whole
+     * table, which the bypass guard does on every publish.
      *
      * @param sql open connection of the running migration.
      */

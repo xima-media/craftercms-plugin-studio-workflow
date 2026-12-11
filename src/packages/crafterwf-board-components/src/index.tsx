@@ -1,3 +1,11 @@
+/**
+ * Entry of the widget bundle: registers every widget Studio can mount from this plugin and starts the global Studio
+ * hooks once the bundle loads. Which of these widgets Studio actually shows is decided by the plugin descriptor.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 import { PluginDescriptor } from '@craftercms/studio-ui';
 import Board from './components/Board';
 import OpenBoardDialogPanelButton from './components/OpenBoardDialogPanelButton';
@@ -15,7 +23,6 @@ import RecycleBinToolbarButton from './components/recycleBin/RecycleBinToolbarBu
 import WorkflowBypassGuard from './components/workflowBypass/WorkflowBypassGuard';
 import WorkflowBypassGuardHost from './components/workflowBypass/WorkflowBypassGuardHost';
 import { mountWorkflowStudioHooks } from './utils/mountWorkflowStudioHooks';
-import MyUnpublishedWorkDashlet from './components/dashboard/MyUnpublishedWorkDashlet';
 import ProjectToolsConfiguration from './components/projectTools/ProjectToolsConfiguration';
 import { projectToolsConfigurationWidgetId } from './consts';
 import { locales } from './i18n/locales';
@@ -42,7 +49,6 @@ const plugin: PluginDescriptor = {
     // Legacy site ui.xml widget id (renamed during recycle bin work).
     'org.rd.plugin.crafterwf.recycleBinPanel': RecycleBinDialog,
     'org.rd.plugin.crafterwf.workflowBypassGuard': WorkflowBypassGuardHost,
-    'org.rd.plugin.crafterwf.myUnpublishedWorkDashlet': MyUnpublishedWorkDashlet,
     [projectToolsConfigurationWidgetId]: ProjectToolsConfiguration
   }
 };
@@ -62,7 +68,6 @@ export {
   RecycleBinDialog,
   RecycleBinToolbarButton,
   WorkflowBypassGuard,
-  MyUnpublishedWorkDashlet,
   ProjectToolsConfiguration,
   projectToolsConfigurationWidgetId
 };

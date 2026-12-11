@@ -47,7 +47,6 @@ Root object:
 | `position` | number | no | Sort order in admin list (default `0`) |
 | `isDefault` | boolean | no | Default board when `workflowId` is omitted |
 | `steps` | array | yes | Ordered workflow steps |
-| `packageBuilder` | object | no | Package builder configuration for the **My unpublished content** dashlet (see below) |
 | `createListeners` | array | no | Content **create** event listeners (see below) |
 | `editListeners` | array | no | Content **edit** event listeners (see below) |
 | `flowLayout` | object | no | React Flow node positions keyed by step id (see [Workflow flow editor](#workflow-flow-editor)) |
@@ -113,50 +112,6 @@ Example listener block:
 ],
 "editListeners": []
 ```
-
-### Package builder
-
-A workflow carrying a `packageBuilder` block takes part in the **My unpublished content** dashlet: editors see their own unpublished content matching its rules and package a selection of it in one step. Several workflows may carry the block. The dashlet then bundles across all of them, and a selection produces one package per matching workflow.
-
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `stepId` | string | yes | Step new packages are created in; must be a step of this workflow |
-| `titlePrefix` | string | yes | Prepended to the title the editor enters; supports `{date}` and `{creator}` |
-| `contentTypeFilters` | array | no | Content type rules |
-| `contentTypeFilters[].contentType` | string | no | Content type path; empty = **every content item under `/site/`** |
-| `contentTypeFilters[].pathRegex` | string | no | Java regex against the content path; empty = any path |
-| `assetFilters` | array | no | Static asset rules |
-| `assetFilters[].category` | string | no | Asset category key; empty = any static asset |
-| `assetFilters[].pathRegex` | string | no | Java regex against the content path; empty = any path |
-
-At least one rule is required, counted across both lists, so a configuration holding only static asset rules is valid. The rule groups of both lists are OR-joined.
-
-**Content type rules** reach items under **`/site/`** that carry a content type, pages, components and the level descriptor alike. An empty `contentType` means `path LIKE '/site/%' AND content_type_id IS NOT NULL`, a set type means `path LIKE '/site/%' AND content_type_id = …`. Bounding the rule by path rather than by a list of system types keeps it whole when Studio adds one.
-
-**Static asset rules** reach uploaded files, matched by MIME type. Valid category keys are `image`, `video`, `audio` and `document`, the last one covering PDF, RTF and the office formats. An empty `category` is the union of the four. An unknown key fails the save. Configurations store the key, never the pattern, so the list can grow without touching what is saved. Studio derives the MIME type from the file extension, so a file whose extension it does not know falls under no category.
-
-Matching is the package builder's own (`PackageBuilderJson.matchesAnyRule`). With the content event listeners it shares general tools such as `PathRegexMatcher` and the definition file both blocks live in.
-
-The prefix is never shown to the editor and is prepended on creation, trimmed as saved — put the separator into its last visible character (`Package -`). `{date}` is the **editor's** local day as an ISO string, sent by the dashlet so the title does not carry the server's time zone; `{creator}` resolves to the first and last name of the requesting user, falling back to the login name. An unknown placeholder stays as text.
-
-```json
-"packageBuilder": {
-  "stepId": "backlog",
-  "titlePrefix": "Work package {date} -",
-  "contentTypeFilters": [
-    { "contentType": "/page/page_generic", "pathRegex": "" },
-    { "contentType": "", "pathRegex": "^/site/components/news/.*" }
-  ],
-  "assetFilters": [
-    { "category": "image", "pathRegex": "" },
-    { "category": "", "pathRegex": "^/static-assets/documents/.*" }
-  ]
-}
-```
-
-Configured in **Project Tools → Workflows → Edit workflow → Package builder**. A block that is missing disables the feature. A block that is present but incomplete fails the save, because half filled is unfinished rather than disabled. **Clear configuration** empties the name prefix and both rule lists in one go, which is what turns the feature off for the workflow again. Path patterns are validated against Java on save and evaluated by MariaDB when the dashlet lists, see [API_CONTRACT.md](./API_CONTRACT.md#package-buildercontentjson).
-
-Package builder and content event listeners do not exclude each other: content a listener picks up is packaged on save and therefore never shows up in the dashlet.
 
 Example (abbreviated):
 

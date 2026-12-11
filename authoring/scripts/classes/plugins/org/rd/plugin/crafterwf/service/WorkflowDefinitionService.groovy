@@ -6,7 +6,6 @@ import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import plugins.org.rd.plugin.crafterwf.model.StepActionType
 import plugins.org.rd.plugin.crafterwf.util.EventListenerJson
-import plugins.org.rd.plugin.crafterwf.util.PackageBuilderJson
 import plugins.org.rd.plugin.crafterwf.util.WorkflowBeanLookup
 import plugins.org.rd.plugin.crafterwf.util.WorkflowDefinitionSupport
 
@@ -64,8 +63,7 @@ class WorkflowDefinitionService {
                 WorkflowDefinitionSupport.toStepDto(it)
             },
             createListeners : EventListenerJson.toListenerDtos(definition.createListeners),
-            editListeners   : EventListenerJson.toListenerDtos(definition.editListeners),
-            packageBuilder  : PackageBuilderJson.toPackageBuilderDto(definition.packageBuilder)
+            editListeners   : EventListenerJson.toListenerDtos(definition.editListeners)
         ]
     }
 
@@ -147,7 +145,7 @@ class WorkflowDefinitionService {
 
     Map saveWorkflowDefinition(String siteId, String workflowId, Map workflowFields, List stepsInput, Long userId,
                                Closure reassignPackagesFn, List createListenersInput = null,
-                               List editListenersInput = null, def packageBuilderInput = null) {
+                               List editListenersInput = null) {
         def existing = loadDefinition(siteId, workflowId)
         def existingLookup = WorkflowDefinitionSupport.stepLookup(existing)
         def existingIds = existingLookup.keySet() as Set
@@ -219,9 +217,6 @@ class WorkflowDefinitionService {
         def editListeners = editListenersInput != null
             ? EventListenerJson.normalizeListeners(editListenersInput, normalizedSteps, 'editListeners')
             : EventListenerJson.toListenerDtos(existing.editListeners)
-        def packageBuilder = packageBuilderInput != null
-            ? PackageBuilderJson.normalizePackageBuilder(packageBuilderInput, normalizedSteps, 'packageBuilder')
-            : PackageBuilderJson.toPackageBuilderDto(existing.packageBuilder)
 
         def definition = [
             id              : workflowId,
@@ -233,7 +228,6 @@ class WorkflowDefinitionService {
             steps           : normalizedSteps,
             createListeners : createListeners,
             editListeners   : editListeners,
-            packageBuilder  : packageBuilder,
             bypassWarningMessage: workflowFields?.bypassWarningMessage?.toString() ?:
                 existing.bypassWarningMessage?.toString() ?: '',
             allowUiBypass       : workflowFields?.allowUiBypass != null

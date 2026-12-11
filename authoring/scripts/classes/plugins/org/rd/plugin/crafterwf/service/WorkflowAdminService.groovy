@@ -93,8 +93,7 @@ class WorkflowAdminService {
     }
 
     Map saveWorkflowDefinition(String siteId, String workflowId, Map workflowFields, List stepsInput, Long userId,
-                               List createListeners = null, List editListeners = null,
-                               def packageBuilder = null) {
+                               List createListeners = null, List editListeners = null) {
         definitionService.loadDefinition(siteId, workflowId)
         if (!stepsInput || stepsInput.isEmpty()) {
             throw new IllegalArgumentException('At least one workflow step is required')
@@ -108,8 +107,7 @@ class WorkflowAdminService {
                 }
             },
             createListeners,
-            editListeners,
-            packageBuilder
+            editListeners
         )
         return getWorkflow(siteId, workflowId)
     }

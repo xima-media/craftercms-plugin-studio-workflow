@@ -58,14 +58,7 @@ import {
 import { defaultContentRule, defaultRoleRule } from '../../stepRules';
 import { commonMessages } from '../../i18n/commonMessages';
 import { EditorEventListener, mapDetailListeners } from '../../eventListeners';
-import {
-  EditorPackageBuilder,
-  mapDetailPackageBuilder,
-  toPackageBuilderPayload,
-  validatePackageBuilder
-} from '../../packageBuilder';
 import WorkflowEventListenersSection from './WorkflowEventListenersSection';
-import WorkflowPackageBuilderSection from './WorkflowPackageBuilderSection';
 import WorkflowStepRulesDialog from './WorkflowStepRulesDialog';
 import WorkflowStepsFlowView, {
   buildDefaultRowLayout,
@@ -227,10 +220,6 @@ const messages = defineMessages({
   eventListeners: {
     id: 'org.rd.plugin.crafterwf.workflowEditorDialog.eventListeners',
     defaultMessage: 'Content event listeners'
-  },
-  packageBuilder: {
-    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.packageBuilder',
-    defaultMessage: 'Package builder'
   }
 });
 
@@ -303,8 +292,8 @@ function mapDetailSteps(steps: WorkflowStepDto[]): EditorStep[] {
 }
 
 /**
- * Dialog for editing one workflow definition: its steps on the flow canvas, the details and bypass guard settings, the
- * content event listeners and the package builder, validated on the client before the whole definition is saved.
+ * Dialog for editing one workflow definition: its steps on the flow canvas, the details and bypass guard settings and
+ * the content event listeners, validated on the client before the whole definition is saved.
  *
  * @param props dialog state, the definition to edit and the callbacks, see {@link WorkflowEditorDialogProps}.
  * @return the dialog, which keeps itself open and shows the error when saving fails.
@@ -334,7 +323,6 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
   const [rulesStepIndex, setRulesStepIndex] = useState<number | null>(null);
   const [createListeners, setCreateListeners] = useState<EditorEventListener[]>([]);
   const [editListeners, setEditListeners] = useState<EditorEventListener[]>([]);
-  const [packageBuilder, setPackageBuilder] = useState<EditorPackageBuilder>(mapDetailPackageBuilder(null));
   const stepSettingsRef = useRef<HTMLDivElement>(null);
 
   const selectedStepIndex = useMemo(
@@ -363,9 +351,6 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
         mapDetailListeners(detail.createListeners ?? detail.workflow.createListeners, defaultStepId)
       );
       setEditListeners(mapDetailListeners(detail.editListeners ?? detail.workflow.editListeners, defaultStepId));
-      setPackageBuilder(
-        mapDetailPackageBuilder(detail.packageBuilder ?? detail.workflow.packageBuilder, defaultStepId)
-      );
       setError(undefined);
       setValidationError(null);
     }
@@ -525,11 +510,6 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
       setValidationError(formatMessage(messages.invalidEventListener));
       return;
     }
-    const packageBuilderError = validatePackageBuilder(packageBuilder, formatMessage);
-    if (packageBuilderError) {
-      setValidationError(packageBuilderError);
-      return;
-    }
 
     setValidationError(null);
     setSaving(true);
@@ -560,7 +540,6 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
         packageNamePrefix: listener.packageNamePrefix.trim(),
         stepId: listener.stepId
       })),
-      packageBuilder: toPackageBuilderPayload(packageBuilder),
       steps: steps.map((step, index) => ({
         id: step.id,
         clientKey: step.clientKey,
@@ -927,21 +906,6 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
                     editListeners={editListeners}
                     onCreateListenersChange={setCreateListeners}
                     onEditListenersChange={setEditListeners}
-                  />
-                </AccordionDetails>
-              </Accordion>
-
-              <Accordion disableGutters elevation={0} sx={{ border: 1, borderColor: 'divider', borderRadius: 1 }}>
-                <AccordionSummary expandIcon={<ExpandMoreRoundedIcon />}>
-                  <Typography variant="subtitle1" fontWeight={600}>
-                    {formatMessage(messages.packageBuilder)}
-                  </Typography>
-                </AccordionSummary>
-                <AccordionDetails>
-                  <WorkflowPackageBuilderSection
-                    steps={steps}
-                    packageBuilder={packageBuilder}
-                    onPackageBuilderChange={setPackageBuilder}
                   />
                 </AccordionDetails>
               </Accordion>

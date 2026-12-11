@@ -67,8 +67,8 @@ SITE_ID=demo WORKFLOW_ID=editorial ./scripts/run-api-tests.sh --smoke
 |-------|------|----------------|
 | `smoke` | `--smoke` | Auth + all GET read endpoints |
 | `auth` | `--suite auth` | Token and schema status |
-| `read` | `--suite read` | Admin, board, packages, comments, tasks, notifications, audit, package builder (GET) |
-| `mutations` | `--suite mutations` | Create/update packages, comments, tasks, notifications, admin workflow CRUD, package builder |
+| `read` | `--suite read` | Admin, board, packages, comments, tasks, notifications, audit (GET) |
+| `mutations` | `--suite mutations` | Create/update packages, comments, tasks, notifications, admin workflow CRUD |
 | `admin` | `--suite admin` | Admin workflow read + create/save/delete |
 | `negative` | `--suite negative` | Missing params, invalid IDs |
 | `cleanup` | `--suite cleanup` | Archive test package, delete temp workflow |
@@ -94,14 +94,12 @@ scripts/tests/
     ├── 10-read-admin.sh
     ├── 11-read-workflow.sh
     ├── 12-read-comments-tasks-notifications.sh
-    ├── 13-read-package-builder.sh
     ├── 20-mutations-workflow-package.sh
     ├── 21-mutations-comments.sh
     ├── 22-mutations-tasks.sh
     ├── 23-mutations-notifications.sh
     ├── 24-mutations-admin.sh
     ├── 25-mutations-workflow-publishing.sh
-    ├── 26-mutations-package-builder.sh
     ├── 30-cleanup.sh
     └── 90-negative.sh
 ```
