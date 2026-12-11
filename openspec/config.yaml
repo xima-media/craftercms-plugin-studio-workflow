@@ -12,3 +12,24 @@ rules:
   tasks:
     - Every task group that changes behavior, configuration or API includes a task to bring the affected files under docs/ in line with the change.
     - The last task group verifies the change as described in the CLAUDE.md sections "Frontend-Build", "Änderung ins laufende Crafter bringen" and "Änderung prüfen", and refers to them instead of repeating the commands.
+
+lifecycle:
+  actions:
+    independent-review:
+      title: Independent review before handover
+      instructions: |
+        Start a subagent of type general-purpose. Give it only the name of the change, no summary of
+        the implementation. It reads proposal.md, design.md and tasks.md of the change and the diff
+        against the last commit, and checks:
+        - every ticked task is implemented as described
+        - the conventions from the CLAUDE.md files are followed
+        - docs/ and CLAUDE.md reflect the new state
+        - nothing that the change removes or replaces is left behind
+        It reports findings only and changes nothing.
+        Fix the findings and have it check again until nothing is open. Do not fix findings that need
+        a functional decision; present them to the developer instead.
+        At the end, tell the developer what the review found and what you changed.
+  triggers:
+    - on: change.apply.completed
+      action: independent-review
+      mode: auto
