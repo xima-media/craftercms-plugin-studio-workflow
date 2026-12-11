@@ -1,8 +1,11 @@
 # Plugin: Crafter Workflow Board
 
-Kanban-Workflow für Studio: Board, Pakete, Kommentare, Aufgaben, Benachrichtigungen, Kalender,
-Papierkorb und ein Bypass-Guard, gestützt auf ein eigenes MariaDB-Schema. Der fachliche Stand steht
-in `docs/`, allen voran `docs/README.md`, `docs/FUNCTIONAL_SPEC.md` und `docs/API_CONTRACT.md`.
+Workflow-Erweiterung für CrafterCMS Studio. Sie bildet redaktionelle Prozesse mit definierten Schritten
+wie Erstellung, Prüfung, Freigabe und Veröffentlichung im System ab, mit Rollen, Berechtigungen und
+nachvollziehbarer Protokollierung. Inhalte durchlaufen die Schritte gebündelt in Paketen, die Daten
+liegen in einem eigenen MariaDB-Schema. Die Oberfläche wird für Version 1.0.0 neu konzipiert, die
+heutige Umsetzung ist dafür nicht maßgeblich. Der fachliche Stand steht in `docs/`, allen voran
+`docs/README.md`, `docs/FUNCTIONAL_SPEC.md` und `docs/API_CONTRACT.md`.
 
 Das Plugin ist ein Fork von `russdanner/plugin-studio-workflow`, wird aber eigenständig
 weiterentwickelt. Kompatibilität zum Upstream ist kein Ziel. Upstream kann bei Bedarf einzelne

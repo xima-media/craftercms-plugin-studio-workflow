@@ -237,16 +237,21 @@ Configured per workflow in **Project Tools → Workflows → Edit workflow → P
 
 ## Studio widgets
 
-| Widget ID | Purpose |
-|-----------|---------|
-| `openBoardButton` | Open kanban dialog (Tools panel; see [Tools panel workflow label](#tools-panel-workflow-label)) |
-| `board` | Kanban board component |
-| `notificationsToolbarButton` / `notificationsPanel` | Notification bell and inbox |
-| `tasksToolbarButton` / `tasksPanel` | Tasks list |
-| `contentCommentsToolbarButton` / `contentCommentsPanel` | Content-scoped comments |
-| `recycleBinToolbarButton` / `recycleBinDialog` | Recycle bin — [RECYCLE_BIN.md](./RECYCLE_BIN.md) |
-| `projectToolsConfiguration` | Project Tools admin (General, Workflows, Audit Log) |
-| `myUnpublishedWorkDashlet` | Dashboard dashlet — own unpublished content, packaged in one step |
+The bundle registers every widget below. The plugin descriptor wires only those marked as wired; the others can be added to the site's `config/studio/ui.xml` by hand.
+
+| Widget ID | Purpose | Wired |
+|-----------|---------|-------|
+| `openBoardButton` | Open kanban dialog (Tools panel; see [Tools panel workflow label](#tools-panel-workflow-label)) | ✅ |
+| `board` | Kanban board component | ✅ |
+| `workflowBypassGuard` | Hidden host of the workflow bypass guard, renders no UI of its own; see [WORKFLOW_BYPASS_GUARD.md](./WORKFLOW_BYPASS_GUARD.md) | ✅ |
+| `activeWorkflowsToolbarButton` | Packages of the page open in preview | ❌ |
+| `notificationsToolbarButton` / `notificationsPanel` | Notification bell and inbox | ❌ |
+| `tasksToolbarButton` / `tasksPanel` | Tasks list | ❌ |
+| `contentCommentsToolbarButton` / `contentCommentsPanel` | Content-scoped comments | ❌ |
+| `recycleBinToolbarButton` / `recycleBinDialog` | Recycle bin, see [RECYCLE_BIN.md](./RECYCLE_BIN.md) | ❌ |
+| `projectToolsConfiguration` | Project Tools admin (General, Workflows, Audit Log) | ✅ |
+| `calendarToolbarButton` / `calendarDialog` | Site calendar of tasks and package due dates | ❌ |
+| `myUnpublishedWorkDashlet` | Dashboard dashlet: own unpublished content, packaged in one step | ❌ |
 
 ## User workflows
 
