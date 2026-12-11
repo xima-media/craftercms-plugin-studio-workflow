@@ -4,10 +4,10 @@ Kanban-Workflow für Studio: Board, Pakete, Kommentare, Aufgaben, Benachrichtigu
 Papierkorb und ein Bypass-Guard, gestützt auf ein eigenes MariaDB-Schema. Der fachliche Stand steht
 in `docs/`, allen voran `docs/README.md`, `docs/FUNCTIONAL_SPEC.md` und `docs/API_CONTRACT.md`.
 
-Das Plugin ist ein Fork von `russdanner/plugin-studio-workflow`. Teile werden womöglich upstream
-zurückgeführt, deshalb keine strukturellen Umbauten ohne Anlass. Dazu gehört, dass
-`scripts/install-plugin.sh` und die Schema-Skripte weiter funktionieren müssen, auch wenn hier ein
-anderer Weg gegangen wird.
+Das Plugin ist ein Fork von `russdanner/plugin-studio-workflow`, wird aber eigenständig
+weiterentwickelt. Kompatibilität zum Upstream ist kein Ziel. Upstream kann bei Bedarf einzelne
+Änderungen übernehmen. Das Plugin wird trotzdem nicht neu gebaut: Bestehendes bleibt, solange es
+keinen Anlass gibt, es umzubauen.
 
 ## Identität
 
