@@ -1,0 +1,14 @@
+schema: spec-driven
+
+context: |
+  Language: German
+  All artifacts must be written in German.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+  Technical terms, identifiers and code stay in English.
+  The files under docs/ are written in English for users of the plugin and are not part of the OpenSpec artifacts.
+  How to build, deploy and verify a change is defined in the plugin's CLAUDE.md.
+
+rules:
+  tasks:
+    - Every task group that changes behavior, configuration or API includes a task to bring the affected files under docs/ in line with the change.
+    - The last task group verifies the change as described in the CLAUDE.md sections "Frontend-Build", "Änderung ins laufende Crafter bringen" and "Änderung prüfen", and refers to them instead of repeating the commands.
