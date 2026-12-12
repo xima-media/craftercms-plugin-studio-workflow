@@ -99,7 +99,7 @@ See [CANONICAL_MODEL.md](./CANONICAL_MODEL.md) and [ARCHITECTURE_DIAGRAM.md](./A
 | Visual workflow flow editor (React Flow, transitions, layout) | ✅ |
 | Step role/content rules (JSON) | ✅ |
 | Step publish actions on package move | ✅ |
-| Package due dates | ✅ |
+| Package due dates (API only, hidden on the board) | ✅ |
 | Recycle bin (soft-delete, restore) | ✅ |
 | Per-workflow RBAC tables, Groovy hooks | ❌ deferred |
 

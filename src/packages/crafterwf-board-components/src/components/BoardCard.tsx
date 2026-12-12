@@ -77,6 +77,9 @@ function coverColorForCss(color: string | undefined | null): string | undefined 
   return coverColorToMuiColor(color) ?? (color?.trim() || undefined);
 }
 
+// Hidden for version 1.0.0; the due date keeps working in the API and stays stored.
+const SHOW_PACKAGE_DUE_DATE = false;
+
 const emptyDetails: CardDetailsRecord = {
   attachedContentItems: null,
   attachedDocuments: null,
@@ -108,8 +111,8 @@ const messages = defineMessages({
 });
 
 /**
- * Card of a package on the board together with its details dialog, where title, description, due date, attachments
- * and comments are edited.
+ * Card of a package on the board together with its details dialog, where title, description, attachments and comments
+ * are edited, and the due date while {@link SHOW_PACKAGE_DUE_DATE} is set.
  *
  * @param props see {@link BoardCardProps}.
  *
@@ -720,9 +723,9 @@ const BoardCard = ({
             description={packageDescription}
             onSaveDescription={handleSaveDescription}
             savingDescription={savingDescription}
-            dueOn={packageDueOn}
-            onDueOnChange={handleDueOnChange}
-            savingDueOn={savingDueOn}
+            dueOn={SHOW_PACKAGE_DUE_DATE ? packageDueOn : undefined}
+            onDueOnChange={SHOW_PACKAGE_DUE_DATE ? handleDueOnChange : undefined}
+            savingDueOn={SHOW_PACKAGE_DUE_DATE ? savingDueOn : undefined}
             auditRefreshKey={auditRefreshKey}
             onRemoveAttachment={handleRemoveAttachment}
             onRemoveContentItem={handleRemoveContentItem}
