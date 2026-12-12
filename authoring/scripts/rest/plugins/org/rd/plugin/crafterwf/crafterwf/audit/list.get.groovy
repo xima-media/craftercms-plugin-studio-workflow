@@ -1,5 +1,4 @@
 import plugins.org.rd.plugin.crafterwf.WorkflowContext
-import plugins.org.rd.plugin.crafterwf.service.AuditLogService
 import plugins.org.rd.plugin.crafterwf.util.RestParams
 
 def siteId = WorkflowContext.requireSiteId(params)
@@ -20,11 +19,7 @@ def filters = [
     sortOrder : params.sortOrder
 ]
 
-if (params.from) {
-    filters.fromDate = AuditLogService.parseDateFilter(params.from)
-}
-if (params.to) {
-    filters.toDate = AuditLogService.parseDateFilter(params.to)
-}
+filters.fromDate = RestParams.optionalDateTime(params, 'from')
+filters.toDate = RestParams.optionalDateTime(params, 'to')
 
 return ctx.auditLogService.search(siteId, filters)

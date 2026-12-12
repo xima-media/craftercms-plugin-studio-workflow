@@ -305,7 +305,8 @@
       "suite": "12-read-comments-notifications",
       "params": [
         "page",
-        "pageSize"
+        "pageSize",
+        "from"
       ],
       "description": "Paginated audit log"
     },

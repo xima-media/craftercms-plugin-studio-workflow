@@ -52,7 +52,7 @@ Paginated, filterable search for site administrators and Project Tools.
 | `targetType` | `package` or `workflow` |
 | `targetId` | Exact target ID |
 | `q` / `query` | LIKE search on note, username, target_id, operation |
-| `from`, `to` | Date range on `created_on` |
+| `from`, `to` | Inclusive date range on `created_on`, formats see [API_CONTRACT.md](./API_CONTRACT.md#auditlistjson) |
 | `page` | Page number (default 1) |
 | `pageSize` | Page size (default 50, max 200) |
 

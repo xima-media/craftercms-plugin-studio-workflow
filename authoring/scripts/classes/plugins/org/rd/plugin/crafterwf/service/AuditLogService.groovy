@@ -3,6 +3,13 @@ package plugins.org.rd.plugin.crafterwf.service
 import plugins.org.rd.plugin.crafterwf.dao.AuditLogDao
 import plugins.org.rd.plugin.crafterwf.model.AuditTargetType
 
+/**
+ * Records plugin actions in the audit log and searches it with filters and paging.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 class AuditLogService {
 
     private final AuditLogDao auditLogDao
@@ -60,28 +67,5 @@ class AuditLogService {
             note       : row.note,
             createdOn  : row.createdOn
         ]
-    }
-
-    static Date parseDateFilter(value) {
-        if (value == null || (value instanceof String && !value.trim())) {
-            return null
-        }
-        if (value instanceof Date) {
-            return value
-        }
-        def text = value.toString().trim()
-        try {
-            return javax.xml.bind.DatatypeConverter.parseDateTime(text.endsWith('Z') ? text : text + 'Z').time
-        } catch (Exception ignored) {
-        }
-        try {
-            return Date.parse('yyyy-MM-dd', text)
-        } catch (Exception ignored) {
-        }
-        try {
-            return Date.parse('yyyy-MM-dd\'T\'HH:mm:ss', text)
-        } catch (Exception e) {
-            throw new IllegalArgumentException("Invalid date filter: ${text}")
-        }
     }
 }

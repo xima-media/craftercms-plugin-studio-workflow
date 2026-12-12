@@ -342,7 +342,7 @@ See [AUDIT_LOG.md](./AUDIT_LOG.md).
 | `targetType` | `package`, `workflow` |
 | `targetId` | Exact target ID |
 | `q` / `query` | Search note, username, target_id, operation |
-| `from`, `to` | Date range |
+| `from`, `to` | Inclusive date range; `yyyy-MM-dd` or an ISO timestamp from minutes on, values without a zone read as UTC; a date alone means midnight UTC, so `to=2026-12-20` excludes that day |
 | `page`, `pageSize` | Pagination |
 
 **Response:** `{ entries, total, page, pageSize, totalPages, hasNextPage, hasPreviousPage }`
