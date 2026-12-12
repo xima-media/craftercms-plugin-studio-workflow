@@ -110,23 +110,26 @@ class RestParams {
     }
 
     /**
-     * Parses an ISO timestamp, read as UTC when it carries no zone, or else the first of {@code yyyy-MM-dd},
-     * {@code yyyy-MM-dd'T'HH:mm} and {@code yyyy-MM-dd'T'HH:mm:ss} that matches, in the server's time zone.
+     * Parses {@code yyyy-MM-dd} or an ISO timestamp from minutes on, optionally with seconds, fraction and a zone
+     * ({@code Z} or {@code ±hh:mm}), reading values without a zone as UTC regardless of the server's time zone.
      *
      * @param text the trimmed value.
-     * @return the parsed date, null when no format matches.
+     * @return the parsed instant, midnight UTC for a date alone, null when the value has none of these formats.
      */
     private static Date parseDateTime(String text) {
+        def normalized = text.matches(/\d{4}-\d{2}-\d{2}/) ? text + 'T00:00' : text
+        if (!normalized.matches(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?/)) {
+            return null
+        }
+        // xsd:dateTime requires seconds and reads a value without a zone in the server's time zone.
+        normalized = normalized.replaceFirst(/^(.{10}T\d{2}:\d{2})(?!:)/, '$1:00')
+        if (!normalized.matches(/.*(Z|[+-]\d{2}:\d{2})/)) {
+            normalized += 'Z'
+        }
         try {
-            return javax.xml.bind.DatatypeConverter.parseDateTime(text.endsWith('Z') ? text : text + 'Z').time
+            return javax.xml.bind.DatatypeConverter.parseDateTime(normalized).time
         } catch (Exception ignored) {
+            return null
         }
-        for (String pattern : ['yyyy-MM-dd', 'yyyy-MM-dd\'T\'HH:mm', 'yyyy-MM-dd\'T\'HH:mm:ss']) {
-            try {
-                return Date.parse(pattern, text)
-            } catch (Exception ignored) {
-            }
-        }
-        return null
     }
 }

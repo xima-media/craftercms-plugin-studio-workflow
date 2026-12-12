@@ -21,6 +21,34 @@ api_post workflow-package/update-due-on \
   "dueOn=2030-06-15"
 assert_http_2xx "POST workflow-package/update-due-on"
 
+# Values without a zone are read as UTC, values with an offset keep their instant.
+for due_case in \
+  "2026-12-20T09:30:00.000Z|2026-12-20T09:30:00Z" \
+  "2026-12-20T10:30|2026-12-20T10:30:00Z" \
+  "2026-12-20T10:30:00+01:00|2026-12-20T09:30:00Z" \
+  "2026-12-20|2026-12-20T00:00:00Z"; do
+  due_input="${due_case%%|*}"
+  due_expected="${due_case#*|}"
+  api_post workflow-package/update-due-on \
+    "workflowPackageId=${FIX_PACKAGE_ID}" \
+    "dueOn=${due_input}"
+  assert_http_2xx "POST workflow-package/update-due-on (${due_input})"
+  api_get workflow-package/get "workflowPackageId=${FIX_PACKAGE_ID}"
+  assert_result_field "dueOn read back (${due_input})" '.workflowPackage.dueOn' "${due_expected}"
+done
+
+api_post workflow-package/update-due-on \
+  "workflowPackageId=${FIX_PACKAGE_ID}" \
+  "dueOn=tomorrow"
+if [[ ! "${LAST_HTTP_STATUS}" =~ ^2 ]]; then
+  test_pass "POST workflow-package/update-due-on (invalid) is rejected"
+else
+  test_fail "POST workflow-package/update-due-on (invalid) is rejected" "got HTTP ${LAST_HTTP_STATUS}"
+fi
+api_get workflow-package/get "workflowPackageId=${FIX_PACKAGE_ID}"
+# due_expected still holds the value the last loop case stored.
+assert_result_field "dueOn unchanged after invalid value" '.workflowPackage.dueOn' "${due_expected}"
+
 api_post workflow-package/attach-content \
   "workflowPackageId=${FIX_PACKAGE_ID}" \
   "contentPath=${TEST_CONTENT_PATH}" \

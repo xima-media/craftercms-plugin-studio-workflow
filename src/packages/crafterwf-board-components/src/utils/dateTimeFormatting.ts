@@ -48,24 +48,20 @@ export function toDateTimeInputValue(value?: string | null): string {
 }
 
 /**
- * Converts the value of a date or datetime input field into the timestamp format the plugin's REST scripts accept,
- * filling in missing seconds and, for a date alone, midnight.
+ * Converts the value of a date or datetime input field, or a timestamp the server delivered, into a UTC instant as
+ * `yyyy-MM-ddTHH:mm:ss.sssZ`, reading values without a zone in the browser's local time.
  *
- * @param value input value as `yyyy-MM-dd` or `yyyy-MM-ddTHH:mm`, may be empty
- * @return the timestamp, null for no value, or the trimmed input unchanged in any other format
+ * @param value `yyyy-MM-dd` (local midnight), `yyyy-MM-ddTHH:mm` or an ISO timestamp with zone, may be empty
+ * @return the instant, null for no value, or the trimmed input unchanged when it does not parse
  */
 export function toApiDateTime(value?: string | null): string | null {
   if (!value?.trim()) {
     return null;
   }
   const trimmed = value.trim();
-  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(trimmed)) {
-    return `${trimmed}:00`;
-  }
-  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-    return `${trimmed}T00:00:00`;
-  }
-  return trimmed;
+  // Date reads a bare date as UTC midnight but a date with time as local time, so a bare date gets a time.
+  const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(trimmed) ? `${trimmed}T00:00` : trimmed);
+  return Number.isNaN(date.getTime()) ? trimmed : date.toISOString();
 }
 
 /**
