@@ -9,7 +9,6 @@ Provide a **visual workflow board inside CrafterCMS Studio** so editorial teams 
 - Define workflow steps by creating and arranging **WorkflowSteps** (kanban columns)
 - Track work as **WorkflowPackages** moving between steps
 - Link CrafterCMS content (pages, components, assets) to packages
-- Attach **external links** to packages
 - Discuss work via **comments** on packages and content paths
 - Receive **in-app notifications** for mentions and workflow bypasses
 - Review an **audit log** of package actions
@@ -98,17 +97,16 @@ Comments shown in package detail are loaded via `CommentService` by target — n
 | Move | Drag or API; renumbers the target step to gap-free multiples of 1000; audit `package_step_changed` when step changes |
 | Archive | Soft close (`status = archived`) |
 | Due date | Optional; stored as a UTC instant and delivered as ISO 8601 with `Z`; entered and shown in the browser's local time, but currently hidden on the board and set only through the API; `workflow-package/update-due-on` accepts `yyyy-MM-dd` or an ISO timestamp from minutes on, reading values without a zone as UTC; audit `package_modified` |
-| View details | Description, content refs, links, comments |
+| View details | Description, content refs, comments |
 
-### C3 — Content and link attachments
+### C3 — Content attachments
 
 From a package action menu:
 
 1. **New page** — new-content dialog; on save, attach to package
 2. **New component** — same, rooted at `/site/components`
 3. **Existing content** — Site Search select mode
-4. **External link** — URL with display name
-5. **Remove attachment** — detach content ref or link
+4. **Remove attachment** — detach content ref
 
 ### C4 — Comments
 

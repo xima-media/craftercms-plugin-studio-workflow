@@ -195,13 +195,6 @@ const BoardCard = ({
               path: contentPath
             });
             pathsToFetch.add(contentPath);
-          } else if (attachment.url && !attachment.url.includes('contentId=undefined')) {
-            documentItems.push({
-              id: attachment.id,
-              name: resolveAttachmentDisplayName(attachment, formatMessage),
-              url: assetUrl,
-              path: contentPath || attachment.url
-            });
           }
         });
 
@@ -437,8 +430,7 @@ const BoardCard = ({
       return;
     }
 
-    const attachmentType = attachment._type === 'link' ? 'link' : 'content';
-    removeAttachment(siteId, card.id, attachment.id, attachmentType).subscribe({
+    removeAttachment(siteId, card.id, attachment.id).subscribe({
       next: () => handleDetailsChanged(),
       error(e) {
         console.error(e);
@@ -456,7 +448,7 @@ const BoardCard = ({
       return;
     }
 
-    removeAttachment(siteId, card.id, attachment.id, 'content').subscribe({
+    removeAttachment(siteId, card.id, attachment.id).subscribe({
       next: () => handleDetailsChanged(),
       error(e) {
         console.error(e);

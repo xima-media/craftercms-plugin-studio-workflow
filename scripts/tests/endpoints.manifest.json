@@ -192,10 +192,9 @@
       "suite": "20-mutations-workflow-package",
       "params": [
         "workflowPackageId",
-        "attachmentId",
-        "attachmentType"
+        "attachmentId"
       ],
-      "description": "Remove content or link attachment",
+      "description": "Remove content attachment",
       "httpNote": "Served by *.get.groovy (Crafter plugin REST convention)"
     },
     {
@@ -406,7 +405,6 @@
     "workflow-step/create",
     "workflow-step/update",
     "workflow-step/delete",
-    "workflow-step/reorder",
-    "workflow-package/attach-link"
+    "workflow-step/reorder"
   ]
 }

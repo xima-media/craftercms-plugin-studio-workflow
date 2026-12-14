@@ -11,7 +11,7 @@ Canonical entity names: [CANONICAL_MODEL.md](./CANONICAL_MODEL.md).
 | Schema name | `` `crafter-workflow` `` (hardcoded in `WorkflowDb`) |
 | DB user | Same as Studio (`crafter` or equivalent) |
 | Table references | Fully qualified: `` `crafter-workflow`.wf_workflow `` |
-| Latest version | **17** (`SchemaMigrator.LATEST_SCHEMA_VERSION`) |
+| Latest version | **18** (`SchemaMigrator.LATEST_SCHEMA_VERSION`) |
 
 ### Database privileges
 
@@ -96,16 +96,6 @@ erDiagram
         datetime created_on
     }
 
-    wf_workflow_package_link {
-        char36 id PK
-        char36 workflow_package_id FK
-        varchar site_id
-        varchar name
-        varchar url
-        int sort_order
-        datetime created_on
-    }
-
     wf_comment {
         char36 id PK
         varchar site_id
@@ -163,7 +153,6 @@ erDiagram
     wf_workflow ||--o{ wf_workflow_package : contains
     wf_workflow_step ||--o{ wf_workflow_package : holds
     wf_workflow_package ||--o{ wf_workflow_package_content_ref : content
-    wf_workflow_package ||--o{ wf_workflow_package_link : links
     wf_workflow_package ||--o{ wf_comment : "logical target only"
     wf_notification }o--o| wf_workflow_package : "optional target"
 ```
@@ -185,9 +174,7 @@ flowchart TB
 
     subgraph PackageContents["Package-owned"]
         CR[wf_workflow_package_content_ref]
-        LK[wf_workflow_package_link]
         P --> CR
-        P --> LK
     end
 
     subgraph Collaboration["Collaboration — independent"]
@@ -239,9 +226,9 @@ A **WorkflowPackage** in one step at a time.
 | `status` | `active` \| `archived` |
 | `created_by_username` | Creator name snapshot (V015); `NULL` for packages created before V015 |
 
-### `wf_workflow_package_content_ref` / `wf_workflow_package_link`
+### `wf_workflow_package_content_ref`
 
-Crafter content paths and external URLs linked to a package.
+Crafter content paths linked to a package.
 
 | Column | Notes |
 |--------|-------|
@@ -275,7 +262,7 @@ Plugin migration version tracking.
 
 | Version | Migration | Description |
 |---------|-----------|-------------|
-| 1 | V001 | Core workflow, package, comment, notification tables |
+| 1 | V001 | Core workflow, package, comment, notification tables; `wf_workflow_package_link` removed again in V018 |
 | 2 | V002 | Generic `wf_comment`; migrate from package-only comments |
 | 3 | V003 | `archived_on`, `archived_by` on comments |
 | 4 | V004 | Replace notification table with target-based model |
@@ -292,6 +279,7 @@ Plugin migration version tracking.
 | 15 | V015 | `created_by_username` on `wf_workflow_package`; normalizes package positions per step |
 | 16 | V016 | `idx_content_ref_site_path` on `wf_workflow_package_content_ref` — lookups of packages by content path |
 | 17 | V017 | Drops `wf_task` and deletes the audit entries and notifications about tasks |
+| 18 | V018 | Drops `wf_workflow_package_link` |
 
 ### `wf_recycle_bin_item`
 
@@ -310,7 +298,7 @@ Migrations are applied in `SchemaMigrator.groovy` (embedded SQL, not separate `.
 flowchart TB
     API[Plugin REST call] --> LOCK[GET_LOCK crafter_workflow_schema_migrate]
     LOCK --> MIG[SchemaMigrator.migrateIfNeeded]
-    MIG --> V1[V001 … V017]
+    MIG --> V1[V001 … V018]
     V1 --> RUN[Continue request]
 ```
 

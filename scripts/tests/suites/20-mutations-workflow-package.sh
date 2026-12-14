@@ -82,8 +82,7 @@ fi
 if [[ -n "${attachment_id}" && "${attachment_id}" != "null" ]]; then
   api_post workflow-package/remove-attachment \
     "workflowPackageId=${FIX_PACKAGE_ID}" \
-    "attachmentId=${attachment_id}" \
-    "attachmentType=content"
+    "attachmentId=${attachment_id}"
   assert_http_2xx "POST workflow-package/remove-attachment"
 else
   test_skip "POST workflow-package/remove-attachment" "no attachment id from attach"

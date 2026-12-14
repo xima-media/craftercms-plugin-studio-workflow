@@ -95,7 +95,6 @@ flowchart TB
     W --> WS[WorkflowStep]
     WS --> WP[WorkflowPackage]
     WP --> CR[ContentRef]
-    WP --> LK[Link]
 
     CM[Comment]
     N[Notification]
@@ -170,9 +169,10 @@ flowchart LR
     V14 --> V15[V015 Package creator snapshot]
     V15 --> V16[V016 Content ref path index]
     V16 --> V17[V017 Remove tasks]
+    V17 --> V18[V018 Remove package links]
 ```
 
-Current target: **V17**. See [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md).
+Current target: **V18**. See [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md).
 
 ## Implementation phases
 

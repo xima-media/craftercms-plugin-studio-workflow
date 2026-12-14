@@ -7,11 +7,10 @@ def username = WorkflowContext.resolveUsername(applicationContext, request)
 
 def workflowPackageId = params.workflowPackageId ?: params.cardId
 def attachmentId = params.attachmentId
-def attachmentType = params.attachmentType ?: 'content'
 
 if (!workflowPackageId || !attachmentId) {
     throw new IllegalArgumentException('workflowPackageId and attachmentId are required')
 }
 
-ctx.packageService.removeAttachment(siteId, workflowPackageId, attachmentId, attachmentType, userId, username)
+ctx.packageService.removeAttachment(siteId, workflowPackageId, attachmentId, userId, username)
 return [removed: true, attachmentId: attachmentId]

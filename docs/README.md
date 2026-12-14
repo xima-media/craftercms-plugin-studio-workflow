@@ -54,13 +54,13 @@ flowchart TB
 
 ## Current domain model
 
-Workflow **packages** own content refs and links only. Comments, notifications, and audit entries are **separate** collaboration entities that may optionally reference a package or content path.
+Workflow **packages** own content refs only. Comments, notifications, and audit entries are **separate** collaboration entities that may optionally reference a package or content path.
 
 ```mermaid
 flowchart TB
     W[Workflow] --> WS[WorkflowStep]
     WS --> WP[WorkflowPackage]
-    WP --> CR[Content refs / links]
+    WP --> CR[Content refs]
 
     CM[Comment]
     N[Notification]
@@ -77,7 +77,7 @@ flowchart TB
 |--------|---------|
 | **Workflow** | Named editorial process; definition in `/config/studio/workflow/definitions/*.workflow.json` |
 | **WorkflowStep** | Ordered kanban column (in definition JSON); packages sit in one step at a time |
-| **WorkflowPackage** | Unit of work in one step; owns content refs and external links |
+| **WorkflowPackage** | Unit of work in one step; owns content refs |
 | **Comment** | Independent thread on `workflow_package` or `content` target — [COMMENTS.md](./COMMENTS.md) |
 | **Notification** | In-app alert to a Studio user |
 | **AuditLogEntry** | Append-only record of package actions |
@@ -91,7 +91,7 @@ See [CANONICAL_MODEL.md](./CANONICAL_MODEL.md) and [ARCHITECTURE_DIAGRAM.md](./A
 | Area | Status |
 |------|--------|
 | Kanban board (workflows, steps, packages) | ✅ |
-| Content/link attachments, Crafter publish/review | ✅ |
+| Content attachments, Crafter publish/review | ✅ |
 | Generic comments (package + content), @mentions | ✅ |
 | In-app notifications + bell widget | ✅ |
 | Audit log + Project Tools tab | ✅ |
@@ -105,4 +105,4 @@ See [CANONICAL_MODEL.md](./CANONICAL_MODEL.md) and [ARCHITECTURE_DIAGRAM.md](./A
 
 ## Schema version
 
-Current migration target: **V017**. Check status via **Project Tools → General → Schema status**, or `admin/schema/status.json` (returns `{ installed, schemaName, version }`).
+Current migration target: **V018**. Check status via **Project Tools → General → Schema status**, or `admin/schema/status.json` (returns `{ installed, schemaName, version }`).

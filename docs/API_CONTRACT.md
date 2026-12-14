@@ -172,7 +172,6 @@ Sets `status = archived`. **Requires:** site member
     "status": "active"
   },
   "contentRefs": [],
-  "links": [],
   "comments": []
 }
 ```
@@ -189,23 +188,12 @@ Sets `status = archived`. **Requires:** site member
 
 **Requires:** site member
 
-### `workflow-package/attach-link.json`
-
-| Param | Description |
-|-------|-------------|
-| `workflowPackageId` | Package |
-| `name` | Display name |
-| `url` | External URL |
-
-**Requires:** site member
-
 ### `workflow-package/remove-attachment.json`
 
 | Param | Description |
 |-------|-------------|
 | `workflowPackageId` | Package |
-| `attachmentId` | Content ref or link ID |
-| `attachmentType` | `content` \| `link` |
+| `attachmentId` | Content ref ID |
 
 **Requires:** site member
 

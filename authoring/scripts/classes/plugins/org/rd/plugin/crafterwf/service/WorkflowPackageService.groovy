@@ -49,10 +49,18 @@ class WorkflowPackageService {
         this.stepActionService = stepActionService
     }
 
+    /**
+     * Loads a package with its content references, each with a preview link, and its comments.
+     *
+     * @param siteId the site the package belongs to
+     * @param workflowPackageId the package to load
+     * @param previewServer base URL of Studio for the preview links, an empty value leaves the plain content path
+     * @return a map with {@code workflowPackage}, {@code contentRefs} and {@code comments}
+     * @throws IllegalArgumentException when the package does not exist
+     */
     Map getPackage(String siteId, String workflowPackageId, String previewServer) {
         def pkg = requirePackage(siteId, workflowPackageId)
         def contentRefs = attachmentDao.findContentRefs(siteId, workflowPackageId)
-        def links = attachmentDao.findLinks(siteId, workflowPackageId)
 
         return [
             workflowPackage: [
@@ -74,38 +82,27 @@ class WorkflowPackageService {
                     sortOrder   : ref.sort_order
                 ]
             },
-            links          : links.collect { link ->
-                [
-                    id        : link.id,
-                    name      : link.name,
-                    url       : link.url,
-                    sortOrder : link.sort_order
-                ]
-            },
             comments       : listPackageComments(siteId, workflowPackageId, true)
         ]
     }
 
-    /** UI-compatible attachment list (content + links). */
+    /**
+     * Lists the content references of a package in the shape the board shows them, with display name and preview link.
+     *
+     * @param siteId the site the package belongs to
+     * @param workflowPackageId the package whose attachments are listed, an unknown package yields an empty list
+     * @param previewServer base URL of Studio for the preview links, an empty value leaves the plain content path
+     * @return a map with the list under {@code attachments}, each entry with {@code id}, {@code name} and {@code url}
+     */
     Map getAttachmentsForUi(String siteId, String workflowPackageId, String previewServer) {
         def contentRefs = attachmentDao.findContentRefs(siteId, workflowPackageId)
-        def links = attachmentDao.findLinks(siteId, workflowPackageId)
         def attachments = []
 
         contentRefs.each { ref ->
             attachments << [
                 id   : ref.id,
                 name : AttachmentDisplayName.normalize(ref.display_name, ref.content_path),
-                url  : buildContentPreviewUrl(previewServer, siteId, ref.content_path),
-                _type: 'content'
-            ]
-        }
-        links.each { link ->
-            attachments << [
-                id   : link.id,
-                name : link.name,
-                url  : link.url,
-                _type: 'link'
+                url  : buildContentPreviewUrl(previewServer, siteId, ref.content_path)
             ]
         }
 
@@ -401,6 +398,20 @@ class WorkflowPackageService {
         ]
     }
 
+    /**
+     * Attaches a content item to a package and records it in the audit log, returning the existing reference unchanged
+     * when the path is already attached.
+     *
+     * @param siteId the site the package belongs to
+     * @param workflowPackageId the package to attach to
+     * @param contentPath the repository path of the content item
+     * @param displayName the name to show, a name derived from the path is used when blank
+     * @param previewServer base URL of Studio for the preview link, an empty value leaves the plain content path
+     * @param userId the acting user
+     * @param username the acting user's name for the audit log
+     * @return the attachment with {@code id}, {@code name} and {@code url}
+     * @throws IllegalArgumentException when the package does not exist
+     */
     Map attachContent(String siteId, String workflowPackageId, String contentPath, String displayName,
                       String previewServer, Long userId, String username) {
         requirePackage(siteId, workflowPackageId)
@@ -410,8 +421,7 @@ class WorkflowPackageService {
             return [
                 id   : existing.id,
                 name : AttachmentDisplayName.normalize(existing.display_name as String, existing.content_path as String),
-                url  : buildContentPreviewUrl(previewServer, siteId, existing.content_path as String),
-                _type: 'content'
+                url  : buildContentPreviewUrl(previewServer, siteId, existing.content_path as String)
             ]
         }
         def safeName = AttachmentDisplayName.normalize(displayName, contentPath)
@@ -430,20 +440,24 @@ class WorkflowPackageService {
         return [
             id   : ref.id,
             name : AttachmentDisplayName.normalize(ref.display_name, ref.content_path),
-            url  : buildContentPreviewUrl(previewServer, siteId, ref.content_path),
-            _type: 'content'
+            url  : buildContentPreviewUrl(previewServer, siteId, ref.content_path)
         ]
     }
 
-    void removeAttachment(String siteId, String workflowPackageId, String attachmentId, String attachmentType,
-                          Long userId, String username) {
+    /**
+     * Detaches a content reference from a package and records it in the audit log.
+     *
+     * @param siteId the site the package belongs to
+     * @param workflowPackageId the package to detach from
+     * @param attachmentId the content reference, an unknown id deletes nothing but is still recorded under its id
+     * @param userId the acting user
+     * @param username the acting user's name for the audit log
+     * @throws IllegalArgumentException when the package does not exist
+     */
+    void removeAttachment(String siteId, String workflowPackageId, String attachmentId, Long userId, String username) {
         def pkg = requirePackage(siteId, workflowPackageId)
-        def attachmentLabel = resolveAttachmentLabel(siteId, workflowPackageId, attachmentId, attachmentType)
-        if (attachmentType == 'link') {
-            attachmentDao.deleteLink(siteId, attachmentId)
-        } else {
-            attachmentDao.deleteContentRef(siteId, attachmentId)
-        }
+        def attachmentLabel = resolveAttachmentLabel(siteId, attachmentId)
+        attachmentDao.deleteContentRef(siteId, attachmentId)
         auditLogService.record(
             siteId,
             userId,
@@ -451,7 +465,7 @@ class WorkflowPackageService {
             AuditOperation.PACKAGE_MODIFIED,
             AuditTargetType.PACKAGE,
             workflowPackageId,
-            "Removed ${attachmentType == 'link' ? 'link' : 'content'} \"${attachmentLabel}\" from package \"${pkg.title}\""
+            "Removed content \"${attachmentLabel}\" from package \"${pkg.title}\""
         )
     }
 
@@ -517,11 +531,14 @@ class WorkflowPackageService {
         return "${prefix}${safeName}"
     }
 
-    private String resolveAttachmentLabel(String siteId, String workflowPackageId, String attachmentId, String attachmentType) {
-        if (attachmentType == 'link') {
-            def link = attachmentDao.findLinkById(siteId, attachmentId)
-            return link?.name ?: link?.url ?: attachmentId
-        }
+    /**
+     * Resolves the name a content reference is recorded under in the audit log.
+     *
+     * @param siteId the site the reference belongs to
+     * @param attachmentId the content reference
+     * @return its display name, else a name derived from its path, else the id itself when the reference is unknown
+     */
+    private String resolveAttachmentLabel(String siteId, String attachmentId) {
         def ref = attachmentDao.findContentRefById(siteId, attachmentId)
         return AttachmentDisplayName.normalize(ref?.display_name as String, ref?.content_path as String) ?: attachmentId
     }

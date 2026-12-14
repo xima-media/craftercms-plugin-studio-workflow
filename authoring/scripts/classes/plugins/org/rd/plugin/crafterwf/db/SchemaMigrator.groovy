@@ -15,7 +15,7 @@ class SchemaMigrator {
 
     private static final Logger logger = LoggerFactory.getLogger(SchemaMigrator)
     private static final String LOCK_NAME = 'crafter_workflow_schema_migrate'
-    private static final int LATEST_SCHEMA_VERSION = 17
+    private static final int LATEST_SCHEMA_VERSION = 18
 
     private final WorkflowDb db
 
@@ -168,6 +168,13 @@ class SchemaMigrator {
                 if (currentVersion(sql) < 17) {
                     recordVersion(sql, 17, 'Remove tasks')
                 }
+                current = currentVersion(sql)
+                if (current < 18 || !packageLinkTableRemoved(sql)) {
+                    applyV018(sql)
+                }
+                if (currentVersion(sql) < 18) {
+                    recordVersion(sql, 18, 'Remove package links')
+                }
             } finally {
                 sql.execute('SELECT RELEASE_LOCK(?)', [LOCK_NAME])
             }
@@ -199,6 +206,9 @@ class SchemaMigrator {
                 return false
             }
             if (!taskTablesRemoved(sql)) {
+                return false
+            }
+            if (!packageLinkTableRemoved(sql)) {
                 return false
             }
             if (!auditTableReady(sql)) {
@@ -272,6 +282,12 @@ class SchemaMigrator {
                     } catch (Exception ignored) {
                         tasksRemoved = false
                     }
+                    def packageLinksRemoved = false
+                    try {
+                        packageLinksRemoved = packageLinkTableRemoved(sql)
+                    } catch (Exception ignored) {
+                        packageLinksRemoved = false
+                    }
                     def auditReady = false
                     try {
                         auditReady = auditTableReady(sql)
@@ -322,9 +338,9 @@ class SchemaMigrator {
                     }
                     return [
                         installed  : version >= LATEST_SCHEMA_VERSION && commentTableReady && archiveColumnsReady &&
-                            notificationReady && tasksRemoved && auditReady && stepActionsReady && stepActionTypeReady &&
-                            allowAddPackageReady && packageDueOnReady && stepRulesReady && packageCreatorReady &&
-                            contentRefPathReady,
+                            notificationReady && tasksRemoved && packageLinksRemoved && auditReady && stepActionsReady &&
+                            stepActionTypeReady && allowAddPackageReady && packageDueOnReady && stepRulesReady &&
+                            packageCreatorReady && contentRefPathReady,
                         schemaName : db.schemaName,
                         version    : version
                     ]
@@ -872,6 +888,16 @@ class SchemaMigrator {
         logger.info('Applied crafter-workflow schema migration V017 to `{}`', db.schemaName)
     }
 
+    /**
+     * Removes the links attached to packages by dropping their table.
+     *
+     * @param sql open connection of the running migration.
+     */
+    private void applyV018(sql) {
+        sql.execute('DROP TABLE IF EXISTS ' + db.table('wf_workflow_package_link'))
+        logger.info('Applied crafter-workflow schema migration V018 to `{}`', db.schemaName)
+    }
+
     private boolean indexExists(sql, String tableName, String indexName) {
         def row = sql.firstRow(
             'SELECT COUNT(*) AS c FROM information_schema.statistics ' +
@@ -901,6 +927,16 @@ class SchemaMigrator {
      */
     private boolean taskTablesRemoved(sql) {
         return !tableExists(sql, 'wf_task')
+    }
+
+    /**
+     * Tells whether V018 has removed the package link table.
+     *
+     * @param sql open connection to the database.
+     * @return true when {@code wf_workflow_package_link} does not exist.
+     */
+    private boolean packageLinkTableRemoved(sql) {
+        return !tableExists(sql, 'wf_workflow_package_link')
     }
 
     private boolean auditTableReady(sql) {

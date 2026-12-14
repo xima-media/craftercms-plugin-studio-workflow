@@ -230,15 +230,17 @@ class WorkflowPackageDao {
         }
     }
 
+    /**
+     * Counts the content references attached to a package and its comments that are not archived.
+     *
+     * @param siteId the site the package belongs to
+     * @param packageId the package to count for
+     * @return a map with the counts under {@code attachments} and {@code comments}, both 0 for an unknown package
+     */
     Map countAttachments(String siteId, String packageId) {
         db.withSql { sql ->
             def content = sql.firstRow(
                 'SELECT COUNT(*) AS c FROM ' + db.table('wf_workflow_package_content_ref') +
-                ' WHERE site_id = ? AND workflow_package_id = ?',
-                [siteId, packageId]
-            )?.c ?: 0
-            def links = sql.firstRow(
-                'SELECT COUNT(*) AS c FROM ' + db.table('wf_workflow_package_link') +
                 ' WHERE site_id = ? AND workflow_package_id = ?',
                 [siteId, packageId]
             )?.c ?: 0
@@ -247,7 +249,7 @@ class WorkflowPackageDao {
                 ' WHERE site_id = ? AND target_type = ? AND target_id = ? AND archived_on IS NULL',
                 [siteId, 'workflow_package', packageId]
             )?.c ?: 0
-            return [attachments: (content as int) + (links as int), comments: comments as int]
+            return [attachments: content as int, comments: comments as int]
         }
     }
 

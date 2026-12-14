@@ -27,7 +27,6 @@ export interface CardDetailsRecord {
     id: string;
     name?: string;
     url?: string;
-    _type?: string;
   }> | null;
 
   comments?: WorkflowComment[] | null;

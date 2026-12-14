@@ -514,17 +514,19 @@ export function attachContent(
   return pluginPost(url);
 }
 
-export function removeAttachment(
-  siteId: string,
-  workflowPackageId: string,
-  attachmentId: string,
-  attachmentType: 'content' | 'link' = 'content'
-) {
+/**
+ * Detaches a content reference from a package.
+ *
+ * @param siteId the site the package belongs to
+ * @param workflowPackageId the package to detach from
+ * @param attachmentId the content reference as the package details list it
+ * @return an rxjs `Observable` of Studio's `AjaxResponse`, emitting once the backend has removed the reference
+ */
+export function removeAttachment(siteId: string, workflowPackageId: string, attachmentId: string) {
   const url =
     `${PLUGIN_SERVICE_BASE}/workflow-package/remove-attachment.json?siteId=${encodeURIComponent(siteId)}` +
     `&workflowPackageId=${encodeURIComponent(workflowPackageId)}` +
-    `&attachmentId=${encodeURIComponent(attachmentId)}` +
-    `&attachmentType=${attachmentType}`;
+    `&attachmentId=${encodeURIComponent(attachmentId)}`;
   return pluginPost(url);
 }
 

@@ -1,6 +1,6 @@
 /**
- * Path and label helpers for package attachments, telling content paths from static assets and links and resolving what
- * an attachment shows and links to.
+ * Path and label helpers for package attachments, telling content paths from static assets and resolving what an
+ * attachment shows and points to.
  *
  * @author Russ Danner
  * @author XIMA MEDIA GmbH
@@ -182,8 +182,4 @@ export function resolveAttachmentDisplayName(
   }
 
   return attachment.url || formatMessage(messages.attachment);
-}
-
-export function resolveAttachmentLinkUrl(attachment: { url?: string }): string {
-  return resolveAttachmentUrl(attachment);
 }

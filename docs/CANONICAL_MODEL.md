@@ -8,9 +8,8 @@ Authoritative names for the Crafter Workflow domain. Use these in code, database
 |----------------|--------------|-------------|
 | **Workflow** | Board | A named editorial process for a site. Contains ordered **WorkflowSteps**. |
 | **WorkflowStep** | List, Stage, Column | One step in a workflow. WorkflowPackages sit in exactly one step at a time. |
-| **WorkflowPackage** | Card, Package | A unit of work moving through workflow steps. Owns **content refs** and **external links** only — not comments (those link via optional targets). |
+| **WorkflowPackage** | Card, Package | A unit of work moving through workflow steps. Owns **content refs** only, not comments (those link via optional targets). |
 | **WorkflowPackageContentRef** | Content attachment | Reference to a Crafter CMS content item (sandbox path). |
-| **WorkflowPackageLink** | Document attachment | External URL attached to a package. |
 | **Comment** | WorkflowPackageComment | User comment on a **target** (`workflow_package` or `content`). Package comments capture step snapshot. |
 | **Notification** | — | In-app alert to a Studio user. See [NOTIFICATIONS.md](./NOTIFICATIONS.md). |
 | **AuditLogEntry** | — | Append-only audit record. See [AUDIT_LOG.md](./AUDIT_LOG.md). |
@@ -51,10 +50,8 @@ flowchart TB
         WS[WorkflowStep]
         WP[WorkflowPackage]
         CR[ContentRef]
-        LK[Link]
         W --> WS --> WP
         WP --> CR
-        WP --> LK
     end
 
     subgraph Collaboration["Collaboration domain — independent tables"]
@@ -70,7 +67,7 @@ flowchart TB
     CM --> N
     WP --> AL
 
-    linkStyle 4,5 stroke-dasharray: 5 5
+    linkStyle 3,4 stroke-dasharray: 5 5
 ```
 
 Solid arrows = composition (owned children). Dashed arrows = optional polymorphic association — **not** database foreign keys.
@@ -87,7 +84,6 @@ flowchart TB
     W --> WS[WorkflowStep]
     WS --> WP[WorkflowPackage]
     WP --> CR[WorkflowPackageContentRef]
-    WP --> LK[WorkflowPackageLink]
 ```
 
 Comments, notifications, and audit entries are documented above and in [COMMENTS.md](./COMMENTS.md), [NOTIFICATIONS.md](./NOTIFICATIONS.md), [AUDIT_LOG.md](./AUDIT_LOG.md).
@@ -117,7 +113,6 @@ No code change required for loose coupling to hold; tighten validation or rename
 | Child | Purpose |
 |-------|---------|
 | **Content references** | Crafter content paths (pages, components, assets) |
-| **External links** | Non-CMS URLs (docs, tickets, etc.) |
 | **Comments** | Discussion thread (via generic `wf_comment`) |
 
 ## Comment
@@ -163,7 +158,6 @@ See [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md).
 | WorkflowStep | `wf_workflow_step` | **Legacy** — step config lives in JSON |
 | WorkflowPackage | `wf_workflow_package` | Active |
 | WorkflowPackageContentRef | `wf_workflow_package_content_ref` |
-| WorkflowPackageLink | `wf_workflow_package_link` |
 | Comment | `wf_comment` |
 | Notification | `wf_notification` |
 | User notification preference | `wf_user_notification_preference` |

@@ -3,7 +3,7 @@ package plugins.org.rd.plugin.crafterwf.dao
 import plugins.org.rd.plugin.crafterwf.db.WorkflowDb
 
 /**
- * Reads and writes the content references and links attached to workflow packages.
+ * Reads and writes the content references attached to workflow packages.
  *
  * @author Russ Danner
  * @author XIMA MEDIA GmbH
@@ -74,17 +74,6 @@ class WorkflowPackageAttachmentDao {
         return variants.toList()
     }
 
-    List<Map> findLinks(String siteId, String packageId) {
-        db.withSql { sql ->
-            return sql.rows(
-                'SELECT id, workflow_package_id, site_id, name, url, sort_order, created_on FROM ' +
-                db.table('wf_workflow_package_link') +
-                ' WHERE site_id = ? AND workflow_package_id = ? ORDER BY sort_order ASC, created_on ASC',
-                [siteId, packageId]
-            ).collect { toLink(it) }
-        }
-    }
-
     Map insertContentRef(String siteId, String packageId, String contentPath, String displayName, Long userId,
                          String contentType = null) {
         def id = WorkflowDb.uuid()
@@ -117,17 +106,6 @@ class WorkflowPackageAttachmentDao {
         }
     }
 
-    Map findLinkById(String siteId, String linkId) {
-        db.withSql { sql ->
-            def row = sql.firstRow(
-                'SELECT id, workflow_package_id, site_id, name, url, sort_order, created_on FROM ' +
-                db.table('wf_workflow_package_link') + ' WHERE site_id = ? AND id = ?',
-                [siteId, linkId]
-            )
-            return row ? toLink(row) : null
-        }
-    }
-
     void deleteContentRef(String siteId, String refId) {
         db.withSql { sql ->
             sql.executeUpdate(
@@ -150,15 +128,6 @@ class WorkflowPackageAttachmentDao {
         }
     }
 
-    void deleteLink(String siteId, String linkId) {
-        db.withSql { sql ->
-            sql.executeUpdate(
-                'DELETE FROM ' + db.table('wf_workflow_package_link') + ' WHERE site_id = ? AND id = ?',
-                [siteId, linkId]
-            )
-        }
-    }
-
     private static Map toContentRef(row) {
         return [
             id                  : row.id,
@@ -169,18 +138,6 @@ class WorkflowPackageAttachmentDao {
             display_name        : row.display_name,
             sort_order          : row.sort_order,
             created_by          : row.created_by,
-            created_on          : row.created_on
-        ]
-    }
-
-    private static Map toLink(row) {
-        return [
-            id                  : row.id,
-            workflow_package_id : row.workflow_package_id,
-            site_id             : row.site_id,
-            name                : row.name,
-            url                 : row.url,
-            sort_order          : row.sort_order,
             created_on          : row.created_on
         ]
     }
