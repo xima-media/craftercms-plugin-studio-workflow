@@ -1,6 +1,14 @@
+/**
+ * Shared constants of the board components: widget ids and the length limits the forms enforce, matching the database
+ * columns where one exists.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 export const projectToolsConfigurationWidgetId = 'org.rd.plugin.crafterwf.ProjectToolsConfiguration';
 
-/** Matches wf_workflow_step.name VARCHAR(255); UI cap keeps columns readable */
+/** UI cap that keeps the step columns on the board readable. */
 export const STEP_NAME_MAX_LENGTH = 80;
 
 export const WORKFLOW_NAME_MAX_LENGTH = 255;

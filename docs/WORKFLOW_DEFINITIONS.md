@@ -244,13 +244,9 @@ When a workflow has at least one action step (`actionType` ≠ `none`), Studio *
 ## Service behavior
 
 - **`WorkflowDefinitionService`** — Reads/writes definitions via Studio `contentService` (`write`, `getContentByCommitId`, `getChildItems`, `createFolder`, `deleteContent`).
-- **`WorkflowAdminService`** — Lists, creates, updates, and deletes definitions (no writes to `wf_workflow` / `wf_workflow_step`).
+- **`WorkflowAdminService`**: lists, creates, updates, and deletes definitions.
 - **`WorkflowBoardService`** — Loads board columns from JSON; packages still come from `wf_workflow_package`.
 - **Package rows** — `workflow_id` and `workflow_step_id` store definition slugs (e.g. `editorial`, `backlog`), not DB-generated UUIDs.
-
-## Legacy database tables
-
-`wf_workflow` and `wf_workflow_step` remain in the schema from earlier migrations but are **not** used for definition CRUD. New sites should rely on JSON only. Existing DB-only definitions can be recreated in Project Tools or copied into JSON files manually.
 
 ## Related documents
 

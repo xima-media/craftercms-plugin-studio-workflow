@@ -94,7 +94,7 @@ Optional widget configuration — pin a specific workflow by id (legacy config k
 </widget>
 ```
 
-See [docs/DATABASE_SCHEMA.md](./docs/DATABASE_SCHEMA.md) and [docs/WORKFLOW_DEFINITIONS.md](./docs/WORKFLOW_DEFINITIONS.md) for database (schema **V018**) and workflow setup.
+See [docs/DATABASE_SCHEMA.md](./docs/DATABASE_SCHEMA.md) and [docs/WORKFLOW_DEFINITIONS.md](./docs/WORKFLOW_DEFINITIONS.md) for database (schema **V019**) and workflow setup.
 
 ### Recycle bin
 

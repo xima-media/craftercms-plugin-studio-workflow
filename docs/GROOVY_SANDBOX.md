@@ -10,7 +10,7 @@ Crafter Studio plugin REST scripts and classes under `config/studio/scripts/clas
 
 3. **Logging** — Use `org.slf4j.LoggerFactory.getLogger` (whitelisted).
 
-4. **SQL identifiers** — Never embed schema/table names with GString interpolation in strings passed to `groovy.sql.Sql` (e.g. `"FROM ${db.table('x')}"`). Groovy Sql converts GString values into JDBC `?` placeholders, which is valid for **values** but not **identifiers** (schema/table names). Use plain string concatenation: `'FROM ' + db.table('wf_workflow') + ' WHERE id = ?'`.
+4. **SQL identifiers** — Never embed schema/table names with GString interpolation in strings passed to `groovy.sql.Sql` (e.g. `"FROM ${db.table('x')}"`). Groovy Sql converts GString values into JDBC `?` placeholders, which is valid for **values** but not **identifiers** (schema/table names). Use plain string concatenation: `'FROM ' + db.table('wf_workflow_package') + ' WHERE id = ?'`.
 
 ## Studio configuration
 

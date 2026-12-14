@@ -82,27 +82,6 @@ export function normalizeStepActionType(value: unknown): StepActionType {
   return 'none';
 }
 
-export function stepActionTypeFromLegacy(step: {
-  actionRequestPublishStaging?: boolean;
-  actionRequestPublishLive?: boolean;
-  actionPublishStaging?: boolean;
-  actionPublishLive?: boolean;
-}): StepActionType {
-  if (step.actionRequestPublishStaging) {
-    return 'request_publish_staging';
-  }
-  if (step.actionRequestPublishLive) {
-    return 'request_publish_live';
-  }
-  if (step.actionPublishStaging) {
-    return 'publish_staging';
-  }
-  if (step.actionPublishLive) {
-    return 'publish_live';
-  }
-  return 'none';
-}
-
 export function hasStepAction(actionType?: StepActionType | string | null): boolean {
   return normalizeStepActionType(actionType) !== 'none';
 }

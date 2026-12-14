@@ -15,7 +15,7 @@ class SchemaMigrator {
 
     private static final Logger logger = LoggerFactory.getLogger(SchemaMigrator)
     private static final String LOCK_NAME = 'crafter_workflow_schema_migrate'
-    private static final int LATEST_SCHEMA_VERSION = 18
+    private static final int LATEST_SCHEMA_VERSION = 19
 
     private final WorkflowDb db
 
@@ -92,21 +92,22 @@ class SchemaMigrator {
                     recordVersion(sql, 6, 'Audit log')
                 }
                 current = currentVersion(sql)
-                if (current < 7 || !stepActionColumnsReady(sql)) {
+                // V019 drops wf_workflow_step again, so only the version decides whether V007 to V009 still run.
+                if (current < 7) {
                     applyV007(sql)
                 }
                 if (currentVersion(sql) < 7) {
                     recordVersion(sql, 7, 'Step publish actions')
                 }
                 current = currentVersion(sql)
-                if (current < 8 || !stepActionTypeColumnsReady(sql)) {
+                if (current < 8) {
                     applyV008(sql)
                 }
                 if (currentVersion(sql) < 8) {
                     recordVersion(sql, 8, 'Step action type and success step')
                 }
                 current = currentVersion(sql)
-                if (current < 9 || !stepAllowAddPackageColumnReady(sql)) {
+                if (current < 9) {
                     applyV009(sql)
                 }
                 if (currentVersion(sql) < 9) {
@@ -127,7 +128,7 @@ class SchemaMigrator {
                     recordVersion(sql, 11, 'Task start date')
                 }
                 current = currentVersion(sql)
-                if (current < 12 || !stepRulesColumnsReady(sql)) {
+                if (current < 12 || !contentRefContentTypeReady(sql)) {
                     applyV012(sql)
                 }
                 if (currentVersion(sql) < 12) {
@@ -175,6 +176,13 @@ class SchemaMigrator {
                 if (currentVersion(sql) < 18) {
                     recordVersion(sql, 18, 'Remove package links')
                 }
+                current = currentVersion(sql)
+                if (current < 19 || !legacyWorkflowTablesRemoved(sql)) {
+                    applyV019(sql)
+                }
+                if (currentVersion(sql) < 19) {
+                    recordVersion(sql, 19, 'Remove legacy workflow tables')
+                }
             } finally {
                 sql.execute('SELECT RELEASE_LOCK(?)', [LOCK_NAME])
             }
@@ -211,16 +219,10 @@ class SchemaMigrator {
             if (!packageLinkTableRemoved(sql)) {
                 return false
             }
+            if (!legacyWorkflowTablesRemoved(sql)) {
+                return false
+            }
             if (!auditTableReady(sql)) {
-                return false
-            }
-            if (!stepActionColumnsReady(sql)) {
-                return false
-            }
-            if (!stepActionTypeColumnsReady(sql)) {
-                return false
-            }
-            if (!stepAllowAddPackageColumnReady(sql)) {
                 return false
             }
             if (!packageDueOnColumnReady(sql)) {
@@ -230,6 +232,9 @@ class SchemaMigrator {
                 return false
             }
             if (!contentRefPathIndexReady(sql)) {
+                return false
+            }
+            if (!contentRefContentTypeReady(sql)) {
                 return false
             }
             def versionRow = sql.firstRow('SELECT MAX(version) AS v FROM ' + db.table('wf_schema_version'))
@@ -288,29 +293,17 @@ class SchemaMigrator {
                     } catch (Exception ignored) {
                         packageLinksRemoved = false
                     }
+                    def legacyWorkflowTablesGone = false
+                    try {
+                        legacyWorkflowTablesGone = legacyWorkflowTablesRemoved(sql)
+                    } catch (Exception ignored) {
+                        legacyWorkflowTablesGone = false
+                    }
                     def auditReady = false
                     try {
                         auditReady = auditTableReady(sql)
                     } catch (Exception ignored) {
                         auditReady = false
-                    }
-                    def stepActionsReady = false
-                    try {
-                        stepActionsReady = stepActionColumnsReady(sql)
-                    } catch (Exception ignored) {
-                        stepActionsReady = false
-                    }
-                    def stepActionTypeReady = false
-                    try {
-                        stepActionTypeReady = stepActionTypeColumnsReady(sql)
-                    } catch (Exception ignored) {
-                        stepActionTypeReady = false
-                    }
-                    def allowAddPackageReady = false
-                    try {
-                        allowAddPackageReady = stepAllowAddPackageColumnReady(sql)
-                    } catch (Exception ignored) {
-                        allowAddPackageReady = false
                     }
                     def packageDueOnReady = false
                     try {
@@ -318,11 +311,11 @@ class SchemaMigrator {
                     } catch (Exception ignored) {
                         packageDueOnReady = false
                     }
-                    def stepRulesReady = false
+                    def contentTypeReady = false
                     try {
-                        stepRulesReady = stepRulesColumnsReady(sql)
+                        contentTypeReady = contentRefContentTypeReady(sql)
                     } catch (Exception ignored) {
-                        stepRulesReady = false
+                        contentTypeReady = false
                     }
                     def packageCreatorReady = false
                     try {
@@ -338,9 +331,8 @@ class SchemaMigrator {
                     }
                     return [
                         installed  : version >= LATEST_SCHEMA_VERSION && commentTableReady && archiveColumnsReady &&
-                            notificationReady && tasksRemoved && packageLinksRemoved && auditReady && stepActionsReady &&
-                            stepActionTypeReady && allowAddPackageReady && packageDueOnReady && stepRulesReady &&
-                            packageCreatorReady && contentRefPathReady,
+                            notificationReady && tasksRemoved && packageLinksRemoved && legacyWorkflowTablesGone &&
+                            auditReady && packageDueOnReady && contentTypeReady && packageCreatorReady && contentRefPathReady,
                         schemaName : db.schemaName,
                         version    : version
                     ]
@@ -632,13 +624,6 @@ class SchemaMigrator {
         logger.info('Applied crafter-workflow schema migration V007 to `{}`', db.schemaName)
     }
 
-    private boolean stepActionColumnsReady(sql) {
-        return columnExists(sql, 'wf_workflow_step', 'action_request_publish_staging') &&
-            columnExists(sql, 'wf_workflow_step', 'action_request_publish_live') &&
-            columnExists(sql, 'wf_workflow_step', 'action_publish_staging') &&
-            columnExists(sql, 'wf_workflow_step', 'action_publish_live')
-    }
-
     private void applyV008(sql) {
         def table = db.table('wf_workflow_step')
         if (!columnExists(sql, 'wf_workflow_step', 'step_action_type')) {
@@ -666,11 +651,6 @@ class SchemaMigrator {
         logger.info('Applied crafter-workflow schema migration V008 to `{}`', db.schemaName)
     }
 
-    private boolean stepActionTypeColumnsReady(sql) {
-        return columnExists(sql, 'wf_workflow_step', 'step_action_type') &&
-            columnExists(sql, 'wf_workflow_step', 'step_action_success_step_id')
-    }
-
     private void applyV009(sql) {
         def table = db.table('wf_workflow_step')
         def addedColumn = false
@@ -692,10 +672,6 @@ class SchemaMigrator {
             )
         }
         logger.info('Applied crafter-workflow schema migration V009 to `{}`', db.schemaName)
-    }
-
-    private boolean stepAllowAddPackageColumnReady(sql) {
-        return columnExists(sql, 'wf_workflow_step', 'allow_add_package')
     }
 
     private void applyV010(sql) {
@@ -727,7 +703,29 @@ class SchemaMigrator {
         logger.info('Applied crafter-workflow schema migration V011 to `{}`', db.schemaName)
     }
 
+    /**
+     * Adds the step rule columns to the legacy step table and the content type to content refs. The step table only
+     * exists until V019, so the step columns are skipped once it is gone and only the content type is added.
+     *
+     * @param sql open connection of the running migration.
+     */
     private void applyV012(sql) {
+        if (tableExists(sql, 'wf_workflow_step')) {
+            addStepRuleColumns(sql)
+        }
+        def refTable = db.table('wf_workflow_package_content_ref')
+        if (!columnExists(sql, 'wf_workflow_package_content_ref', 'content_type')) {
+            sql.execute('ALTER TABLE ' + refTable + ' ADD COLUMN content_type VARCHAR(255) NULL')
+        }
+        logger.info('Applied crafter-workflow schema migration V012 to `{}`', db.schemaName)
+    }
+
+    /**
+     * Adds the role and content rule columns of V012 to the legacy step table, skipping those that already exist.
+     *
+     * @param sql open connection of the running migration.
+     */
+    private void addStepRuleColumns(sql) {
         def stepTable = db.table('wf_workflow_step')
         if (!columnExists(sql, 'wf_workflow_step', 'role_rule_mode')) {
             sql.execute('ALTER TABLE ' + stepTable + ' ADD COLUMN role_rule_mode VARCHAR(16) NOT NULL DEFAULT \'all\'')
@@ -744,11 +742,6 @@ class SchemaMigrator {
         if (!columnExists(sql, 'wf_workflow_step', 'content_rule_types')) {
             sql.execute('ALTER TABLE ' + stepTable + ' ADD COLUMN content_rule_types TEXT NULL')
         }
-        def refTable = db.table('wf_workflow_package_content_ref')
-        if (!columnExists(sql, 'wf_workflow_package_content_ref', 'content_type')) {
-            sql.execute('ALTER TABLE ' + refTable + ' ADD COLUMN content_type VARCHAR(255) NULL')
-        }
-        logger.info('Applied crafter-workflow schema migration V012 to `{}`', db.schemaName)
     }
 
     private void applyV013(sql) {
@@ -898,6 +891,17 @@ class SchemaMigrator {
         logger.info('Applied crafter-workflow schema migration V018 to `{}`', db.schemaName)
     }
 
+    /**
+     * Removes the workflow and step tables, which predate the JSON workflow definitions and are no longer read.
+     *
+     * @param sql open connection of the running migration.
+     */
+    private void applyV019(sql) {
+        sql.execute('DROP TABLE IF EXISTS ' + db.table('wf_workflow_step'))
+        sql.execute('DROP TABLE IF EXISTS ' + db.table('wf_workflow'))
+        logger.info('Applied crafter-workflow schema migration V019 to `{}`', db.schemaName)
+    }
+
     private boolean indexExists(sql, String tableName, String indexName) {
         def row = sql.firstRow(
             'SELECT COUNT(*) AS c FROM information_schema.statistics ' +
@@ -907,10 +911,8 @@ class SchemaMigrator {
         return row && (row.c as int) > 0
     }
 
-    private boolean stepRulesColumnsReady(sql) {
-        return columnExists(sql, 'wf_workflow_step', 'role_rule_mode') &&
-            columnExists(sql, 'wf_workflow_step', 'content_rule_mode') &&
-            columnExists(sql, 'wf_workflow_package_content_ref', 'content_type')
+    private boolean contentRefContentTypeReady(sql) {
+        return columnExists(sql, 'wf_workflow_package_content_ref', 'content_type')
     }
 
     private boolean notificationTableReady(sql) {
@@ -937,6 +939,16 @@ class SchemaMigrator {
      */
     private boolean packageLinkTableRemoved(sql) {
         return !tableExists(sql, 'wf_workflow_package_link')
+    }
+
+    /**
+     * Tells whether V019 has removed the legacy workflow and step tables.
+     *
+     * @param sql open connection to the database.
+     * @return true when neither {@code wf_workflow} nor {@code wf_workflow_step} exists.
+     */
+    private boolean legacyWorkflowTablesRemoved(sql) {
+        return !tableExists(sql, 'wf_workflow') && !tableExists(sql, 'wf_workflow_step')
     }
 
     private boolean auditTableReady(sql) {

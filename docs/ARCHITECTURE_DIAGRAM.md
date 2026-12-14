@@ -158,21 +158,22 @@ flowchart LR
     V3 --> V4[V004 Notifications]
     V4 --> V5[V005 Tasks, removed in V017]
     V5 --> V6[V006 Audit log]
-    V6 --> V7[V007 Step actions]
-    V7 --> V8[V008 Action type]
-    V8 --> V9[V009 allowAddPackage]
+    V6 --> V7[V007 Step actions, removed in V019]
+    V7 --> V8[V008 Action type, removed in V019]
+    V8 --> V9[V009 allowAddPackage, removed in V019]
     V9 --> V10[V010 Package due_on]
     V10 --> V11[V011 Task start_on, removed in V017]
-    V11 --> V12[V012 Content type + legacy step rules]
+    V11 --> V12[V012 Content type + step rules, step rules removed in V019]
     V12 --> V13[V013 Recycle bin]
     V13 --> V14[V014 Recycle bin metadata]
     V14 --> V15[V015 Package creator snapshot]
     V15 --> V16[V016 Content ref path index]
     V16 --> V17[V017 Remove tasks]
     V17 --> V18[V018 Remove package links]
+    V18 --> V19[V019 Remove legacy workflow tables]
 ```
 
-Current target: **V18**. See [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md).
+Current target: **V19**. See [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md).
 
 ## Implementation phases
 

@@ -1,12 +1,26 @@
 package plugins.org.rd.plugin.crafterwf.model
 
+/**
+ * Automatic actions a workflow step runs when a package enters it, as stored in the `actionType` field of a step in
+ * the workflow definition, together with the helpers that classify and label them.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 class StepActionType {
 
+    /** The step runs no automatic action. */
     static final String NONE = 'none'
+    /** Submits the package's content to Studio's own workflow for publishing to staging. */
     static final String REQUEST_PUBLISH_STAGING = 'request_publish_staging'
+    /** Submits the package's content to Studio's own workflow for publishing to live. */
     static final String REQUEST_PUBLISH_LIVE = 'request_publish_live'
+    /** Publishes the package's content to staging. */
     static final String PUBLISH_STAGING = 'publish_staging'
+    /** Publishes the package's content to live. */
     static final String PUBLISH_LIVE = 'publish_live'
+    /** Archives the package. */
     static final String ARCHIVE_PACKAGE = 'archive_package'
 
     private static final Set<String> ALL = [
@@ -18,6 +32,12 @@ class StepActionType {
         ARCHIVE_PACKAGE
     ] as Set
 
+    /**
+     * Reduces a stored action value to a known action that does something.
+     *
+     * @param value the raw `actionType` of a step, may be null.
+     * @return the trimmed action, or null for {@link #NONE}, blank and unknown values.
+     */
     static String normalize(def value) {
         def type = value?.toString()?.trim()
         if (!type || type == 'null') {
@@ -26,48 +46,53 @@ class StepActionType {
         return ALL.contains(type) && type != NONE ? type : null
     }
 
-    static String fromLegacyFlags(Map step) {
-        if (asBool(step?.action_request_publish_staging)) {
-            return REQUEST_PUBLISH_STAGING
-        }
-        if (asBool(step?.action_request_publish_live)) {
-            return REQUEST_PUBLISH_LIVE
-        }
-        if (asBool(step?.action_publish_staging)) {
-            return PUBLISH_STAGING
-        }
-        if (asBool(step?.action_publish_live)) {
-            return PUBLISH_LIVE
-        }
-        return null
-    }
-
-    static Map toLegacyFlags(String actionType) {
-        return [
-            action_request_publish_staging: actionType == REQUEST_PUBLISH_STAGING ? 1 : 0,
-            action_request_publish_live  : actionType == REQUEST_PUBLISH_LIVE ? 1 : 0,
-            action_publish_staging       : actionType == PUBLISH_STAGING ? 1 : 0,
-            action_publish_live          : actionType == PUBLISH_LIVE ? 1 : 0
-        ]
-    }
-
+    /**
+     * Tells whether a step with this action runs anything at all.
+     *
+     * @param actionType the raw action value, may be null.
+     * @return true for every known action except {@link #NONE}.
+     */
     static boolean isActionStep(String actionType) {
         return normalize(actionType) != null
     }
 
+    /**
+     * Tells whether the action publishes or submits content, as opposed to archiving the package.
+     *
+     * @param actionType the raw action value, may be null.
+     * @return true for the publish and request publish actions.
+     */
     static boolean isPublishAction(String actionType) {
         def type = normalize(actionType)
         return type != null && type != ARCHIVE_PACKAGE
     }
 
+    /**
+     * Tells whether the action archives the package.
+     *
+     * @param actionType the raw action value, may be null.
+     * @return true only for {@link #ARCHIVE_PACKAGE}.
+     */
     static boolean isArchiveAction(String actionType) {
         return normalize(actionType) == ARCHIVE_PACKAGE
     }
 
+    /**
+     * Tells whether the action targets the staging environment, which the site must have enabled.
+     *
+     * @param actionType an already normalized action value.
+     * @return true for the staging variants of publish and request publish.
+     */
     static boolean requiresStaging(String actionType) {
         return actionType == REQUEST_PUBLISH_STAGING || actionType == PUBLISH_STAGING
     }
 
+    /**
+     * Returns the English label of an action for log messages, audit notes and error texts.
+     *
+     * @param actionType an already normalized action value, may be null.
+     * @return the label, the value itself when it is unknown, or a generic label for null.
+     */
     static String displayLabel(String actionType) {
         switch (actionType) {
             case REQUEST_PUBLISH_STAGING: return 'Request publish to staging'
@@ -77,9 +102,5 @@ class StepActionType {
             case ARCHIVE_PACKAGE: return 'Archive package'
             default: return actionType ?: 'Step action'
         }
-    }
-
-    private static boolean asBool(def value) {
-        return value == true || value == 1 || value == '1' || value == 'true'
     }
 }

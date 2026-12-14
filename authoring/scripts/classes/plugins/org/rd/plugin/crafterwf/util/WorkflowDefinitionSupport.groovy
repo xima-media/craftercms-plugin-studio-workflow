@@ -20,13 +20,8 @@ class WorkflowDefinitionSupport {
         return text.replaceAll(/[^a-z0-9]+/, '-').replaceAll(/^-+|-+$/, '')
     }
 
-    /** Returns a publish action type, or null when the step has no automatic action. */
     static String resolveActionType(Map step) {
-        def type = StepActionType.normalize(step?.actionType)
-        if (type) {
-            return type
-        }
-        return StepActionType.fromLegacyFlags(step)
+        return StepActionType.normalize(step?.actionType)
     }
 
     static boolean allowsAddPackage(Map step) {

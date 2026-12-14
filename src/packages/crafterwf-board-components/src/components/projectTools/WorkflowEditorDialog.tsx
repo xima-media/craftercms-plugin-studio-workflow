@@ -52,8 +52,7 @@ import {
   STEP_ACTION_ARCHIVE_PACKAGE,
   STEP_ACTION_NONE,
   SUCCESS_STEP_NONE,
-  StepActionType,
-  stepActionTypeFromLegacy
+  StepActionType
 } from '../../stepActions';
 import { defaultContentRule, defaultRoleRule } from '../../stepRules';
 import { commonMessages } from '../../i18n/commonMessages';
@@ -258,20 +257,22 @@ function mapFlowLayoutToStepIds(flowLayout: WorkflowFlowLayout, steps: EditorSte
   return mapped;
 }
 
+/**
+ * Turns the saved steps of a definition into editor steps, giving each a client key and resolving the success and
+ * transition targets from step ids to client keys.
+ *
+ * @param steps the steps as the server returns them, may be empty.
+ * @return the editor steps in the same order, an unknown action type becomes `none`.
+ */
 function mapDetailSteps(steps: WorkflowStepDto[]): EditorStep[] {
-  const mapped = (steps || []).map((step, index) => {
-    const actionType = normalizeStepActionType(step.actionType);
-    const resolvedAction =
-      actionType !== STEP_ACTION_NONE ? actionType : stepActionTypeFromLegacy(step);
-    return {
-      ...step,
-      clientKey: step.id || `existing-${index}`,
-      color: normalizeStepColorId(step.color),
-      isTerminal: !!step.isTerminal,
-      allowAddPackage: step.allowAddPackage === true,
-      actionType: resolvedAction
-    };
-  });
+  const mapped = (steps || []).map((step, index) => ({
+    ...step,
+    clientKey: step.id || `existing-${index}`,
+    color: normalizeStepColorId(step.color),
+    isTerminal: !!step.isTerminal,
+    allowAddPackage: step.allowAddPackage === true,
+    actionType: normalizeStepActionType(step.actionType)
+  }));
 
   mapped.forEach((step) => {
     if (step.actionSuccessStepId) {

@@ -154,8 +154,8 @@ See [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md).
 
 | Canonical entity | Table name | Notes |
 |------------------|------------|-------|
-| Workflow | `wf_workflow` | **Legacy** — definitions use JSON; table unused for CRUD |
-| WorkflowStep | `wf_workflow_step` | **Legacy** — step config lives in JSON |
+| Workflow | none | JSON definition in the site config, see [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md) |
+| WorkflowStep | none | Part of the workflow's JSON definition |
 | WorkflowPackage | `wf_workflow_package` | Active |
 | WorkflowPackageContentRef | `wf_workflow_package_content_ref` |
 | Comment | `wf_comment` |

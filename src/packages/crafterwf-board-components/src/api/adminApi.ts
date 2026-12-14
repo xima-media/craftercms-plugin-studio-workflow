@@ -92,11 +92,6 @@ export interface WorkflowStepDto {
   transitionStepIds?: string[];
   /** Editor-only client keys for transitionStepIds. */
   transitionStepClientKeys?: string[];
-  /** @deprecated legacy boolean flags — use actionType */
-  actionRequestPublishStaging?: boolean;
-  actionRequestPublishLive?: boolean;
-  actionPublishStaging?: boolean;
-  actionPublishLive?: boolean;
   roleRule?: StepRoleRule;
   contentRule?: StepContentRule;
 }

@@ -1,38 +1,13 @@
 package plugins.org.rd.plugin.crafterwf.util
 
-import groovy.json.JsonOutput
-import groovy.json.JsonSlurper
-
+/**
+ * Reads the role and content rules of a workflow step and normalizes their modes and value lists.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 class StepRuleJson {
-
-    static String encodeStringList(List<String> values) {
-        def cleaned = (values ?: [])
-            .collect { it?.toString()?.trim() }
-            .findAll { it }
-            .unique()
-        return cleaned.isEmpty() ? null : JsonOutput.toJson(cleaned)
-    }
-
-    static List<String> decodeStringList(def raw) {
-        if (!raw) {
-            return []
-        }
-        if (raw instanceof List) {
-            return raw.collect { it?.toString()?.trim() }.findAll { it }.unique()
-        }
-        def text = raw.toString().trim()
-        if (!text) {
-            return []
-        }
-        try {
-            def parsed = new JsonSlurper().parseText(text)
-            if (parsed instanceof List) {
-                return parsed.collect { it?.toString()?.trim() }.findAll { it }.unique()
-            }
-        } catch (Exception ignored) {
-        }
-        return [text]
-    }
 
     static String normalizeRoleMode(def raw) {
         def mode = raw?.toString()?.trim()?.toLowerCase()
@@ -50,6 +25,12 @@ class StepRuleJson {
         return 'all'
     }
 
+    /**
+     * Reads the role rule from the `roleRule` object of a step.
+     *
+     * @param step the step of a workflow definition, may be null.
+     * @return mode and roles, mode `all` with no roles when the step has no `roleRule` object.
+     */
     static Map parseRoleRule(Map step) {
         if (step?.roleRule instanceof Map) {
             return [
@@ -57,12 +38,15 @@ class StepRuleJson {
                 roles: normalizeRoleList(step.roleRule.roles)
             ]
         }
-        return [
-            mode : normalizeRoleMode(step?.role_rule_mode ?: step?.roleRuleMode),
-            roles: decodeStringList(step?.role_rule_roles ?: step?.roleRuleRoles)
-        ]
+        return [mode: 'all', roles: []]
     }
 
+    /**
+     * Reads the content rule from the `contentRule` object of a step.
+     *
+     * @param step the step of a workflow definition, may be null.
+     * @return mode, path patterns and content types, mode `all` with empty lists when the step has no `contentRule` object.
+     */
     static Map parseContentRule(Map step) {
         if (step?.contentRule instanceof Map) {
             return [
@@ -71,11 +55,7 @@ class StepRuleJson {
                 contentTypes: normalizeStringList(step.contentRule.contentTypes)
             ]
         }
-        return [
-            mode        : normalizeContentMode(step?.content_rule_mode ?: step?.contentRuleMode),
-            pathPatterns: decodeStringList(step?.content_rule_paths ?: step?.contentRulePaths),
-            contentTypes: decodeStringList(step?.content_rule_types ?: step?.contentRuleTypes)
-        ]
+        return [mode: 'all', pathPatterns: [], contentTypes: []]
     }
 
     private static List<String> normalizeRoleList(def raw) {
