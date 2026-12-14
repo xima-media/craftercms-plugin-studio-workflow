@@ -12,6 +12,7 @@ rules:
   tasks:
     - Every task group that changes behavior, configuration or API includes a task to bring the affected files under docs/ in line with the change.
     - The last task group verifies the change as described in the CLAUDE.md sections "Frontend-Build", "Änderung ins laufende Crafter bringen" and "Änderung prüfen", and refers to them instead of repeating the commands.
+    - The last task group contains only checks Claude runs itself. The developer's review in the Studio and of the code is not a task.
 
 lifecycle:
   actions:
@@ -28,7 +29,9 @@ lifecycle:
         It reports findings only and changes nothing.
         Fix the findings and have it check again until nothing is open. Do not fix findings that need
         a functional decision; present them to the developer instead.
-        At the end, tell the developer what the review found and what you changed.
+        At the end, report to the developer in this order: a short summary of the implementation,
+        what the review found and what you changed, the findings left open for a functional decision,
+        and how to check the change in the Studio, naming where to test and what matters while testing.
   triggers:
     - on: change.apply.completed
       action: independent-review
