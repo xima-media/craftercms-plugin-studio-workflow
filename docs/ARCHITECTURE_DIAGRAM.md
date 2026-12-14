@@ -139,10 +139,8 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    E1[Workflow bypass action] --> WBS[WorkflowBypassService]
     E2[Comment @mention] --> CS[CommentService]
-    WBS --> NS[NotificationService.createNotification]
-    CS --> NS
+    CS --> NS[NotificationService.createNotification]
     NS --> INS[INSERT wf_notification]
     INS --> UI[NotificationsPanel / bell badge]
 ```
@@ -171,9 +169,10 @@ flowchart LR
     V16 --> V17[V017 Remove tasks]
     V17 --> V18[V018 Remove package links]
     V18 --> V19[V019 Remove legacy workflow tables]
+    V19 --> V20[V020 Remove workflow bypass records]
 ```
 
-Current target: **V19**. See [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md).
+Current target: **V20**. See [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md).
 
 ## Implementation phases
 

@@ -1,7 +1,6 @@
 {
   "id": "editorial",
   "name": "Editorial Workflow",
-  "description": "Default editorial kanban workflow",
   "backgroundUrl": "blue",
   "position": 0,
   "isDefault": true,

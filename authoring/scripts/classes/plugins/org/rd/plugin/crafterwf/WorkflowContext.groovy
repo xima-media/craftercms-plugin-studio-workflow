@@ -80,15 +80,7 @@ class WorkflowContext {
         packageService.setStepActionService(stepActionService)
         this.adminService = new WorkflowAdminService(db, packageDao, definitionService, applicationContext)
         this.contentEventService = new WorkflowContentEventService(definitionService, packageService, applicationContext)
-        this.bypassService = new WorkflowBypassService(
-            definitionService,
-            packageDao,
-            attachmentDao,
-            commentDao,
-            auditLogService,
-            notificationService,
-            applicationContext
-        )
+        this.bypassService = new WorkflowBypassService(definitionService, attachmentDao)
         this.recycleBinService = new RecycleBinService(
             new RecycleBinDao(db),
             attachmentDao,

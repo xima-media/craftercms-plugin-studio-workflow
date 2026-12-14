@@ -1,21 +1,16 @@
 import * as React from 'react';
-import { useState } from 'react';
 
 import {
-  Alert,
   Button,
-  Checkbox,
   CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
-  FormControlLabel,
   Stack,
   Typography
 } from '@mui/material';
 import BlockRoundedIcon from '@mui/icons-material/BlockRounded';
-import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded';
 import { defineMessages, useIntl } from 'react-intl';
 
 import { WorkflowBypassStudioAction, WorkflowBypassViolation } from '../../api/bypassApi';
@@ -25,21 +20,14 @@ export interface WorkflowBypassDialogProps {
   open: boolean;
   checking?: boolean;
   action: WorkflowBypassStudioAction;
-  allowUiBypass: boolean;
   violations: WorkflowBypassViolation[];
-  acknowledging?: boolean;
-  onCancel(): void;
-  onConfirm(): void;
+  onClose(): void;
 }
 
 const messages = defineMessages({
   checkingTitle: {
     id: 'org.rd.plugin.crafterwf.workflowBypassDialog.checkingTitle',
     defaultMessage: 'Checking workflow…'
-  },
-  bypassWarningTitle: {
-    id: 'org.rd.plugin.crafterwf.workflowBypassDialog.bypassWarningTitle',
-    defaultMessage: 'Workflow bypass warning'
   },
   blockedTitle: {
     id: 'org.rd.plugin.crafterwf.workflowBypassDialog.blockedTitle',
@@ -48,11 +36,6 @@ const messages = defineMessages({
   checkingText: {
     id: 'org.rd.plugin.crafterwf.workflowBypassDialog.checkingText',
     defaultMessage: 'Checking whether this content is in an active workflow package…'
-  },
-  bypassWarningText: {
-    id: 'org.rd.plugin.crafterwf.workflowBypassDialog.bypassWarningText',
-    defaultMessage:
-      'This content belongs to a workflow and should not be {action, select, reject {rejected} other {published}} outside of it. Review the details below. You may continue after acknowledging this warning.'
   },
   blockedText: {
     id: 'org.rd.plugin.crafterwf.workflowBypassDialog.blockedText',
@@ -66,69 +49,34 @@ const messages = defineMessages({
   violationCurrentStep: {
     id: 'org.rd.plugin.crafterwf.workflowBypassDialog.violationCurrentStep',
     defaultMessage: '<strong>Current step:</strong> {name}'
-  },
-  acknowledgeLabel: {
-    id: 'org.rd.plugin.crafterwf.workflowBypassDialog.acknowledgeLabel',
-    defaultMessage:
-      'I understand that I am {action, select, request_publish {submitting} reject {rejecting} other {publishing}} this content outside the workflow.'
-  },
-  continue: {
-    id: 'org.rd.plugin.crafterwf.workflowBypassDialog.continue',
-    defaultMessage: 'Continue'
   }
 });
 
 /**
- * Dialog shown when a Studio submission, which the guard intercepts on every step, or a publish or rejection outside a
- * publish step hits content in a package, blocking the action or, if the workflow allows it, letting the user continue.
+ * Dialog shown while the guard checks an intercepted Studio action and, if the action bypasses a workflow, telling the
+ * user that it is blocked and which packages hold the content.
  *
- * @param props the dialog state, the violations found and the callbacks, see {@link WorkflowBypassDialogProps}.
+ * @param props the dialog state, the violations found and the close callback, see {@link WorkflowBypassDialogProps}.
+ * @returns the dialog, which offers only cancelling while checking and closing once the action is blocked.
  *
  * @author Russ Danner
  * @author XIMA MEDIA GmbH
  * @since 1.0.0
  */
-const WorkflowBypassDialog = ({
-  open,
-  checking = false,
-  action,
-  allowUiBypass,
-  violations,
-  acknowledging = false,
-  onCancel,
-  onConfirm
-}: WorkflowBypassDialogProps) => {
+const WorkflowBypassDialog = ({ open, checking = false, action, violations, onClose }: WorkflowBypassDialogProps) => {
   const { formatMessage } = useIntl();
-  const [acknowledged, setAcknowledged] = useState(false);
-
-  React.useEffect(() => {
-    if (open) {
-      setAcknowledged(false);
-    }
-  }, [open, violations, allowUiBypass]);
-
-  const primaryMessage = violations[0]?.warningMessage;
 
   return (
     <Dialog
       open={open}
-      onClose={acknowledging || checking ? undefined : onCancel}
+      onClose={checking ? undefined : onClose}
       maxWidth="sm"
       fullWidth
       sx={{ zIndex: (theme) => theme.zIndex.modal + 20 }}
     >
       <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-        {checking ? (
-          <CircularProgress size={22} />
-        ) : allowUiBypass ? (
-          <WarningAmberRoundedIcon color="warning" />
-        ) : (
-          <BlockRoundedIcon color="error" />
-        )}
-        {formatMessage(
-          checking ? messages.checkingTitle : allowUiBypass ? messages.bypassWarningTitle : messages.blockedTitle,
-          { action }
-        )}
+        {checking ? <CircularProgress size={22} /> : <BlockRoundedIcon color="error" />}
+        {formatMessage(checking ? messages.checkingTitle : messages.blockedTitle, { action })}
       </DialogTitle>
       <DialogContent dividers>
         {checking ? (
@@ -138,13 +86,8 @@ const WorkflowBypassDialog = ({
         ) : (
         <Stack spacing={2}>
           <Typography variant="body2" color="text.secondary">
-            {formatMessage(allowUiBypass ? messages.bypassWarningText : messages.blockedText, { action })}
+            {formatMessage(messages.blockedText, { action })}
           </Typography>
-          {primaryMessage && (
-            <Alert severity={allowUiBypass ? 'warning' : 'error'} sx={{ alignItems: 'flex-start' }}>
-              {primaryMessage}
-            </Alert>
-          )}
           {violations.map((violation) => (
             <Stack
               key={`${violation.packageId}-${violation.contentPath}`}
@@ -173,42 +116,14 @@ const WorkflowBypassDialog = ({
               </Typography>
             </Stack>
           ))}
-          {allowUiBypass && (
-            <FormControlLabel
-              control={
-                <Checkbox
-                  checked={acknowledged}
-                  onChange={(e) => setAcknowledged(e.target.checked)}
-                  disabled={acknowledging}
-                />
-              }
-              label={formatMessage(messages.acknowledgeLabel, { action })}
-            />
-          )}
         </Stack>
         )}
       </DialogContent>
       <DialogActions>
         {checking ? (
-          <Button onClick={onCancel} disabled={acknowledging}>
-            {formatMessage(commonMessages.cancel)}
-          </Button>
-        ) : allowUiBypass ? (
-          <>
-            <Button onClick={onCancel} disabled={acknowledging}>
-              {formatMessage(commonMessages.cancel)}
-            </Button>
-            <Button
-              variant="contained"
-              color="warning"
-              disabled={!acknowledged || acknowledging}
-              onClick={onConfirm}
-            >
-              {formatMessage(messages.continue)}
-            </Button>
-          </>
+          <Button onClick={onClose}>{formatMessage(commonMessages.cancel)}</Button>
         ) : (
-          <Button variant="contained" onClick={onCancel}>
+          <Button variant="contained" onClick={onClose}>
             {formatMessage(commonMessages.close)}
           </Button>
         )}

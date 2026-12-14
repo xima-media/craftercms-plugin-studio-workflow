@@ -44,7 +44,6 @@ List API enriches notifications with navigation context where possible: `targetT
 | Event | Recipients | Source |
 |-------|------------|--------|
 | Comment `@mention` | Mentioned users | `CommentService.notifyMentionedUsers` |
-| Workflow bypass action | Package stakeholders + site/system admins | `WorkflowBypassService` (see [WORKFLOW_BYPASS_GUARD.md](./WORKFLOW_BYPASS_GUARD.md)) |
 
 Package move and generic comment-added notifications are **not** yet implemented.
 

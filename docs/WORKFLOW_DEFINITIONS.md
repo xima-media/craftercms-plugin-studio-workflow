@@ -6,7 +6,7 @@ Workflow **definitions** (metadata and ordered steps) live in the site sandbox a
 
 | Layer | Location | Contents |
 |-------|----------|----------|
-| **Definition** | `/config/studio/workflow/definitions/{workflowId}.workflow.json` | Workflow name, description, background, default flag, ordered steps (colors, publish actions, step rules) |
+| **Definition** | `/config/studio/workflow/definitions/{workflowId}.workflow.json` | Workflow name, background, default flag, ordered steps (colors, publish actions, step rules) |
 | **State** | `` `crafter-workflow` `` tables | `wf_workflow_package` and related rows; `workflow_id` / `workflow_step_id` reference definition IDs |
 
 ```mermaid
@@ -42,7 +42,6 @@ Root object:
 |-------|------|----------|-------------|
 | `id` | string | yes | Stable workflow ID (slug); must match filename |
 | `name` | string | yes | Display name |
-| `description` | string | no | Optional description |
 | `backgroundUrl` | string | no | Board background token or URL |
 | `position` | number | no | Sort order in admin list (default `0`) |
 | `isDefault` | boolean | no | Default board when `workflowId` is omitted |
@@ -51,6 +50,8 @@ Root object:
 | `editListeners` | array | no | Content **edit** event listeners (see below) |
 | `flowLayout` | object | no | React Flow node positions keyed by step id (see [Workflow flow editor](#workflow-flow-editor)) |
 | `flowViewport` | object | no | Saved canvas pan/zoom for the flow editor (`x`, `y`, `zoom`) |
+
+Older definitions may still contain `description`, `allowUiBypass` or `bypassWarningMessage` on the root. The plugin ignores these fields when reading and drops them the next time the workflow is saved.
 
 Each step object:
 
@@ -233,12 +234,7 @@ On open, saved positions merge with defaults for any new steps that lack entries
 
 ## Workflow bypass guard
 
-When a workflow has at least one publish step (`actionType` `publish_staging` or `publish_live`), submitting attached content through Studio is intercepted on every step, and Studio **publish** and **reject** are intercepted if the package is **not** on a publish step. See [WORKFLOW_BYPASS_GUARD.md](./WORKFLOW_BYPASS_GUARD.md).
-
-| Field | Type | Description |
-|-------|------|-------------|
-| `allowUiBypass` | boolean | Default `false`. When true, an intercepted Studio action (submitting on any step, publish or reject off a publish step) shows an acknowledgement dialog; when false, it is blocked in the UI. |
-| `bypassWarningMessage` | string | Optional custom text in the guard dialog (workflow root). Empty = plugin default (wording depends on the action and on `allowUiBypass`). |
+When a workflow has at least one publish step (`actionType` `publish_staging` or `publish_live`), submitting attached content through Studio is intercepted on every step, and Studio **publish** and **reject** are intercepted if the package is **not** on a publish step. The guard has no settings on the workflow. See [WORKFLOW_BYPASS_GUARD.md](./WORKFLOW_BYPASS_GUARD.md).
 
 ## Service behavior
 

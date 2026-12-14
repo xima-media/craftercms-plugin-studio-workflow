@@ -181,7 +181,7 @@ const WorkflowsTab = ({ schemaReady }: WorkflowsTabProps) => {
 
   const handleAdd = () => {
     setEditorLoading(true);
-    createWorkflow(siteId, formatMessage(messages.newWorkflowName), '').subscribe({
+    createWorkflow(siteId, formatMessage(messages.newWorkflowName)).subscribe({
       next: (response) => {
         setEditorLoading(false);
         openEditor(response.response.result as WorkflowDetail);
@@ -298,11 +298,6 @@ const WorkflowsTab = ({ schemaReady }: WorkflowsTabProps) => {
                       <Typography variant="body2" fontWeight={600}>
                         {workflow.name}
                       </Typography>
-                      {workflow.description && (
-                        <Typography variant="caption" color="text.secondary" display="block">
-                          {workflow.description}
-                        </Typography>
-                      )}
                     </TableCell>
                     <TableCell align="right">{workflow.stepCount}</TableCell>
                     <TableCell align="right">{workflow.packageCount}</TableCell>

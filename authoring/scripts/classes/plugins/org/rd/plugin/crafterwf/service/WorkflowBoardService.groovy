@@ -85,7 +85,6 @@ class WorkflowBoardService {
         return [
             id            : definition.id,
             name          : definition.name,
-            description   : definition.description,
             backgroundUrl : definition.backgroundUrl,
             position      : definition.position
         ]

@@ -2,7 +2,6 @@ package plugins.org.rd.plugin.crafterwf.service
 
 import plugins.org.rd.plugin.crafterwf.dao.WorkflowPackageDao
 import plugins.org.rd.plugin.crafterwf.db.WorkflowDb
-import plugins.org.rd.plugin.crafterwf.util.WorkflowDefinitionSupport
 
 /**
  * Backs the administration of the plugin: schema status and installation, the workflow definitions of a site and the
@@ -70,26 +69,18 @@ class WorkflowAdminService {
         return definitionService.getWorkflowDetail(siteId, workflowId)
     }
 
-    Map createWorkflow(String siteId, String name, String description, boolean withDefaultSteps, Long userId) {
-        def definition = definitionService.createWorkflow(siteId, name, description, withDefaultSteps)
+    /**
+     * Creates a workflow definition and returns it as the editor reads it.
+     *
+     * @param siteId the site the workflow is created in.
+     * @param name the workflow name, `Workflow` when blank.
+     * @param withDefaultSteps true for the default steps, false for none.
+     * @param userId the acting user, not used yet.
+     * @return the workflow detail of the new workflow.
+     */
+    Map createWorkflow(String siteId, String name, boolean withDefaultSteps, Long userId) {
+        def definition = definitionService.createWorkflow(siteId, name, withDefaultSteps)
         return definitionService.getWorkflowDetail(siteId, definition.id as String)
-    }
-
-    Map updateWorkflow(String siteId, String workflowId, String name, String description, String backgroundUrl, Long userId) {
-        def existing = definitionService.loadDefinition(siteId, workflowId)
-        def steps = WorkflowDefinitionSupport.sortedSteps(existing)
-        return saveWorkflowDefinition(
-            siteId,
-            workflowId,
-            [
-                name          : name,
-                description   : description,
-                backgroundUrl : backgroundUrl,
-                isDefault     : existing.isDefault
-            ],
-            steps,
-            userId
-        )
     }
 
     Map saveWorkflowDefinition(String siteId, String workflowId, Map workflowFields, List stepsInput, Long userId,

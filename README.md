@@ -20,7 +20,7 @@ Kanban workflow board inside CrafterCMS Studio, backed by MariaDB.
 
 ![Content comments panel in CrafterCMS Studio](./docs/images/content-comments-panel.png)
 
-**Notifications** — in-app inbox for mentions and bypass alerts; optional immediate email:
+**Notifications** — in-app inbox for mentions; optional immediate email:
 
 ![Notifications panel in CrafterCMS Studio](./docs/images/notifications-panel.png)
 

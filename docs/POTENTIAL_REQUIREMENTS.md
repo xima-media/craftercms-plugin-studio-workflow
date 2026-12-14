@@ -120,7 +120,7 @@ The plugin is a **coordination layer** (kanban packages, comments, audit, in-app
 
 | Requirement | Status | Implementation |
 |-------------|--------|----------------|
-| Notify on new tasks / status changes | 🟡 | In-app: @mentions, workflow bypass | Package move does not notify all role members |
+| Notify on new tasks / status changes | 🟡 | In-app: @mentions | Package move does not notify all role members |
 | Email + in-app | ⏸ | In-app only | Email table exists; send logic deferred |
 | Title, link, required action in notification | 🟡 | Notification payload with deep links | Email channel missing |
 

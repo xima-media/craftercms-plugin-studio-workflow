@@ -39,7 +39,6 @@
       "suite": "24-mutations-admin",
       "params": [
         "name",
-        "description",
         "withDefaultSteps"
       ],
       "description": "Create workflow definition",
@@ -337,21 +336,7 @@
         "contentPaths",
         "action"
       ],
-      "description": "Check whether Studio publish/reject requires bypass acknowledgement"
-    },
-    {
-      "path": "workflow-bypass/acknowledge",
-      "method": "POST",
-      "suite": null,
-      "body": "json",
-      "description": "Record bypass acknowledgement audit entries (UI guard)"
-    },
-    {
-      "path": "workflow-bypass/record-action",
-      "method": "POST",
-      "suite": null,
-      "body": "json",
-      "description": "Record completed bypass action audit + notifications (UI guard)"
+      "description": "Check whether a Studio publish, submit or reject is blocked by the workflow bypass guard"
     },
     {
       "path": "recycle-bin/can-access",

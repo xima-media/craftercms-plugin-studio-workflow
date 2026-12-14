@@ -64,14 +64,6 @@ const messages = defineMessages({
     id: 'org.rd.plugin.crafterwf.auditLogTab.operationPackageStepAction',
     defaultMessage: 'Automatic step action'
   },
-  operationBypassAcknowledged: {
-    id: 'org.rd.plugin.crafterwf.auditLogTab.operationBypassAcknowledged',
-    defaultMessage: 'Workflow bypass acknowledged'
-  },
-  operationBypassAction: {
-    id: 'org.rd.plugin.crafterwf.auditLogTab.operationBypassAction',
-    defaultMessage: 'Workflow bypass action'
-  },
   operationPackageModified: {
     id: 'org.rd.plugin.crafterwf.auditLogTab.operationPackageModified',
     defaultMessage: 'Package modified'
@@ -138,8 +130,6 @@ const OPERATION_OPTIONS: FilterOption[] = [
   { value: 'package_created', label: messages.operationPackageCreated },
   { value: 'package_step_changed', label: messages.operationPackageStepChanged },
   { value: 'package_step_action', label: messages.operationPackageStepAction },
-  { value: 'workflow_bypass_acknowledged', label: messages.operationBypassAcknowledged },
-  { value: 'workflow_bypass_action', label: messages.operationBypassAction },
   { value: 'package_modified', label: messages.operationPackageModified }
 ];
 

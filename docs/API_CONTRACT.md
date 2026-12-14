@@ -35,7 +35,6 @@ Load full kanban view: one **Workflow**, ordered **WorkflowSteps**, and active *
   "workflow": {
     "id": "uuid",
     "name": "News Editorial",
-    "description": "...",
     "backgroundUrl": "...",
     "position": 0
   },
@@ -357,18 +356,18 @@ List workflows for site with step/package counts.
 
 | Param | Description |
 |-------|-------------|
-| `name`, `description` | Workflow metadata |
+| `name` | Workflow name |
 | `withDefaultSteps` | `true` to provision Backlog / In Progress / Done |
 
 ### `admin/workflow/save.post.json`
 
 POST body: `{ siteId, workflowId, workflow, steps }`.
 
-**`workflow` fields (root):** `id`, `name`, `description`, `backgroundUrl`, `position`, `isDefault`, `allowUiBypass`, `bypassWarningMessage`, `createListeners`, `editListeners`.
+**`workflow` fields (root):** `id`, `name`, `backgroundUrl`, `position`, `isDefault`, `createListeners`, `editListeners`.
 
 **Each `steps[]` entry:** `id`, `name`, `position`, `color`, `isTerminal`, `allowAddPackage`, **`actionType`** (`none` \| `publish_staging` \| `publish_live` \| `archive_package`), **`actionSuccessStepId`** (publish actions only), `roleRule`, `contentRule`.
 
-See [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md) for field semantics and [WORKFLOW_BYPASS_GUARD.md](./WORKFLOW_BYPASS_GUARD.md) for `allowUiBypass`.
+See [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md) for field semantics.
 
 ### `admin/publishing/targets.json`
 
@@ -385,15 +384,7 @@ Returns `{ stagingEnabled, staging, live }` environment names for the site (used
 | `contentPaths` | Comma-separated content store paths |
 | `action` | `publish` \| `request_publish` \| `reject` |
 
-Returns `{ requiresAcknowledgement, violations[] }` when content is in an active package of a workflow with a publish step: for `request_publish` on every step, for `publish` and `reject` off a publish step.
-
-### `workflow-bypass/acknowledge.json` (POST)
-
-Body: `{ siteId, action, violations[] }` — records `workflow_bypass_acknowledged` audit entries.
-
-### `workflow-bypass/record-action.json` (POST)
-
-Body: `{ siteId, action, violations[] }` — records `workflow_bypass_action` audit entries and sends notifications.
+Returns `{ action, blocked, violations[] }`. `blocked` is true as soon as content is in an active package of a workflow with a publish step: for `request_publish` on every step, for `publish` and `reject` off a publish step. Each violation carries `contentPath`, `packageId`, `packageTitle`, `workflowName` and `currentStepName`, at most one per package.
 
 ## Error responses
 

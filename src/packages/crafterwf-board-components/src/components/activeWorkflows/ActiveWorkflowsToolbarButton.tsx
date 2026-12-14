@@ -280,7 +280,7 @@ export function ActiveWorkflowsToolbarButton(props: Record<string, unknown>) {
           <List disablePadding dense>
             {workflows.map((workflow) => (
               <ListItemButton key={workflow.id} onClick={() => handleStartOnWorkflow(workflow)} disabled={starting}>
-                <ListItemText primary={workflow.name} secondary={workflow.description || undefined} />
+                <ListItemText primary={workflow.name} />
               </ListItemButton>
             ))}
           </List>

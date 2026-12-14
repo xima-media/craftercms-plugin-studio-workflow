@@ -7,12 +7,12 @@ Cross-cutting features beyond the core workflow aggregate.
 | Feature | Document | Status |
 |---------|----------|--------|
 | **Comments** | [COMMENTS.md](./COMMENTS.md) | ✅ Package + content targets; independent of workflow |
-| **Notifications (in-app)** | [NOTIFICATIONS.md](./NOTIFICATIONS.md) | ✅ Bell widget, panel, @mention and bypass triggers |
+| **Notifications (in-app)** | [NOTIFICATIONS.md](./NOTIFICATIONS.md) | ✅ Bell widget, panel, @mention trigger |
 | **Audit log** | [AUDIT_LOG.md](./AUDIT_LOG.md) | ✅ Package events; Project Tools tab |
 | **Step rules** | [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md) | ✅ JSON `roleRule` / `contentRule`; enforced on move |
 | **Step publish actions** | [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md) | ✅ `actionType` on steps; runs on package move |
 | **Content event listeners** | [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md) | ✅ `createListeners` / `editListeners` in workflow JSON; server enrollment on content save |
-| **Workflow bypass guard** | [WORKFLOW_BYPASS_GUARD.md](./WORKFLOW_BYPASS_GUARD.md) | ✅ Warn + audit + notify on Studio submit on any step and on publish/reject outside publish steps |
+| **Workflow bypass guard** | [WORKFLOW_BYPASS_GUARD.md](./WORKFLOW_BYPASS_GUARD.md) | ✅ Blocks Studio submit on any step and publish/reject outside publish steps |
 | **Recycle bin** | [RECYCLE_BIN.md](./RECYCLE_BIN.md) | ✅ Soft-delete to `/recyclebin/{uuid}/…`; toolbar + restore |
 
 ```mermaid

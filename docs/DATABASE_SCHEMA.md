@@ -233,6 +233,7 @@ Plugin migration version tracking.
 | 17 | V017 | Drops `wf_task` and deletes the audit entries and notifications about tasks |
 | 18 | V018 | Drops `wf_workflow_package_link` |
 | 19 | V019 | Drops `wf_workflow` and `wf_workflow_step` |
+| 20 | V020 | Deletes the audit entries and notifications about acknowledged workflow bypasses |
 
 ### `wf_recycle_bin_item`
 
@@ -251,7 +252,7 @@ Migrations are applied in `SchemaMigrator.groovy` (embedded SQL, not separate `.
 flowchart TB
     API[Plugin REST call] --> LOCK[GET_LOCK crafter_workflow_schema_migrate]
     LOCK --> MIG[SchemaMigrator.migrateIfNeeded]
-    MIG --> V1[V001 … V019]
+    MIG --> V1[V001 … V020]
     V1 --> RUN[Continue request]
 ```
 

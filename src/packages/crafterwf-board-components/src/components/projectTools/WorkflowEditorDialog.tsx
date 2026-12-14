@@ -200,22 +200,6 @@ const messages = defineMessages({
     id: 'org.rd.plugin.crafterwf.workflowEditorDialog.selectStepHint',
     defaultMessage: 'Click a step in the flow canvas above to edit its settings.'
   },
-  detailsAndGuardSettings: {
-    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.detailsAndGuardSettings',
-    defaultMessage: 'Workflow details & guard settings'
-  },
-  allowUiBypass: {
-    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.allowUiBypass',
-    defaultMessage: 'Allow workflow bypass after acknowledgement'
-  },
-  guardMessage: {
-    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.guardMessage',
-    defaultMessage: 'Workflow guard message'
-  },
-  guardMessageHelp: {
-    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.guardMessageHelp',
-    defaultMessage: 'Optional message when publish/reject is blocked or bypass acknowledgement is required.'
-  },
   eventListeners: {
     id: 'org.rd.plugin.crafterwf.workflowEditorDialog.eventListeners',
     defaultMessage: 'Content event listeners'
@@ -293,8 +277,8 @@ function mapDetailSteps(steps: WorkflowStepDto[]): EditorStep[] {
 }
 
 /**
- * Dialog for editing one workflow definition: its steps on the flow canvas, the details and bypass guard settings and
- * the content event listeners, validated on the client before the whole definition is saved.
+ * Dialog for editing one workflow definition: its name, board background, steps on the flow canvas and the content
+ * event listeners, validated on the client before the whole definition is saved.
  *
  * @param props dialog state, the definition to edit and the callbacks, see {@link WorkflowEditorDialogProps}.
  * @return the dialog, which keeps itself open and shows the error when saving fails.
@@ -307,9 +291,6 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
   const siteId = useActiveSiteId();
   const { formatMessage } = useIntl();
   const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [bypassWarningMessage, setBypassWarningMessage] = useState('');
-  const [allowUiBypass, setAllowUiBypass] = useState(false);
   const [boardBackground, setBoardBackground] = useState(BOARD_BACKGROUND_SWATCHES[0].id);
   const [steps, setSteps] = useState<EditorStep[]>([]);
   const [flowLayout, setFlowLayout] = useState<WorkflowFlowLayout>({});
@@ -334,9 +315,6 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
   useEffect(() => {
     if (open && detail) {
       setName(detail.workflow.name || '');
-      setDescription(detail.workflow.description || '');
-      setBypassWarningMessage(detail.workflow.bypassWarningMessage || '');
-      setAllowUiBypass(detail.workflow.allowUiBypass === true);
       setBoardBackground(normalizeBoardBackgroundId(detail.workflow.backgroundUrl));
       const mappedSteps = mapDetailSteps(detail.steps || []);
       setSteps(mappedSteps);
@@ -519,10 +497,7 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
       workflow: {
         ...detail.workflow,
         name: name.trim(),
-        description: description.trim(),
         backgroundUrl: boardBackground,
-        bypassWarningMessage: bypassWarningMessage.trim(),
-        allowUiBypass,
         flowLayout: mapFlowLayoutToStepIds(flowLayout, steps),
         flowEdgeLayout: mapFlowEdgeLayoutToStepIds(flowEdgeLayout, steps),
         flowViewport
@@ -856,43 +831,6 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
                   {formatMessage(messages.selectStepHint)}
                 </Typography>
               )}
-
-              <Accordion disableGutters elevation={0} sx={{ border: 1, borderColor: 'divider', borderRadius: 1 }}>
-                <AccordionSummary expandIcon={<ExpandMoreRoundedIcon />}>
-                  <Typography variant="subtitle1" fontWeight={600}>
-                    {formatMessage(messages.detailsAndGuardSettings)}
-                  </Typography>
-                </AccordionSummary>
-                <AccordionDetails>
-                  <Stack spacing={2}>
-                    <TextField
-                      label={formatMessage(commonMessages.description)}
-                      value={description}
-                      onChange={(e) => setDescription(e.target.value)}
-                      fullWidth
-                      multiline
-                      minRows={2}
-                      size="small"
-                    />
-                    <FormControlLabel
-                      control={
-                        <Checkbox checked={allowUiBypass} onChange={(e) => setAllowUiBypass(e.target.checked)} />
-                      }
-                      label={formatMessage(messages.allowUiBypass)}
-                    />
-                    <TextField
-                      label={formatMessage(messages.guardMessage)}
-                      value={bypassWarningMessage}
-                      onChange={(e) => setBypassWarningMessage(e.target.value)}
-                      fullWidth
-                      multiline
-                      minRows={2}
-                      size="small"
-                      helperText={formatMessage(messages.guardMessageHelp)}
-                    />
-                  </Stack>
-                </AccordionDetails>
-              </Accordion>
 
               <Accordion disableGutters elevation={0} sx={{ border: 1, borderColor: 'divider', borderRadius: 1 }}>
                 <AccordionSummary expandIcon={<ExpandMoreRoundedIcon />}>

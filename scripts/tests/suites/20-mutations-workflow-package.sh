@@ -59,7 +59,7 @@ api_get workflow-bypass/check \
   "contentPaths=${TEST_CONTENT_PATH}" \
   "action=publish"
 assert_http_2xx "GET workflow-bypass/check (attached content)"
-assert_result_has "bypass check has requiresAcknowledgement" 'has("requiresAcknowledgement")'
+assert_result_has "bypass check has blocked" 'has("blocked")'
 assert_result_has "bypass check has violations array" '(.violations | type) == "array"'
 
 api_get workflow-package/get "workflowPackageId=${FIX_PACKAGE_ID}"
@@ -140,7 +140,7 @@ if fixtures_create_temp_workflow "${TEST_PREFIX} guard"; then
   guard_step_id="crafterwf-guard-${RANDOM}${RANDOM}"
   api_post_json admin/workflow/save \
     "$(jq -nc --arg sid "${SITE_ID}" --arg wid "${guard_workflow_id}" --arg stid "${guard_step_id}" \
-      '{siteId:$sid, workflowId:$wid, workflow:{name:"guard", allowUiBypass:false},
+      '{siteId:$sid, workflowId:$wid, workflow:{name:"guard"},
         steps:[{id:$stid, name:"Guard publish", allowAddPackage:true, isTerminal:true, actionType:"publish_live"}]}')"
   assert_http_2xx "POST admin/workflow/save (publish step only)"
 
@@ -162,8 +162,9 @@ if fixtures_create_temp_workflow "${TEST_PREFIX} guard"; then
   assert_http_2xx "GET workflow-bypass/check (request_publish on publish step)"
   assert_result_has "submitting on the publish step is a violation" \
     "any(.violations[]; .packageId == \"${guard_package_id}\")"
-  assert_result_has "submit violation says the content belongs to a workflow" \
-    "any(.violations[]; .packageId == \"${guard_package_id}\" and (.warningMessage | test(\"belongs to a workflow\")))"
+  assert_result_has "submitting on the publish step is blocked" '.blocked == true'
+  assert_result_has "submit violation names the step" \
+    "any(.violations[]; .packageId == \"${guard_package_id}\" and .currentStepName == \"Guard publish\")"
 
   api_get workflow-bypass/check "contentPaths=${TEST_CONTENT_PATH}" "action=publish"
   assert_http_2xx "GET workflow-bypass/check (publish on publish step)"

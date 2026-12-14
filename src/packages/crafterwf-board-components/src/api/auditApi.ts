@@ -16,16 +16,14 @@ import { PLUGIN_SERVICE_BASE } from './workflowApi';
 export type AuditTargetType = 'workflow' | 'package';
 
 /**
- * Known operations an audit entry records, covering packages and workflow bypasses; the server may send others, which
- * {@link AuditLogEntry} keeps as plain strings.
+ * Known operations an audit entry records for packages, the server may send others, which {@link AuditLogEntry} keeps as
+ * plain strings.
  */
 export type AuditOperation =
   | 'package_created'
   | 'package_step_changed'
   | 'package_step_action'
-  | 'package_modified'
-  | 'workflow_bypass_acknowledged'
-  | 'workflow_bypass_action';
+  | 'package_modified';
 
 export interface AuditLogEntry {
   id: string;

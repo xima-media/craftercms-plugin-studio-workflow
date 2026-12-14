@@ -32,6 +32,14 @@ class WorkflowDefinitionService {
         this.applicationContext = applicationContext
     }
 
+    /**
+     * Lists the readable workflow definitions of a site as summaries for the admin list, sorted by position.
+     *
+     * @param siteId the site whose definitions are listed.
+     * @param packageCountFn returns the active package count for a workflow id, may be null for a count of 0.
+     * @return the summaries with id, name, background, position, default flag, step count and package count, unreadable
+     * definition files are skipped.
+     */
     List<Map> listDefinitionSummaries(String siteId, Closure<Integer> packageCountFn) {
         def summaries = []
         for (String workflowId in listWorkflowIds(siteId)) {
@@ -44,7 +52,6 @@ class WorkflowDefinitionService {
             summaries << [
                 id            : definition.id,
                 name          : definition.name,
-                description   : definition.description ?: '',
                 backgroundUrl : definition.backgroundUrl,
                 position      : definition.position != null ? definition.position : 0,
                 isDefault     : definition.isDefault == true,
@@ -127,13 +134,20 @@ class WorkflowDefinitionService {
         }
     }
 
-    Map createWorkflow(String siteId, String name, String description, boolean withDefaultSteps) {
+    /**
+     * Writes a new workflow definition with an id derived from its name, placed after the existing workflows.
+     *
+     * @param siteId the site the workflow is created in.
+     * @param name the workflow name, `Workflow` when blank.
+     * @param withDefaultSteps true for the steps of {@link #defaultSteps}, false for none.
+     * @return the written definition, the default workflow if it is the first one of the site.
+     */
+    Map createWorkflow(String siteId, String name, boolean withDefaultSteps) {
         def workflowId = generateUniqueWorkflowId(siteId, name)
         def steps = withDefaultSteps ? defaultSteps() : []
         def definition = [
             id          : workflowId,
             name        : name?.trim() ?: 'Workflow',
-            description : description ?: '',
             backgroundUrl: null,
             position    : nextWorkflowPosition(siteId),
             isDefault   : listWorkflowIds(siteId).isEmpty(),
@@ -143,6 +157,21 @@ class WorkflowDefinitionService {
         return definition
     }
 
+    /**
+     * Rewrites a workflow definition from the editor's input, keeping only the fields the plugin knows, so that fields
+     * of older definitions are dropped on save.
+     *
+     * @param siteId the site of the workflow.
+     * @param workflowId the workflow to save, must exist.
+     * @param workflowFields `name`, `backgroundUrl`, `isDefault` and the flow layout, missing values keep the existing ones.
+     * @param stepsInput the steps in board order, each with a name, new steps get an id derived from it.
+     * @param userId the acting user, passed on to the package reassignment.
+     * @param reassignPackagesFn moves packages of a removed step to the first kept step, may be null.
+     * @param createListenersInput the create listeners, null keeps the existing ones.
+     * @param editListenersInput the edit listeners, null keeps the existing ones.
+     * @return the written definition.
+     * @throws IllegalArgumentException if the workflow does not exist or a step has no name.
+     */
     Map saveWorkflowDefinition(String siteId, String workflowId, Map workflowFields, List stepsInput, Long userId,
                                Closure reassignPackagesFn, List createListenersInput = null,
                                List editListenersInput = null) {
@@ -221,18 +250,12 @@ class WorkflowDefinitionService {
         def definition = [
             id              : workflowId,
             name            : workflowFields?.name?.toString()?.trim() ?: existing.name,
-            description     : workflowFields?.description?.toString() ?: existing.description ?: '',
             backgroundUrl   : workflowFields?.backgroundUrl?.toString() ?: existing.backgroundUrl,
             position        : existing.position != null ? existing.position : 0,
             isDefault       : workflowFields?.isDefault != null ? workflowFields.isDefault == true : existing.isDefault == true,
             steps           : normalizedSteps,
             createListeners : createListeners,
             editListeners   : editListeners,
-            bypassWarningMessage: workflowFields?.bypassWarningMessage?.toString() ?:
-                existing.bypassWarningMessage?.toString() ?: '',
-            allowUiBypass       : workflowFields?.allowUiBypass != null
-                ? WorkflowDefinitionSupport.allowsUiBypass([allowUiBypass: workflowFields.allowUiBypass])
-                : WorkflowDefinitionSupport.allowsUiBypass(existing),
             flowLayout          : flowLayout,
             flowEdgeLayout      : flowEdgeLayout,
             flowViewport        : flowViewport

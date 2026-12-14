@@ -15,7 +15,7 @@ class SchemaMigrator {
 
     private static final Logger logger = LoggerFactory.getLogger(SchemaMigrator)
     private static final String LOCK_NAME = 'crafter_workflow_schema_migrate'
-    private static final int LATEST_SCHEMA_VERSION = 19
+    private static final int LATEST_SCHEMA_VERSION = 20
 
     private final WorkflowDb db
 
@@ -182,6 +182,10 @@ class SchemaMigrator {
                 }
                 if (currentVersion(sql) < 19) {
                     recordVersion(sql, 19, 'Remove legacy workflow tables')
+                }
+                if (currentVersion(sql) < 20) {
+                    applyV020(sql)
+                    recordVersion(sql, 20, 'Remove workflow bypass records')
                 }
             } finally {
                 sql.execute('SELECT RELEASE_LOCK(?)', [LOCK_NAME])
@@ -900,6 +904,21 @@ class SchemaMigrator {
         sql.execute('DROP TABLE IF EXISTS ' + db.table('wf_workflow_step'))
         sql.execute('DROP TABLE IF EXISTS ' + db.table('wf_workflow'))
         logger.info('Applied crafter-workflow schema migration V019 to `{}`', db.schemaName)
+    }
+
+    /**
+     * Deletes the audit entries and notifications of acknowledged workflow bypasses, which the plugin no longer records.
+     *
+     * @param sql open connection of the running migration.
+     */
+    private void applyV020(sql) {
+        sql.execute(
+            'DELETE FROM ' + db.table('wf_audit_log') + ' WHERE operation IN (?, ?)',
+            ['workflow_bypass_acknowledged', 'workflow_bypass_action']
+        )
+        // Bypass notifications have no type of their own, only the title prefix they were created with marks them.
+        sql.execute('DELETE FROM ' + db.table('wf_notification') + " WHERE title LIKE 'Workflow bypass:%'")
+        logger.info('Applied crafter-workflow schema migration V020 to `{}`', db.schemaName)
     }
 
     private boolean indexExists(sql, String tableName, String indexName) {

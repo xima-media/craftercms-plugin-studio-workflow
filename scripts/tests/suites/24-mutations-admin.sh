@@ -8,12 +8,9 @@ fixtures_create_temp_workflow || return 0
 api_get admin/workflow/get "workflowId=${FIX_TEMP_WORKFLOW_ID}"
 assert_http_2xx "GET admin/workflow/get (temp workflow)"
 
-# save.post expects JSON body with workflow + steps. The first step round-trips a valid actionType, the second one
-# carries a removed request action, which must come back as none.
-steps_json="$(api_result_json | jq -c '.steps
-  | if length > 0 then .[0].actionType = "publish_live" else . end
-  | if length > 1 then .[1].actionType = "request_publish_live" else . end')"
-workflow_json="$(api_result_json | jq -c '.workflow | .name = (.name + " saved") | .allowUiBypass = false')"
+# save.post expects JSON body with workflow + steps. The first step round-trips a valid actionType.
+steps_json="$(api_result_json | jq -c '.steps | if length > 0 then .[0].actionType = "publish_live" else . end')"
+workflow_json="$(api_result_json | jq -c '.workflow | .name = (.name + " saved")')"
 
 api_post_json admin/workflow/save \
   "$(jq -nc --arg sid "${SITE_ID}" --arg wid "${FIX_TEMP_WORKFLOW_ID}" --argjson wf "${workflow_json}" --argjson steps "${steps_json}" \
@@ -23,8 +20,6 @@ assert_http_2xx "POST admin/workflow/save"
 api_get admin/workflow/get "workflowId=${FIX_TEMP_WORKFLOW_ID}"
 assert_http_2xx "GET admin/workflow/get (after save with actionType)"
 assert_result_has "saved step has actionType" '.steps[0].actionType == "publish_live"'
-assert_result_has "removed request action reads as none" '(.steps | length) > 1 and .steps[1].actionType == "none"'
-assert_result_has "saved workflow allowUiBypass false" '.workflow.allowUiBypass == false'
 
 api_delete admin/workflow/delete "workflowId=${FIX_TEMP_WORKFLOW_ID}"
 assert_http_2xx "DELETE admin/workflow/delete"

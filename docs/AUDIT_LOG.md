@@ -28,8 +28,6 @@ Record **who** did **what**, to **which target**, **when**, with an optional hum
 | `package_step_changed` | `package` | Package moved to a **different** WorkflowStep (reorder within same step is not logged) |
 | `package_modified` | `package` | Title, description, due date, attachment changes, or **package archived** (manual or automated) |
 | `package_step_action` | `package` | Automated publish or archive step action ran (success or failure) |
-| `workflow_bypass_acknowledged` | `package` | User acknowledged bypass warning before Studio publish, submit or reject |
-| `workflow_bypass_action` | `package` | User completed Studio publish, submit or reject outside the workflow |
 
 ### Target types
 
@@ -92,7 +90,7 @@ Requires schema version **12** (install/upgrade on the General tab).
 
 - **`AuditLogDao`** — insert, search
 - **`AuditLogService`** — `record()`, `search()`
-- Wired into **`WorkflowPackageService`**, **`WorkflowStepActionService`**, **`WorkflowBypassService`** and **`RecycleBinService`** (not REST callers directly)
+- Wired into **`WorkflowPackageService`**, **`WorkflowStepActionService`** and **`RecycleBinService`** (not REST callers directly)
 
 ## Not yet audited
 

@@ -11,9 +11,7 @@ import {
 } from '@craftercms/studio-ui/state/actions/dialogs';
 
 import {
-  acknowledgeWorkflowBypass,
   checkWorkflowBypass,
-  recordWorkflowBypassAction,
   WorkflowBypassCheckResult,
   WorkflowBypassStudioAction,
   WorkflowBypassViolation
@@ -32,9 +30,7 @@ type SandboxItem = {
 
 type PublishDialogState = {
   open?: boolean;
-  isSubmitting?: boolean;
   items?: SandboxItem[];
-  crafterwfBypassAcknowledged?: boolean;
   isRequestPublish?: boolean;
   [key: string]: unknown;
 };
@@ -57,11 +53,6 @@ type StudioRootState = {
 type PendingStudioDialog = {
   kind: 'publish' | 'reject';
   payload: Record<string, unknown>;
-};
-
-type PendingBypassRecord = {
-  action: WorkflowBypassStudioAction;
-  violations: WorkflowBypassViolation[];
 };
 
 function pickSandboxPath(value: unknown): string | null {
@@ -97,6 +88,12 @@ function extractContentPaths(payload: Record<string, unknown>, state?: StudioRoo
   return previewPath ? [previewPath] : [];
 }
 
+/**
+ * Reads the check result out of the plugin response, whether Studio wraps it in `response.result` or not.
+ *
+ * @param response the raw ajax response of the check.
+ * @returns the result, or null when the response carries neither `blocked` nor `violations`.
+ */
 function parseBypassCheckResult(response: unknown): WorkflowBypassCheckResult | null {
   const root = response as { response?: Record<string, unknown> } | null | undefined;
   const envelope = root?.response;
@@ -107,7 +104,7 @@ function parseBypassCheckResult(response: unknown): WorkflowBypassCheckResult | 
   if (!candidate || typeof candidate !== 'object') {
     return null;
   }
-  if ('requiresAcknowledgement' in candidate || 'violations' in candidate) {
+  if ('blocked' in candidate || 'violations' in candidate) {
     return candidate as unknown as WorkflowBypassCheckResult;
   }
   return null;
@@ -137,8 +134,8 @@ function dialogFingerprint(kind: 'publish' | 'reject', payload: Record<string, u
 }
 
 /**
- * Headless guard that intercepts Studio's publish, submit and reject dialogs for content in a workflow package and lets
- * the server decide whether the action bypasses the workflow.
+ * Headless guard that intercepts Studio's publish, submit and reject dialogs for content in a workflow package, lets the
+ * server decide whether the action bypasses the workflow and blocks it if so.
  *
  * @author Russ Danner
  * @author XIMA MEDIA GmbH
@@ -149,17 +146,12 @@ const WorkflowBypassGuard = () => {
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [checking, setChecking] = useState(false);
-  const [acknowledging, setAcknowledging] = useState(false);
   const [violations, setViolations] = useState<WorkflowBypassViolation[]>([]);
-  const [allowUiBypass, setAllowUiBypass] = useState(false);
   const [studioAction, setStudioAction] = useState<WorkflowBypassStudioAction>('publish');
 
   const pendingStudioDialog = useRef<PendingStudioDialog | null>(null);
-  const pendingBypassRecord = useRef<PendingBypassRecord | null>(null);
   const interceptingRef = useRef(false);
   const clearedWithoutViolationKeys = useRef<Set<string>>(new Set());
-  const publishWasSubmittingRef = useRef(false);
-  const rejectWasSubmittingRef = useRef(false);
   const handledPublishFingerprint = useRef<string | null>(null);
   const handledRejectFingerprint = useRef<string | null>(null);
   const subscriptionsRef = useRef<Subscription[]>([]);
@@ -195,41 +187,6 @@ const WorkflowBypassGuard = () => {
     clearedWithoutViolationKeys.current.clear();
   }, []);
 
-  const resumeStudioDialog = useCallback(() => {
-    const pending = pendingStudioDialog.current;
-    if (!pending) {
-      return;
-    }
-    const payload = {
-      ...pending.payload,
-      crafterwfBypassAcknowledged: true
-    };
-    if (pending.kind === 'publish') {
-      dispatch(showPublishDialog(payload));
-    } else {
-      dispatch(showRejectDialog(payload));
-    }
-    pendingStudioDialog.current = null;
-  }, [dispatch]);
-
-  const recordCompletedBypass = useCallback(
-    (action: WorkflowBypassStudioAction, siteId: string) => {
-      const pending = pendingBypassRecord.current;
-      if (!pending || !siteId || pending.action !== action) {
-        return;
-      }
-      pendingBypassRecord.current = null;
-      trackSubscription(
-        recordWorkflowBypassAction(siteId, pending.action, pending.violations).subscribe({
-          error(e) {
-            console.error('[crafterwf] Failed to record workflow bypass action', e);
-          }
-        })
-      );
-    },
-    [trackSubscription]
-  );
-
   const interceptDialog = useCallback(
     (
       kind: 'publish' | 'reject',
@@ -238,7 +195,7 @@ const WorkflowBypassGuard = () => {
       state: StudioRootState
     ) => {
       const siteId = getActiveSiteFromStore(state.sites?.active);
-      if (!siteId || payload.crafterwfBypassAcknowledged || interceptingRef.current) {
+      if (!siteId || interceptingRef.current) {
         return;
       }
       const paths = extractContentPaths(payload, state);
@@ -269,7 +226,7 @@ const WorkflowBypassGuard = () => {
             setChecking(false);
             const result = parseBypassCheckResult(response);
             const pending = pendingStudioDialog.current;
-            if (!result?.requiresAcknowledgement || !result.violations?.length) {
+            if (!result?.blocked || !result.violations?.length) {
               setDialogOpen(false);
               clearedWithoutViolationKeys.current.add(interceptKey);
               pendingStudioDialog.current = null;
@@ -279,7 +236,6 @@ const WorkflowBypassGuard = () => {
               return;
             }
             setStudioAction(action);
-            setAllowUiBypass(result.allowUiBypass === true);
             setViolations(result.violations);
           },
           error(e) {
@@ -311,24 +267,11 @@ const WorkflowBypassGuard = () => {
       const rejectDialog = state.dialogs?.reject;
 
       if (!publishDialog?.open) {
-        if (publishWasSubmittingRef.current) {
-          const siteId = getActiveSiteFromStore(state.sites?.active);
-          recordCompletedBypass('publish', siteId);
-          recordCompletedBypass('request_publish', siteId);
-        } else if (!interceptingRef.current && !dialogOpen) {
-          pendingBypassRecord.current = null;
-        }
-        publishWasSubmittingRef.current = false;
         handledPublishFingerprint.current = null;
         if (!rejectDialog?.open) {
           clearedWithoutViolationKeys.current.clear();
         }
-      } else if (publishDialog.crafterwfBypassAcknowledged) {
-        handledPublishFingerprint.current = null;
       } else {
-        if (publishDialog.isSubmitting) {
-          publishWasSubmittingRef.current = true;
-        }
         const fingerprint = dialogFingerprint('publish', publishDialog);
         if (handledPublishFingerprint.current !== fingerprint) {
           handledPublishFingerprint.current = fingerprint;
@@ -337,23 +280,11 @@ const WorkflowBypassGuard = () => {
       }
 
       if (!rejectDialog?.open) {
-        if (rejectWasSubmittingRef.current) {
-          const siteId = getActiveSiteFromStore(state.sites?.active);
-          recordCompletedBypass('reject', siteId);
-        } else if (!interceptingRef.current && !dialogOpen) {
-          pendingBypassRecord.current = null;
-        }
-        rejectWasSubmittingRef.current = false;
         handledRejectFingerprint.current = null;
         if (!publishDialog?.open) {
           clearedWithoutViolationKeys.current.clear();
         }
-      } else if (rejectDialog.crafterwfBypassAcknowledged) {
-        handledRejectFingerprint.current = null;
       } else {
-        if (rejectDialog.isSubmitting) {
-          rejectWasSubmittingRef.current = true;
-        }
         const fingerprint = dialogFingerprint('reject', rejectDialog);
         if (handledRejectFingerprint.current !== fingerprint) {
           handledRejectFingerprint.current = fingerprint;
@@ -364,40 +295,15 @@ const WorkflowBypassGuard = () => {
 
     evaluateDialogs();
     return store.subscribe(evaluateDialogs);
-  }, [dialogOpen, interceptDialog, recordCompletedBypass]);
-
-  const handleConfirm = () => {
-    const siteId = getActiveSiteFromStore();
-    if (!allowUiBypass || !siteId || !violations.length) {
-      return;
-    }
-    setAcknowledging(true);
-    trackSubscription(
-      acknowledgeWorkflowBypass(siteId, studioAction, violations).subscribe({
-        next: () => {
-          pendingBypassRecord.current = { action: studioAction, violations: [...violations] };
-          setAcknowledging(false);
-          setDialogOpen(false);
-          resumeStudioDialog();
-        },
-        error(e) {
-          console.error('[crafterwf] Failed to record workflow bypass acknowledgement', e);
-          setAcknowledging(false);
-        }
-      })
-    );
-  };
+  }, [interceptDialog]);
 
   return (
     <WorkflowBypassDialog
       open={dialogOpen}
       checking={checking}
       action={studioAction}
-      allowUiBypass={allowUiBypass}
       violations={violations}
-      acknowledging={acknowledging}
-      onCancel={closeBypassDialog}
-      onConfirm={handleConfirm}
+      onClose={closeBypassDialog}
     />
   );
 };

@@ -20,63 +20,18 @@ The guard classifies Studio’s publish dialog as a submission when Studio opens
 
 ## User experience
 
-Behavior depends on **`allowUiBypass`** on the workflow (default **false**).
-
-### Block mode (`allowUiBypass: false`, default)
-
-1. Studio opens the publish or reject dialog.
-2. The guard closes it and shows a dialog titled **Publishing not possible**, **Submitting not possible** or **Rejecting not possible** (no continue option).
+1. Studio opens the publish, submit or reject dialog.
+2. The guard closes it and shows a dialog titled **Publishing not possible**, **Submitting not possible** or **Rejecting not possible**, listing package, workflow, current step and content path. There is no continue option.
 3. User closes the dialog; the Studio action is cancelled.
 4. For publish or reject, move the package to a publish step, then publish/reject from Studio or via the step action. A submission is never possible: publishing runs through the board.
 
-### Acknowledge mode (`allowUiBypass: true`)
-
-1. Studio opens the publish or reject dialog.
-2. The guard closes it and shows a **Workflow bypass warning** with required acknowledgement.
-3. User must check the acknowledgement box and click **Continue**, or **Cancel** to abort.
-4. After acknowledgement, the original Studio dialog reopens.
-5. When the Studio action completes, audit entries and notifications are sent (see below).
-
-If content matches packages on multiple workflows, **block mode wins** when any involved workflow has `allowUiBypass: false`.
-
-## Workflow configuration
-
-| Field | Type | Default | Description |
-|-------|------|---------|-------------|
-| `allowUiBypass` | boolean | `false` | When true, authors may acknowledge and continue. When false, the intercepted action (submit, publish or reject) is blocked in the UI. |
-| `bypassWarningMessage` | string | (empty) | Optional custom message in the guard dialog. Empty = plugin default: the content belongs to a workflow and cannot (block mode) or should not (acknowledge mode) be published or rejected outside of it. |
-
-Configured in **Project Tools → Workflows → Edit workflow**.
-
-## Audit trail
-
-| Operation | When |
-|-----------|------|
-| `workflow_bypass_acknowledged` | User confirms the acknowledgement dialog (**acknowledge mode only**) |
-| `workflow_bypass_action` | User completes the Studio publish, submit or reject action (**acknowledge mode only**) |
-
-Both target the **package** and include workflow name, step, content paths, and action type in the note.
-
-Complements existing package history: `package_created`, `package_step_changed`, `package_modified` (archive/attach), `package_step_action`.
-
-## Notifications
-
-**Only on completed bypass action** (not on acknowledge).
-
-Recipients:
-
-- Users **referenced on the package** — creator, last modifier, authors of comments that are not archived, `@mention` targets in those comments
-- **Site admins** (`securityService.isSiteAdmin`) and **system admins**
-
-Excludes the acting user.
+The guard cannot be switched off or bypassed per workflow, and the dialog text is fixed by the plugin.
 
 ## API
 
 | Endpoint | Method | Purpose |
 |----------|--------|---------|
-| `workflow-bypass/check.json` | GET | `contentPaths` (comma-separated), `action` (`publish` \| `request_publish` \| `reject`) |
-| `workflow-bypass/acknowledge.json` | POST | Body: `{ siteId, action, violations[] }` — audit acknowledge |
-| `workflow-bypass/record-action.json` | POST | Body: `{ siteId, action, violations[] }` — audit action + notify |
+| `workflow-bypass/check.json` | GET | `contentPaths` (comma-separated), `action` (`publish` \| `request_publish` \| `reject`); returns `{ action, blocked, violations[] }` |
 
 ## UI mounting
 
@@ -88,7 +43,7 @@ The headless Studio hook mounts **once** when the plugin bundle loads (`mountWor
 
 It runs inside a hidden `CrafterCMSNextBridge` container (no extra toolbar UI). The legacy widget id `org.rd.plugin.crafterwf.workflowBypassGuard` (`WorkflowBypassGuardHost`) remains registered for site `ui.xml` compatibility but renders nothing — hooks are global, not per-toolbar.
 
-Intercept flow: close Studio dialog immediately → check API → block or acknowledgement dialog → resume Studio dialog on allow → on successful submit, record action + notify (acknowledge mode only).
+Intercept flow: close Studio dialog immediately → check API → blocking dialog if there is a violation, otherwise reopen the Studio dialog unchanged.
 
 **Path handling:** the guard sends raw sandbox paths (`/site/...`) to `workflow-bypass/check.json`. The server expands path variants in `WorkflowPackageAttachmentDao.findPackagesByContentPath` — the client does not duplicate variants.
 
@@ -97,6 +52,4 @@ Intercept flow: close Studio dialog immediately → check API → block or ackno
 ## Related documents
 
 - [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md) — step `actionType`
-- [AUDIT_LOG.md](./AUDIT_LOG.md)
-- [NOTIFICATIONS.md](./NOTIFICATIONS.md)
 - [FUNCTIONAL_SPEC.md](./FUNCTIONAL_SPEC.md)

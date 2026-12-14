@@ -81,7 +81,6 @@ fixtures_create_temp_workflow() {
   local workflow_name="${1:-${TEST_PREFIX}}"
   api_post admin/workflow/create \
     "name=${workflow_name}" \
-    "description=curl test workflow" \
     "withDefaultSteps=true"
   if [[ ! "${LAST_HTTP_STATUS}" =~ ^2 ]]; then
     test_fail "fixtures: create temp workflow" "HTTP ${LAST_HTTP_STATUS}: $(api_pretty_body)"

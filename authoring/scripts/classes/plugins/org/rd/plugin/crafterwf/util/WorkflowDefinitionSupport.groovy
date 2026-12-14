@@ -29,18 +29,21 @@ class WorkflowDefinitionSupport {
             step?.allowAddPackage == '1'
     }
 
+    /**
+     * Turns a workflow definition into the DTO the editor reads, with only the root fields the plugin knows.
+     *
+     * @param definition the parsed definition.
+     * @return the DTO, with normalized listeners, copies of the flow layouts and position 0 when none is set.
+     */
     static Map toWorkflowDto(Map definition) {
         return [
             id              : definition.id,
             name            : definition.name,
-            description     : definition.description ?: '',
             backgroundUrl   : definition.backgroundUrl,
             position        : definition.position != null ? definition.position : 0,
             isDefault       : definition.isDefault == true,
             createListeners       : EventListenerJson.toListenerDtos(definition.createListeners),
             editListeners         : EventListenerJson.toListenerDtos(definition.editListeners),
-            bypassWarningMessage  : definition.bypassWarningMessage?.toString() ?: '',
-            allowUiBypass         : allowsUiBypass(definition),
             flowLayout            : definition.flowLayout instanceof Map
                 ? new LinkedHashMap(definition.flowLayout)
                 : (definition.flowLayout ?: [:]),
@@ -51,22 +54,6 @@ class WorkflowDefinitionSupport {
                 ? new LinkedHashMap(definition.flowViewport)
                 : (definition.flowViewport ?: null)
         ]
-    }
-
-    static boolean allowsUiBypass(Map definition) {
-        return definition?.allowUiBypass == true || definition?.allowUiBypass == 'true' ||
-            definition?.allowUiBypass == 1 || definition?.allowUiBypass == '1'
-    }
-
-    static List<String> actionStepIds(Map definition) {
-        def ids = [] as LinkedHashSet
-        sortedSteps(definition).each { step ->
-            def actionType = resolveActionType(step)
-            if (StepActionType.isActionStep(actionType)) {
-                ids << (step.id as String)
-            }
-        }
-        return ids.toList()
     }
 
     /**

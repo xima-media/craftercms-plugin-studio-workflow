@@ -10,7 +10,7 @@ Provide a **visual workflow board inside CrafterCMS Studio** so editorial teams 
 - Track work as **WorkflowPackages** moving between steps
 - Link CrafterCMS content (pages, components, assets) to packages
 - Discuss work via **comments** on packages and content paths
-- Receive **in-app notifications** for mentions and workflow bypasses
+- Receive **in-app notifications** for mentions
 - Review an **audit log** of package actions
 - Perform CrafterCMS workflow actions (request review, reject, publish) on linked content
 - Open linked content via deep links back into Studio preview/edit
@@ -145,7 +145,7 @@ When a package **enters a step** with a configured `actionType` (see [WORKFLOW_D
 
 Attaching sandbox content to a workflow package does **not** change Crafter’s publish model. **In-flight sandbox edits are not on delivery** until a successful Studio publish (manual or step action). Delivery continues to serve the **last published** version — the same rule as stock Studio without this plugin.
 
-What the plugin adds: visibility (board, audit, comments), step rules, optional automation of Studio publish actions on step entry, and a **soft bypass guard** (block or acknowledge + audit + notify — see [WORKFLOW_BYPASS_GUARD.md](./WORKFLOW_BYPASS_GUARD.md)). What it does **not** add today: mandatory enrollment, content locks, or **server-side** publish blocking — see [Out of scope](#out-of-scope).
+What the plugin adds: visibility (board, audit, comments), step rules, optional automation of Studio publish actions on step entry, and a **bypass guard** in the Studio UI that blocks publish, submit and reject outside the workflow (see [WORKFLOW_BYPASS_GUARD.md](./WORKFLOW_BYPASS_GUARD.md)). What it does **not** add today: mandatory enrollment, content locks, or **server-side** publish blocking (see [Out of scope](#out-of-scope)).
 
 ### C7 — Notifications (in-app)
 
@@ -154,7 +154,6 @@ What the plugin adds: visibility (board, audit, comments), step rules, optional 
 | Trigger | Recipient |
 |---------|-----------|
 | Comment `@mention` | Mentioned users |
-| Workflow bypass action | Package stakeholders and site/system admins, see [WORKFLOW_BYPASS_GUARD.md](./WORKFLOW_BYPASS_GUARD.md) |
 
 Bell widget with unread count; panel with navigation to package or content preview.
 

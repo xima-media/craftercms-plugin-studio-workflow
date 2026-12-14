@@ -57,8 +57,7 @@ const messages = defineMessages({
   emailDeliveryDescription: {
     id: 'org.rd.plugin.crafterwf.notificationsPanel.emailDeliveryDescription',
     defaultMessage:
-      'Uses the same Crafter Studio SMTP settings as publish/review emails. Custom HTML messages for mentions and ' +
-      'bypass alerts.'
+      'Uses the same Crafter Studio SMTP settings as publish/review emails. Custom HTML messages for mentions.'
   },
   sendEmail: {
     id: 'org.rd.plugin.crafterwf.notificationsPanel.sendEmail',

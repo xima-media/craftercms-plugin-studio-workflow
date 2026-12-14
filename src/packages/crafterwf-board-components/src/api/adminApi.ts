@@ -22,7 +22,6 @@ export interface SchemaStatus {
 export interface WorkflowSummary {
   id: string;
   name: string;
-  description?: string;
   backgroundUrl?: string;
   position?: number;
   isDefault?: boolean;
@@ -105,16 +104,12 @@ export interface WorkflowDetail {
   workflow: {
     id: string;
     name: string;
-    description?: string;
     /** Board canvas swatch id, or an http(s) URL for a background image. */
     backgroundUrl?: string;
     position?: number;
     isDefault?: boolean;
     createListeners?: WorkflowEventListener[];
     editListeners?: WorkflowEventListener[];
-    bypassWarningMessage?: string;
-    /** When true, authors may acknowledge and continue an intercepted Studio submit, publish or reject. Default false. */
-    allowUiBypass?: boolean;
     /** React Flow node positions keyed by step id. */
     flowLayout?: WorkflowFlowLayout;
     /** Saved bezier curvature for Move transition edges keyed by "sourceStepId::targetStepId". */
@@ -149,11 +144,17 @@ export function getWorkflow(siteId: string, workflowId: string) {
   );
 }
 
-export function createWorkflow(siteId: string, name: string, description = '') {
+/**
+ * Creates a workflow with the default steps.
+ *
+ * @param siteId the active site.
+ * @param name the workflow name, the server falls back to `Workflow` when it is blank.
+ * @returns the plugin response with the {@link WorkflowDetail} of the new workflow.
+ */
+export function createWorkflow(siteId: string, name: string) {
   const url =
     `${PLUGIN_SERVICE_BASE}/admin/workflow/create.json?siteId=${encodeURIComponent(siteId)}` +
     `&name=${encodeURIComponent(name)}` +
-    `&description=${encodeURIComponent(description)}` +
     '&withDefaultSteps=true';
   return pluginPost(url);
 }

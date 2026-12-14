@@ -81,7 +81,6 @@ export interface BoardApiResponse {
   workflow: {
     id: string;
     name: string;
-    description?: string;
     backgroundUrl?: string;
     position?: number;
   };
