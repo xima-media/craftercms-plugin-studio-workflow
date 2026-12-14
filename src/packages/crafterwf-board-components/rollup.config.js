@@ -46,6 +46,8 @@ module.exports = {
     }
   ],
   external: Object.keys(globals).concat(Object.keys(replacementRegExps).map((str) => new RegExp(str))),
+  // An external whose bindings went unused would stay as a bare import Studio cannot resolve, so drop it instead.
+  treeshake: { moduleSideEffects: (id, external) => !external },
   plugins: [
     json(),
     replace({
