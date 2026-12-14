@@ -41,16 +41,6 @@ class StepActionType {
     }
 
     /**
-     * Tells whether a step with this action runs anything at all.
-     *
-     * @param actionType the raw action value, may be null.
-     * @return true for every known action except {@link #NONE}.
-     */
-    static boolean isActionStep(String actionType) {
-        return normalize(actionType) != null
-    }
-
-    /**
      * Tells whether the action publishes content, as opposed to archiving the package.
      *
      * @param actionType the raw action value, may be null.
