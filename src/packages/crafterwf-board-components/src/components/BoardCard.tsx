@@ -80,6 +80,9 @@ function coverColorForCss(color: string | undefined | null): string | undefined 
 // Hidden for version 1.0.0; the due date keeps working in the API and stays stored.
 const SHOW_PACKAGE_DUE_DATE = false;
 
+// Hidden for version 1.0.0; CardActions stays intact so the package menu can be shown again later.
+const SHOW_PACKAGE_ACTIONS = false;
+
 const emptyDetails: CardDetailsRecord = {
   attachedContentItems: null,
   attachedDocuments: null,
@@ -112,7 +115,8 @@ const messages = defineMessages({
 
 /**
  * Card of a package on the board together with its details dialog, where title, description, attachments and comments
- * are edited, and the due date while {@link SHOW_PACKAGE_DUE_DATE} is set.
+ * are edited, the due date while {@link SHOW_PACKAGE_DUE_DATE} is set and the package menu while
+ * {@link SHOW_PACKAGE_ACTIONS} is set.
  *
  * @param props see {@link BoardCardProps}.
  *
@@ -531,16 +535,18 @@ const BoardCard = ({
       >
         <CardHeader
           action={
-            <Box component="span" onClick={(event) => event.stopPropagation()} sx={{ display: 'inline-flex' }}>
-              <BoardCardActions
-                card={card}
-                cardDetails={cardDetailsData}
-                onMenuOpen={loadCardDetailsData}
-                onDetailsChanged={handleDetailsChanged}
-                onPackageChanged={handlePackageChanged}
-                onNestedDialogChange={handleNestedDialogChange}
-              />
-            </Box>
+            SHOW_PACKAGE_ACTIONS ? (
+              <Box component="span" onClick={(event) => event.stopPropagation()} sx={{ display: 'inline-flex' }}>
+                <BoardCardActions
+                  card={card}
+                  cardDetails={cardDetailsData}
+                  onMenuOpen={loadCardDetailsData}
+                  onDetailsChanged={handleDetailsChanged}
+                  onPackageChanged={handlePackageChanged}
+                  onNestedDialogChange={handleNestedDialogChange}
+                />
+              </Box>
+            ) : undefined
           }
           title={card.name}
           titleTypographyProps={{ variant: 'body2', fontWeight: 600 }}
@@ -685,17 +691,19 @@ const BoardCard = ({
               </>
             )}
           </Box>
-          <Box sx={{ flexShrink: 0 }}>
-            <BoardCardActions
-              card={card}
-              cardDetails={cardDetailsData}
-              onMenuOpen={loadCardDetailsData}
-              onDetailsChanged={handleDetailsChanged}
-              onPackageChanged={handlePackageChanged}
-              onNestedDialogChange={handleNestedDialogChange}
-              variant="button"
-            />
-          </Box>
+          {SHOW_PACKAGE_ACTIONS && (
+            <Box sx={{ flexShrink: 0 }}>
+              <BoardCardActions
+                card={card}
+                cardDetails={cardDetailsData}
+                onMenuOpen={loadCardDetailsData}
+                onDetailsChanged={handleDetailsChanged}
+                onPackageChanged={handlePackageChanged}
+                onNestedDialogChange={handleNestedDialogChange}
+                variant="button"
+              />
+            </Box>
+          )}
         </DialogTitle>
         <DialogContent
           dividers

@@ -148,7 +148,7 @@ Steps may set `actionType` and optional `actionSuccessStepId` (publish actions o
 
 On publish-action failure (no attachments, staging disabled, publish error), the package may revert to the previous step and the user sees the Studio error message. An audit entry records `package_step_action`.
 
-**Archive action:** calls the same `WorkflowPackageService.archivePackage` path as the card menu **Archive Package** action, recording `package_modified` with note `Archived package "{title}"`. The package leaves the board and is **no longer in the workflow**: there is no success step and no follow-up move. Archive steps do **not** count as publish steps for the [workflow bypass guard](./WORKFLOW_BYPASS_GUARD.md).
+**Archive action:** calls the same `WorkflowPackageService.archivePackage` path as the card menu **Archive Package** action (the menu is currently hidden on the board), recording `package_modified` with note `Archived package "{title}"`. The package leaves the board and is **no longer in the workflow**: there is no success step and no follow-up move. Archive steps do **not** count as publish steps for the [workflow bypass guard](./WORKFLOW_BYPASS_GUARD.md).
 
 **Server logs (`[crafterwf]`):**
 
