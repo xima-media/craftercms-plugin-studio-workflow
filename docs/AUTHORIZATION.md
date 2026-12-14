@@ -46,8 +46,6 @@ Every REST call:
 | **Operate** | Create/move/archive packages, attach content, add/resolve comments | Any site member with content access |
 | **Administer** | Create/rename/delete/reorder WorkflowSteps, edit workflow metadata | Site `admin` (or `developer`) |
 
-Crafter content actions (Publish, Request Review, Reject) remain governed by Studio content permissions and `availableActionsMap` — unchanged.
-
 ## What we avoid
 
 | Approach | Why not |

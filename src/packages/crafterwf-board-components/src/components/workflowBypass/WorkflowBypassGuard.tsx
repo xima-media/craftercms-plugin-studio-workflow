@@ -31,7 +31,6 @@ type SandboxItem = {
 type PublishDialogState = {
   open?: boolean;
   items?: SandboxItem[];
-  isRequestPublish?: boolean;
   [key: string]: unknown;
 };
 
@@ -113,13 +112,10 @@ function parseBypassCheckResult(response: unknown): WorkflowBypassCheckResult | 
 /**
  * Classifies a Studio publish dialog as publishing or submitting, using the same item permissions Studio decides on.
  *
- * @param payload the publish dialog payload from Studio's Redux store
- * @returns `request_publish` when the dialog asks for a submission or the user may not publish an item, else `publish`
+ * @param payload the publish dialog payload from Studio's Redux store.
+ * @returns `request_publish` when the user may not publish at least one item, else `publish`.
  */
 function resolvePublishAction(payload: Record<string, unknown>): WorkflowBypassStudioAction {
-  if (payload.isRequestPublish) {
-    return 'request_publish';
-  }
   const items = payload.items as SandboxItem[] | undefined;
   if (items?.some((item) => !item.availableActionsMap?.publish)) {
     return 'request_publish';
@@ -127,10 +123,17 @@ function resolvePublishAction(payload: Record<string, unknown>): WorkflowBypassS
   return 'publish';
 }
 
+/**
+ * Identifies an open Studio dialog by kind, items and scheduling, so the guard checks each opening only once.
+ *
+ * @param kind which of Studio's dialogs the payload belongs to.
+ * @param payload the dialog payload from Studio's Redux store.
+ * @returns a key that changes whenever the dialog is reopened with other items or scheduling.
+ */
 function dialogFingerprint(kind: 'publish' | 'reject', payload: Record<string, unknown>): string {
   const items = payload.items as SandboxItem[] | undefined;
   const itemPaths = (items ?? []).map((item) => item.path || item.localId || item.id || '').join(',');
-  return `${kind}:${itemPaths}:${String(payload.scheduling ?? '')}:${String(payload.isRequestPublish ?? '')}`;
+  return `${kind}:${itemPaths}:${String(payload.scheduling ?? '')}`;
 }
 
 /**

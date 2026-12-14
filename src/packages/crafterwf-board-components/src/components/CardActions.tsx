@@ -17,11 +17,7 @@ import {
   closeNewContentDialog,
   newContentCreationComplete,
   showUploadDialog,
-  closeUploadDialog,
-  showPublishDialog,
-  closePublishDialog,
-  showRejectDialog,
-  closeRejectDialog
+  closeUploadDialog
 } from '@craftercms/studio-ui/state/actions/dialogs';
 import { fetchSandboxItem } from '@craftercms/studio-ui/services/content';
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
@@ -74,18 +70,6 @@ const messages = defineMessages({
     id: 'org.rd.plugin.crafterwf.cardActions.existingContent',
     defaultMessage: 'Existing Content'
   },
-  requestReview: {
-    id: 'org.rd.plugin.crafterwf.cardActions.requestReview',
-    defaultMessage: 'Request Review'
-  },
-  rejectSubmission: {
-    id: 'org.rd.plugin.crafterwf.cardActions.rejectSubmission',
-    defaultMessage: 'Reject Submission'
-  },
-  publish: {
-    id: 'org.rd.plugin.crafterwf.cardActions.publish',
-    defaultMessage: 'Publish'
-  },
   archivePackage: {
     id: 'org.rd.plugin.crafterwf.cardActions.archivePackage',
     defaultMessage: 'Archive Package'
@@ -93,8 +77,7 @@ const messages = defineMessages({
 });
 
 /**
- * Action menu of a package, offering to add new or existing content and to request review, reject, publish or archive
- * the package.
+ * Action menu of a package, offering to add new or existing content and to archive the package.
  *
  * @param props see {@link CardActionsProps}.
  *
@@ -256,51 +239,6 @@ const CardActions = ({
     closeContentSearch();
   };
 
-  const handlePublishContent = () => {
-    onNestedDialogChange?.(true);
-    dispatch(
-      showPublishDialog({
-        items: cardDetails.attachedContentItems,
-        onSuccess: batchActions([closePublishDialog()])
-      })
-    );
-    handleCardActionsClose();
-  };
-
-  const handleRequestReviewOfContent = () => {
-    onNestedDialogChange?.(true);
-    const schedulingMap = {
-      approvePublish: null,
-      schedulePublish: 'custom',
-      requestPublish: 'now',
-      publish: 'now'
-    };
-
-    dispatch(
-      showPublishDialog({
-        scheduling: schedulingMap['requestPublish'],
-        items: cardDetails.attachedContentItems,
-        isRequestPublish: true,
-        isSubmitting: true,
-        submissionCommentRequired: true,
-        showRequestApproval: true,
-        onSuccess: batchActions([closePublishDialog()])
-      })
-    );
-    handleCardActionsClose();
-  };
-
-  const handleRejectContent = () => {
-    onNestedDialogChange?.(true);
-    dispatch(
-      showRejectDialog({
-        items: cardDetails.attachedContentItems,
-        onSuccess: batchActions([closeRejectDialog()])
-      })
-    );
-    handleCardActionsClose();
-  };
-
   const handleClickActions = (event: React.MouseEvent<HTMLElement>) => {
     event.stopPropagation();
     onMenuOpen();
@@ -319,26 +257,6 @@ const CardActions = ({
     });
     handleCardActionsClose();
   };
-
-  let hasItemsInReview = false;
-  let hasItemsForReview = false;
-  let hasItemsForPublish = false;
-  let hasItems = false;
-
-  if (cardDetails && cardDetails.attachedContentItems) {
-    cardDetails.attachedContentItems.forEach((contentItem) => {
-      hasItems = true;
-      const availableActionsMap = contentItem.availableActionsMap;
-
-      hasItemsForReview =
-        availableActionsMap.rejectPublish === false ? true : hasItemsForReview;
-
-      hasItemsInReview = availableActionsMap.rejectPublish === true ? true : hasItemsInReview;
-
-      hasItemsForPublish =
-        (availableActionsMap.approvePublish || availableActionsMap.publish) === true ? true : hasItemsForPublish;
-    });
-  }
 
   const menuId = variant === 'button' ? 'package-actions-menu-dialog' : 'long-menu';
   const triggerId = variant === 'button' ? 'package-actions-button' : 'long-button';
@@ -401,28 +319,6 @@ const CardActions = ({
           <Typography>{formatMessage(messages.existingContent)}</Typography>
         </MenuItem>
         <Divider />
-        <MenuItem
-          key="handleRequestReviewOfContent"
-          onClick={handleRequestReviewOfContent}
-          style={{ display: hasItemsForReview ? 'block' : 'none' }}
-        >
-          <Typography>{formatMessage(messages.requestReview)}</Typography>
-        </MenuItem>
-        <MenuItem
-          key="rejectContent"
-          onClick={handleRejectContent}
-          style={{ display: hasItemsInReview ? 'block' : 'none' }}
-        >
-          <Typography>{formatMessage(messages.rejectSubmission)}</Typography>
-        </MenuItem>
-        <MenuItem
-          key="publishContent"
-          onClick={handlePublishContent}
-          style={{ display: hasItemsForPublish ? 'block' : 'none' }}
-        >
-          <Typography>{formatMessage(messages.publish)}</Typography>
-        </MenuItem>
-        <Divider style={{ display: hasItems ? 'block' : 'none' }} />
         <MenuItem key="archivePackage" onClick={handleArchivePackage}>
           <Typography>{formatMessage(messages.archivePackage)}</Typography>
         </MenuItem>

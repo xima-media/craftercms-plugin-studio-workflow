@@ -99,7 +99,6 @@ Future candidates:
 - WorkflowStep create/rename/delete/reorder (definition JSON changes)
 - Workflow admin create/delete
 - Comment create/resolve
-- Crafter publish/review/reject actions on linked content (separate from `package_step_action` summary)
 
 ## Related documents
 

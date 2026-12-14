@@ -30,7 +30,6 @@ These documents describe **what** the system does and **how** it is structured. 
 | [EXTENSIONS.md](./EXTENSIONS.md) | Cross-cutting features index |
 | [I18N.md](./I18N.md) | Frontend translations, catalogs and adding a language |
 | [GROOVY_SANDBOX.md](./GROOVY_SANDBOX.md) | Studio Groovy sandbox rules and whitelist |
-| [POTENTIAL_REQUIREMENTS.md](./POTENTIAL_REQUIREMENTS.md) | Stakeholder requirements + **plugin remediation analysis** |
 | [../scripts/tests/README.md](../scripts/tests/README.md) | curl API test suite (REST endpoints) + `scripts/run-unit-tests.sh` for TS unit tests |
 
 ## Design principles
@@ -91,7 +90,7 @@ See [CANONICAL_MODEL.md](./CANONICAL_MODEL.md) and [ARCHITECTURE_DIAGRAM.md](./A
 | Area | Status |
 |------|--------|
 | Kanban board (workflows, steps, packages) | ✅ |
-| Content attachments, Crafter publish/review | ✅ |
+| Content attachments | ✅ |
 | Generic comments (package + content), @mentions | ✅ |
 | In-app notifications + bell widget | ✅ |
 | Audit log + Project Tools tab | ✅ |

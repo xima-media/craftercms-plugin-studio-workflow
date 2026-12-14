@@ -14,7 +14,7 @@ All must be true:
    - **Submit** (request publish): intercepted on **every** step, including publish steps.
    - **Publish** or **Reject**: intercepted only when the package’s **current step is not** a publish step.
 
-The guard classifies Studio’s publish dialog as a submission when Studio opens it as a request, or when the user lacks the publish permission on at least one of its items (`availableActionsMap.publish`). Studio then submits instead of publishing. The **Request approval** checkbox in the dialog is not detected.
+The guard classifies Studio’s publish dialog as a submission when the user lacks the publish permission on at least one of its items (`availableActionsMap.publish`). Studio then submits instead of publishing. The **Request approval** checkbox in the dialog is not detected.
 
 **Correct path:** move the package into the publish step, which publishes through the step action (`package_step_action` audit). A package that stays on a publish step without a success step may be published again from Studio.
 

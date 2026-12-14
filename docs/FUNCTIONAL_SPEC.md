@@ -12,7 +12,6 @@ Provide a **visual workflow board inside CrafterCMS Studio** so editorial teams 
 - Discuss work via **comments** on packages and content paths
 - Receive **in-app notifications** for mentions
 - Review an **audit log** of package actions
-- Perform CrafterCMS workflow actions (request review, reject, publish) on linked content
 - Open linked content via deep links back into Studio preview/edit
 - Administer workflows via **Project Tools**
 
@@ -71,7 +70,7 @@ classDiagram
     note for Comment "Independent table wf_comment"
 ```
 
-Crafter workflow state (`availableActionsMap`) is read at action time from linked content — **not** mirrored in the plugin database.
+Crafter workflow state (`availableActionsMap`) is read by the bypass guard from Studio's dialog payload and is **not** mirrored in the plugin database.
 
 ## Core capabilities
 
@@ -95,18 +94,19 @@ Comments shown in package detail are loaded via `CommentService` by target — n
 |--------|----------|
 | Create | Title + description in a chosen WorkflowStep; appended behind the last package of that step; audit `package_created` |
 | Move | Drag or API; renumbers the target step to gap-free multiples of 1000; audit `package_step_changed` when step changes |
-| Archive | Soft close (`status = archived`) |
+| Archive | Soft close (`status = archived`); through an archive step or [`workflow-package/archive.json`](./API_CONTRACT.md#workflow-packagearchivejson), because the package action menu is currently hidden on the board |
 | Due date | Optional; stored as a UTC instant and delivered as ISO 8601 with `Z`; entered and shown in the browser's local time, but currently hidden on the board and set only through the API; `workflow-package/update-due-on` accepts `yyyy-MM-dd` or an ISO timestamp from minutes on, reading values without a zone as UTC; audit `package_modified` |
 | View details | Description, content refs, comments |
 
 ### C3 — Content attachments
 
-From a package action menu:
+The package action menu is currently hidden on the board (`SHOW_PACKAGE_ACTIONS` in `BoardCard.tsx`), so content is attached only through [`workflow-package/attach-content.json`](./API_CONTRACT.md#workflow-packageattach-contentjson). When shown, the menu offers:
 
 1. **New page** — new-content dialog; on save, attach to package
 2. **New component** — same, rooted at `/site/components`
 3. **Existing content** — Site Search select mode
-4. **Remove attachment** — detach content ref
+
+**Remove attachment** — detach content ref, available in the package details.
 
 ### C4 — Comments
 
@@ -120,17 +120,9 @@ From a package action menu:
 
 Deep link opens Studio preview by content type.
 
-### C6 — CrafterCMS workflow actions
-
-Package menu exposes Request Review, Reject, Publish based on linked items' `availableActionsMap`. Uses standard Studio dialogs.
-
 ## Publishing and Crafter Studio workflow
 
 The plugin is an **editorial coordination superset** around Crafter’s built-in publish and workflow features — not a parallel publishing system.
-
-### Manual actions from the board
-
-When an author uses **Request Review**, **Reject**, or **Publish** on linked content from a package card, the plugin opens the **same Studio dialogs** driven by each item’s `availableActionsMap`. Behavior matches stock Studio: permissions, validation, iconography, scheduling, and **OOTB email/in-app notifications** from Crafter are unchanged.
 
 ### Automatic step publish actions
 
@@ -147,7 +139,7 @@ Attaching sandbox content to a workflow package does **not** change Crafter’s 
 
 What the plugin adds: visibility (board, audit, comments), step rules, optional automation of Studio publish actions on step entry, and a **bypass guard** in the Studio UI that blocks publish, submit and reject outside the workflow (see [WORKFLOW_BYPASS_GUARD.md](./WORKFLOW_BYPASS_GUARD.md)). What it does **not** add today: mandatory enrollment, content locks, or **server-side** publish blocking (see [Out of scope](#out-of-scope)).
 
-### C7 — Notifications (in-app)
+### C6 — Notifications (in-app)
 
 ![Notifications panel](./images/notifications-panel.png)
 
@@ -159,13 +151,13 @@ Bell widget with unread count; panel with navigation to package or content previ
 
 **Email:** immediate delivery via Studio SMTP — see [NOTIFICATIONS.md](./NOTIFICATIONS.md). Daily digest deferred.
 
-### C8 — Audit log
+### C7 — Audit log
 
 - Records package create/step-change
 - Project Tools → **Audit Log** tab with filters and pagination
 - See [AUDIT_LOG.md](./AUDIT_LOG.md)
 
-### C9 — Project Tools administration
+### C8 — Project Tools administration
 
 | Tab | Purpose |
 |-----|---------|
@@ -173,13 +165,13 @@ Bell widget with unread count; panel with navigation to package or content previ
 | **Workflows** | Create, edit, delete workflows; visual flow editor (React Flow) for step layout, manual **Move** transitions, publish actions, role/content rules, and content event listeners |
 | **Audit Log** | Search audit history |
 
-### C10 — Content comments panel
+### C9 — Content comments panel
 
 ![Content comments on preview content](./images/content-comments-panel.png)
 
 Separate Tools panel widget for commenting on the currently selected content item in Studio.
 
-### C11 — Recycle bin
+### C10 — Recycle bin
 
 ![Recycle bin dialog](./images/recycle-bin-dialog.png)
 
@@ -245,7 +237,7 @@ This is separate from Crafter’s built-in **asset workflow** (publish states on
 |-------------|-------|
 | `@craftercms/studio-ui` | Widgets, dialogs, content APIs |
 | Studio site roles | Site membership (admin for workflow config) |
-| `availableActionsMap` | Conditional publish/review menu |
+| `availableActionsMap` | Bypass guard: tells publishing from submitting |
 | `userService` | Resolve user IDs for notifications and audit |
 | Plugin REST scripts | All workflow operations |
 | MariaDB | Schema `` `crafter-workflow` `` |
@@ -259,8 +251,6 @@ This is separate from Crafter’s built-in **asset workflow** (publish states on
 - Email notification delivery (designed, not shipped)
 - Groovy hooks invocation, per-workflow WorkflowRole DB tables
 - Terminal step runtime behavior (`is_terminal` is metadata only)
-
-See [POTENTIAL_REQUIREMENTS.md](./POTENTIAL_REQUIREMENTS.md#plugin-remediation-analysis) for stakeholder PDF gap analysis and remediation backlog.
 
 ## Related documents
 
