@@ -1,6 +1,6 @@
 # Workflow bypass guard (FB-014)
 
-UI enforcement when authors use **stock Crafter Studio** publish, request-review, or reject actions while content is in an active workflow package **not** on a step configured for that action.
+UI enforcement when authors use **stock Crafter Studio** to publish, submit (request publish), or reject content that is in an active workflow package. Publishing and approval run through the board, so submitting to Studio's own workflow is always intercepted, and publishing or rejecting is intercepted unless the package is on a publish step.
 
 Does **not** block Studio APIs server-side — behavior is controlled in the Preview UI.
 
@@ -9,11 +9,14 @@ Does **not** block Studio APIs server-side — behavior is controlled in the Pre
 All must be true:
 
 1. Content path is attached to an **active** workflow package.
-2. The workflow definition has at least one **action step** — a step with `actionType` other than `none` (`request_publish_*` or `publish_*`).
-3. The package’s **current step is not** one of those action steps.
-4. The user opens Studio **Publish**, **Request publish**, or **Reject** (not a step action triggered by moving the package).
+2. The workflow definition has at least one **publish step**: a step with `actionType` `publish_staging` or `publish_live`. Archive steps do not count.
+3. The user opens one of these Studio actions (not a step action triggered by moving the package):
+   - **Submit** (request publish): intercepted on **every** step, including publish steps.
+   - **Publish** or **Reject**: intercepted only when the package’s **current step is not** a publish step.
 
-**Correct path:** move the package into the step that runs the publish/review action (`package_step_action` audit).
+The guard classifies Studio’s publish dialog as a submission when Studio opens it as a request, or when the user lacks the publish permission on at least one of its items (`availableActionsMap.publish`). Studio then submits instead of publishing. The **Request approval** checkbox in the dialog is not detected.
+
+**Correct path:** move the package into the publish step, which publishes through the step action (`package_step_action` audit). A package that stays on a publish step without a success step may be published again from Studio.
 
 ## User experience
 
@@ -22,9 +25,9 @@ Behavior depends on **`allowUiBypass`** on the workflow (default **false**).
 ### Block mode (`allowUiBypass: false`, default)
 
 1. Studio opens the publish or reject dialog.
-2. The guard closes it and shows a **Workflow step required** dialog (no continue option).
+2. The guard closes it and shows a dialog titled **Publishing not possible**, **Submitting not possible** or **Rejecting not possible** (no continue option).
 3. User closes the dialog; the Studio action is cancelled.
-4. Move the package to the correct step, then publish/reject from Studio or via the step action.
+4. For publish or reject, move the package to a publish step, then publish/reject from Studio or via the step action. A submission is never possible: publishing runs through the board.
 
 ### Acknowledge mode (`allowUiBypass: true`)
 
@@ -40,8 +43,8 @@ If content matches packages on multiple workflows, **block mode wins** when any 
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `allowUiBypass` | boolean | `false` | When true, authors may acknowledge and continue. When false, publish/reject is blocked in the UI. |
-| `bypassWarningMessage` | string | (empty) | Optional custom message in the guard dialog. Empty = plugin default (wording differs for block vs acknowledge mode). |
+| `allowUiBypass` | boolean | `false` | When true, authors may acknowledge and continue. When false, the intercepted action (submit, publish or reject) is blocked in the UI. |
+| `bypassWarningMessage` | string | (empty) | Optional custom message in the guard dialog. Empty = plugin default: the content belongs to a workflow and cannot (block mode) or should not (acknowledge mode) be published or rejected outside of it. |
 
 Configured in **Project Tools → Workflows → Edit workflow**.
 
@@ -50,7 +53,7 @@ Configured in **Project Tools → Workflows → Edit workflow**.
 | Operation | When |
 |-----------|------|
 | `workflow_bypass_acknowledged` | User confirms the acknowledgement dialog (**acknowledge mode only**) |
-| `workflow_bypass_action` | User completes the Studio publish / request-review / reject action (**acknowledge mode only**) |
+| `workflow_bypass_action` | User completes the Studio publish, submit or reject action (**acknowledge mode only**) |
 
 Both target the **package** and include workflow name, step, content paths, and action type in the note.
 

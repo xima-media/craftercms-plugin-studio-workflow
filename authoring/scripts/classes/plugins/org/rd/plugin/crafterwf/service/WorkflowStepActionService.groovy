@@ -12,10 +12,12 @@ import plugins.org.rd.plugin.crafterwf.model.StepActionType
 import java.time.ZonedDateTime
 
 /**
- * Executes a configured publish/request-publish action when a package enters a workflow step.
- * On success, moves the package to the configured success step and runs any automated
- * action configured on that step (and subsequent success steps, recursively).
- * On failure, reverts the package to the previous step and notifies the user.
+ * Runs the publish or archive action of a workflow step when a package enters it, moves the package on to the success
+ * step afterwards and reverts it to the previous step when the action fails.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
  */
 class WorkflowStepActionService {
 
@@ -102,10 +104,10 @@ class WorkflowStepActionService {
 
         if (actionResult.triggersOotbStudioEmail) {
             logger.info(
-                '[crafterwf] Step action {} completed for package {} — Crafter Studio OOTB may queue publish/review emails ' +
+                '[crafterwf] Step action {} completed for package {}. Crafter Studio may queue publish notification emails ' +
                 'via org.craftercms.studio.impl.v1.job.EmailMessageSender (NOT the workflow plugin). ' +
                 'Errors like "Error sending email to \'\'" without [crafterwf] prefix come from Studio site notification ' +
-                'config (reviewer/approver emails). site={} paths={}',
+                'config. site={} paths={}',
                 actionType, workflowPackageId, siteId, paths.size()
             )
         }
@@ -231,6 +233,16 @@ class WorkflowStepActionService {
             .findAll { path -> path?.startsWith('/site/') }
     }
 
+    /**
+     * Publishes the given content paths through Studio's workflow service to the target of the action.
+     *
+     * @param siteId the site the package belongs to.
+     * @param actionType a normalized publish action, any other value fails with an unsupported action message.
+     * @param paths the content paths of the package, only paths below `/site/`.
+     * @param environments the publishing targets of the site, with the keys `live` and `staging`.
+     * @param workflowPackageId the package, used for logging only.
+     * @return `success` with `triggersOotbStudioEmail` after publishing or `errorMessage` on failure, never throws.
+     */
     private Map executeAction(String siteId, String actionType, List<String> paths, Map environments,
                               String workflowPackageId) {
         def workflowService = PublishingEnvironmentSupport.resolveWorkflowService(applicationContext)
@@ -254,20 +266,6 @@ class WorkflowStepActionService {
 
         try {
             switch (actionType) {
-                case StepActionType.REQUEST_PUBLISH_STAGING:
-                    logger.info(
-                        '[crafterwf] Invoking Studio workflowService.requestPublish → {} for {} item(s) site={} package={}',
-                        stagingTarget, paths.size(), siteId, workflowPackageId
-                    )
-                    workflowService.requestPublish(siteId, paths, deps, stagingTarget, schedule, AUTO_COMMENT, false)
-                    return [success: true, triggersOotbStudioEmail: true]
-                case StepActionType.REQUEST_PUBLISH_LIVE:
-                    logger.info(
-                        '[crafterwf] Invoking Studio workflowService.requestPublish → {} for {} item(s) site={} package={}',
-                        liveTarget, paths.size(), siteId, workflowPackageId
-                    )
-                    workflowService.requestPublish(siteId, paths, deps, liveTarget, schedule, AUTO_COMMENT, false)
-                    return [success: true, triggersOotbStudioEmail: true]
                 case StepActionType.PUBLISH_STAGING:
                     logger.info(
                         '[crafterwf] Invoking Studio workflowService.publish → {} for {} item(s) site={} package={}',

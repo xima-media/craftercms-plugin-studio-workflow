@@ -11,8 +11,6 @@ import { defineMessages, IntlShape, MessageDescriptor } from 'react-intl';
 
 export type StepActionType =
   | 'none'
-  | 'request_publish_staging'
-  | 'request_publish_live'
   | 'publish_staging'
   | 'publish_live'
   | 'archive_package';
@@ -28,14 +26,6 @@ const messages = defineMessages({
   none: {
     id: 'org.rd.plugin.crafterwf.stepActions.none',
     defaultMessage: 'None'
-  },
-  requestPublishStaging: {
-    id: 'org.rd.plugin.crafterwf.stepActions.requestPublishStaging',
-    defaultMessage: 'Request publish to staging'
-  },
-  requestPublishLive: {
-    id: 'org.rd.plugin.crafterwf.stepActions.requestPublishLive',
-    defaultMessage: 'Request publish to live'
   },
   publishStaging: {
     id: 'org.rd.plugin.crafterwf.stepActions.publishStaging',
@@ -54,8 +44,6 @@ const messages = defineMessages({
 export type StepActionOption = { value: StepActionType; label: MessageDescriptor; requiresStaging?: boolean };
 
 export const PUBLISH_ACTION_OPTIONS: StepActionOption[] = [
-  { value: 'request_publish_staging', label: messages.requestPublishStaging, requiresStaging: true },
-  { value: 'request_publish_live', label: messages.requestPublishLive },
   { value: 'publish_staging', label: messages.publishStaging, requiresStaging: true },
   { value: 'publish_live', label: messages.publishLive }
 ];

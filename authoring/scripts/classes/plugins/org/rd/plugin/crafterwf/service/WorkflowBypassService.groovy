@@ -13,8 +13,8 @@ import plugins.org.rd.plugin.crafterwf.util.WorkflowBeanLookup
 import plugins.org.rd.plugin.crafterwf.util.WorkflowDefinitionSupport
 
 /**
- * Detects Studio publish, request-review and reject actions on content whose package is not on a step that runs such an
- * action, and records acknowledged bypasses in the audit log and as notifications to the people involved.
+ * Detects Studio publish and reject actions on content whose package is not on a publish step, and any Studio submission
+ * of such content regardless of the step, and records acknowledged bypasses in the audit log and as notifications.
  *
  * @author Russ Danner
  * @author XIMA MEDIA GmbH
@@ -23,14 +23,6 @@ import plugins.org.rd.plugin.crafterwf.util.WorkflowDefinitionSupport
 class WorkflowBypassService {
 
     private static final Logger logger = LoggerFactory.getLogger(WorkflowBypassService)
-
-    private static final String DEFAULT_BYPASS_ALLOWED_MESSAGE =
-        'This content is in a workflow package that is not on the correct publish or review step. ' +
-        'Move the package to the appropriate step when possible. You may continue after acknowledging this warning.'
-
-    private static final String DEFAULT_BLOCK_MESSAGE =
-        'This content is in a workflow package that is not on the correct publish or review step. ' +
-        'Move the package to the appropriate step before using Studio publish or reject actions.'
 
     private static final Set<String> ALLOWED_ACTIONS = ['publish', 'request_publish', 'reject'] as Set
 
@@ -138,6 +130,18 @@ class WorkflowBypassService {
         return violations
     }
 
+    /**
+     * Decides whether a Studio action on content of a package bypasses its workflow, which only applies to workflows
+     * with at least one publish step.
+     *
+     * @param siteId the site of the package.
+     * @param packageId the package the content belongs to.
+     * @param row the package row with `workflow_id`, `workflow_step_id` and `title`.
+     * @param contentPath the content path the Studio action targets.
+     * @param studioAction the normalized Studio action, `request_publish` is a violation on every step.
+     * @return the violation with the workflow's custom warning or the default one for the action and mode, or null when
+     * the action is allowed or the workflow definition cannot be loaded.
+     */
     private Map evaluatePackage(String siteId, String packageId, Map row, String contentPath, String studioAction) {
         def workflowId = row.workflow_id as String
         def definition = definitionService.tryLoadDefinition(siteId, workflowId)
@@ -149,7 +153,8 @@ class WorkflowBypassService {
             return null
         }
         def currentStepId = row.workflow_step_id as String
-        if (actionStepIds.contains(currentStepId)) {
+        // Submitting hands the content to Studio's own workflow, which the plugin never allows, not even on a publish step.
+        if (studioAction != 'request_publish' && actionStepIds.contains(currentStepId)) {
             return null
         }
         def workflowName = definition.name?.toString()?.trim() ?: workflowId
@@ -157,7 +162,11 @@ class WorkflowBypassService {
         def currentStepName = WorkflowDefinitionSupport.stepName(definition, currentStepId)
         def allowUiBypass = WorkflowDefinitionSupport.allowsUiBypass(definition)
         def customMessage = definition.bypassWarningMessage?.toString()?.trim()
-        def defaultMessage = allowUiBypass ? DEFAULT_BYPASS_ALLOWED_MESSAGE : DEFAULT_BLOCK_MESSAGE
+        def verb = studioAction == 'reject' ? 'rejected' : 'published'
+        String defaultMessage = allowUiBypass
+            ? "This content belongs to a workflow and should not be ${verb} outside of it. " +
+                'You may continue after acknowledging this warning.'
+            : "This content belongs to a workflow and cannot be ${verb} outside of it."
         return [
             contentPath     : contentPath,
             packageId       : packageId,
@@ -173,6 +182,15 @@ class WorkflowBypassService {
         ]
     }
 
+    /**
+     * Tells the people involved in the package that a Studio action bypassed its workflow, skipping the actor.
+     *
+     * @param siteId the site of the package.
+     * @param violation the violation from {@link #evaluatePackage}.
+     * @param studioAction the normalized Studio action, decides the wording.
+     * @param actorUserId the acting user's id, may be null.
+     * @param actorUsername the acting user's name, may be null.
+     */
     private void notifyStakeholders(String siteId, Map violation, String studioAction,
                                     Long actorUserId, String actorUsername) {
         def recipients = resolveRecipientUserIds(siteId, violation.packageId as String, actorUserId, actorUsername)
@@ -181,8 +199,8 @@ class WorkflowBypassService {
         }
         def actionLabel = studioActionLabel(studioAction)
         def title = "Workflow bypass: ${actionLabel}"
-        def message = "${actorUsername ?: 'A user'} ${actionLabel.toLowerCase()} content outside the workflow step for " +
-            "package \"${violation.packageTitle}\" (${violation.workflowName} — ${violation.currentStepName})."
+        def message = "${actorUsername ?: 'A user'} ${actionLabel.toLowerCase()} outside the workflow for " +
+            "package \"${violation.packageTitle}\" (${violation.workflowName}: ${violation.currentStepName})."
         recipients.each { recipientId ->
             try {
                 notificationService.createNotification(
@@ -290,22 +308,45 @@ class WorkflowBypassService {
         return action
     }
 
+    /**
+     * Names a Studio action for notifications and audit notes.
+     *
+     * @param action the normalized Studio action.
+     * @return the label, `Published content` for any action other than `request_publish` and `reject`.
+     */
     private static String studioActionLabel(String action) {
         switch (action) {
-            case 'request_publish': return 'Requested publish'
+            case 'request_publish': return 'Submitted content'
             case 'reject': return 'Rejected content'
             default: return 'Published content'
         }
     }
 
+    /**
+     * Builds the audit note for a user acknowledging the bypass warning before a Studio action.
+     *
+     * @param violation the violation the user acknowledged.
+     * @param action the normalized Studio action, decides the wording.
+     * @param username the acting user's name, may be null.
+     * @return the note.
+     */
     private static String buildAckNote(Map violation, String action, String username) {
-        return "${username ?: 'User'} acknowledged bypass warning before ${studioActionLabel(action).toLowerCase()} " +
+        def actionText = [request_publish: 'submitting', reject: 'rejecting'][action] ?: 'publishing'
+        return "${username ?: 'User'} acknowledged bypass warning before ${actionText} outside the workflow " +
             "for content ${violation.contentPath} in workflow \"${violation.workflowName}\", " +
             "package \"${violation.packageTitle}\", step \"${violation.currentStepName}\"."
     }
 
+    /**
+     * Builds the audit note for a Studio action the user completed after acknowledging the bypass warning.
+     *
+     * @param violation the violation the user acknowledged.
+     * @param action the normalized Studio action, decides the wording.
+     * @param username the acting user's name, may be null.
+     * @return the note.
+     */
     private static String buildActionNote(Map violation, String action, String username) {
-        return "${username ?: 'User'} ${studioActionLabel(action).toLowerCase()} outside workflow step for " +
+        return "${username ?: 'User'} ${studioActionLabel(action).toLowerCase()} outside the workflow for " +
             "content ${violation.contentPath} in workflow \"${violation.workflowName}\", " +
             "package \"${violation.packageTitle}\", step \"${violation.currentStepName}\"."
     }

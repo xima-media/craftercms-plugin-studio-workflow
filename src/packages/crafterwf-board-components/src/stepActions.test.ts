@@ -26,5 +26,8 @@ assert(getStepActionLabel('archive_package', intl.formatMessage) === 'Archive pa
 assert(hasPublishStepAction('publish_live'), 'publish_live is publish action');
 assert(hasStepAction('publish_live'), 'publish_live is step action');
 assert(normalizeStepActionType('invalid') === STEP_ACTION_NONE, 'unknown action -> none');
+assert(normalizeStepActionType('request_publish_live') === STEP_ACTION_NONE, 'removed request_publish_live -> none');
+assert(normalizeStepActionType('request_publish_staging') === STEP_ACTION_NONE, 'removed request_publish_staging -> none');
+assert(!hasStepAction('request_publish_live'), 'removed request action is no step action');
 
 console.log('stepActions tests passed');

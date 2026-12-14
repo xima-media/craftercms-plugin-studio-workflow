@@ -12,10 +12,6 @@ class StepActionType {
 
     /** The step runs no automatic action. */
     static final String NONE = 'none'
-    /** Submits the package's content to Studio's own workflow for publishing to staging. */
-    static final String REQUEST_PUBLISH_STAGING = 'request_publish_staging'
-    /** Submits the package's content to Studio's own workflow for publishing to live. */
-    static final String REQUEST_PUBLISH_LIVE = 'request_publish_live'
     /** Publishes the package's content to staging. */
     static final String PUBLISH_STAGING = 'publish_staging'
     /** Publishes the package's content to live. */
@@ -25,8 +21,6 @@ class StepActionType {
 
     private static final Set<String> ALL = [
         NONE,
-        REQUEST_PUBLISH_STAGING,
-        REQUEST_PUBLISH_LIVE,
         PUBLISH_STAGING,
         PUBLISH_LIVE,
         ARCHIVE_PACKAGE
@@ -57,10 +51,10 @@ class StepActionType {
     }
 
     /**
-     * Tells whether the action publishes or submits content, as opposed to archiving the package.
+     * Tells whether the action publishes content, as opposed to archiving the package.
      *
      * @param actionType the raw action value, may be null.
-     * @return true for the publish and request publish actions.
+     * @return true for {@link #PUBLISH_STAGING} and {@link #PUBLISH_LIVE}.
      */
     static boolean isPublishAction(String actionType) {
         def type = normalize(actionType)
@@ -81,10 +75,10 @@ class StepActionType {
      * Tells whether the action targets the staging environment, which the site must have enabled.
      *
      * @param actionType an already normalized action value.
-     * @return true for the staging variants of publish and request publish.
+     * @return true only for {@link #PUBLISH_STAGING}.
      */
     static boolean requiresStaging(String actionType) {
-        return actionType == REQUEST_PUBLISH_STAGING || actionType == PUBLISH_STAGING
+        return actionType == PUBLISH_STAGING
     }
 
     /**
@@ -95,8 +89,6 @@ class StepActionType {
      */
     static String displayLabel(String actionType) {
         switch (actionType) {
-            case REQUEST_PUBLISH_STAGING: return 'Request publish to staging'
-            case REQUEST_PUBLISH_LIVE: return 'Request publish to live'
             case PUBLISH_STAGING: return 'Publish to staging'
             case PUBLISH_LIVE: return 'Publish to live'
             case ARCHIVE_PACKAGE: return 'Archive package'

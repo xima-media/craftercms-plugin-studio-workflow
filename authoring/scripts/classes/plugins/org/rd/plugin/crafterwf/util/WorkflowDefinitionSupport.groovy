@@ -69,7 +69,12 @@ class WorkflowDefinitionSupport {
         return ids.toList()
     }
 
-    /** Steps whose automated action is publish/review (used by the Studio bypass guard). */
+    /**
+     * Collects the steps whose automated action publishes content, which the Studio bypass guard treats as publish steps.
+     *
+     * @param definition the workflow definition, may be null.
+     * @return the step ids in step order, empty when the workflow has no publish step.
+     */
     static List<String> publishActionStepIds(Map definition) {
         def ids = [] as LinkedHashSet
         sortedSteps(definition).each { step ->

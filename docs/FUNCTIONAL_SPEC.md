@@ -134,12 +134,10 @@ When an author uses **Request Review**, **Reject**, or **Publish** on linked con
 
 ### Automatic step publish actions
 
-When a package **enters a step** with a configured `actionType` (see [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md)), `WorkflowStepActionService` calls Studio’s `workflowService` (`requestPublish` / `publish`) **as the user who moved the package**. That uses the same publishing pipeline as if the user had triggered the action manually in Studio — including environment targets (staging/live), dependency handling, and failure messages. On failure the package can revert to the previous step; success may advance to `actionSuccessStepId`.
+When a package **enters a step** with a configured `actionType` (see [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md)), `WorkflowStepActionService` calls Studio’s `workflowService.publish` **as the user who moved the package**. That uses the same publishing pipeline as if the user had triggered the action manually in Studio, including environment targets (staging/live), dependency handling, and failure messages. On failure the package can revert to the previous step; success may advance to `actionSuccessStepId`.
 
 | `actionType` | Studio API |
 |--------------|------------|
-| `request_publish_staging` | `workflowService.requestPublish` → staging target |
-| `request_publish_live` | `workflowService.requestPublish` → live target |
 | `publish_staging` | `workflowService.publish` → staging target |
 | `publish_live` | `workflowService.publish` → live target |
 

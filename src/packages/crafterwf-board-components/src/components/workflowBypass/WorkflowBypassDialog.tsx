@@ -41,9 +41,9 @@ const messages = defineMessages({
     id: 'org.rd.plugin.crafterwf.workflowBypassDialog.bypassWarningTitle',
     defaultMessage: 'Workflow bypass warning'
   },
-  stepRequiredTitle: {
-    id: 'org.rd.plugin.crafterwf.workflowBypassDialog.stepRequiredTitle',
-    defaultMessage: 'Workflow step required'
+  blockedTitle: {
+    id: 'org.rd.plugin.crafterwf.workflowBypassDialog.blockedTitle',
+    defaultMessage: '{action, select, request_publish {Submitting} reject {Rejecting} other {Publishing}} not possible'
   },
   checkingText: {
     id: 'org.rd.plugin.crafterwf.workflowBypassDialog.checkingText',
@@ -52,12 +52,12 @@ const messages = defineMessages({
   bypassWarningText: {
     id: 'org.rd.plugin.crafterwf.workflowBypassDialog.bypassWarningText',
     defaultMessage:
-      'You are about to {action, select, request_publish {request publish} reject {reject} other {publish}} content outside the configured workflow step. Review the package details below. You may continue after acknowledging this warning.'
+      'This content belongs to a workflow and should not be {action, select, reject {rejected} other {published}} outside of it. Review the details below. You may continue after acknowledging this warning.'
   },
   blockedText: {
     id: 'org.rd.plugin.crafterwf.workflowBypassDialog.blockedText',
     defaultMessage:
-      '{action, select, request_publish {Request publish} reject {Reject} other {Publish}} is blocked because this content is in a workflow package that is not on the correct step. Move the package to the step that runs this action, then try again.'
+      'This content belongs to a workflow and cannot be {action, select, reject {rejected} other {published}} outside of it.'
   },
   violationWorkflow: {
     id: 'org.rd.plugin.crafterwf.workflowBypassDialog.violationWorkflow',
@@ -69,7 +69,8 @@ const messages = defineMessages({
   },
   acknowledgeLabel: {
     id: 'org.rd.plugin.crafterwf.workflowBypassDialog.acknowledgeLabel',
-    defaultMessage: 'I understand this action bypasses the workflow step.'
+    defaultMessage:
+      'I understand that I am {action, select, request_publish {submitting} reject {rejecting} other {publishing}} this content outside the workflow.'
   },
   continue: {
     id: 'org.rd.plugin.crafterwf.workflowBypassDialog.continue',
@@ -78,8 +79,8 @@ const messages = defineMessages({
 });
 
 /**
- * Dialog shown when a Studio publish, publish request or rejection hits content in a package outside its configured
- * step, blocking the action or, if the workflow allows it, letting the user acknowledge the bypass and continue.
+ * Dialog shown when a Studio submission, which the guard intercepts on every step, or a publish or rejection outside a
+ * publish step hits content in a package, blocking the action or, if the workflow allows it, letting the user continue.
  *
  * @param props the dialog state, the violations found and the callbacks, see {@link WorkflowBypassDialogProps}.
  *
@@ -125,7 +126,8 @@ const WorkflowBypassDialog = ({
           <BlockRoundedIcon color="error" />
         )}
         {formatMessage(
-          checking ? messages.checkingTitle : allowUiBypass ? messages.bypassWarningTitle : messages.stepRequiredTitle
+          checking ? messages.checkingTitle : allowUiBypass ? messages.bypassWarningTitle : messages.blockedTitle,
+          { action }
         )}
       </DialogTitle>
       <DialogContent dividers>
@@ -180,7 +182,7 @@ const WorkflowBypassDialog = ({
                   disabled={acknowledging}
                 />
               }
-              label={formatMessage(messages.acknowledgeLabel)}
+              label={formatMessage(messages.acknowledgeLabel, { action })}
             />
           )}
         </Stack>

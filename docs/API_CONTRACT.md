@@ -134,7 +134,7 @@ On success, returns the moved package DTO. When the target step defines a publis
 
 | Field | When set | Meaning |
 |-------|----------|---------|
-| `stepActionFailed` | Step `actionType` ran and failed | `true` — publish/request failed; package may be reverted |
+| `stepActionFailed` | Step `actionType` ran and failed | `true` if the publish or archive action failed, the package may be reverted |
 | `stepActionSucceeded` | Step action completed | `true` when action ran successfully |
 | `message` / `userMessage` | Step action or rule failure | Human-readable error (Studio publish message or rule text) |
 | `reverted` | Step action failed after move | `true` if package was moved back to the previous step |
@@ -366,7 +366,7 @@ POST body: `{ siteId, workflowId, workflow, steps }`.
 
 **`workflow` fields (root):** `id`, `name`, `description`, `backgroundUrl`, `position`, `isDefault`, `allowUiBypass`, `bypassWarningMessage`, `createListeners`, `editListeners`.
 
-**Each `steps[]` entry:** `id`, `name`, `position`, `color`, `isTerminal`, `allowAddPackage`, **`actionType`** (`none` \| `request_publish_staging` \| `request_publish_live` \| `publish_staging` \| `publish_live` \| `archive_package`), **`actionSuccessStepId`** (publish actions only), `roleRule`, `contentRule`.
+**Each `steps[]` entry:** `id`, `name`, `position`, `color`, `isTerminal`, `allowAddPackage`, **`actionType`** (`none` \| `publish_staging` \| `publish_live` \| `archive_package`), **`actionSuccessStepId`** (publish actions only), `roleRule`, `contentRule`.
 
 See [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md) for field semantics and [WORKFLOW_BYPASS_GUARD.md](./WORKFLOW_BYPASS_GUARD.md) for `allowUiBypass`.
 
@@ -385,7 +385,7 @@ Returns `{ stagingEnabled, staging, live }` environment names for the site (used
 | `contentPaths` | Comma-separated content store paths |
 | `action` | `publish` \| `request_publish` \| `reject` |
 
-Returns `{ requiresAcknowledgement, violations[] }` when content is in an active package off an action step.
+Returns `{ requiresAcknowledgement, violations[] }` when content is in an active package of a workflow with a publish step: for `request_publish` on every step, for `publish` and `reject` off a publish step.
 
 ### `workflow-bypass/acknowledge.json` (POST)
 

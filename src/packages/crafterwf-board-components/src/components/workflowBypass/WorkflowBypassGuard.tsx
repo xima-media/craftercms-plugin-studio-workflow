@@ -27,6 +27,7 @@ type SandboxItem = {
   id?: string | number;
   localId?: string;
   url?: string;
+  availableActionsMap?: { publish?: boolean };
 };
 
 type PublishDialogState = {
@@ -112,12 +113,18 @@ function parseBypassCheckResult(response: unknown): WorkflowBypassCheckResult | 
   return null;
 }
 
+/**
+ * Classifies a Studio publish dialog as publishing or submitting, using the same item permissions Studio decides on.
+ *
+ * @param payload the publish dialog payload from Studio's Redux store
+ * @returns `request_publish` when the dialog asks for a submission or the user may not publish an item, else `publish`
+ */
 function resolvePublishAction(payload: Record<string, unknown>): WorkflowBypassStudioAction {
   if (payload.isRequestPublish) {
     return 'request_publish';
   }
-  const scheduling = payload.scheduling;
-  if (scheduling === 'now' && payload.requestApproval) {
+  const items = payload.items as SandboxItem[] | undefined;
+  if (items?.some((item) => !item.availableActionsMap?.publish)) {
     return 'request_publish';
   }
   return 'publish';
@@ -129,7 +136,14 @@ function dialogFingerprint(kind: 'publish' | 'reject', payload: Record<string, u
   return `${kind}:${itemPaths}:${String(payload.scheduling ?? '')}:${String(payload.isRequestPublish ?? '')}`;
 }
 
-/** Headless guard: intercepts Studio publish/reject when content is in a workflow off-step. */
+/**
+ * Headless guard that intercepts Studio's publish, submit and reject dialogs for content in a workflow package and lets
+ * the server decide whether the action bypasses the workflow.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 const WorkflowBypassGuard = () => {
   const dispatch = useDispatch();
 

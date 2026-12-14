@@ -132,3 +132,48 @@ if [[ "${#renumber_ids[@]}" -eq 3 ]]; then
 else
   test_skip "POST workflow-package/move (renumbering)" "could not create three packages"
 fi
+
+# Submitting is intercepted even on a publish step, publishing is not. The temporary workflow has a single publish step
+# with its own id, because package creation looks a step up by id across all workflows of the site.
+if fixtures_create_temp_workflow "${TEST_PREFIX} guard"; then
+  guard_workflow_id="${FIX_TEMP_WORKFLOW_ID}"
+  guard_step_id="crafterwf-guard-${RANDOM}${RANDOM}"
+  api_post_json admin/workflow/save \
+    "$(jq -nc --arg sid "${SITE_ID}" --arg wid "${guard_workflow_id}" --arg stid "${guard_step_id}" \
+      '{siteId:$sid, workflowId:$wid, workflow:{name:"guard", allowUiBypass:false},
+        steps:[{id:$stid, name:"Guard publish", allowAddPackage:true, isTerminal:true, actionType:"publish_live"}]}')"
+  assert_http_2xx "POST admin/workflow/save (publish step only)"
+
+  # The step action fails for lack of content, so the package stays on the publish step.
+  api_post workflow-package/create \
+    "workflowStepId=${guard_step_id}" \
+    "title=${TEST_PREFIX} guard" \
+    "description=created by curl tests"
+  assert_http_2xx "POST workflow-package/create (on publish step)"
+  guard_package_id="$(api_result_json | jq -r '.id // .workflowPackage.id // empty')"
+
+  api_post workflow-package/attach-content \
+    "workflowPackageId=${guard_package_id}" \
+    "contentPath=${TEST_CONTENT_PATH}" \
+    "displayName=Curl guard content"
+  assert_http_2xx "POST workflow-package/attach-content (on publish step)"
+
+  api_get workflow-bypass/check "contentPaths=${TEST_CONTENT_PATH}" "action=request_publish"
+  assert_http_2xx "GET workflow-bypass/check (request_publish on publish step)"
+  assert_result_has "submitting on the publish step is a violation" \
+    "any(.violations[]; .packageId == \"${guard_package_id}\")"
+  assert_result_has "submit violation says the content belongs to a workflow" \
+    "any(.violations[]; .packageId == \"${guard_package_id}\" and (.warningMessage | test(\"belongs to a workflow\")))"
+
+  api_get workflow-bypass/check "contentPaths=${TEST_CONTENT_PATH}" "action=publish"
+  assert_http_2xx "GET workflow-bypass/check (publish on publish step)"
+  assert_result_has "publishing on the publish step is no violation" \
+    "all(.violations[]; .packageId != \"${guard_package_id}\")"
+
+  if [[ -n "${guard_package_id}" ]]; then
+    api_post workflow-package/archive "workflowPackageId=${guard_package_id}"
+  fi
+  fixtures_delete_temp_workflow
+  FIX_TEMP_WORKFLOW_ID=""
+  export FIX_TEMP_WORKFLOW_ID
+fi

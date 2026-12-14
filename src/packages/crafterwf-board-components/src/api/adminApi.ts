@@ -113,7 +113,7 @@ export interface WorkflowDetail {
     createListeners?: WorkflowEventListener[];
     editListeners?: WorkflowEventListener[];
     bypassWarningMessage?: string;
-    /** When true, authors may acknowledge and continue Studio publish/reject off-step. Default false. */
+    /** When true, authors may acknowledge and continue an intercepted Studio submit, publish or reject. Default false. */
     allowUiBypass?: boolean;
     /** React Flow node positions keyed by step id. */
     flowLayout?: WorkflowFlowLayout;

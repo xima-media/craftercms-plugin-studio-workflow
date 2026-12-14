@@ -64,7 +64,6 @@ method org.craftercms.studio.api.v1.service.configuration.ServicesConfig getAuth
 method org.craftercms.commons.mail.EmailUtils validateEmail java.lang.String
 
 # Publishing / workflow step actions (bean: studio.workflowService)
-method org.craftercms.studio.api.v2.service.workflow.WorkflowService requestPublish java.lang.String java.util.List java.util.List java.lang.String java.time.ZonedDateTime java.lang.String boolean
 method org.craftercms.studio.api.v2.service.workflow.WorkflowService publish java.lang.String java.util.List java.util.List java.lang.String java.time.ZonedDateTime java.lang.String
 
 # Publishing targets (bean: publishService)
