@@ -164,7 +164,6 @@ For full regression after deploy:
 ## Coverage notes
 
 - **46+ endpoints** implemented; see [endpoints.manifest.json](./endpoints.manifest.json) for curl coverage.
-- **Documented but not implemented** (skipped): `workflow-step/*`.
 - **Publishing / bypass:** `workflow-bypass/check` runs after package content attach; `admin/workflow/save` round-trips `actionType`. Full step-action move (real Studio publish) is opt-in: `RUN_STEP_ACTION_TEST=1`.
 - **Unit tests:** `cd src && yarn test:unit` — path utilities, step actions and flow edges (no Studio required).
 - `admin/schema/install` runs only when `RUN_SCHEMA_INSTALL=1` (idempotent but intentionally opt-in).

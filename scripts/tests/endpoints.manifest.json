@@ -385,11 +385,5 @@
       "description": "Permanently delete binned sandbox content and mark row purged",
       "httpNote": "Served by *.get.groovy (Crafter plugin REST convention)"
     }
-  ],
-  "documentedNotImplemented": [
-    "workflow-step/create",
-    "workflow-step/update",
-    "workflow-step/delete",
-    "workflow-step/reorder"
   ]
 }

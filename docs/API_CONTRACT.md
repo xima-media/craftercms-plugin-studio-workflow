@@ -43,7 +43,6 @@ Load full kanban view: one **Workflow**, ordered **WorkflowSteps**, and active *
       "name": "In Review",
       "position": 1.0,
       "color": "blue",
-      "isTerminal": false,
       "workflowPackages": [
         {
           "id": "package-uuid",
@@ -61,44 +60,6 @@ Load full kanban view: one **Workflow**, ordered **WorkflowSteps**, and active *
   ]
 }
 ```
-
-### `workflow-step/create.json`
-
-| Param | Description |
-|-------|-------------|
-| `workflowId` | Parent workflow |
-| `name` | WorkflowStep name |
-| `position` | Optional; append if omitted |
-
-**Requires:** site admin (see [AUTHORIZATION.md](./AUTHORIZATION.md))
-
-### `workflow-step/update.json`
-
-| Param | Description |
-|-------|-------------|
-| `workflowStepId` | Step to update |
-| `name`, `color`, `isTerminal` | Fields to change |
-
-**Requires:** site admin
-
-### `workflow-step/delete.json`
-
-| Param | Description |
-|-------|-------------|
-| `workflowStepId` | Step to delete |
-| `packageDisposition` | `block` \| `move_to_step` (optional) |
-| `targetWorkflowStepId` | Required when `packageDisposition=move_to_step` |
-
-**Requires:** site admin
-
-### `workflow-step/reorder.json`
-
-| Param | Description |
-|-------|-------------|
-| `workflowId` | Workflow |
-| `workflowStepIds` | Ordered list of step IDs |
-
-**Requires:** site admin
 
 ## WorkflowPackages
 
@@ -364,7 +325,7 @@ POST body: `{ siteId, workflowId, workflow, steps }`.
 
 **`workflow` fields (root):** `id`, `name`, `position`, `isDefault`, `createListeners`, `editListeners`.
 
-**Each `steps[]` entry:** `id`, `name`, `position`, `color`, `isTerminal`, `allowAddPackage`, **`actionType`** (`none` \| `publish_staging` \| `publish_live` \| `archive_package`), **`actionSuccessStepId`** (publish actions only), `roleRule`, `contentRule`.
+**Each `steps[]` entry:** `id`, `name`, `position`, `color`, `allowAddPackage`, **`actionType`** (`none` \| `publish_staging` \| `publish_live` \| `archive_package`), **`actionSuccessStepId`** (publish actions only), `roleRule`, `contentRule`.
 
 See [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md) for field semantics.
 
@@ -481,6 +442,5 @@ These may be added later:
 | Old (removed) | New |
 |----------------------|-----|
 | `board/lists.json` | `workflow/board.json` |
-| `stage/*` | `workflow-step/*` (via board payload) |
 | `card/*` | `workflow-package/*` |
 | Trello webhooks / hook console | Removed |
