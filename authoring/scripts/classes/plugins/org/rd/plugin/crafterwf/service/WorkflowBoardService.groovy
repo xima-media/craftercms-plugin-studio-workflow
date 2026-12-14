@@ -95,13 +95,19 @@ class WorkflowBoardService {
         ]
     }
 
+    /**
+     * Turns a stored step into the board column the UI renders, with only the step fields the plugin knows.
+     *
+     * @param step the step as stored in the definition.
+     * @param packages the package DTOs of this step, in board order.
+     * @return the column DTO, an unknown action type becomes `none` and a missing position `0`.
+     */
     private Map toStepDto(Map step, List packages) {
         return [
             id                : step.id,
             name              : step.name,
             position          : step.position != null ? step.position.doubleValue() : 0,
             color             : step.color,
-            isTerminal        : step.isTerminal == true,
             actionType        : WorkflowDefinitionSupport.resolveActionType(step) ?: StepActionType.NONE,
             allowAddPackage   : WorkflowDefinitionSupport.allowsAddPackage(step),
             roleRule          : StepRuleJson.toRoleRuleDto(step),

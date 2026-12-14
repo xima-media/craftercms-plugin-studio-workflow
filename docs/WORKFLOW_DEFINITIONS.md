@@ -50,7 +50,7 @@ Root object:
 | `flowLayout` | object | no | React Flow node positions keyed by step id (see [Workflow flow editor](#workflow-flow-editor)) |
 | `flowViewport` | object | no | Saved canvas pan/zoom for the flow editor (`x`, `y`, `zoom`) |
 
-Older definitions may still contain `description`, `allowUiBypass` or `bypassWarningMessage` on the root. The plugin ignores these fields when reading and drops them the next time the workflow is saved.
+Older definitions may still contain `description`, `allowUiBypass` or `bypassWarningMessage` on the root, or `isTerminal` on a step. The plugin ignores these fields when reading and drops them the next time the workflow is saved.
 
 Each step object:
 
@@ -60,8 +60,7 @@ Each step object:
 | `name` | string | yes | Column title on the board |
 | `position` | number | no | Sort order (admin saves `(index + 1) * 1000`) |
 | `color` | string | no | Column color token (default `blue`) |
-| `isTerminal` | boolean | no | Marks a “done” column |
-| `allowAddPackage` | boolean | no | Whether new packages can be created in this step |
+| `allowAddPackage` | boolean | no | Whether new packages can be created in this step (the checkbox in the workflow editor is currently hidden) |
 | `actionType` | string | no | Automated action: `none`, `publish_staging`, `publish_live`, `archive_package`. Any other value reads as `none` |
 | `actionSuccessStepId` | string | no | **Publish actions only**: step to move the package to after a successful publish action (ignored for `archive_package`) |
 | `roleRule` | object | no | Who may move packages into this step (`mode`: `all` \| `include` \| `exclude`, `roles`: string[]) |
@@ -125,7 +124,6 @@ Example (abbreviated):
       "id": "backlog",
       "name": "Backlog",
       "position": 1000,
-      "allowAddPackage": true,
       "actionType": "none",
       "roleRule": { "mode": "all", "roles": [] },
       "contentRule": { "mode": "all", "pathPatterns": [], "contentTypes": [] }
@@ -178,7 +176,7 @@ The kanban board authors use day-to-day is separate from this admin diagram — 
 | **Zoom (+ / − / 100%)** | Adjust canvas zoom; pan by dragging the background |
 | **Align row** | Snap all steps to a single horizontal row (useful after adding steps) |
 | **Backward arrows** | Toggle (default **off**): when on, shows dashed amber **Move (back)** edges for transitions where the target step appears earlier in the workflow; display-only — does not change saved data |
-| **+ Add step** | Append a new step; select a node to edit name, color, terminal flag, and rules in the panel below |
+| **+ Add step** | Append a new step; select a node to edit name, color and rules in the panel below |
 
 Dashed edges labeled **Publish to Live** (or similar) represent **step publish actions** (`actionType`), not manual Move transitions. They are configured per step in the settings panel, not by connecting handles.
 

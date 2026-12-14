@@ -68,6 +68,9 @@ import {
 
 type EditorStep = FlowEditorStep;
 
+// Hidden for version 1.0.0; the loaded value is still saved back so the option can be shown again later.
+const SHOW_ALLOW_ADD_PACKAGE = false;
+
 const messages = defineMessages({
   newStepName: {
     id: 'org.rd.plugin.crafterwf.workflowEditorDialog.newStepName',
@@ -152,10 +155,6 @@ const messages = defineMessages({
   color: {
     id: 'org.rd.plugin.crafterwf.workflowEditorDialog.color',
     defaultMessage: 'Color'
-  },
-  terminal: {
-    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.terminal',
-    defaultMessage: 'Terminal'
   },
   allowAddPackage: {
     id: 'org.rd.plugin.crafterwf.workflowEditorDialog.allowAddPackage',
@@ -243,7 +242,6 @@ function mapDetailSteps(steps: WorkflowStepDto[]): EditorStep[] {
     ...step,
     clientKey: step.id || `existing-${index}`,
     color: normalizeStepColorId(step.color),
-    isTerminal: !!step.isTerminal,
     allowAddPackage: step.allowAddPackage === true,
     actionType: normalizeStepActionType(step.actionType)
   }));
@@ -268,7 +266,8 @@ function mapDetailSteps(steps: WorkflowStepDto[]): EditorStep[] {
 
 /**
  * Dialog for editing one workflow definition: its name, steps on the flow canvas and the content event listeners,
- * validated on the client before the whole definition is saved.
+ * validated on the client before the whole definition is saved, offering a step's `allowAddPackage` checkbox only
+ * while {@link SHOW_ALLOW_ADD_PACKAGE} is set.
  *
  * @param props dialog state, the definition to edit and the callbacks, see {@link WorkflowEditorDialogProps}.
  * @return the dialog, which keeps itself open and shows the error when saving fails.
@@ -393,7 +392,6 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
         clientKey,
         name: formatMessage(messages.newStepName),
         color: STEP_COLOR_SWATCHES[0].id,
-        isTerminal: false,
         allowAddPackage: false,
         actionType: STEP_ACTION_NONE
       }
@@ -508,7 +506,6 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
         clientKey: step.clientKey,
         name: step.name.trim(),
         color: normalizeStepColorId(step.color),
-        isTerminal: !!step.isTerminal,
         allowAddPackage: !!step.allowAddPackage,
         actionType:
           !step.actionType || step.actionType === STEP_ACTION_NONE ? STEP_ACTION_NONE : step.actionType,
@@ -680,26 +677,18 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
                         onChange={(color) => updateStep(selectedStepIndex, { color })}
                         size={22}
                       />
-                      <FormControlLabel
-                        control={
-                          <Checkbox
-                            size="small"
-                            checked={!!selectedStep.isTerminal}
-                            onChange={(e) => updateStep(selectedStepIndex, { isTerminal: e.target.checked })}
-                          />
-                        }
-                        label={formatMessage(messages.terminal)}
-                      />
-                      <FormControlLabel
-                        control={
-                          <Checkbox
-                            size="small"
-                            checked={!!selectedStep.allowAddPackage}
-                            onChange={(e) => updateStep(selectedStepIndex, { allowAddPackage: e.target.checked })}
-                          />
-                        }
-                        label={formatMessage(messages.allowAddPackage)}
-                      />
+                      {SHOW_ALLOW_ADD_PACKAGE && (
+                        <FormControlLabel
+                          control={
+                            <Checkbox
+                              size="small"
+                              checked={!!selectedStep.allowAddPackage}
+                              onChange={(e) => updateStep(selectedStepIndex, { allowAddPackage: e.target.checked })}
+                            />
+                          }
+                          label={formatMessage(messages.allowAddPackage)}
+                        />
+                      )}
                     </Stack>
 
                     <RadioGroup

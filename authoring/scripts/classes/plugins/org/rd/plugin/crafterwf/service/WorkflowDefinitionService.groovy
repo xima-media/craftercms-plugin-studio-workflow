@@ -156,8 +156,8 @@ class WorkflowDefinitionService {
     }
 
     /**
-     * Rewrites a workflow definition from the editor's input, keeping only the fields the plugin knows, so that fields
-     * of older definitions are dropped on save.
+     * Rewrites a workflow definition from the editor's input, keeping only the root fields the plugin knows and
+     * dropping `isTerminal` from the steps, so that these fields of older definitions disappear on save.
      *
      * @param siteId the site of the workflow.
      * @param workflowId the workflow to save, must exist.
@@ -199,7 +199,8 @@ class WorkflowDefinitionService {
             step.id = stepId
             step.name = stepName
             step.color = step.color?.toString() ?: 'blue'
-            step.isTerminal = step.isTerminal == true || step.isTerminal == 'true' || step.isTerminal == 1
+            // The step is copied from the input, so a sent value would otherwise be written back.
+            step.remove('isTerminal')
             step.allowAddPackage = WorkflowDefinitionSupport.allowsAddPackage(step)
             step.position = (idx + 1) * 1000
             step.actionType = StepActionType.normalize(step.actionType) ?: StepActionType.NONE
@@ -544,21 +545,26 @@ class WorkflowDefinitionService {
         return (max as int) + 100
     }
 
+    /**
+     * Builds the steps a new workflow starts with: Backlog, In Progress and Done, without actions or rules.
+     *
+     * @return a new list of three step maps on each call.
+     */
     static List<Map> defaultSteps() {
         return [
             [
-                id: 'backlog', name: 'Backlog', position: 1000, color: 'blue', isTerminal: false,
-                allowAddPackage: true, actionType: StepActionType.NONE, actionSuccessStepId: null,
+                id: 'backlog', name: 'Backlog', position: 1000, color: 'blue', actionType: StepActionType.NONE,
+                allowAddPackage: false, actionSuccessStepId: null,
                 roleRule: [mode: 'all', roles: []], contentRule: [mode: 'all', pathPatterns: [], contentTypes: []]
             ],
             [
-                id: 'in-progress', name: 'In Progress', position: 2000, color: 'orange', isTerminal: false,
-                allowAddPackage: false, actionType: StepActionType.NONE, actionSuccessStepId: null,
+                id: 'in-progress', name: 'In Progress', position: 2000, color: 'orange', actionType: StepActionType.NONE,
+                allowAddPackage: false, actionSuccessStepId: null,
                 roleRule: [mode: 'all', roles: []], contentRule: [mode: 'all', pathPatterns: [], contentTypes: []]
             ],
             [
-                id: 'done', name: 'Done', position: 3000, color: 'green', isTerminal: true,
-                allowAddPackage: false, actionType: StepActionType.NONE, actionSuccessStepId: null,
+                id: 'done', name: 'Done', position: 3000, color: 'green', actionType: StepActionType.NONE,
+                allowAddPackage: false, actionSuccessStepId: null,
                 roleRule: [mode: 'all', roles: []], contentRule: [mode: 'all', pathPatterns: [], contentTypes: []]
             ]
         ]

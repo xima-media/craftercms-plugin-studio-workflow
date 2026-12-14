@@ -141,7 +141,7 @@ if fixtures_create_temp_workflow "${TEST_PREFIX} guard"; then
   api_post_json admin/workflow/save \
     "$(jq -nc --arg sid "${SITE_ID}" --arg wid "${guard_workflow_id}" --arg stid "${guard_step_id}" \
       '{siteId:$sid, workflowId:$wid, workflow:{name:"guard"},
-        steps:[{id:$stid, name:"Guard publish", allowAddPackage:true, isTerminal:true, actionType:"publish_live"}]}')"
+        steps:[{id:$stid, name:"Guard publish", allowAddPackage:true, actionType:"publish_live"}]}')"
   assert_http_2xx "POST admin/workflow/save (publish step only)"
 
   # The step action fails for lack of content, so the package stays on the publish step.

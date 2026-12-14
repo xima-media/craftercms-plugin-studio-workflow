@@ -80,6 +80,12 @@ class WorkflowDefinitionSupport {
         return step?.name?.toString()?.trim() ?: stepId
     }
 
+    /**
+     * Turns a stored step into the DTO the editor reads, with only the step fields the plugin knows.
+     *
+     * @param step the step as stored in the definition.
+     * @return the DTO, an unknown action type becomes `none`, a missing color `blue` and a missing position `0`.
+     */
     static Map toStepDto(Map step) {
         def actionType = resolveActionType(step)
         return [
@@ -88,7 +94,6 @@ class WorkflowDefinitionSupport {
             description        : step.description,
             position           : step.position != null ? step.position : 0,
             color              : step.color ?: 'blue',
-            isTerminal         : step.isTerminal == true,
             allowAddPackage    : allowsAddPackage(step),
             actionType         : actionType ?: StepActionType.NONE,
             actionSuccessStepId: step.actionSuccessStepId,

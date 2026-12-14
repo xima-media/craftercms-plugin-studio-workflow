@@ -11,7 +11,6 @@ import { Position, WorkflowFlowHandle } from './workflowFlowHandle';
 export interface WorkflowStepFlowNodeData extends Record<string, unknown> {
   label: string;
   color: string;
-  isTerminal: boolean;
   allowAddPackage: boolean;
   selected: boolean;
   actionType?: string;
@@ -23,10 +22,6 @@ export const WORKFLOW_STEP_NODE_WIDTH = 340;
 export const WORKFLOW_STEP_NODE_HEIGHT = 140;
 
 const messages = defineMessages({
-  terminal: {
-    id: 'org.rd.plugin.crafterwf.workflowStepFlowNode.terminal',
-    defaultMessage: 'Terminal'
-  },
   allowAddPackage: {
     id: 'org.rd.plugin.crafterwf.workflowStepFlowNode.allowAddPackage',
     defaultMessage: '+ Package'
@@ -43,7 +38,7 @@ const messages = defineMessages({
 
 /**
  * React Flow node for one workflow step in the editor canvas, showing its name, color, action and the chips for
- * terminal step, package creation and configured rules.
+ * package creation and configured rules.
  *
  * @param props the React Flow node props, whose `data` is a {@link WorkflowStepFlowNodeData}.
  * @return the node with its connection handles, highlighted while selected on the canvas or in the editor.
@@ -96,9 +91,6 @@ const WorkflowStepFlowNode = ({ data, selected }: NodeProps) => {
           {stepData.label}
         </Typography>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
-          {stepData.isTerminal ? (
-            <Chip label={formatMessage(messages.terminal)} size="medium" sx={{ height: 28, fontSize: '0.8rem' }} />
-          ) : null}
           {stepData.allowAddPackage ? (
             <Chip
               label={formatMessage(messages.allowAddPackage)}

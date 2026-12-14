@@ -80,7 +80,6 @@ export interface WorkflowStepDto {
   description?: string;
   position?: number;
   color?: string;
-  isTerminal?: boolean;
   allowAddPackage?: boolean;
   clientKey?: string;
   actionType?: StepActionType;

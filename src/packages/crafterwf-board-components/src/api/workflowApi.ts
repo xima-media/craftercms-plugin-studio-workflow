@@ -86,7 +86,6 @@ export interface BoardApiResponse {
     name: string;
     position: number;
     color?: string;
-    isTerminal?: boolean;
     actionType?: string;
     allowAddPackage?: boolean;
     roleRule?: StepRoleRule;

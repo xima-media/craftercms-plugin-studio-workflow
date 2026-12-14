@@ -136,10 +136,6 @@ Comments are stored in **`wf_comment`** with polymorphic targets.
 2. **Mentions:** `@username` in body can notify mentioned users (via `mentionedUserIds` on create API).
 3. **Resolution / archive:** Both are reversible.
 
-## WorkflowStep.is_terminal
-
-Boolean flag (`is_terminal`) marking a step as a completion/done column. Default **Done** step is created with `isTerminal: true`. **Not yet consumed** by board behavior (no auto-archive, publish gate, or visual indicator).
-
 ## Definition vs runtime storage
 
 | Canonical entity | Definition (git) | Runtime (MariaDB) |

@@ -195,7 +195,6 @@ function buildNodeData(
   return {
     label: step.name?.trim() || formatMessage(commonMessages.untitledStep),
     color: step.color || '',
-    isTerminal: !!step.isTerminal,
     allowAddPackage: !!step.allowAddPackage,
     selected: selectedClientKey === step.clientKey,
     actionType: step.actionType,
@@ -542,7 +541,7 @@ function FlowCanvas({
       steps
         .map(
           (step) =>
-            `${step.clientKey}:${step.name}:${step.color}:${step.actionType ?? ''}:${step.isTerminal}:${step.allowAddPackage}:${hasConfiguredRoleRule(step.roleRule)}:${hasConfiguredContentRule(step.contentRule)}`
+            `${step.clientKey}:${step.name}:${step.color}:${step.actionType ?? ''}:${step.allowAddPackage}:${hasConfiguredRoleRule(step.roleRule)}:${hasConfiguredContentRule(step.contentRule)}`
         )
         .join('|'),
     [steps]
