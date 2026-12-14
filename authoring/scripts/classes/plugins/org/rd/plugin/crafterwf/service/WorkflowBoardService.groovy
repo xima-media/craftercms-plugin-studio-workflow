@@ -81,11 +81,16 @@ class WorkflowBoardService {
         return summary
     }
 
+    /**
+     * Reduces a workflow definition to the root fields the board response carries.
+     *
+     * @param definition the parsed definition.
+     * @return the DTO with id, name and position.
+     */
     private static Map toWorkflowDto(Map definition) {
         return [
             id            : definition.id,
             name          : definition.name,
-            backgroundUrl : definition.backgroundUrl,
             position      : definition.position
         ]
     }

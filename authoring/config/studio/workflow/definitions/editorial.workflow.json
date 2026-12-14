@@ -1,7 +1,6 @@
 {
   "id": "editorial",
   "name": "Editorial Workflow",
-  "backgroundUrl": "blue",
   "position": 0,
   "isDefault": true,
   "steps": [

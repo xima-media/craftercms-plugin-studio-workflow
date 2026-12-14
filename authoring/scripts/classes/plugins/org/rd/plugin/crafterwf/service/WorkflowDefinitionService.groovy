@@ -37,8 +37,8 @@ class WorkflowDefinitionService {
      *
      * @param siteId the site whose definitions are listed.
      * @param packageCountFn returns the active package count for a workflow id, may be null for a count of 0.
-     * @return the summaries with id, name, background, position, default flag, step count and package count, unreadable
-     * definition files are skipped.
+     * @return the summaries with id, name, position, default flag, step count and package count, unreadable definition
+     * files are skipped.
      */
     List<Map> listDefinitionSummaries(String siteId, Closure<Integer> packageCountFn) {
         def summaries = []
@@ -52,7 +52,6 @@ class WorkflowDefinitionService {
             summaries << [
                 id            : definition.id,
                 name          : definition.name,
-                backgroundUrl : definition.backgroundUrl,
                 position      : definition.position != null ? definition.position : 0,
                 isDefault     : definition.isDefault == true,
                 stepCount     : steps.size(),
@@ -148,7 +147,6 @@ class WorkflowDefinitionService {
         def definition = [
             id          : workflowId,
             name        : name?.trim() ?: 'Workflow',
-            backgroundUrl: null,
             position    : nextWorkflowPosition(siteId),
             isDefault   : listWorkflowIds(siteId).isEmpty(),
             steps       : steps
@@ -163,7 +161,7 @@ class WorkflowDefinitionService {
      *
      * @param siteId the site of the workflow.
      * @param workflowId the workflow to save, must exist.
-     * @param workflowFields `name`, `backgroundUrl`, `isDefault` and the flow layout, missing values keep the existing ones.
+     * @param workflowFields `name`, `isDefault` and the flow layout, missing values keep the existing ones.
      * @param stepsInput the steps in board order, each with a name, new steps get an id derived from it.
      * @param userId the acting user, passed on to the package reassignment.
      * @param reassignPackagesFn moves packages of a removed step to the first kept step, may be null.
@@ -250,7 +248,6 @@ class WorkflowDefinitionService {
         def definition = [
             id              : workflowId,
             name            : workflowFields?.name?.toString()?.trim() ?: existing.name,
-            backgroundUrl   : workflowFields?.backgroundUrl?.toString() ?: existing.backgroundUrl,
             position        : existing.position != null ? existing.position : 0,
             isDefault       : workflowFields?.isDefault != null ? workflowFields.isDefault == true : existing.isDefault == true,
             steps           : normalizedSteps,

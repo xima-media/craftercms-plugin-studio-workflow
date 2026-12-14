@@ -54,7 +54,7 @@ import {
 } from '../boardFilters';
 import { readBoardFilterState, writeBoardFilterState } from '../boardFilterPreference';
 import { resolveFullDropIndex } from '../utils/boardDropIndex';
-import { resolveBoardBackgroundColor, resolveStepColor } from '../colors';
+import { resolveStepColor } from '../colors';
 import { notifyWorkflowsUpdated } from '../utils/activeWorkflows';
 import { showStudioErrorSnack } from '../utils/showStudioErrorSnack';
 import { getStepActionDescriptions, getStepActionLabel, hasStepAction, isArchiveStepAction } from '../stepActions';
@@ -616,21 +616,7 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
         paddingLeft: theme.spacing(2.5),
         paddingRight: theme.spacing(2),
         paddingBottom: theme.spacing(2),
-        ...(state.board?.prefs?.backgroundImage
-          ? {
-              backgroundImage: `url(${state.board.prefs.backgroundImage})`,
-              backgroundSize: 'cover',
-              backgroundPosition: 'center',
-              backgroundRepeat: 'no-repeat',
-              backgroundAttachment: 'local'
-            }
-          : state.board
-            ? {
-                bgcolor: resolveBoardBackgroundColor(state.board.prefs?.backgroundColor)
-              }
-            : {
-                bgcolor: 'background.default'
-              })
+        bgcolor: 'background.default'
       })}
     >
       {state.board && (

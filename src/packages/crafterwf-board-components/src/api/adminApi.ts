@@ -22,7 +22,6 @@ export interface SchemaStatus {
 export interface WorkflowSummary {
   id: string;
   name: string;
-  backgroundUrl?: string;
   position?: number;
   isDefault?: boolean;
   stepCount: number;
@@ -104,8 +103,6 @@ export interface WorkflowDetail {
   workflow: {
     id: string;
     name: string;
-    /** Board canvas swatch id, or an http(s) URL for a background image. */
-    backgroundUrl?: string;
     position?: number;
     isDefault?: boolean;
     createListeners?: WorkflowEventListener[];

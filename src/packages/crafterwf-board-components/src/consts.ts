@@ -18,5 +18,3 @@ export const PACKAGE_TITLE_MAX_LENGTH = 512;
 
 /** Reasonable UI cap for wf_workflow_package.description TEXT */
 export const PACKAGE_DESCRIPTION_MAX_LENGTH = 10000;
-
-export { STEP_COLOR_OPTIONS, STEP_COLOR_SWATCHES, BOARD_BACKGROUND_SWATCHES } from './colors';

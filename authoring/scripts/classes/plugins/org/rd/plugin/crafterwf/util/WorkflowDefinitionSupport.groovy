@@ -39,7 +39,6 @@ class WorkflowDefinitionSupport {
         return [
             id              : definition.id,
             name            : definition.name,
-            backgroundUrl   : definition.backgroundUrl,
             position        : definition.position != null ? definition.position : 0,
             isDefault       : definition.isDefault == true,
             createListeners       : EventListenerJson.toListenerDtos(definition.createListeners),

@@ -14,10 +14,7 @@ if (!workflowId) {
 def ctx = WorkflowContext.create(applicationContext, pluginConfig, false)
 def userId = WorkflowContext.resolveUserId(applicationContext)
 
-def workflowFields = body.workflow ?: [
-    name         : body.name,
-    backgroundUrl: body.backgroundUrl
-]
+def workflowFields = body.workflow ?: [name: body.name]
 def steps = body.steps
 if (!(steps instanceof List)) {
     throw new IllegalArgumentException('steps array is required')

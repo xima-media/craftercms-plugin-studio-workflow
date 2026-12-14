@@ -35,13 +35,7 @@ import { defineMessages, useIntl } from 'react-intl';
 import { ApiResponse, ApiResponseErrorState } from '@craftercms/studio-ui';
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
 import { saveWorkflowDefinition, getPublishingTargets, WorkflowDetail, WorkflowFlowEdgeLayout, WorkflowFlowLayout, WorkflowFlowViewport, WorkflowStepDto, DEFAULT_FLOW_VIEWPORT, normalizeFlowViewport } from '../../api/adminApi';
-import {
-  BOARD_BACKGROUND_SWATCHES,
-  normalizeBoardBackgroundId,
-  normalizeStepColorId,
-  resolveBoardBackgroundColor,
-  STEP_COLOR_SWATCHES
-} from '../../colors';
+import { normalizeStepColorId, STEP_COLOR_SWATCHES } from '../../colors';
 import ColorSwatchPicker from '../ColorSwatchPicker';
 import { STEP_NAME_MAX_LENGTH, WORKFLOW_NAME_MAX_LENGTH } from '../../consts';
 import {
@@ -130,10 +124,6 @@ const messages = defineMessages({
   workflowName: {
     id: 'org.rd.plugin.crafterwf.workflowEditorDialog.workflowName',
     defaultMessage: 'Workflow name'
-  },
-  boardBackground: {
-    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.boardBackground',
-    defaultMessage: 'Board background'
   },
   workflowFlow: {
     id: 'org.rd.plugin.crafterwf.workflowEditorDialog.workflowFlow',
@@ -277,8 +267,8 @@ function mapDetailSteps(steps: WorkflowStepDto[]): EditorStep[] {
 }
 
 /**
- * Dialog for editing one workflow definition: its name, board background, steps on the flow canvas and the content
- * event listeners, validated on the client before the whole definition is saved.
+ * Dialog for editing one workflow definition: its name, steps on the flow canvas and the content event listeners,
+ * validated on the client before the whole definition is saved.
  *
  * @param props dialog state, the definition to edit and the callbacks, see {@link WorkflowEditorDialogProps}.
  * @return the dialog, which keeps itself open and shows the error when saving fails.
@@ -291,7 +281,6 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
   const siteId = useActiveSiteId();
   const { formatMessage } = useIntl();
   const [name, setName] = useState('');
-  const [boardBackground, setBoardBackground] = useState(BOARD_BACKGROUND_SWATCHES[0].id);
   const [steps, setSteps] = useState<EditorStep[]>([]);
   const [flowLayout, setFlowLayout] = useState<WorkflowFlowLayout>({});
   const [flowEdgeLayout, setFlowEdgeLayout] = useState<WorkflowFlowEdgeLayout>({});
@@ -315,7 +304,6 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
   useEffect(() => {
     if (open && detail) {
       setName(detail.workflow.name || '');
-      setBoardBackground(normalizeBoardBackgroundId(detail.workflow.backgroundUrl));
       const mappedSteps = mapDetailSteps(detail.steps || []);
       setSteps(mappedSteps);
       const loadedLayout = mapFlowLayoutToClientKeys(detail.workflow.flowLayout, mappedSteps);
@@ -497,7 +485,6 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
       workflow: {
         ...detail.workflow,
         name: name.trim(),
-        backgroundUrl: boardBackground,
         flowLayout: mapFlowLayoutToStepIds(flowLayout, steps),
         flowEdgeLayout: mapFlowEdgeLayoutToStepIds(flowEdgeLayout, steps),
         flowViewport
@@ -583,29 +570,15 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
             borderColor: 'divider'
           }}
         >
-          <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} alignItems={{ md: 'center' }}>
-            <TextField
-              label={formatMessage(messages.workflowName)}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-              size="small"
-              inputProps={{ maxLength: WORKFLOW_NAME_MAX_LENGTH }}
-              sx={{ width: { xs: '100%', md: 280 } }}
-            />
-            <Stack direction="row" alignItems="center" spacing={1.5} flexWrap="wrap">
-              <Typography variant="body2" color="text.secondary" sx={{ flexShrink: 0 }}>
-                {formatMessage(messages.boardBackground)}
-              </Typography>
-              <ColorSwatchPicker
-                swatches={BOARD_BACKGROUND_SWATCHES}
-                value={boardBackground}
-                onChange={setBoardBackground}
-                resolveColor={resolveBoardBackgroundColor}
-                size={24}
-              />
-            </Stack>
-          </Stack>
+          <TextField
+            label={formatMessage(messages.workflowName)}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+            size="small"
+            inputProps={{ maxLength: WORKFLOW_NAME_MAX_LENGTH }}
+            sx={{ width: { xs: '100%', md: 280 } }}
+          />
         </Box>
 
         <Box

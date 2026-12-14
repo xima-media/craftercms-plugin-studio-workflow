@@ -6,7 +6,7 @@ Workflow **definitions** (metadata and ordered steps) live in the site sandbox a
 
 | Layer | Location | Contents |
 |-------|----------|----------|
-| **Definition** | `/config/studio/workflow/definitions/{workflowId}.workflow.json` | Workflow name, background, default flag, ordered steps (colors, publish actions, step rules) |
+| **Definition** | `/config/studio/workflow/definitions/{workflowId}.workflow.json` | Workflow name, default flag, ordered steps (colors, publish actions, step rules) |
 | **State** | `` `crafter-workflow` `` tables | `wf_workflow_package` and related rows; `workflow_id` / `workflow_step_id` reference definition IDs |
 
 ```mermaid
@@ -42,7 +42,6 @@ Root object:
 |-------|------|----------|-------------|
 | `id` | string | yes | Stable workflow ID (slug); must match filename |
 | `name` | string | yes | Display name |
-| `backgroundUrl` | string | no | Board background token or URL |
 | `position` | number | no | Sort order in admin list (default `0`) |
 | `isDefault` | boolean | no | Default board when `workflowId` is omitted |
 | `steps` | array | yes | Ordered workflow steps |

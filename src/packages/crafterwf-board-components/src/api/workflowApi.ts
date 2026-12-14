@@ -10,7 +10,6 @@ import { defineMessages, IntlShape, MessageDescriptor } from 'react-intl';
 
 import { pluginGet, pluginPost } from './pluginHttp';
 import CardRecord from '../types/CardRecord';
-import { normalizeBoardBackgroundId } from '../colors';
 import { normalizeStepActionType, StepActionType } from '../stepActions';
 import {
   defaultContentRule,
@@ -38,7 +37,6 @@ export interface BoardView {
     id: string;
     name: string;
     url: null;
-    prefs: { backgroundColor?: string; backgroundImage?: string };
   };
   lists: Array<{
     id: string;
@@ -81,7 +79,6 @@ export interface BoardApiResponse {
   workflow: {
     id: string;
     name: string;
-    backgroundUrl?: string;
     position?: number;
   };
   workflowSteps: Array<{
@@ -203,19 +200,19 @@ export function isListMoveBlockedForPackage(
   return { blocked: !result.allowed, message: result.message ? formatMessage(result.message) : undefined };
 }
 
+/**
+ * Turns the response of `workflow/board` into the view model the board renders.
+ *
+ * @param result the unwrapped `result` of the board response.
+ * @returns the board with its steps and their packages, step rules normalized and missing counts and lists defaulted.
+ */
 export function mapBoardResponse(result: BoardApiResponse): BoardView {
-  const bg = result.workflow.backgroundUrl;
-  const isImage = bg && /^https?:\/\//i.test(bg);
   const userGroups = result.currentUser?.groups ?? [];
   return {
     board: {
       id: result.workflow.id,
       name: result.workflow.name,
-      url: null,
-      prefs: {
-        backgroundColor: isImage ? undefined : normalizeBoardBackgroundId(bg),
-        backgroundImage: isImage ? bg : undefined
-      }
+      url: null
     },
     currentUsername: result.currentUser?.username,
     currentUserGroups: userGroups,

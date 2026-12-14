@@ -35,7 +35,6 @@ Load full kanban view: one **Workflow**, ordered **WorkflowSteps**, and active *
   "workflow": {
     "id": "uuid",
     "name": "News Editorial",
-    "backgroundUrl": "...",
     "position": 0
   },
   "workflowSteps": [
@@ -363,7 +362,7 @@ List workflows for site with step/package counts.
 
 POST body: `{ siteId, workflowId, workflow, steps }`.
 
-**`workflow` fields (root):** `id`, `name`, `backgroundUrl`, `position`, `isDefault`, `createListeners`, `editListeners`.
+**`workflow` fields (root):** `id`, `name`, `position`, `isDefault`, `createListeners`, `editListeners`.
 
 **Each `steps[]` entry:** `id`, `name`, `position`, `color`, `isTerminal`, `allowAddPackage`, **`actionType`** (`none` \| `publish_staging` \| `publish_live` \| `archive_package`), **`actionSuccessStepId`** (publish actions only), `roleRule`, `contentRule`.
 
