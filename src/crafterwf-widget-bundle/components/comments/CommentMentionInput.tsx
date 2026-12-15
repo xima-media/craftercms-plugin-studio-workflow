@@ -1,16 +1,7 @@
 import * as React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import {
-  Box,
-  IconButton,
-  List,
-  ListItemButton,
-  Paper,
-  Popper,
-  Stack,
-  Typography
-} from '@mui/material';
+import { Box, IconButton, List, ListItemButton, Paper, Popper, Stack, Typography } from '@mui/material';
 import SendRoundedIcon from '@mui/icons-material/SendRounded';
 import { defineMessages, useIntl } from 'react-intl';
 
@@ -136,12 +127,7 @@ const CommentMentionInput = ({
   const filteredMentionUsers = useMemo(() => {
     const q = mentionQuery.toLowerCase();
     return mentionUsers
-      .filter(
-        (user) =>
-          !q ||
-          user.username.toLowerCase().includes(q) ||
-          user.label.toLowerCase().includes(q)
-      )
+      .filter((user) => !q || user.username.toLowerCase().includes(q) || user.label.toLowerCase().includes(q))
       .slice(0, 8);
   }, [mentionQuery, mentionUsers]);
 
@@ -163,20 +149,17 @@ const CommentMentionInput = ({
     [cursorPosition, mentionUsers, value]
   );
 
-  const syncMentionState = useCallback(
-    (text: string, cursor: number) => {
-      setCursorPosition(cursor);
-      const query = getMentionQuery(text, cursor);
-      if (query != null) {
-        setMentionQuery(query);
-        setMentionOpen(true);
-      } else {
-        setMentionOpen(false);
-        setMentionQuery('');
-      }
-    },
-    []
-  );
+  const syncMentionState = useCallback((text: string, cursor: number) => {
+    setCursorPosition(cursor);
+    const query = getMentionQuery(text, cursor);
+    if (query != null) {
+      setMentionQuery(query);
+      setMentionOpen(true);
+    } else {
+      setMentionOpen(false);
+      setMentionQuery('');
+    }
+  }, []);
 
   const insertMention = (username: string) => {
     const text = value;
@@ -264,9 +247,7 @@ const CommentMentionInput = ({
           value={value}
           rows={minRows}
           placeholder=""
-          aria-activedescendant={
-            mentionOpen && activeMentionUser ? mentionOptionId(activeMentionUser.id) : undefined
-          }
+          aria-activedescendant={mentionOpen && activeMentionUser ? mentionOptionId(activeMentionUser.id) : undefined}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           onChange={(event) => {

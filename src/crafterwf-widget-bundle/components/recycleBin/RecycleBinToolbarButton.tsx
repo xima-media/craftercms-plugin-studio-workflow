@@ -22,12 +22,7 @@ import { defineMessages, useIntl } from 'react-intl';
 
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
 
-import {
-  binContentPaths,
-  canAccessRecycleBin,
-  notifyRecycleBinUpdated,
-  RecycleBinItem
-} from '../../api/recycleBinApi';
+import { binContentPaths, canAccessRecycleBin, notifyRecycleBinUpdated, RecycleBinItem } from '../../api/recycleBinApi';
 import { commonMessages } from '../../i18n/commonMessages';
 import { useWidgetTitle } from '../../i18n/useWidgetTitle';
 import { openRecycleBinDialog } from '../../utils/openRecycleBinDialog';
@@ -287,9 +282,7 @@ export function RecycleBinToolbarButton(props: Record<string, unknown>) {
           {formatMessage(messages.confirmSelectedTitle, { count: confirmSelectPaths?.length ?? 0 })}
         </DialogTitle>
         <DialogContent>
-          <DialogContentText>
-            {formatMessage(messages.confirmSelectedText)}
-          </DialogContentText>
+          <DialogContentText>{formatMessage(messages.confirmSelectedText)}</DialogContentText>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setConfirmSelectPaths(null)} disabled={binning}>

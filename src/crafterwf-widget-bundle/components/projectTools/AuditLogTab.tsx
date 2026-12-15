@@ -28,11 +28,7 @@ import { defineMessages, IntlShape, MessageDescriptor, useIntl } from 'react-int
 
 import { ApiResponse } from '@craftercms/studio-ui';
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
-import {
-  AuditLogEntry,
-  AuditLogSearchParams,
-  searchAuditLog
-} from '../../api/auditApi';
+import { AuditLogEntry, AuditLogSearchParams, searchAuditLog } from '../../api/auditApi';
 import { commonMessages } from '../../i18n/commonMessages';
 
 export interface AuditLogTabProps {
@@ -222,9 +218,7 @@ const AuditLogTab = ({ schemaReady }: AuditLogTabProps) => {
       },
       error(e) {
         console.error(e);
-        setError(
-          e.response?.response ?? ({ code: '?', message: formatMessage(messages.loadFailed) } as ApiResponse)
-        );
+        setError(e.response?.response ?? ({ code: '?', message: formatMessage(messages.loadFailed) } as ApiResponse));
         setLoading(false);
       }
     });
@@ -346,7 +340,9 @@ const AuditLogTab = ({ schemaReady }: AuditLogTabProps) => {
                   ) : (
                     entries.map((entry) => (
                       <TableRow key={entry.id} hover>
-                        <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatTimestamp(formatDate, entry.createdOn)}</TableCell>
+                        <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                          {formatTimestamp(formatDate, entry.createdOn)}
+                        </TableCell>
                         <TableCell>{entry.username}</TableCell>
                         <TableCell>{formatAuditValue(OPERATION_OPTIONS, entry.operation, formatMessage)}</TableCell>
                         <TableCell>{formatAuditValue(TARGET_TYPE_OPTIONS, entry.targetType, formatMessage)}</TableCell>
@@ -380,7 +376,9 @@ const AuditLogTab = ({ schemaReady }: AuditLogTabProps) => {
               }}
               rowsPerPageOptions={[10, 25, 50, 100]}
               labelRowsPerPage={formatMessage(commonMessages.rowsPerPage)}
-              labelDisplayedRows={({ from, to, count }) => formatMessage(commonMessages.displayedRows, { from, to, count })}
+              labelDisplayedRows={({ from, to, count }) =>
+                formatMessage(commonMessages.displayedRows, { from, to, count })
+              }
             />
           </Paper>
         </>

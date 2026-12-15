@@ -61,9 +61,7 @@ export function isSandboxContentPath(path: string | undefined | null): boolean {
 }
 
 /** Drop null/empty/invalid paths before calling Studio sandbox_items_by_path. */
-export function filterValidSandboxPaths(
-  paths: Array<string | null | undefined>
-): string[] {
+export function filterValidSandboxPaths(paths: Array<string | null | undefined>): string[] {
   const seen = new Set<string>();
   const valid: string[] = [];
   paths.forEach((path) => {
@@ -81,9 +79,7 @@ export function filterValidSandboxPaths(
 }
 
 /** Resolve a sandbox item path from Studio save/preview payloads (uri, path, localId). */
-export function resolveSandboxItemPath(
-  item: Record<string, unknown> | null | undefined
-): string | null {
+export function resolveSandboxItemPath(item: Record<string, unknown> | null | undefined): string | null {
   if (!item) {
     return null;
   }

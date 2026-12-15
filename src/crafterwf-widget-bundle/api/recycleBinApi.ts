@@ -56,20 +56,11 @@ export interface RecycleBinListOptions {
 }
 
 export function canAccessRecycleBin(siteId: string) {
-  return pluginGet(
-    `${PLUGIN_SERVICE_BASE}/recycle-bin/can-access.json?siteId=${encodeURIComponent(siteId)}`
-  );
+  return pluginGet(`${PLUGIN_SERVICE_BASE}/recycle-bin/can-access.json?siteId=${encodeURIComponent(siteId)}`);
 }
 
 export function listRecycleBinItems(siteId: string, options: RecycleBinListOptions = {}) {
-  const {
-    state = 'binned',
-    page = 1,
-    pageSize = 10,
-    sortBy = 'binnedOn',
-    sortOrder = 'desc',
-    q = ''
-  } = options;
+  const { state = 'binned', page = 1, pageSize = 10, sortBy = 'binnedOn', sortOrder = 'desc', q = '' } = options;
   const query =
     `${PLUGIN_SERVICE_BASE}/recycle-bin/list.json?siteId=${encodeURIComponent(siteId)}` +
     `&state=${encodeURIComponent(state)}` +
@@ -78,9 +69,7 @@ export function listRecycleBinItems(siteId: string, options: RecycleBinListOptio
     `&sortBy=${encodeURIComponent(sortBy)}` +
     `&sortOrder=${encodeURIComponent(sortOrder)}`;
   const trimmedQ = q.trim();
-  return pluginGet(
-    trimmedQ ? `${query}&q=${encodeURIComponent(trimmedQ)}` : query
-  );
+  return pluginGet(trimmedQ ? `${query}&q=${encodeURIComponent(trimmedQ)}` : query);
 }
 
 export function binContentPaths(siteId: string, paths: string[]) {

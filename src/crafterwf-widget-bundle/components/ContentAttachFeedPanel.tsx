@@ -2,15 +2,7 @@ import * as React from 'react';
 import { useEffect, useMemo, useState } from 'react';
 
 import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded';
-import {
-  Box,
-  CircularProgress,
-  Divider,
-  IconButton,
-  Stack,
-  Tooltip,
-  Typography
-} from '@mui/material';
+import { Box, CircularProgress, Divider, IconButton, Stack, Tooltip, Typography } from '@mui/material';
 import { defineMessages, useIntl } from 'react-intl';
 
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
@@ -133,7 +125,12 @@ const ContentAttachFeedPanel = ({
         {onRefresh ? (
           <Tooltip title={formatMessage(commonMessages.refresh)}>
             <span>
-              <IconButton size="small" aria-label={formatMessage(messages.refreshFeed)} onClick={onRefresh} disabled={loading}>
+              <IconButton
+                size="small"
+                aria-label={formatMessage(messages.refreshFeed)}
+                onClick={onRefresh}
+                disabled={loading}
+              >
                 <RefreshRoundedIcon fontSize="small" />
               </IconButton>
             </span>

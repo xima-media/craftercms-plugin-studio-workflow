@@ -63,8 +63,6 @@ export function buildOpenIcePanelAction(title: string, panelWidgetId: string, si
   return batchActions([
     setPreviewEditMode({ editMode: true }),
     ...stack.map(() => popIcePanelPage()),
-    pushIcePanelPage(
-      createToolsPanelPage(title, [createCrafterwfWidgetDescriptor(panelWidgetId, siteId)], 'icePanel')
-    )
+    pushIcePanelPage(createToolsPanelPage(title, [createCrafterwfWidgetDescriptor(panelWidgetId, siteId)], 'icePanel'))
   ]);
 }

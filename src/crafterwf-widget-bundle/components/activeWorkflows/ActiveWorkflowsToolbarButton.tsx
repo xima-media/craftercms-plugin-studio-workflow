@@ -242,11 +242,7 @@ export function ActiveWorkflowsToolbarButton(props: Record<string, unknown>) {
               count={packageCount}
               overdueCount={overduePackageCount}
               color={overduePackageCount > 0 ? 'error' : 'secondary'}
-              sx={
-                overduePackageCount === 0
-                  ? { '& .MuiBadge-badge': { backgroundColor: '#9c27b0' } }
-                  : undefined
-              }
+              sx={overduePackageCount === 0 ? { '& .MuiBadge-badge': { backgroundColor: '#9c27b0' } } : undefined}
             >
               {starting ? <CircularProgress size={22} color="inherit" /> : <AccountTreeOutlinedIcon />}
             </ToolbarIconBadge>

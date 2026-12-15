@@ -11,13 +11,7 @@ import { defineMessages, IntlShape, MessageDescriptor } from 'react-intl';
 import { pluginGet, pluginPost } from './pluginHttp';
 import CardRecord from '../types/CardRecord';
 import { normalizeStepActionType, StepActionType } from '../stepActions';
-import {
-  defaultContentRule,
-  defaultRoleRule,
-  evaluateStepMove,
-  StepContentRule,
-  StepRoleRule
-} from '../stepRules';
+import { defaultContentRule, defaultRoleRule, evaluateStepMove, StepContentRule, StepRoleRule } from '../stepRules';
 
 export const PLUGIN_SERVICE_BASE = '/studio/api/2/plugin/script/plugins/org/rd/plugin/crafterwf/crafterwf';
 
@@ -271,12 +265,7 @@ export function createPackage(
   return pluginPost(url);
 }
 
-export function movePackage(
-  siteId: string,
-  workflowPackageId: string,
-  workflowStepId: string,
-  index: number
-) {
+export function movePackage(siteId: string, workflowPackageId: string, workflowStepId: string, index: number) {
   const url =
     `${PLUGIN_SERVICE_BASE}/workflow-package/move.json?siteId=${encodeURIComponent(siteId)}` +
     `&workflowPackageId=${encodeURIComponent(workflowPackageId)}` +
@@ -322,7 +311,11 @@ function looksLikeStepActionResult(value: unknown): value is PackageActionResult
   );
 }
 
-function deepCollectStepActionResults(value: unknown, depth = 0, found: PackageActionResult[] = []): PackageActionResult[] {
+function deepCollectStepActionResults(
+  value: unknown,
+  depth = 0,
+  found: PackageActionResult[] = []
+): PackageActionResult[] {
   if (!isRecord(value) || depth > 8) {
     return found;
   }
@@ -360,10 +353,7 @@ export function extractPackageActionResult(response: unknown): PackageActionResu
     return undefined;
   }
 
-  const payload =
-    ajaxBody.result ??
-    (isRecord(ajaxBody.response) ? ajaxBody.response.result : undefined) ??
-    ajaxBody;
+  const payload = ajaxBody.result ?? (isRecord(ajaxBody.response) ? ajaxBody.response.result : undefined) ?? ajaxBody;
 
   return isRecord(payload) ? (payload as PackageActionResult) : undefined;
 }
@@ -384,12 +374,7 @@ function isStepActionFailed(result?: PackageActionResult): boolean {
     return true;
   }
   if (result.reverted === true) {
-    const note = (
-      result.stepActionMessage ||
-      result.step_action_message ||
-      result.message ||
-      ''
-    ).trim();
+    const note = (result.stepActionMessage || result.step_action_message || result.message || '').trim();
     return note.length > 0;
   }
   return false;
@@ -635,12 +620,7 @@ export function createPackageComment(
   return createComment(siteId, COMMENT_TARGET.WORKFLOW_PACKAGE, workflowPackageId, body, mentionedUserIds);
 }
 
-export function createContentComment(
-  siteId: string,
-  contentPath: string,
-  body: string,
-  mentionedUserIds?: number[]
-) {
+export function createContentComment(siteId: string, contentPath: string, body: string, mentionedUserIds?: number[]) {
   return createComment(siteId, COMMENT_TARGET.CONTENT, contentPath, body, mentionedUserIds);
 }
 

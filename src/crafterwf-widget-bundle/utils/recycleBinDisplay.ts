@@ -127,9 +127,6 @@ export function formatSandboxStateLabel(
   return label ? formatMessage(label) : state;
 }
 
-export function displayRecycleBinName(item: {
-  internalName?: string | null;
-  originalPath: string;
-}): string {
+export function displayRecycleBinName(item: { internalName?: string | null; originalPath: string }): string {
   return item.internalName?.trim() || item.originalPath.split('/').filter(Boolean).pop() || item.originalPath;
 }

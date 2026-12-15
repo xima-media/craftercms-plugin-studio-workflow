@@ -27,11 +27,7 @@ import { createCustomDocumentEventListener } from '@craftercms/studio-ui/utils/d
 import CardRecord from '../types/CardRecord';
 import CardDetailsRecord from '../types/CardDetailsRecord';
 import { attachContent, archivePackage } from '../api/workflowApi';
-import {
-  isValidContentPath,
-  resolveAttachmentLabel,
-  resolveSandboxItemPath
-} from '../utils/attachmentUtils';
+import { isValidContentPath, resolveAttachmentLabel, resolveSandboxItemPath } from '../utils/attachmentUtils';
 import { notifyWorkflowsUpdated } from '../utils/activeWorkflows';
 import ContentSearchAttachDialog from './ContentSearchAttachDialog';
 

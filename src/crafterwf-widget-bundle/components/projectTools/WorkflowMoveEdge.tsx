@@ -56,9 +56,7 @@ const WorkflowMoveEdge = ({
   const { screenToFlowPosition } = useReactFlow();
   const edgeContext = useContext(WorkflowMoveEdgeContext);
   const edgeData = data as WorkflowMoveEdgeData | undefined;
-  const latestOffsetRef = useRef<EdgeControlOffset>(
-    resolveOffset(edgeData, sourceX, sourceY, targetX, targetY)
-  );
+  const latestOffsetRef = useRef<EdgeControlOffset>(resolveOffset(edgeData, sourceX, sourceY, targetX, targetY));
   const dragCleanupRef = useRef<(() => void) | null>(null);
 
   const offset = resolveOffset(edgeData, sourceX, sourceY, targetX, targetY);

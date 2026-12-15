@@ -26,13 +26,7 @@ function studioAvatarInitials(user: StudioUserLike): string {
   return getInitials(user.username);
 }
 
-function UserInitialsAvatar({
-  user,
-  size = 24
-}: {
-  user: StudioUserLike;
-  size?: number;
-}) {
+function UserInitialsAvatar({ user, size = 24 }: { user: StudioUserLike; size?: number }) {
   const backgroundColor = toColor(user.username);
 
   return (

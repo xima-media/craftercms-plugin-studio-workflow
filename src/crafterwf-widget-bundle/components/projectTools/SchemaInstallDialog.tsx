@@ -99,8 +99,7 @@ const SchemaInstallDialog = ({ open, siteId, onClose, onInstalled }: SchemaInsta
           setError({
             code: '?',
             message:
-              [result.error, result.detail].filter(Boolean).join(' — ') ||
-              formatMessage(messages.installIncomplete)
+              [result.error, result.detail].filter(Boolean).join(' — ') || formatMessage(messages.installIncomplete)
           } as ApiResponse);
         }
       },

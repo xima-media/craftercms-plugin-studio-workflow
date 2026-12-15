@@ -66,7 +66,7 @@ const messages = defineMessages({
   unknownUser: {
     id: 'org.rd.plugin.crafterwf.packageAuditTrailSection.unknownUser',
     defaultMessage: 'unknown'
-  },
+  }
 });
 
 /**
@@ -184,8 +184,7 @@ const PackageAuditTrailSection = ({ packageId, refreshKey = 0 }: PackageAuditTra
     setSortOrder(column === 'createdOn' ? 'desc' : 'asc');
   };
 
-  const sortDirection = (column: SortableColumn): 'asc' | 'desc' =>
-    sortBy === column ? sortOrder : 'asc';
+  const sortDirection = (column: SortableColumn): 'asc' | 'desc' => (sortBy === column ? sortOrder : 'asc');
 
   const renderSortLabel = (column: SortableColumn, label: string, alignRight = false) => (
     <TableSortLabel
@@ -303,7 +302,9 @@ const PackageAuditTrailSection = ({ packageId, refreshKey = 0 }: PackageAuditTra
               }}
               rowsPerPageOptions={[5, 10, 25]}
               labelRowsPerPage={formatMessage(messages.rowsPerPage)}
-              labelDisplayedRows={({ from, to, count }) => formatMessage(commonMessages.displayedRows, { from, to, count })}
+              labelDisplayedRows={({ from, to, count }) =>
+                formatMessage(commonMessages.displayedRows, { from, to, count })
+              }
               sx={{
                 borderTop: 1,
                 borderColor: 'divider',

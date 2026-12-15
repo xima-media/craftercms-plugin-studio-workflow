@@ -16,7 +16,12 @@ export interface AttachedSandboxItemDisplayProps {
 }
 
 const rowSx = { display: 'flex', alignItems: 'center', gap: 0.75, minWidth: 0 };
-const iconWrapSx = { display: 'inline-flex', alignItems: 'center', flexShrink: 0, '& .MuiSvgIcon-root': { fontSize: '1.1rem' } };
+const iconWrapSx = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  flexShrink: 0,
+  '& .MuiSvgIcon-root': { fontSize: '1.1rem' }
+};
 
 /**
  * Compact display of an attached sandbox item: its type icon, label and state, the label acting as a link when

@@ -1,14 +1,7 @@
 import * as React from 'react';
 import { useEffect, useMemo, useState } from 'react';
 
-import {
-  IconButton,
-  Stack,
-  TextField,
-  Tooltip,
-  Typography,
-  Divider
-} from '@mui/material';
+import { IconButton, Stack, TextField, Tooltip, Typography, Divider } from '@mui/material';
 import EditRoundedIcon from '@mui/icons-material/EditRounded';
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
@@ -235,7 +228,11 @@ const CardDetails = ({
     <Stack spacing={1.25} sx={{ py: 0, px: 0, minWidth: 0, maxWidth: '100%' }}>
       <Stack spacing={0.35} sx={{ minWidth: 0 }}>
         <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
-          <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, letterSpacing: 0.06, textTransform: 'uppercase' }}>
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            sx={{ fontWeight: 600, letterSpacing: 0.06, textTransform: 'uppercase' }}
+          >
             {formatMessage(commonMessages.description)}
           </Typography>
           {onSaveDescription && !editingDescription && (
@@ -316,7 +313,11 @@ const CardDetails = ({
         <>
           <Divider flexItem sx={{ my: 0.25 }} />
           <Stack spacing={0.35} sx={{ minWidth: 0 }}>
-            <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, letterSpacing: 0.06, textTransform: 'uppercase' }}>
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              sx={{ fontWeight: 600, letterSpacing: 0.06, textTransform: 'uppercase' }}
+            >
               {formatMessage(messages.dueDate)}
             </Typography>
             {editingDueOn ? (
@@ -367,7 +368,11 @@ const CardDetails = ({
       <Divider flexItem sx={{ my: 0.25 }} />
 
       <Stack spacing={0.75}>
-        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, letterSpacing: 0.06, textTransform: 'uppercase' }}>
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          sx={{ fontWeight: 600, letterSpacing: 0.06, textTransform: 'uppercase' }}
+        >
           {formatMessage(messages.relatedContent)}
         </Typography>
         {contentItems.length === 0 ? (
@@ -412,7 +417,11 @@ const CardDetails = ({
       <Divider flexItem sx={{ my: 0.25 }} />
 
       <Stack spacing={0.5}>
-        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, letterSpacing: 0.06, textTransform: 'uppercase' }}>
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          sx={{ fontWeight: 600, letterSpacing: 0.06, textTransform: 'uppercase' }}
+        >
           {formatMessage(messages.documentsAndAssets)}
         </Typography>
         {documents.length === 0 ? (
@@ -490,7 +499,11 @@ const CardDetails = ({
       <Divider flexItem sx={{ my: 0.25 }} />
 
       <Stack spacing={0.75}>
-        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, letterSpacing: 0.06, textTransform: 'uppercase' }}>
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          sx={{ fontWeight: 600, letterSpacing: 0.06, textTransform: 'uppercase' }}
+        >
           {formatMessage(messages.comments)}
         </Typography>
         <CommentsSection

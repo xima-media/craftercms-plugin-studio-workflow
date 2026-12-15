@@ -2,9 +2,7 @@
 
 export function getInitials(value: string): string;
 export function getInitials(person: { firstName: string; lastName: string }): string;
-export function getInitials(
-  value: string | { firstName: string; lastName: string }
-): string {
+export function getInitials(value: string | { firstName: string; lastName: string }): string {
   if (!value) {
     return '';
   }

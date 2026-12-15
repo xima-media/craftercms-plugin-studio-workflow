@@ -222,7 +222,11 @@ const ContentCommentsPanel = () => {
       ) : (
         <>
           <Stack spacing={0.75}>
-            <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, letterSpacing: 0.06, textTransform: 'uppercase' }}>
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              sx={{ fontWeight: 600, letterSpacing: 0.06, textTransform: 'uppercase' }}
+            >
               {formatMessage(messages.pageComments)}
             </Typography>
             <CommentsSection
@@ -239,7 +243,11 @@ const ContentCommentsPanel = () => {
           {hasPackageComments && (
             <>
               <Divider flexItem />
-              <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, letterSpacing: 0.06, textTransform: 'uppercase' }}>
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                sx={{ fontWeight: 600, letterSpacing: 0.06, textTransform: 'uppercase' }}
+              >
                 {formatMessage(messages.workflowCards)}
               </Typography>
               {packages.map((pkg) => {
@@ -261,7 +269,10 @@ const ContentCommentsPanel = () => {
                       overflow: 'hidden'
                     }}
                   >
-                    <AccordionSummary expandIcon={<ExpandMoreRoundedIcon />} sx={{ minHeight: 48, px: 1.25, '& .MuiAccordionSummary-content': { my: 0.75 } }}>
+                    <AccordionSummary
+                      expandIcon={<ExpandMoreRoundedIcon />}
+                      sx={{ minHeight: 48, px: 1.25, '& .MuiAccordionSummary-content': { my: 0.75 } }}
+                    >
                       <Stack direction="row" spacing={1} alignItems="center" sx={{ minWidth: 0, pr: 0.5 }}>
                         {dotColor && (
                           <Box

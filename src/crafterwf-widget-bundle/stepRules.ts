@@ -167,8 +167,5 @@ export function hasConfiguredRoleRule(rule?: StepRoleRule): boolean {
 
 export function hasConfiguredContentRule(rule?: StepContentRule): boolean {
   const normalized = rule ?? defaultContentRule();
-  return (
-    normalized.mode === 'any' &&
-    (normalized.pathPatterns.length > 0 || normalized.contentTypes.length > 0)
-  );
+  return normalized.mode === 'any' && (normalized.pathPatterns.length > 0 || normalized.contentTypes.length > 0);
 }

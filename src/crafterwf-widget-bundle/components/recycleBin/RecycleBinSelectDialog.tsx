@@ -1,16 +1,7 @@
 import * as React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import {
-  Box,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Tab,
-  Tabs
-} from '@mui/material';
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Tab, Tabs } from '@mui/material';
 import { defineMessages, useIntl } from 'react-intl';
 
 import Search from '@craftercms/studio-ui/components/Search';
@@ -265,9 +256,7 @@ const RecycleBinSelectDialog = ({
               ) : null}
             </Box>
           </Box>
-          {!isSearchTab ? (
-            <SelectedContentSourcePanel selectedPaths={selectedPaths} onRemove={handleRemove} />
-          ) : null}
+          {!isSearchTab ? <SelectedContentSourcePanel selectedPaths={selectedPaths} onRemove={handleRemove} /> : null}
         </Box>
       </DialogContent>
       <DialogActions sx={{ px: 2, py: 1.5 }}>

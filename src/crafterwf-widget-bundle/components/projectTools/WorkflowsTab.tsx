@@ -190,9 +190,7 @@ const WorkflowsTab = ({ schemaReady }: WorkflowsTabProps) => {
       error(e) {
         console.error(e);
         setEditorLoading(false);
-        setError(
-          e.response?.response ?? ({ code: '?', message: formatMessage(messages.createFailed) } as ApiResponse)
-        );
+        setError(e.response?.response ?? ({ code: '?', message: formatMessage(messages.createFailed) } as ApiResponse));
       }
     });
   };
@@ -207,9 +205,7 @@ const WorkflowsTab = ({ schemaReady }: WorkflowsTabProps) => {
       error(e) {
         console.error(e);
         setEditorLoading(false);
-        setError(
-          e.response?.response ?? ({ code: '?', message: formatMessage(messages.loadFailed) } as ApiResponse)
-        );
+        setError(e.response?.response ?? ({ code: '?', message: formatMessage(messages.loadFailed) } as ApiResponse));
       }
     });
   };
@@ -226,9 +222,7 @@ const WorkflowsTab = ({ schemaReady }: WorkflowsTabProps) => {
       next: () => loadWorkflows(),
       error(e) {
         console.error(e);
-        setError(
-          e.response?.response ?? ({ code: '?', message: formatMessage(messages.deleteFailed) } as ApiResponse)
-        );
+        setError(e.response?.response ?? ({ code: '?', message: formatMessage(messages.deleteFailed) } as ApiResponse));
       }
     });
   };
@@ -253,12 +247,7 @@ const WorkflowsTab = ({ schemaReady }: WorkflowsTabProps) => {
               <RefreshRoundedIcon />
             </IconButton>
           </Tooltip>
-          <Button
-            variant="contained"
-            startIcon={<AddRoundedIcon />}
-            onClick={handleAdd}
-            disabled={editorLoading}
-          >
+          <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={handleAdd} disabled={editorLoading}>
             {formatMessage(messages.addWorkflow)}
           </Button>
         </Stack>

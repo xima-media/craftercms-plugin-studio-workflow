@@ -123,15 +123,8 @@ export function OpenBoardDialogPanelButton(props: Record<string, unknown>) {
         <Collapse in={expanded} timeout="auto" unmountOnExit>
           <List disablePadding dense>
             {workflows.map((workflow) => (
-              <ListItemButton
-                key={workflow.id}
-                sx={{ pl: 5, py: 0.75 }}
-                onClick={() => openBoard(workflow)}
-              >
-                <ListItemText
-                  primary={workflow.name}
-                  primaryTypographyProps={{ variant: 'body2', noWrap: true }}
-                />
+              <ListItemButton key={workflow.id} sx={{ pl: 5, py: 0.75 }} onClick={() => openBoard(workflow)}>
+                <ListItemText primary={workflow.name} primaryTypographyProps={{ variant: 'body2', noWrap: true }} />
               </ListItemButton>
             ))}
           </List>

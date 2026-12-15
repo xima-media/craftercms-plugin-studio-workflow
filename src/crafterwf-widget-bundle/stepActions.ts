@@ -9,11 +9,7 @@
 
 import { defineMessages, IntlShape, MessageDescriptor } from 'react-intl';
 
-export type StepActionType =
-  | 'none'
-  | 'publish_staging'
-  | 'publish_live'
-  | 'archive_package';
+export type StepActionType = 'none' | 'publish_staging' | 'publish_live' | 'archive_package';
 
 export const STEP_ACTION_NONE: StepActionType = 'none';
 

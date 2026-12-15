@@ -32,7 +32,7 @@ const messages = defineMessages({
   unknownAuthor: {
     id: 'org.rd.plugin.crafterwf.commentsSection.unknownAuthor',
     defaultMessage: 'Unknown'
-  },
+  }
 });
 
 /**
@@ -170,10 +170,22 @@ const CommentsSection = ({
                   size={22}
                 />
                 {comment.resolved && (
-                  <Chip label={formatMessage(commonMessages.resolved)} size="small" color="success" variant="outlined" sx={{ height: 20, fontSize: '0.65rem' }} />
+                  <Chip
+                    label={formatMessage(commonMessages.resolved)}
+                    size="small"
+                    color="success"
+                    variant="outlined"
+                    sx={{ height: 20, fontSize: '0.65rem' }}
+                  />
                 )}
                 {comment.archived && (
-                  <Chip label={formatMessage(commonMessages.archived)} size="small" color="default" variant="outlined" sx={{ height: 20, fontSize: '0.65rem' }} />
+                  <Chip
+                    label={formatMessage(commonMessages.archived)}
+                    size="small"
+                    color="default"
+                    variant="outlined"
+                    sx={{ height: 20, fontSize: '0.65rem' }}
+                  />
                 )}
                 <Typography variant="caption" color="text.secondary" sx={{ ml: 'auto' }}>
                   {formatCommentDate(comment.createdOn, locale)}
@@ -192,11 +204,7 @@ const CommentsSection = ({
                     </Button>
                   )}
                   {onArchiveComment && (
-                    <Button
-                      size="small"
-                      sx={{ px: 0, minWidth: 0 }}
-                      onClick={() => onArchiveComment(comment.id, true)}
-                    >
+                    <Button size="small" sx={{ px: 0, minWidth: 0 }} onClick={() => onArchiveComment(comment.id, true)}>
                       {formatMessage(commonMessages.archive)}
                     </Button>
                   )}

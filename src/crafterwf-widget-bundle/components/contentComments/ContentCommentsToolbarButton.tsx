@@ -76,17 +76,8 @@ export function ContentCommentsToolbarButton(props: Record<string, unknown>) {
     findPackagesByContentPath(siteId, contentPath, true, false).subscribe({
       next(response) {
         const result = response.response?.result;
-        const comments = collectCommentsForContentPath(
-          result?.contentComments ?? [],
-          result?.packages ?? []
-        );
-        const counts = countCommentBadgeState(
-          comments,
-          currentUserId,
-          currentUsername,
-          siteId,
-          contentPath
-        );
+        const comments = collectCommentsForContentPath(result?.contentComments ?? [], result?.packages ?? []);
+        const counts = countCommentBadgeState(comments, currentUserId, currentUsername, siteId, contentPath);
         setUnreadCount(counts.unreadCount);
         setMentionCount(counts.mentionCount);
       },
@@ -120,13 +111,7 @@ export function ContentCommentsToolbarButton(props: Record<string, unknown>) {
   return (
     <Tooltip title={!contentPath ? formatMessage(messages.noPageInPreview) : title}>
       <span>
-        <IconButton
-          aria-label={title}
-          size="large"
-          disabled={!contentPath}
-          {...props}
-          onClick={openCommentsPanel}
-        >
+        <IconButton aria-label={title} size="large" disabled={!contentPath} {...props} onClick={openCommentsPanel}>
           <ToolbarIconBadge
             count={unreadCount}
             overdueCount={mentionCount}

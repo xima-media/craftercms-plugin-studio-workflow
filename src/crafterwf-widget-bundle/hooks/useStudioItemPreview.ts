@@ -51,13 +51,16 @@ export function useStudioItemPreview() {
           });
         },
         error() {
-          previewStudioItem({ path, label: label || path }, {
-            dispatch,
-            site,
-            authoringBase,
-            guestBase,
-            formatMessage
-          });
+          previewStudioItem(
+            { path, label: label || path },
+            {
+              dispatch,
+              site,
+              authoringBase,
+              guestBase,
+              formatMessage
+            }
+          );
         }
       });
     },
@@ -80,13 +83,16 @@ export function useStudioItemPreview() {
           });
         },
         error() {
-          openContentInInspectMode({ path, label: label || path }, {
-            dispatch,
-            site,
-            authoringBase,
-            guestBase,
-            formatMessage
-          });
+          openContentInInspectMode(
+            { path, label: label || path },
+            {
+              dispatch,
+              site,
+              authoringBase,
+              guestBase,
+              formatMessage
+            }
+          );
         }
       });
     },

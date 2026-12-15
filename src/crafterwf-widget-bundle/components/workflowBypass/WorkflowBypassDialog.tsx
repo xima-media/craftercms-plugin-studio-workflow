@@ -84,39 +84,39 @@ const WorkflowBypassDialog = ({ open, checking = false, action, violations, onCl
             {formatMessage(messages.checkingText)}
           </Typography>
         ) : (
-        <Stack spacing={2}>
-          <Typography variant="body2" color="text.secondary">
-            {formatMessage(messages.blockedText, { action })}
-          </Typography>
-          {violations.map((violation) => (
-            <Stack
-              key={`${violation.packageId}-${violation.contentPath}`}
-              spacing={0.5}
-              sx={(theme) => ({
-                p: 1.5,
-                borderRadius: 1,
-                border: `1px solid ${theme.palette.divider}`
-              })}
-            >
-              <Typography variant="subtitle2">{violation.packageTitle}</Typography>
-              <Typography variant="body2">
-                {formatMessage(messages.violationWorkflow, {
-                  name: violation.workflowName,
-                  strong: (chunks) => <strong>{chunks}</strong>
+          <Stack spacing={2}>
+            <Typography variant="body2" color="text.secondary">
+              {formatMessage(messages.blockedText, { action })}
+            </Typography>
+            {violations.map((violation) => (
+              <Stack
+                key={`${violation.packageId}-${violation.contentPath}`}
+                spacing={0.5}
+                sx={(theme) => ({
+                  p: 1.5,
+                  borderRadius: 1,
+                  border: `1px solid ${theme.palette.divider}`
                 })}
-              </Typography>
-              <Typography variant="body2">
-                {formatMessage(messages.violationCurrentStep, {
-                  name: violation.currentStepName,
-                  strong: (chunks) => <strong>{chunks}</strong>
-                })}
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                {violation.contentPath}
-              </Typography>
-            </Stack>
-          ))}
-        </Stack>
+              >
+                <Typography variant="subtitle2">{violation.packageTitle}</Typography>
+                <Typography variant="body2">
+                  {formatMessage(messages.violationWorkflow, {
+                    name: violation.workflowName,
+                    strong: (chunks) => <strong>{chunks}</strong>
+                  })}
+                </Typography>
+                <Typography variant="body2">
+                  {formatMessage(messages.violationCurrentStep, {
+                    name: violation.currentStepName,
+                    strong: (chunks) => <strong>{chunks}</strong>
+                  })}
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {violation.contentPath}
+                </Typography>
+              </Stack>
+            ))}
+          </Stack>
         )}
       </DialogContent>
       <DialogActions>

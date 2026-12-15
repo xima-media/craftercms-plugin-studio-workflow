@@ -119,15 +119,11 @@ export interface WorkflowDetail {
 }
 
 export function getSchemaStatus(siteId: string) {
-  return get(
-    `${PLUGIN_SERVICE_BASE}/admin/schema/status.json?siteId=${encodeURIComponent(siteId)}`
-  );
+  return get(`${PLUGIN_SERVICE_BASE}/admin/schema/status.json?siteId=${encodeURIComponent(siteId)}`);
 }
 
 export function installSchema(siteId: string) {
-  return pluginPost(
-    `${PLUGIN_SERVICE_BASE}/admin/schema/install.json?siteId=${encodeURIComponent(siteId)}`
-  );
+  return pluginPost(`${PLUGIN_SERVICE_BASE}/admin/schema/install.json?siteId=${encodeURIComponent(siteId)}`);
 }
 
 export function listWorkflows(siteId: string) {
@@ -164,25 +160,20 @@ export function deleteWorkflow(siteId: string, workflowId: string) {
 export function saveWorkflowDefinition(siteId: string, workflowId: string, payload: WorkflowDetail) {
   const createListeners = payload.createListeners ?? payload.workflow.createListeners ?? [];
   const editListeners = payload.editListeners ?? payload.workflow.editListeners ?? [];
-  return post(
-    `${PLUGIN_SERVICE_BASE}/admin/workflow/save.json?siteId=${encodeURIComponent(siteId)}`,
-    {
-      siteId,
-      workflowId,
-      workflow: {
-        ...payload.workflow,
-        createListeners,
-        editListeners
-      },
-      steps: payload.steps,
+  return post(`${PLUGIN_SERVICE_BASE}/admin/workflow/save.json?siteId=${encodeURIComponent(siteId)}`, {
+    siteId,
+    workflowId,
+    workflow: {
+      ...payload.workflow,
       createListeners,
       editListeners
-    }
-  );
+    },
+    steps: payload.steps,
+    createListeners,
+    editListeners
+  });
 }
 
 export function getPublishingTargets(siteId: string) {
-  return get(
-    `${PLUGIN_SERVICE_BASE}/admin/publishing/targets.json?siteId=${encodeURIComponent(siteId)}`
-  );
+  return get(`${PLUGIN_SERVICE_BASE}/admin/publishing/targets.json?siteId=${encodeURIComponent(siteId)}`);
 }

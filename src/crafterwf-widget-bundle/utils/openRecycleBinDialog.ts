@@ -5,8 +5,7 @@ import { createCrafterwfWidgetDescriptor } from './pluginWidgets';
 export const RECYCLE_BIN_DIALOG_WIDGET_ID = 'org.rd.plugin.crafterwf.recycleBinDialog';
 
 function showWidgetDialogAction() {
-  const craftercms = (window as { craftercms?: { libs?: { ReduxToolkit?: { createAction?: Function } } } })
-    .craftercms;
+  const craftercms = (window as { craftercms?: { libs?: { ReduxToolkit?: { createAction?: Function } } } }).craftercms;
   return craftercms?.libs?.ReduxToolkit?.createAction('SHOW_WIDGET_DIALOG');
 }
 

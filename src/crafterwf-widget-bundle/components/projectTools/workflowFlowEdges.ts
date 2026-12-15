@@ -207,10 +207,7 @@ export function mapFlowEdgeLayoutToStepIds(
   return mapped;
 }
 
-export function pruneFlowEdgeLayout(
-  layout: WorkflowFlowEdgeLayout,
-  removedStepKey: string
-): WorkflowFlowEdgeLayout {
+export function pruneFlowEdgeLayout(layout: WorkflowFlowEdgeLayout, removedStepKey: string): WorkflowFlowEdgeLayout {
   const next: WorkflowFlowEdgeLayout = {};
   Object.entries(layout).forEach(([key, value]) => {
     const parsed = parseFlowEdgeKey(key);

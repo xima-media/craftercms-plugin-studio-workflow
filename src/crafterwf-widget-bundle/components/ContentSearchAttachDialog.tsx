@@ -1,16 +1,7 @@
 import * as React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import {
-  Box,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Tab,
-  Tabs
-} from '@mui/material';
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Tab, Tabs } from '@mui/material';
 import { defineMessages, useIntl } from 'react-intl';
 
 import Search from '@craftercms/studio-ui/components/Search';
@@ -128,9 +119,12 @@ const ContentSearchAttachDialog = ({
     });
   }, []);
 
-  const handleToggleFeed = useCallback((path: string, selected: boolean) => {
-    handleSelect(path, selected);
-  }, [handleSelect]);
+  const handleToggleFeed = useCallback(
+    (path: string, selected: boolean) => {
+      handleSelect(path, selected);
+    },
+    [handleSelect]
+  );
 
   const handleRemove = useCallback((path: string) => {
     setSelectedPaths((current) => current.filter((entry) => entry !== path));
@@ -317,9 +311,7 @@ const ContentSearchAttachDialog = ({
             ) : null}
           </Box>
         </Box>
-        {!isSearchTab ? (
-          <SelectedContentSourcePanel selectedPaths={selectedPaths} onRemove={handleRemove} />
-        ) : null}
+        {!isSearchTab ? <SelectedContentSourcePanel selectedPaths={selectedPaths} onRemove={handleRemove} /> : null}
       </DialogContent>
       <DialogActions sx={{ px: 2, py: 1.5, flexWrap: 'wrap', gap: 1 }}>
         {isSearchTab && selectedPaths.length > 0 ? (

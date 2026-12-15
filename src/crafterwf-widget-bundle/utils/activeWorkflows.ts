@@ -64,8 +64,7 @@ function previewServerAddress(): string {
 }
 
 export function openWorkflowBoardForGroup(dispatch: Dispatch, group: WorkflowPackageGroup) {
-  const openPackageId =
-    group.packages.length === 1 ? group.packages[0].workflowPackageId : undefined;
+  const openPackageId = group.packages.length === 1 ? group.packages[0].workflowPackageId : undefined;
   openWorkflowBoard(dispatch, group.workflowName, {
     workflowId: group.workflowId,
     openPackageId
@@ -86,9 +85,7 @@ export function startWorkflowPackageForContent(
           reject(new Error('This workflow has no steps.'));
           return;
         }
-        const firstStep = [...steps].sort(
-          (a, b) => (a.position ?? 0) - (b.position ?? 0)
-        )[0];
+        const firstStep = [...steps].sort((a, b) => (a.position ?? 0) - (b.position ?? 0))[0];
         if (!firstStep?.id) {
           reject(new Error('Could not resolve the first workflow step.'));
           return;
@@ -103,13 +100,7 @@ export function startWorkflowPackageForContent(
                 reject(new Error('Failed to create workflow package.'));
                 return;
               }
-              attachContent(
-                siteId,
-                packageId,
-                contentPath,
-                title,
-                previewServerAddress()
-              ).subscribe({
+              attachContent(siteId, packageId, contentPath, title, previewServerAddress()).subscribe({
                 next() {
                   openWorkflowBoard(dispatch, workflow.name, {
                     workflowId: workflow.id,

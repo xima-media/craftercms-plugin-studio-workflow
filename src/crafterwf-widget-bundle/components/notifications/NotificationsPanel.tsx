@@ -98,7 +98,7 @@ const messages = defineMessages({
   openInInspectMode: {
     id: 'org.rd.plugin.crafterwf.notificationsPanel.openInInspectMode',
     defaultMessage: 'Open in inspect mode'
-  },
+  }
 });
 
 /**
@@ -311,9 +311,7 @@ const NotificationsPanel = () => {
                 value={preferences.summaryTime ?? ''}
                 disabled={!preferences.emailEnabled}
                 onChange={(event) =>
-                  setPreferences((prev) =>
-                    prev ? { ...prev, summaryTime: event.target.value } : prev
-                  )
+                  setPreferences((prev) => (prev ? { ...prev, summaryTime: event.target.value } : prev))
                 }
                 helperText={formatMessage(messages.summaryTimeHelper)}
               />
@@ -372,14 +370,29 @@ const NotificationsPanel = () => {
                     {notification.title}
                   </Typography>
                   {notification.resolved && (
-                    <Chip label={formatMessage(commonMessages.resolved)} size="small" color="success" variant="outlined" sx={{ height: 20, fontSize: '0.65rem' }} />
+                    <Chip
+                      label={formatMessage(commonMessages.resolved)}
+                      size="small"
+                      color="success"
+                      variant="outlined"
+                      sx={{ height: 20, fontSize: '0.65rem' }}
+                    />
                   )}
                   {notification.archived && (
-                    <Chip label={formatMessage(commonMessages.archived)} size="small" variant="outlined" sx={{ height: 20, fontSize: '0.65rem' }} />
+                    <Chip
+                      label={formatMessage(commonMessages.archived)}
+                      size="small"
+                      variant="outlined"
+                      sx={{ height: 20, fontSize: '0.65rem' }}
+                    />
                   )}
                 </Stack>
                 {notification.message && (
-                  <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', mb: 0.5 }}>
+                  <Typography
+                    variant="body2"
+                    color="text.secondary"
+                    sx={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', mb: 0.5 }}
+                  >
                     {notification.message}
                   </Typography>
                 )}
@@ -436,15 +449,25 @@ const NotificationsPanel = () => {
                       sx={{ px: 0, minWidth: 0 }}
                       onClick={() => handleResolve(notification.id, !notification.resolved)}
                     >
-                      {notification.resolved ? formatMessage(commonMessages.reopen) : formatMessage(commonMessages.resolve)}
+                      {notification.resolved
+                        ? formatMessage(commonMessages.reopen)
+                        : formatMessage(commonMessages.resolve)}
                     </Button>
-                    <Button size="small" sx={{ px: 0, minWidth: 0 }} onClick={() => handleArchive(notification.id, true)}>
+                    <Button
+                      size="small"
+                      sx={{ px: 0, minWidth: 0 }}
+                      onClick={() => handleArchive(notification.id, true)}
+                    >
                       {formatMessage(commonMessages.archive)}
                     </Button>
                   </Stack>
                 )}
                 {notification.archived && (
-                  <Button size="small" sx={{ mt: 0.75, px: 0, minWidth: 0 }} onClick={() => handleArchive(notification.id, false)}>
+                  <Button
+                    size="small"
+                    sx={{ mt: 0.75, px: 0, minWidth: 0 }}
+                    onClick={() => handleArchive(notification.id, false)}
+                  >
                     {formatMessage(commonMessages.restore)}
                   </Button>
                 )}

@@ -39,16 +39,16 @@ export function isInWorkflow(stateMap: SandboxItemStateMap | undefined): boolean
   return stateMap
     ? Boolean(
         stateMap.deleted ||
-          stateMap.disabled ||
-          stateMap.systemProcessing ||
-          stateMap.locked ||
-          stateMap.submittedToLive ||
-          stateMap.submittedToStaging ||
-          stateMap.submitted ||
-          stateMap.scheduled ||
-          stateMap.new ||
-          stateMap.modified ||
-          stateMap.publishing
+        stateMap.disabled ||
+        stateMap.systemProcessing ||
+        stateMap.locked ||
+        stateMap.submittedToLive ||
+        stateMap.submittedToStaging ||
+        stateMap.submitted ||
+        stateMap.scheduled ||
+        stateMap.new ||
+        stateMap.modified ||
+        stateMap.publishing
       )
     : false;
 }

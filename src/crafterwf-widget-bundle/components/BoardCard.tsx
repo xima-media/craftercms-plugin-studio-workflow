@@ -515,53 +515,53 @@ const BoardCard = ({
   return (
     <>
       {!dialogOnly && (
-      <Card
-        elevation={0}
-        onClick={handleCardClick}
-        sx={(theme) => ({
-          borderRadius: 2,
-          border: `1px solid ${theme.palette.divider}`,
-          borderTop: card.cover?.color ? `4px solid ${coverColorForCss(card.cover.color)}` : undefined,
-          boxShadow: theme.shadows[1],
-          cursor: 'pointer',
-          transition: theme.transitions.create(['box-shadow', 'border-color'], {
-            duration: theme.transitions.duration.short
-          }),
-          '&:hover': {
-            boxShadow: theme.shadows[3],
-            borderColor: 'action.hover'
-          }
-        })}
-      >
-        <CardHeader
-          action={
-            SHOW_PACKAGE_ACTIONS ? (
-              <Box component="span" onClick={(event) => event.stopPropagation()} sx={{ display: 'inline-flex' }}>
-                <BoardCardActions
-                  card={card}
-                  cardDetails={cardDetailsData}
-                  onMenuOpen={loadCardDetailsData}
-                  onDetailsChanged={handleDetailsChanged}
-                  onPackageChanged={handlePackageChanged}
-                  onNestedDialogChange={handleNestedDialogChange}
-                />
-              </Box>
-            ) : undefined
-          }
-          title={card.name}
-          titleTypographyProps={{ variant: 'body2', fontWeight: 600 }}
-          sx={{ py: 1, '& .MuiCardHeader-action': { alignSelf: 'center', m: 0 } }}
-        />
-        {card.badges.attachments > 0 && (
-          <CardActions disableSpacing>
-            <IconButton size="small" aria-label={formatMessage(messages.attachments)}>
-              <Badge badgeContent={card.badges.attachments} color="primary">
-                <AttachmentRoundedIcon />
-              </Badge>
-            </IconButton>
-          </CardActions>
-        )}
-      </Card>
+        <Card
+          elevation={0}
+          onClick={handleCardClick}
+          sx={(theme) => ({
+            borderRadius: 2,
+            border: `1px solid ${theme.palette.divider}`,
+            borderTop: card.cover?.color ? `4px solid ${coverColorForCss(card.cover.color)}` : undefined,
+            boxShadow: theme.shadows[1],
+            cursor: 'pointer',
+            transition: theme.transitions.create(['box-shadow', 'border-color'], {
+              duration: theme.transitions.duration.short
+            }),
+            '&:hover': {
+              boxShadow: theme.shadows[3],
+              borderColor: 'action.hover'
+            }
+          })}
+        >
+          <CardHeader
+            action={
+              SHOW_PACKAGE_ACTIONS ? (
+                <Box component="span" onClick={(event) => event.stopPropagation()} sx={{ display: 'inline-flex' }}>
+                  <BoardCardActions
+                    card={card}
+                    cardDetails={cardDetailsData}
+                    onMenuOpen={loadCardDetailsData}
+                    onDetailsChanged={handleDetailsChanged}
+                    onPackageChanged={handlePackageChanged}
+                    onNestedDialogChange={handleNestedDialogChange}
+                  />
+                </Box>
+              ) : undefined
+            }
+            title={card.name}
+            titleTypographyProps={{ variant: 'body2', fontWeight: 600 }}
+            sx={{ py: 1, '& .MuiCardHeader-action': { alignSelf: 'center', m: 0 } }}
+          />
+          {card.badges.attachments > 0 && (
+            <CardActions disableSpacing>
+              <IconButton size="small" aria-label={formatMessage(messages.attachments)}>
+                <Badge badgeContent={card.badges.attachments} color="primary">
+                  <AttachmentRoundedIcon />
+                </Badge>
+              </IconButton>
+            </CardActions>
+          )}
+        </Card>
       )}
 
       <Dialog

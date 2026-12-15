@@ -71,9 +71,7 @@ function extractContentPaths(payload: Record<string, unknown>, state?: StudioRoo
   }
   const paths = payload.paths;
   if (Array.isArray(paths)) {
-    return filterValidSandboxPaths(
-      paths.map((path) => pickSandboxPath(path)).filter((path): path is string => !!path)
-    );
+    return filterValidSandboxPaths(paths.map((path) => pickSandboxPath(path)).filter((path): path is string => !!path));
   }
   if (typeof paths === 'string') {
     const path = pickSandboxPath(paths);

@@ -120,8 +120,7 @@ function buildCriticalReactFlowCss(canvasBg: string, nodeBg: string, handleBorde
 }
 
 function getReactFlowCssPath(siteId?: string | null): string {
-  const base =
-    '/studio/static-assets/plugins/org/rd/plugin/crafterwf/apps/crafterwf/react-flow.css';
+  const base = '/studio/static-assets/plugins/org/rd/plugin/crafterwf/apps/crafterwf/react-flow.css';
   if (!siteId) {
     return base;
   }

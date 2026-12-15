@@ -34,7 +34,17 @@ import { defineMessages, useIntl } from 'react-intl';
 
 import { ApiResponse, ApiResponseErrorState } from '@craftercms/studio-ui';
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
-import { saveWorkflowDefinition, getPublishingTargets, WorkflowDetail, WorkflowFlowEdgeLayout, WorkflowFlowLayout, WorkflowFlowViewport, WorkflowStepDto, DEFAULT_FLOW_VIEWPORT, normalizeFlowViewport } from '../../api/adminApi';
+import {
+  saveWorkflowDefinition,
+  getPublishingTargets,
+  WorkflowDetail,
+  WorkflowFlowEdgeLayout,
+  WorkflowFlowLayout,
+  WorkflowFlowViewport,
+  WorkflowStepDto,
+  DEFAULT_FLOW_VIEWPORT,
+  normalizeFlowViewport
+} from '../../api/adminApi';
 import { normalizeStepColorId, STEP_COLOR_SWATCHES } from '../../colors';
 import ColorSwatchPicker from '../ColorSwatchPicker';
 import { STEP_NAME_MAX_LENGTH, WORKFLOW_NAME_MAX_LENGTH } from '../../consts';
@@ -202,10 +212,7 @@ export interface WorkflowEditorDialogProps {
   onSaved(): void;
 }
 
-function mapFlowLayoutToClientKeys(
-  layout: WorkflowFlowLayout | undefined,
-  steps: EditorStep[]
-): WorkflowFlowLayout {
+function mapFlowLayoutToClientKeys(layout: WorkflowFlowLayout | undefined, steps: EditorStep[]): WorkflowFlowLayout {
   if (!layout) {
     return {};
   }
@@ -313,9 +320,7 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
       setInitialFlowViewport(loadedViewport);
       setSelectedClientKey(mappedSteps[0]?.clientKey ?? null);
       const defaultStepId = mappedSteps[0]?.id || '';
-      setCreateListeners(
-        mapDetailListeners(detail.createListeners ?? detail.workflow.createListeners, defaultStepId)
-      );
+      setCreateListeners(mapDetailListeners(detail.createListeners ?? detail.workflow.createListeners, defaultStepId));
       setEditListeners(mapDetailListeners(detail.editListeners ?? detail.workflow.editListeners, defaultStepId));
       setError(undefined);
       setValidationError(null);
@@ -362,9 +367,7 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
       )
     );
     setFlowEdgeLayout((current) => {
-      const allowed = new Set(
-        targetClientKeys.map((targetKey) => flowEdgeKey(sourceClientKey, targetKey))
-      );
+      const allowed = new Set(targetClientKeys.map((targetKey) => flowEdgeKey(sourceClientKey, targetKey)));
       const next: WorkflowFlowEdgeLayout = {};
       Object.entries(current).forEach(([key, value]) => {
         const parsed = parseFlowEdgeKey(key);
@@ -507,8 +510,7 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
         name: step.name.trim(),
         color: normalizeStepColorId(step.color),
         allowAddPackage: !!step.allowAddPackage,
-        actionType:
-          !step.actionType || step.actionType === STEP_ACTION_NONE ? STEP_ACTION_NONE : step.actionType,
+        actionType: !step.actionType || step.actionType === STEP_ACTION_NONE ? STEP_ACTION_NONE : step.actionType,
         actionSuccessStepId: step.actionSuccessStepId,
         actionSuccessStepClientKey: step.actionSuccessStepClientKey,
         transitionStepClientKeys: step.transitionStepClientKeys ?? [],
@@ -524,9 +526,7 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
       error(e) {
         console.error(e);
         setSaving(false);
-        setError(
-          e.response?.response ?? ({ code: '?', message: formatMessage(messages.saveFailed) } as ApiResponse)
-        );
+        setError(e.response?.response ?? ({ code: '?', message: formatMessage(messages.saveFailed) } as ApiResponse));
       }
     });
   };
@@ -541,7 +541,11 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
       scroll="paper"
       PaperProps={{ sx: { display: 'flex', flexDirection: 'column' } }}
     >
-      <AppBar sx={{ position: 'sticky', top: 0, zIndex: (theme) => theme.zIndex.appBar + 1 }} color="default" elevation={1}>
+      <AppBar
+        sx={{ position: 'sticky', top: 0, zIndex: (theme) => theme.zIndex.appBar + 1 }}
+        color="default"
+        elevation={1}
+      >
         <Toolbar>
           <IconButton edge="start" aria-label={formatMessage(messages.closeEditor)} onClick={onClose} disabled={saving}>
             <CloseRoundedIcon />
@@ -610,206 +614,204 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
 
         <Box sx={{ px: 3, py: 2, pb: 4 }}>
           <Stack spacing={2}>
-              {validationError && (
-                <Alert severity="warning" onClose={() => setValidationError(null)}>
-                  {validationError}
-                </Alert>
-              )}
-              {error && <ApiResponseErrorState error={error} />}
+            {validationError && (
+              <Alert severity="warning" onClose={() => setValidationError(null)}>
+                {validationError}
+              </Alert>
+            )}
+            {error && <ApiResponseErrorState error={error} />}
 
-              {selectedStep && selectedStepIndex >= 0 ? (
-                <Box
-                  ref={stepSettingsRef}
-                  sx={{
-                    border: 2,
-                    borderColor: 'primary.main',
-                    borderRadius: 1.5,
-                    bgcolor: 'background.paper',
-                    p: 2
-                  }}
-                >
-                  <Stack spacing={2}>
-                    <Stack direction="row" alignItems="center" justifyContent="space-between" flexWrap="wrap" gap={1}>
-                      <Typography variant="subtitle1" fontWeight={600}>
-                        {formatMessage(messages.stepSettingsTitle, {
-                          stepName: selectedStep.name?.trim() || formatMessage(commonMessages.untitledStep)
-                        })}
-                      </Typography>
-                      <Stack direction="row" spacing={1}>
-                        <Button
-                          size="small"
-                          variant="outlined"
-                          startIcon={<RuleRoundedIcon />}
-                          onClick={() => setRulesStepIndex(selectedStepIndex)}
-                        >
-                          {formatMessage(messages.rules)}
-                        </Button>
-                        <Button
-                          size="small"
-                          color="error"
-                          variant="outlined"
-                          startIcon={<DeleteOutlineRoundedIcon />}
-                          onClick={() => handleRemoveStep(selectedStepIndex)}
-                        >
-                          {formatMessage(messages.removeStep)}
-                        </Button>
-                      </Stack>
-                    </Stack>
-
-                    <Stack
-                      direction={{ xs: 'column', sm: 'row' }}
-                      spacing={2}
-                      alignItems={{ sm: 'flex-start' }}
-                      flexWrap="wrap"
-                    >
-                      <TextField
-                        label={formatMessage(messages.stepName)}
-                        value={selectedStep.name}
-                        onChange={(e) => updateStep(selectedStepIndex, { name: e.target.value })}
+            {selectedStep && selectedStepIndex >= 0 ? (
+              <Box
+                ref={stepSettingsRef}
+                sx={{
+                  border: 2,
+                  borderColor: 'primary.main',
+                  borderRadius: 1.5,
+                  bgcolor: 'background.paper',
+                  p: 2
+                }}
+              >
+                <Stack spacing={2}>
+                  <Stack direction="row" alignItems="center" justifyContent="space-between" flexWrap="wrap" gap={1}>
+                    <Typography variant="subtitle1" fontWeight={600}>
+                      {formatMessage(messages.stepSettingsTitle, {
+                        stepName: selectedStep.name?.trim() || formatMessage(commonMessages.untitledStep)
+                      })}
+                    </Typography>
+                    <Stack direction="row" spacing={1}>
+                      <Button
                         size="small"
-                        inputProps={{ maxLength: STEP_NAME_MAX_LENGTH }}
-                        sx={{ width: { xs: '100%', sm: 260 } }}
-                      />
-                      <ColorSwatchPicker
-                        label={formatMessage(messages.color)}
-                        swatches={STEP_COLOR_SWATCHES}
-                        value={normalizeStepColorId(selectedStep.color)}
-                        onChange={(color) => updateStep(selectedStepIndex, { color })}
-                        size={22}
-                      />
-                      {SHOW_ALLOW_ADD_PACKAGE && (
-                        <FormControlLabel
-                          control={
-                            <Checkbox
-                              size="small"
-                              checked={!!selectedStep.allowAddPackage}
-                              onChange={(e) => updateStep(selectedStepIndex, { allowAddPackage: e.target.checked })}
-                            />
-                          }
-                          label={formatMessage(messages.allowAddPackage)}
-                        />
-                      )}
-                    </Stack>
-
-                    <RadioGroup
-                      value={selectedStep.actionType || STEP_ACTION_NONE}
-                      onChange={(event) =>
-                        handleActionTypeChange(selectedStepIndex, event.target.value as StepActionType)
-                      }
-                    >
-                      <FormControlLabel
-                        value={STEP_ACTION_NONE}
-                        control={<Radio size="small" />}
-                        label={formatMessage(messages.noAction)}
-                      />
-                      <FormControl component="fieldset" variant="standard" sx={{ mt: 0.5 }}>
-                        <FormLabel component="legend" sx={{ typography: 'caption', color: 'text.secondary' }}>
-                          {formatMessage(messages.publishActionLegend)}
-                        </FormLabel>
-                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, pl: 0.5, pt: 0.25 }}>
-                          {PUBLISH_ACTION_OPTIONS.map((option) => (
-                            <FormControlLabel
-                              key={option.value}
-                              value={option.value}
-                              control={<Radio size="small" />}
-                              label={formatMessage(option.label)}
-                              disabled={option.requiresStaging && !stagingEnabled}
-                              sx={{ mr: 1.5 }}
-                            />
-                          ))}
-                        </Box>
-                      </FormControl>
-                      <FormControl component="fieldset" variant="standard" sx={{ mt: 1 }}>
-                        <FormLabel component="legend" sx={{ typography: 'caption', color: 'text.secondary' }}>
-                          {formatMessage(messages.otherActionsLegend)}
-                        </FormLabel>
-                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, pl: 0.5, pt: 0.25 }}>
-                          {ARCHIVE_ACTION_OPTIONS.map((option) => (
-                            <FormControlLabel
-                              key={option.value}
-                              value={option.value}
-                              control={<Radio size="small" />}
-                              label={formatMessage(option.label)}
-                              sx={{ mr: 1.5 }}
-                            />
-                          ))}
-                        </Box>
-                      </FormControl>
-                    </RadioGroup>
-
-                    {isArchiveStepAction(selectedStep.actionType) ? (
-                      <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 420 }}>
-                        {formatMessage(messages.archiveActionHint)}
-                      </Typography>
-                    ) : (
-                      <FormControl
-                        size="small"
-                        sx={{ maxWidth: 360 }}
-                        disabled={
-                          !selectedStep.actionType || selectedStep.actionType === STEP_ACTION_NONE
-                        }
+                        variant="outlined"
+                        startIcon={<RuleRoundedIcon />}
+                        onClick={() => setRulesStepIndex(selectedStepIndex)}
                       >
-                        <InputLabel id={`success-step-label-${selectedStep.clientKey}`}>
-                          {formatMessage(messages.successStep)}
-                        </InputLabel>
-                        <Select
-                          labelId={`success-step-label-${selectedStep.clientKey}`}
-                          label={formatMessage(messages.successStep)}
-                          value={
-                            selectedStep.actionSuccessStepClientKey ||
-                            selectedStep.actionSuccessStepId ||
-                            SUCCESS_STEP_NONE
-                          }
-                          onChange={(event) => {
-                            const value = event.target.value as string;
-                            if (value === SUCCESS_STEP_NONE) {
-                              updateStep(selectedStepIndex, {
-                                actionSuccessStepClientKey: undefined,
-                                actionSuccessStepId: undefined
-                              });
-                            } else {
-                              updateStep(selectedStepIndex, {
-                                actionSuccessStepClientKey: value,
-                                actionSuccessStepId: undefined
-                              });
-                            }
-                          }}
-                        >
-                          <MenuItem value={SUCCESS_STEP_NONE}>{formatMessage(messages.noSuccessStep)}</MenuItem>
-                          {steps
-                            .filter((candidate) => candidate.clientKey !== selectedStep.clientKey)
-                            .map((candidate) => (
-                              <MenuItem key={candidate.clientKey} value={candidate.clientKey}>
-                                {candidate.name?.trim() || formatMessage(commonMessages.untitledStep)}
-                              </MenuItem>
-                            ))}
-                        </Select>
-                      </FormControl>
+                        {formatMessage(messages.rules)}
+                      </Button>
+                      <Button
+                        size="small"
+                        color="error"
+                        variant="outlined"
+                        startIcon={<DeleteOutlineRoundedIcon />}
+                        onClick={() => handleRemoveStep(selectedStepIndex)}
+                      >
+                        {formatMessage(messages.removeStep)}
+                      </Button>
+                    </Stack>
+                  </Stack>
+
+                  <Stack
+                    direction={{ xs: 'column', sm: 'row' }}
+                    spacing={2}
+                    alignItems={{ sm: 'flex-start' }}
+                    flexWrap="wrap"
+                  >
+                    <TextField
+                      label={formatMessage(messages.stepName)}
+                      value={selectedStep.name}
+                      onChange={(e) => updateStep(selectedStepIndex, { name: e.target.value })}
+                      size="small"
+                      inputProps={{ maxLength: STEP_NAME_MAX_LENGTH }}
+                      sx={{ width: { xs: '100%', sm: 260 } }}
+                    />
+                    <ColorSwatchPicker
+                      label={formatMessage(messages.color)}
+                      swatches={STEP_COLOR_SWATCHES}
+                      value={normalizeStepColorId(selectedStep.color)}
+                      onChange={(color) => updateStep(selectedStepIndex, { color })}
+                      size={22}
+                    />
+                    {SHOW_ALLOW_ADD_PACKAGE && (
+                      <FormControlLabel
+                        control={
+                          <Checkbox
+                            size="small"
+                            checked={!!selectedStep.allowAddPackage}
+                            onChange={(e) => updateStep(selectedStepIndex, { allowAddPackage: e.target.checked })}
+                          />
+                        }
+                        label={formatMessage(messages.allowAddPackage)}
+                      />
                     )}
                   </Stack>
-                </Box>
-              ) : (
-                <Typography variant="body2" color="text.secondary">
-                  {formatMessage(messages.selectStepHint)}
-                </Typography>
-              )}
 
-              <Accordion disableGutters elevation={0} sx={{ border: 1, borderColor: 'divider', borderRadius: 1 }}>
-                <AccordionSummary expandIcon={<ExpandMoreRoundedIcon />}>
-                  <Typography variant="subtitle1" fontWeight={600}>
-                    {formatMessage(messages.eventListeners)}
-                  </Typography>
-                </AccordionSummary>
-                <AccordionDetails>
-                  <WorkflowEventListenersSection
-                    steps={steps}
-                    createListeners={createListeners}
-                    editListeners={editListeners}
-                    onCreateListenersChange={setCreateListeners}
-                    onEditListenersChange={setEditListeners}
-                  />
-                </AccordionDetails>
-              </Accordion>
+                  <RadioGroup
+                    value={selectedStep.actionType || STEP_ACTION_NONE}
+                    onChange={(event) =>
+                      handleActionTypeChange(selectedStepIndex, event.target.value as StepActionType)
+                    }
+                  >
+                    <FormControlLabel
+                      value={STEP_ACTION_NONE}
+                      control={<Radio size="small" />}
+                      label={formatMessage(messages.noAction)}
+                    />
+                    <FormControl component="fieldset" variant="standard" sx={{ mt: 0.5 }}>
+                      <FormLabel component="legend" sx={{ typography: 'caption', color: 'text.secondary' }}>
+                        {formatMessage(messages.publishActionLegend)}
+                      </FormLabel>
+                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, pl: 0.5, pt: 0.25 }}>
+                        {PUBLISH_ACTION_OPTIONS.map((option) => (
+                          <FormControlLabel
+                            key={option.value}
+                            value={option.value}
+                            control={<Radio size="small" />}
+                            label={formatMessage(option.label)}
+                            disabled={option.requiresStaging && !stagingEnabled}
+                            sx={{ mr: 1.5 }}
+                          />
+                        ))}
+                      </Box>
+                    </FormControl>
+                    <FormControl component="fieldset" variant="standard" sx={{ mt: 1 }}>
+                      <FormLabel component="legend" sx={{ typography: 'caption', color: 'text.secondary' }}>
+                        {formatMessage(messages.otherActionsLegend)}
+                      </FormLabel>
+                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, pl: 0.5, pt: 0.25 }}>
+                        {ARCHIVE_ACTION_OPTIONS.map((option) => (
+                          <FormControlLabel
+                            key={option.value}
+                            value={option.value}
+                            control={<Radio size="small" />}
+                            label={formatMessage(option.label)}
+                            sx={{ mr: 1.5 }}
+                          />
+                        ))}
+                      </Box>
+                    </FormControl>
+                  </RadioGroup>
+
+                  {isArchiveStepAction(selectedStep.actionType) ? (
+                    <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 420 }}>
+                      {formatMessage(messages.archiveActionHint)}
+                    </Typography>
+                  ) : (
+                    <FormControl
+                      size="small"
+                      sx={{ maxWidth: 360 }}
+                      disabled={!selectedStep.actionType || selectedStep.actionType === STEP_ACTION_NONE}
+                    >
+                      <InputLabel id={`success-step-label-${selectedStep.clientKey}`}>
+                        {formatMessage(messages.successStep)}
+                      </InputLabel>
+                      <Select
+                        labelId={`success-step-label-${selectedStep.clientKey}`}
+                        label={formatMessage(messages.successStep)}
+                        value={
+                          selectedStep.actionSuccessStepClientKey ||
+                          selectedStep.actionSuccessStepId ||
+                          SUCCESS_STEP_NONE
+                        }
+                        onChange={(event) => {
+                          const value = event.target.value as string;
+                          if (value === SUCCESS_STEP_NONE) {
+                            updateStep(selectedStepIndex, {
+                              actionSuccessStepClientKey: undefined,
+                              actionSuccessStepId: undefined
+                            });
+                          } else {
+                            updateStep(selectedStepIndex, {
+                              actionSuccessStepClientKey: value,
+                              actionSuccessStepId: undefined
+                            });
+                          }
+                        }}
+                      >
+                        <MenuItem value={SUCCESS_STEP_NONE}>{formatMessage(messages.noSuccessStep)}</MenuItem>
+                        {steps
+                          .filter((candidate) => candidate.clientKey !== selectedStep.clientKey)
+                          .map((candidate) => (
+                            <MenuItem key={candidate.clientKey} value={candidate.clientKey}>
+                              {candidate.name?.trim() || formatMessage(commonMessages.untitledStep)}
+                            </MenuItem>
+                          ))}
+                      </Select>
+                    </FormControl>
+                  )}
+                </Stack>
+              </Box>
+            ) : (
+              <Typography variant="body2" color="text.secondary">
+                {formatMessage(messages.selectStepHint)}
+              </Typography>
+            )}
+
+            <Accordion disableGutters elevation={0} sx={{ border: 1, borderColor: 'divider', borderRadius: 1 }}>
+              <AccordionSummary expandIcon={<ExpandMoreRoundedIcon />}>
+                <Typography variant="subtitle1" fontWeight={600}>
+                  {formatMessage(messages.eventListeners)}
+                </Typography>
+              </AccordionSummary>
+              <AccordionDetails>
+                <WorkflowEventListenersSection
+                  steps={steps}
+                  createListeners={createListeners}
+                  editListeners={editListeners}
+                  onCreateListenersChange={setCreateListeners}
+                  onEditListenersChange={setEditListeners}
+                />
+              </AccordionDetails>
+            </Accordion>
           </Stack>
         </Box>
       </DialogContent>

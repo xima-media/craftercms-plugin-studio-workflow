@@ -167,7 +167,12 @@ const ColorSwatchPicker = ({
           }}
         />
         {label && (
-          <Typography variant="body2" component="span" color="text.secondary" sx={{ display: { xs: 'none', sm: 'inline' } }}>
+          <Typography
+            variant="body2"
+            component="span"
+            color="text.secondary"
+            sx={{ display: { xs: 'none', sm: 'inline' } }}
+          >
             {label}
           </Typography>
         )}

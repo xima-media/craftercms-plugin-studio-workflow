@@ -20,19 +20,14 @@ export function getMentionQuery(text: string, cursor: number): string | null {
   return match[1];
 }
 
-export function parseCommentDraftSegments(
-  body: string,
-  users: MentionUserRef[],
-  cursor: number
-): CommentBodySegment[] {
+export function parseCommentDraftSegments(body: string, users: MentionUserRef[], cursor: number): CommentBodySegment[] {
   if (!body) {
     return [];
   }
 
   const before = body.slice(0, cursor);
   const atIndex = before.lastIndexOf('@');
-  const hasPending =
-    atIndex >= 0 && /^@[\w.\-]*$/.test(before.slice(atIndex)) && getMentionQuery(body, cursor) != null;
+  const hasPending = atIndex >= 0 && /^@[\w.\-]*$/.test(before.slice(atIndex)) && getMentionQuery(body, cursor) != null;
 
   if (!hasPending) {
     return parseCommentBodyMentions(body, users);

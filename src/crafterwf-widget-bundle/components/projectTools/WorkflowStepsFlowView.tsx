@@ -24,9 +24,21 @@ import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
 import { Box, Button, FormControlLabel, Stack, Switch, Tooltip, Typography, useTheme } from '@mui/material';
 import { defineMessages, IntlShape, useIntl } from 'react-intl';
 
-import type { WorkflowFlowEdgeLayout, WorkflowFlowLayout, WorkflowFlowViewport, WorkflowStepDto } from '../../api/adminApi';
+import type {
+  WorkflowFlowEdgeLayout,
+  WorkflowFlowLayout,
+  WorkflowFlowViewport,
+  WorkflowStepDto
+} from '../../api/adminApi';
 import { DEFAULT_FLOW_VIEWPORT } from '../../api/adminApi';
-import { getStepActionLabel, getStepActionDescriptions, hasStepAction, hasPublishStepAction, isArchiveStepAction, SUCCESS_STEP_NONE } from '../../stepActions';
+import {
+  getStepActionLabel,
+  getStepActionDescriptions,
+  hasStepAction,
+  hasPublishStepAction,
+  isArchiveStepAction,
+  SUCCESS_STEP_NONE
+} from '../../stepActions';
 import { hasConfiguredContentRule, hasConfiguredRoleRule } from '../../stepRules';
 import { commonMessages } from '../../i18n/commonMessages';
 import WorkflowStepFlowNode, {
@@ -165,10 +177,7 @@ export function positionForAddedStep(
   };
 }
 
-function resolveSuccessTarget(
-  step: FlowEditorStep,
-  steps: FlowEditorStep[]
-): FlowEditorStep | null {
+function resolveSuccessTarget(step: FlowEditorStep, steps: FlowEditorStep[]): FlowEditorStep | null {
   if (!hasPublishStepAction(step.actionType)) {
     return null;
   }
@@ -488,11 +497,7 @@ function FlowDisplayToolbar({
   );
 }
 
-function FlowViewportInitializer({
-  initialFlowViewport
-}: {
-  initialFlowViewport?: WorkflowFlowViewport | null;
-}) {
+function FlowViewportInitializer({ initialFlowViewport }: { initialFlowViewport?: WorkflowFlowViewport | null }) {
   const { setViewport } = useReactFlow();
   const initialKey = JSON.stringify(initialFlowViewport ?? null);
   const appliedInitialKeyRef = useRef<string | null>(null);
@@ -529,8 +534,7 @@ function FlowCanvas({
   const actionColor = theme.palette.primary.main;
   const backwardColor = theme.palette.warning.dark;
   const labelBackground = theme.palette.background.paper;
-  const backgroundDotColor =
-    theme.palette.mode === 'dark' ? theme.palette.grey[700] : theme.palette.grey[300];
+  const backgroundDotColor = theme.palette.mode === 'dark' ? theme.palette.grey[700] : theme.palette.grey[300];
   const isDraggingRef = useRef(false);
   const [showBackwardArrows, setShowBackwardArrows] = React.useState(false);
 
@@ -692,9 +696,7 @@ function FlowCanvas({
         if (!sourceStep) {
           return;
         }
-        const nextTargets = (sourceStep.transitionStepClientKeys ?? []).filter(
-          (key) => key !== parsed.targetKey
-        );
+        const nextTargets = (sourceStep.transitionStepClientKeys ?? []).filter((key) => key !== parsed.targetKey);
         onTransitionChange(parsed.sourceKey, nextTargets);
       });
     },
@@ -745,106 +747,98 @@ function FlowCanvas({
 
   return (
     <WorkflowMoveEdgeContext.Provider value={edgeContextValue}>
-    <Box
-      sx={{
-        border: 1,
-        borderColor: 'divider',
-        borderRadius: 1.5,
-        bgcolor: 'background.default',
-        overflow: 'hidden'
-      }}
-    >
-      <Box
-        className="crafterwf-workflow-flow-canvas"
-        onPointerDown={(event) => {
-          // Prevent the scrollable dialog from hijacking canvas pan drags.
-          event.stopPropagation();
-        }}
-        sx={{
-          height: { xs: 360, sm: 420 },
-          maxHeight: 'min(50vh, 480px)',
-          width: '100%',
-          position: 'relative',
-          touchAction: 'none',
-          userSelect: 'none',
-          '& .react-flow': {
-            width: '100%',
-            height: '100%',
-            bgcolor: 'background.default'
-          }
-        }}
-      >
-        <ReactFlow
-          nodes={flowNodes}
-          edges={flowEdges}
-          nodeTypes={NODE_TYPES}
-          edgeTypes={EDGE_TYPES}
-          onNodesChange={handleNodesChange}
-          onEdgesChange={handleEdgesChange}
-          onNodeClick={(_, node) => onSelectStep(node.id)}
-          onNodeDragStart={handleNodeDragStart}
-          onNodeDragStop={handleNodeDragStop}
-          onConnect={handleConnect}
-          onMoveEnd={handleMoveEnd}
-          nodesConnectable
-          nodesDraggable
-          elementsSelectable
-          edgesFocusable
-          selectNodesOnDrag={false}
-          panOnDrag
-          panOnScroll
-          panOnScrollMode={PanOnScrollMode.Free}
-          panOnScrollSpeed={0.75}
-          panActivationKeyCode="Space"
-          zoomOnScroll={false}
-          zoomOnPinch
-          connectionMode={ConnectionMode.Loose}
-          connectionLineType={ConnectionLineType.Bezier}
-          connectionRadius={48}
-          deleteKeyCode={['Backspace', 'Delete']}
-          defaultViewport={initialFlowViewport ?? DEFAULT_FLOW_VIEWPORT}
-          minZoom={0.5}
-          maxZoom={1.75}
-          proOptions={{ hideAttribution: true }}
-        >
-          <Background
-            gap={24}
-            size={1.5}
-            color={backgroundDotColor}
-            bgColor={theme.palette.background.default}
-          />
-          <FlowViewportInitializer initialFlowViewport={initialFlowViewport} />
-          <FlowZoomToolbar
-            onResetRowLayout={handleResetRowLayout}
-            onFlowViewportChange={onFlowViewportChange}
-          />
-          <FlowDisplayToolbar
-            showBackwardArrows={showBackwardArrows}
-            onShowBackwardArrowsChange={setShowBackwardArrows}
-          />
-        </ReactFlow>
-      </Box>
       <Box
         sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 1,
-          px: 2,
-          py: 1,
-          borderTop: 1,
+          border: 1,
           borderColor: 'divider',
-          flexWrap: 'wrap'
+          borderRadius: 1.5,
+          bgcolor: 'background.default',
+          overflow: 'hidden'
         }}
       >
-        <Typography variant="body2" color="text.secondary">
-          {formatMessage(messages.canvasHint)}
-        </Typography>
-        <Button size="small" startIcon={<AddRoundedIcon />} onClick={onAddStep}>
-          {formatMessage(messages.addStep)}
-        </Button>
+        <Box
+          className="crafterwf-workflow-flow-canvas"
+          onPointerDown={(event) => {
+            // Prevent the scrollable dialog from hijacking canvas pan drags.
+            event.stopPropagation();
+          }}
+          sx={{
+            height: { xs: 360, sm: 420 },
+            maxHeight: 'min(50vh, 480px)',
+            width: '100%',
+            position: 'relative',
+            touchAction: 'none',
+            userSelect: 'none',
+            '& .react-flow': {
+              width: '100%',
+              height: '100%',
+              bgcolor: 'background.default'
+            }
+          }}
+        >
+          <ReactFlow
+            nodes={flowNodes}
+            edges={flowEdges}
+            nodeTypes={NODE_TYPES}
+            edgeTypes={EDGE_TYPES}
+            onNodesChange={handleNodesChange}
+            onEdgesChange={handleEdgesChange}
+            onNodeClick={(_, node) => onSelectStep(node.id)}
+            onNodeDragStart={handleNodeDragStart}
+            onNodeDragStop={handleNodeDragStop}
+            onConnect={handleConnect}
+            onMoveEnd={handleMoveEnd}
+            nodesConnectable
+            nodesDraggable
+            elementsSelectable
+            edgesFocusable
+            selectNodesOnDrag={false}
+            panOnDrag
+            panOnScroll
+            panOnScrollMode={PanOnScrollMode.Free}
+            panOnScrollSpeed={0.75}
+            panActivationKeyCode="Space"
+            zoomOnScroll={false}
+            zoomOnPinch
+            connectionMode={ConnectionMode.Loose}
+            connectionLineType={ConnectionLineType.Bezier}
+            connectionRadius={48}
+            deleteKeyCode={['Backspace', 'Delete']}
+            defaultViewport={initialFlowViewport ?? DEFAULT_FLOW_VIEWPORT}
+            minZoom={0.5}
+            maxZoom={1.75}
+            proOptions={{ hideAttribution: true }}
+          >
+            <Background gap={24} size={1.5} color={backgroundDotColor} bgColor={theme.palette.background.default} />
+            <FlowViewportInitializer initialFlowViewport={initialFlowViewport} />
+            <FlowZoomToolbar onResetRowLayout={handleResetRowLayout} onFlowViewportChange={onFlowViewportChange} />
+            <FlowDisplayToolbar
+              showBackwardArrows={showBackwardArrows}
+              onShowBackwardArrowsChange={setShowBackwardArrows}
+            />
+          </ReactFlow>
+        </Box>
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 1,
+            px: 2,
+            py: 1,
+            borderTop: 1,
+            borderColor: 'divider',
+            flexWrap: 'wrap'
+          }}
+        >
+          <Typography variant="body2" color="text.secondary">
+            {formatMessage(messages.canvasHint)}
+          </Typography>
+          <Button size="small" startIcon={<AddRoundedIcon />} onClick={onAddStep}>
+            {formatMessage(messages.addStep)}
+          </Button>
+        </Box>
       </Box>
-    </Box>
     </WorkflowMoveEdgeContext.Provider>
   );
 }

@@ -27,12 +27,7 @@ export function openStudioItemHistory(dispatch: Dispatch, item: AttachedSandboxI
   if (!item?.path) {
     return;
   }
-  dispatch(
-    batchActions([
-      fetchItemVersions({ item, rootPath: getRootPath(item.path) }),
-      showHistoryDialog({})
-    ])
-  );
+  dispatch(batchActions([fetchItemVersions({ item, rootPath: getRootPath(item.path) }), showHistoryDialog({})]));
 }
 
 export function openStudioItemDependencies(dispatch: Dispatch, item: AttachedSandboxItem): void {

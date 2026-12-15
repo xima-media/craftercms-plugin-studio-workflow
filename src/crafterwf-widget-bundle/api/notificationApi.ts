@@ -51,8 +51,7 @@ export function listNotifications(
 }
 
 export function getUnreadNotificationCount(siteId: string) {
-  const url =
-    `${PLUGIN_SERVICE_BASE}/notification/unread-count.json?siteId=${encodeURIComponent(siteId)}`;
+  const url = `${PLUGIN_SERVICE_BASE}/notification/unread-count.json?siteId=${encodeURIComponent(siteId)}`;
   return pluginGet(url);
 }
 
@@ -90,8 +89,7 @@ export function markNotificationRead(siteId: string, notificationId: string, rea
 
 export function markAllNotificationsRead(siteId: string) {
   const url =
-    `${PLUGIN_SERVICE_BASE}/notification/mark-read.json?siteId=${encodeURIComponent(siteId)}` +
-    '&markAll=true';
+    `${PLUGIN_SERVICE_BASE}/notification/mark-read.json?siteId=${encodeURIComponent(siteId)}` + '&markAll=true';
   return pluginPost(url);
 }
 
@@ -121,8 +119,7 @@ export interface NotificationPreferences {
 }
 
 export function getNotificationPreferences(siteId: string) {
-  const url =
-    `${PLUGIN_SERVICE_BASE}/notification/preferences/get.json?siteId=${encodeURIComponent(siteId)}`;
+  const url = `${PLUGIN_SERVICE_BASE}/notification/preferences/get.json?siteId=${encodeURIComponent(siteId)}`;
   return pluginGet(url);
 }
 

@@ -440,7 +440,12 @@ const RecycleBinDialog = () => {
         {!loading ? <Chip size="small" label={formatMessage(messages.itemCount, { count: total })} /> : null}
       </Stack>
 
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ mb: 1.5, flexShrink: 0 }} alignItems={{ sm: 'center' }}>
+      <Stack
+        direction={{ xs: 'column', sm: 'row' }}
+        spacing={1.5}
+        sx={{ mb: 1.5, flexShrink: 0 }}
+        alignItems={{ sm: 'center' }}
+      >
         <TextField
           size="small"
           placeholder={formatMessage(messages.filterPlaceholder)}

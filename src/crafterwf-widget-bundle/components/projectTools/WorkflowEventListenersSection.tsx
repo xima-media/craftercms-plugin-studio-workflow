@@ -104,10 +104,7 @@ const messages = defineMessages({
   }
 });
 
-function resolveContentTypeOption(
-  contentType: string,
-  options: ContentTypeOption[]
-): ContentTypeOption {
+function resolveContentTypeOption(contentType: string, options: ContentTypeOption[]): ContentTypeOption {
   const byId = options.find((option) => option.id === contentType);
   if (byId) {
     return byId;
