@@ -58,13 +58,23 @@ plugin_id="$(sed -n 's/^  id:[[:space:]]*\([^[:space:]]*\).*$/\1/p' craftercms-p
 # Anything else a plugin keeps in its tier is a template for the installation, not configuration, and
 # copying it would leave inert clutter in the site. The .keep files only exist to carry the empty
 # folders through git.
+#
+# Files deleted in the plugin are deleted in the site as well, but only below the folders named after
+# the plugin ID, e.g. scripts/rest/plugins/org/rd/plugin/crafterwf. The folders around them are shared
+# with other plugins, whose files a delete there would remove too.
+plugin_path="plugins/${plugin_id//.//}"
+
 copy_tier() {
   local source="$1" target="$2"
   shift 2
-  local folder
+  local folder owned relative
   for folder in "$@"; do
     [ -d "$source/$folder" ] || continue
     rsync --archive --prune-empty-dirs --exclude='.keep' "$source/$folder/" "$target/$folder/"
+    while IFS= read -r -d '' owned; do
+      relative="${owned#"$source/"}"
+      rsync --archive --prune-empty-dirs --delete --exclude='.keep' "$owned/" "$target/$relative/"
+    done < <(find "$source/$folder" -type d -path "*/$plugin_path" -print0)
   done
 }
 
