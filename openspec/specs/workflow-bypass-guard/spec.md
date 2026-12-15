@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Legt fest, wann der Bypass Guard Studios Dialoge zum Veröffentlichen, Einreichen und Ablehnen für Inhalte in einem aktiven Workflow-Paket abfängt, damit Freigabe und Veröffentlichung über das Board laufen.
+Legt fest, wann der Bypass Guard Studios Dialoge zum Veröffentlichen, Einreichen und Ablehnen für Inhalte in einem Workflow-Paket abfängt, damit Freigabe und Veröffentlichung über das Board laufen.
 
 ## Requirements
 
