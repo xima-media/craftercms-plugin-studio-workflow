@@ -130,7 +130,7 @@ When purged:
 
 ## Test plan
 
-### API (curl / `scripts/run-api-tests.sh`)
+### API
 
 | # | Test | Expected |
 |---|------|----------|

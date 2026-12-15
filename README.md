@@ -121,25 +121,22 @@ Soft-delete sandbox content to `/recyclebin/{uuid}/…` with restore and collisi
 
 ## API testing
 
-curl-based integration tests for plugin REST services:
-
-```bash
-./scripts/run-api-tests.sh --smoke   # read-only GET smoke
-./scripts/run-api-tests.sh           # full suite
-```
-
 Unit tests without a running Studio:
 
 ```bash
 docker compose run --rm webtools npm test               # Vitest, src/test/
-docker compose run --rm webtools npm run test:legacy    # legacy tsx scripts next to the sources
+docker compose run --rm webtools npm run test:legacy    # legacy tsx scripts next to the sources, or ./scripts/run-unit-tests.sh
 ./gradlew test                                          # Spock, test/unit/
 ```
 
-Integration specs against the running Crafter (`test/integration/`, reads the plugin's `.env`, see Development):
+Integration specs against the running Crafter (`test/integration/`, one spec per REST area, reads the plugin's `.env`,
+see Development):
 
 ```bash
-./gradlew integrationTest
+./gradlew integrationTest                                       # all specs
+./gradlew integrationTest --tests '*WorkflowPackageApiSpec'     # a single spec
 ```
 
-Requires a valid `CRAFTER_STUDIO_TOKEN` (or `scripts/.studio-token`) for curl tests. See [scripts/tests/README.md](./scripts/tests/README.md).
+The specs create their own workflow, packages, comments and notifications in the site, all prefixed with
+`cwf-it-<timestamp>`, and remove them afterwards. They do not change site content. They mark all notifications of the
+token's user as read and restore the user's notification preferences. Run them against a local development site only.

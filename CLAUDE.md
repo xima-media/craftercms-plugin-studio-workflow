@@ -169,22 +169,18 @@ curl -s -H "Authorization: Bearer $CRAFTER_API_TOKEN" \
   "$CRAFTER_BASE_URL/studio/api/2/plugin/script/plugins/org/rd/plugin/crafterwf/crafterwf/admin/schema/status?siteId=$CRAFTER_SITE_ID"
 ```
 
-**Alle Endpunkte**, über die curl-Suiten in `scripts/tests/`. Sie bringen eigene Variablennamen mit,
-die aus der `.env` gefüllt werden:
+Jeden Fehler, auch eine unbekannte Workflow- oder Paket-ID, quittiert das Plugin mit HTTP 500 und der Ursache
+im Log, nicht mit 404.
+
+**Alle Endpunkte**, über die Spock-Specs unter `test/integration/`, eine Spec je REST-Bereich. Sie lesen
+die `.env` selbst und legen sich einen eigenen Workflow samt Paketen, Kommentaren und Benachrichtigungen
+in der Site an, alle mit dem Präfix `cwf-it-<Zeitstempel>`, und räumen sie am Ende wieder ab. Inhalte
+der Site ändern sie nicht. Die Benachrichtigungen des Token-Users markieren sie dabei alle als gelesen,
+seine Benachrichtigungs-Einstellungen stellen sie wieder her. Eine einzelne Spec läuft mit `--tests`:
 
 ```bash
-STUDIO_URL="$CRAFTER_BASE_URL" SITE_ID="$CRAFTER_SITE_ID" CRAFTER_STUDIO_TOKEN="$CRAFTER_API_TOKEN" \
-  WORKFLOW_ID=new-workflow ./scripts/run-api-tests.sh --smoke
+./gradlew integrationTest --tests '*WorkflowPackageApiSpec'
 ```
-
-`WORKFLOW_ID` muss mitgegeben werden, weil der Default `editorial` aus der Upstream-Umgebung stammt.
-Welche Definitionen die Site kennt, sagt `admin/workflow/list`. Eine unbekannte ID quittiert das
-Plugin mit HTTP 500 und `Workflow definition not found` im Log, nicht mit 404.
-
-Die Suiten sind Shell und curl, sie laufen auf dem Host und nicht im Container. Voraussetzung ist
-`jq`, sonst bricht der Runner sofort ab (`sudo apt install jq`). `--smoke` ist lesend, ohne die Option
-laufen auch Mutationen samt Fixtures gegen die Site. Welche Suiten und Optionen es gibt, steht in
-`scripts/tests/README.md` und in `run-all.sh --help`.
 
 **Fehler und Stacktraces:**
 
