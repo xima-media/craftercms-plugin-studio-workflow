@@ -6,18 +6,18 @@
 
 # Dependencies
 node_modules/
-src/node_modules/
-src/packages/*/node_modules/
 
 # Local Studio auth (never commit)
+/.env
 scripts/.studio-token
 .env.local
 
 # Personal feedback notes (never commit)
 feedback.md
 
-# Build output (optional local artifacts)
-src/packages/*/build/
+# Gradle
+/.gradle/
+/build/
 
 # Personal analysis notes (local only)
 analyse/

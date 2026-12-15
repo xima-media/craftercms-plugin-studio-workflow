@@ -1,26 +1,48 @@
 {
-  "name": "authoring-crafterwf-plugin",
+  "name": "crafterwf",
   "version": "1.0.0",
-  "main": "index.js",
-  "repository": "",
-  "author": "craftercms",
-  "license": "MIT",
   "private": true,
-  "packageManager": "yarn@3.2.2",
-  "workspaces": [
-    "packages/crafterwf-board-components",
-    "packages/crafterwf-app"
-  ],
+  "license": "MIT",
+  "type": "module",
   "scripts": {
-    "w:prettier": "yarn prettier --write './packages/**/*.{ts,tsx}'",
-    "dist": "yarn workspace crafterwf-board-components dist && yarn workspace crafterwf-app dist",
-    "dist:deploy": "PLUGIN_DEPLOY_PATH=../../../authoring/static-assets/plugins/org/rd/plugin/crafterwf/apps/crafterwf yarn dist",
-    "test:unit": "yarn workspace crafterwf-board-components test:unit"
+    "build": "vite build --mode widget-bundle && vite build --mode preview-link",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:legacy": "tsx crafterwf-widget-bundle/i18n/translations.test.ts && tsx crafterwf-widget-bundle/utils/attachmentUtils.test.ts && tsx crafterwf-widget-bundle/stepActions.test.ts && tsx crafterwf-widget-bundle/components/projectTools/workflowFlowEdges.test.ts && tsx crafterwf-widget-bundle/utils/boardDropIndex.test.ts && tsx crafterwf-widget-bundle/boardFilters.test.ts && tsx crafterwf-widget-bundle/utils/dateTimeFormatting.test.ts",
+    "format": "prettier --write crafterwf-widget-bundle crafterwf-preview-link test vite.config.ts prettier.config.js",
+    "format:check": "prettier --check crafterwf-widget-bundle crafterwf-preview-link test vite.config.ts prettier.config.js"
   },
-  "resolutions": {
-    "webpack-dev-server": "^5.2.1"
+  "devDependencies": {
+    "@craftercms/studio-ui": "~5.0.4",
+    "@formatjs/cli": "^6.23.4",
+    "@mui/icons-material": "~7.3.11",
+    "@mui/lab": "7.0.1-beta.25",
+    "@mui/material": "~7.3.11",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^24.19.5",
+    "@types/react": "~19.2.18",
+    "@types/react-dom": "~19.2.7",
+    "@xyflow/react": "^12.12.1",
+    "jsdom": "^29.1.1",
+    "prettier": "^3.10.3",
+    "react": "~19.2.9",
+    "react-beautiful-dnd": "^13.1.1",
+    "react-dom": "~19.2.9",
+    "react-intl": "^8.1.4",
+    "react-redux": "^9.3.1",
+    "react-router-dom": "^6.30.6",
+    "redux": "^5.0.1",
+    "rxjs": "^7.8.2",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.3",
+    "vitest": "^5.1.2"
   },
-  "dependencies": {
-    "prettier": "^2.5.1"
+  "overrides": {
+    "react-beautiful-dnd": {
+      "react": "$react",
+      "react-dom": "$react-dom"
+    }
   }
 }

@@ -249,7 +249,7 @@ class NotificationEmailService {
 
     /**
      * Maps a sandbox content path to the Studio preview {@code page} query param
-     * (same rules as crafterwf-app preview handler).
+     * (same rules as the preview handler of the preview link page).
      */
     private static String contentPathToPreviewPage(String contentPath) {
         if (!contentPath?.trim()) {

@@ -2,7 +2,7 @@ import * as React from 'react';
 import { useEffect, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { Box, Container, Stack, Typography } from '@mui/material';
-import { HashRouter, Route, Switch } from 'react-router-dom';
+import { HashRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { showEditDialog, showPreviewDialog } from '@craftercms/studio-ui/state/actions/dialogs';
 import { useSelection } from '@craftercms/studio-ui/hooks/useSelection';
 import { isImage } from '@craftercms/studio-ui/utils/content';
@@ -76,10 +76,14 @@ function CrafterWfAppPage(props) {
   );
 }
 
-function Preview(props) {
-  const {
-    location: { search }
-  } = props;
+/**
+ * Opens the content item named in the link's query (`contentId`, `siteId`): pages in Studio's preview, components
+ * and level descriptors in the edit dialog, everything else in the preview dialog.
+ *
+ * @returns the status page, showing the progress or why the item cannot be opened.
+ */
+function Preview() {
+  const { search } = useLocation();
 
   const searchArgs = new URLSearchParams(search);
   const contentId = searchArgs.get('contentId');
@@ -115,13 +119,22 @@ function Index() {
   );
 }
 
+/**
+ * Landing page of the workflow's deep links, routing `#/preview` to the content preview and the bare hash to a hint.
+ *
+ * @returns the hash router with both routes.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 function App() {
   return (
     <HashRouter>
-      <Switch>
-        <Route path="/preview/:arg1?" component={Preview} />
-        <Route path="/" exact component={Index} />
-      </Switch>
+      <Routes>
+        <Route path="/preview/:arg1?" element={<Preview />} />
+        <Route path="/" element={<Index />} />
+      </Routes>
     </HashRouter>
   );
 }

@@ -1,1 +1,711 @@
-const e=craftercms.libs.React,{useState:t,useEffect:n}=craftercms.libs.React,r=craftercms.libs.React&&Object.prototype.hasOwnProperty.call(craftercms.libs.React,"default")?craftercms.libs.React.default:craftercms.libs.React,{createRoot:o}=craftercms.libs.ReactDOMClient,{CrafterCMSNextBridge:i}=craftercms.components,{useSelector:a,useDispatch:c}=craftercms.libs.ReactRedux,{Container:s,Stack:u,Box:f,Typography:l}=craftercms.libs.MaterialUI,{createAction:p}=craftercms.libs.ReduxToolkit,{isImage:h}=craftercms.utils.content,{fetchSandboxItem:d}=craftercms.services.content;function m(e,t){return m=Object.setPrototypeOf?Object.setPrototypeOf.bind():function(e,t){return e.__proto__=t,e},m(e,t)}function y(e,t){e.prototype=Object.create(t.prototype),e.prototype.constructor=e,m(e,t)}var v={exports:{}};function g(){}function b(){}b.resetWarningCache=g;function x(){return x=Object.assign?Object.assign.bind():function(e){for(var t=1;t<arguments.length;t++){var n=arguments[t];for(var r in n)Object.prototype.hasOwnProperty.call(n,r)&&(e[r]=n[r])}return e},x.apply(this,arguments)}function w(e){return"/"===e.charAt(0)}function S(e,t){for(var n=t,r=n+1,o=e.length;r<o;n+=1,r+=1)e[n]=e[r];e.pop()}v.exports=function(){function e(e,t,n,r,o,i){if("SECRET_DO_NOT_PASS_THIS_OR_YOU_WILL_BE_FIRED"!==i){var a=new Error("Calling PropTypes validators directly is not supported by the `prop-types` package. Use PropTypes.checkPropTypes() to call them. Read more at http://fb.me/use-check-prop-types");throw a.name="Invariant Violation",a}}function t(){return e}e.isRequired=e;var n={array:e,bigint:e,bool:e,func:e,number:e,object:e,string:e,symbol:e,any:e,arrayOf:t,element:e,elementType:e,instanceOf:t,node:e,objectOf:t,oneOf:t,oneOfType:t,shape:t,exact:t,checkPropTypes:b,resetWarningCache:g};return n.PropTypes=n,n}();var E="Invariant failed";function C(e,t){if(!e)throw new Error(E)}function $(e){return"/"===e.charAt(0)?e:"/"+e}function O(e){return"/"===e.charAt(0)?e.substr(1):e}function P(e,t){return function(e,t){return 0===e.toLowerCase().indexOf(t.toLowerCase())&&-1!=="/?#".indexOf(e.charAt(t.length))}(e,t)?e.substr(t.length):e}function R(e){return"/"===e.charAt(e.length-1)?e.slice(0,-1):e}function _(e){var t=e.pathname,n=e.search,r=e.hash,o=t||"/";return n&&"?"!==n&&(o+="?"===n.charAt(0)?n:"?"+n),r&&"#"!==r&&(o+="#"===r.charAt(0)?r:"#"+r),o}function A(e,t,n,r){var o;"string"==typeof e?(o=function(e){var t=e||"/",n="",r="",o=t.indexOf("#");-1!==o&&(r=t.substr(o),t=t.substr(0,o));var i=t.indexOf("?");return-1!==i&&(n=t.substr(i),t=t.substr(0,i)),{pathname:t,search:"?"===n?"":n,hash:"#"===r?"":r}}(e),o.state=t):(void 0===(o=x({},e)).pathname&&(o.pathname=""),o.search?"?"!==o.search.charAt(0)&&(o.search="?"+o.search):o.search="",o.hash?"#"!==o.hash.charAt(0)&&(o.hash="#"+o.hash):o.hash="",void 0!==t&&void 0===o.state&&(o.state=t));try{o.pathname=decodeURI(o.pathname)}catch(e){throw e instanceof URIError?new URIError('Pathname "'+o.pathname+'" could not be decoded. This is likely caused by an invalid percent-encoding.'):e}return n&&(o.key=n),r?o.pathname?"/"!==o.pathname.charAt(0)&&(o.pathname=function(e,t){void 0===t&&(t="");var n,r=e&&e.split("/")||[],o=t&&t.split("/")||[],i=e&&w(e),a=t&&w(t),c=i||a;if(e&&w(e)?o=r:r.length&&(o.pop(),o=o.concat(r)),!o.length)return"/";if(o.length){var s=o[o.length-1];n="."===s||".."===s||""===s}else n=!1;for(var u=0,f=o.length;f>=0;f--){var l=o[f];"."===l?S(o,f):".."===l?(S(o,f),u++):u&&(S(o,f),u--)}if(!c)for(;u--;u)o.unshift("..");!c||""===o[0]||o[0]&&w(o[0])||o.unshift("");var p=o.join("/");return n&&"/"!==p.substr(-1)&&(p+="/"),p}(o.pathname,r.pathname)):o.pathname=r.pathname:o.pathname||(o.pathname="/"),o}function T(){var e=null;var t=[];return{setPrompt:function(t){return e=t,function(){e===t&&(e=null)}},confirmTransitionTo:function(t,n,r,o){if(null!=e){var i="function"==typeof e?e(t,n):e;"string"==typeof i?"function"==typeof r?r(i,o):o(!0):o(!1!==i)}else o(!0)},appendListener:function(e){var n=!0;function r(){n&&e.apply(void 0,arguments)}return t.push(r),function(){n=!1,t=t.filter((function(e){return e!==r}))}},notifyListeners:function(){for(var e=arguments.length,n=new Array(e),r=0;r<e;r++)n[r]=arguments[r];t.forEach((function(e){return e.apply(void 0,n)}))}}}var j=!("undefined"==typeof window||!window.document||!window.document.createElement);function M(e,t){t(window.confirm(e))}var I={hashbang:{encodePath:function(e){return"!"===e.charAt(0)?e:"!/"+O(e)},decodePath:function(e){return"!"===e.charAt(0)?e.substr(1):e}},noslash:{encodePath:O,decodePath:$},slash:{encodePath:$,decodePath:$}};function k(e){var t=e.indexOf("#");return-1===t?e:e.slice(0,t)}function L(){var e=window.location.href,t=e.indexOf("#");return-1===t?"":e.substring(t+1)}function U(e){window.location.replace(k(window.location.href)+"#"+e)}function B(e){void 0===e&&(e={}),j||C(!1);var t=window.history;window.navigator.userAgent.indexOf("Firefox");var n=e,r=n.getUserConfirmation,o=void 0===r?M:r,i=n.hashType,a=void 0===i?"slash":i,c=e.basename?R($(e.basename)):"",s=I[a],u=s.encodePath,f=s.decodePath;function l(){var e=f(L());return c&&(e=P(e,c)),A(e)}var p=T();function h(e){x(W,e),W.length=t.length,p.notifyListeners(W.location,W.action)}var d=!1,m=null;function y(){var e=L(),t=u(e);if(e!==t)U(t);else{var n=l(),r=W.location;if(!d&&function(e,t){return e.pathname===t.pathname&&e.search===t.search&&e.hash===t.hash}(r,n))return;if(m===_(n))return;m=null,function(e){if(d)d=!1,h();else{var t="POP";p.confirmTransitionTo(e,t,o,(function(n){n?h({action:t,location:e}):function(e){var t=W.location,n=w.lastIndexOf(_(t));-1===n&&(n=0);var r=w.lastIndexOf(_(e));-1===r&&(r=0);var o=n-r;o&&(d=!0,S(o))}(e)}))}}(n)}}var v=L(),g=u(v);v!==g&&U(g);var b=l(),w=[_(b)];function S(e){t.go(e)}var E=0;function O(e){1===(E+=e)&&1===e?window.addEventListener("hashchange",y):0===E&&window.removeEventListener("hashchange",y)}var B=!1;var W={length:t.length,action:"POP",location:b,createHref:function(e){var t=document.querySelector("base"),n="";return t&&t.getAttribute("href")&&(n=k(window.location.href)),n+"#"+u(c+_(e))},push:function(e,t){var n="PUSH",r=A(e,void 0,void 0,W.location);p.confirmTransitionTo(r,n,o,(function(e){if(e){var t=_(r),o=u(c+t);if(L()!==o){m=t,function(e){window.location.hash=e}(o);var i=w.lastIndexOf(_(W.location)),a=w.slice(0,i+1);a.push(t),w=a,h({action:n,location:r})}else h()}}))},replace:function(e,t){var n="REPLACE",r=A(e,void 0,void 0,W.location);p.confirmTransitionTo(r,n,o,(function(e){if(e){var t=_(r),o=u(c+t);L()!==o&&(m=t,U(o));var i=w.indexOf(_(W.location));-1!==i&&(w[i]=t),h({action:n,location:r})}}))},go:S,goBack:function(){S(-1)},goForward:function(){S(1)},block:function(e){void 0===e&&(e=!1);var t=p.setPrompt(e);return B||(O(1),B=!0),function(){return B&&(B=!1,O(-1)),t()}},listen:function(e){var t=p.appendListener(e);return O(1),function(){O(-1),t()}}};return W}function W(){return W=Object.assign?Object.assign.bind():function(e){for(var t=1;t<arguments.length;t++){var n=arguments[t];for(var r in n)Object.prototype.hasOwnProperty.call(n,r)&&(e[r]=n[r])}return e},W.apply(this,arguments)}var D={exports:{}},F=Array.isArray||function(e){return"[object Array]"==Object.prototype.toString.call(e)};D.exports=Q,D.exports.parse=V,D.exports.compile=function(e,t){return H(V(e,t),t)},D.exports.tokensToFunction=H,D.exports.tokensToRegExp=Y;var N=new RegExp(["(\\\\.)","([\\/.])?(?:(?:\\:(\\w+)(?:\\(((?:\\\\.|[^\\\\()])+)\\))?|\\(((?:\\\\.|[^\\\\()])+)\\))([+*?])?|(\\*))"].join("|"),"g");function V(e,t){for(var n,r=[],o=0,i=0,a="",c=t&&t.delimiter||"/";null!=(n=N.exec(e));){var s=n[0],u=n[1],f=n.index;if(a+=e.slice(i,f),i=f+s.length,u)a+=u[1];else{var l=e[i],p=n[2],h=n[3],d=n[4],m=n[5],y=n[6],v=n[7];a&&(r.push(a),a="");var g=null!=p&&null!=l&&l!==p,b="+"===y||"*"===y,x="?"===y||"*"===y,w=n[2]||c,S=d||m;r.push({name:h||o++,prefix:p||"",delimiter:w,optional:x,repeat:b,partial:g,asterisk:!!v,pattern:S?K(S):v?".*":"[^"+q(w)+"]+?"})}}return i<e.length&&(a+=e.substr(i)),a&&r.push(a),r}function z(e){return encodeURI(e).replace(/[\/?#]/g,(function(e){return"%"+e.charCodeAt(0).toString(16).toUpperCase()}))}function H(e,t){for(var n=new Array(e.length),r=0;r<e.length;r++)"object"==typeof e[r]&&(n[r]=new RegExp("^(?:"+e[r].pattern+")$",J(t)));return function(t,r){for(var o="",i=t||{},a=(r||{}).pretty?z:encodeURIComponent,c=0;c<e.length;c++){var s=e[c];if("string"!=typeof s){var u,f=i[s.name];if(null==f){if(s.optional){s.partial&&(o+=s.prefix);continue}throw new TypeError('Expected "'+s.name+'" to be defined')}if(F(f)){if(!s.repeat)throw new TypeError('Expected "'+s.name+'" to not repeat, but received `'+JSON.stringify(f)+"`");if(0===f.length){if(s.optional)continue;throw new TypeError('Expected "'+s.name+'" to not be empty')}for(var l=0;l<f.length;l++){if(u=a(f[l]),!n[c].test(u))throw new TypeError('Expected all "'+s.name+'" to match "'+s.pattern+'", but received `'+JSON.stringify(u)+"`");o+=(0===l?s.prefix:s.delimiter)+u}}else{if(u=s.asterisk?encodeURI(f).replace(/[?#]/g,(function(e){return"%"+e.charCodeAt(0).toString(16).toUpperCase()})):a(f),!n[c].test(u))throw new TypeError('Expected "'+s.name+'" to match "'+s.pattern+'", but received "'+u+'"');o+=s.prefix+u}}else o+=s}return o}}function q(e){return e.replace(/([.+*?=^!:${}()[\]|\/\\])/g,"\\$1")}function K(e){return e.replace(/([=!:$\/()])/g,"\\$1")}function G(e,t){return e.keys=t,e}function J(e){return e&&e.sensitive?"":"i"}function Y(e,t,n){F(t)||(n=t||n,t=[]);for(var r=(n=n||{}).strict,o=!1!==n.end,i="",a=0;a<e.length;a++){var c=e[a];if("string"==typeof c)i+=q(c);else{var s=q(c.prefix),u="(?:"+c.pattern+")";t.push(c),c.repeat&&(u+="(?:"+s+u+")*"),i+=u=c.optional?c.partial?s+"("+u+")?":"(?:"+s+"("+u+"))?":s+"("+u+")"}}var f=q(n.delimiter||"/"),l=i.slice(-f.length)===f;return r||(i=(l?i.slice(0,-f.length):i)+"(?:"+f+"(?=$))?"),i+=o?"$":r&&l?"":"(?="+f+"|$)",G(new RegExp("^"+i,J(n)),t)}function Q(e,t,n){return F(t)||(n=t||n,t=[]),n=n||{},e instanceof RegExp?function(e,t){var n=e.source.match(/\((?!\?)/g);if(n)for(var r=0;r<n.length;r++)t.push({name:r,prefix:null,delimiter:null,optional:!1,repeat:!1,partial:!1,asterisk:!1,pattern:null});return G(e,t)}(e,t):F(e)?function(e,t,n){for(var r=[],o=0;o<e.length;o++)r.push(Q(e[o],t,n).source);return G(new RegExp("(?:"+r.join("|")+")",J(n)),t)}(e,t,n):function(e,t,n){return Y(V(e,n),t,n)}(e,t,n)}var X={},Z="function"==typeof Symbol&&Symbol.for,ee=Z?Symbol.for("react.element"):60103,te=Z?Symbol.for("react.portal"):60106,ne=Z?Symbol.for("react.fragment"):60107,re=Z?Symbol.for("react.strict_mode"):60108,oe=Z?Symbol.for("react.profiler"):60114,ie=Z?Symbol.for("react.provider"):60109,ae=Z?Symbol.for("react.context"):60110,ce=Z?Symbol.for("react.async_mode"):60111,se=Z?Symbol.for("react.concurrent_mode"):60111,ue=Z?Symbol.for("react.forward_ref"):60112,fe=Z?Symbol.for("react.suspense"):60113,le=Z?Symbol.for("react.suspense_list"):60120,pe=Z?Symbol.for("react.memo"):60115,he=Z?Symbol.for("react.lazy"):60116,de=Z?Symbol.for("react.block"):60121,me=Z?Symbol.for("react.fundamental"):60117,ye=Z?Symbol.for("react.responder"):60118,ve=Z?Symbol.for("react.scope"):60119;function ge(e){if("object"==typeof e&&null!==e){var t=e.$$typeof;switch(t){case ee:switch(e=e.type){case ce:case se:case ne:case oe:case re:case fe:return e;default:switch(e=e&&e.$$typeof){case ae:case ue:case he:case pe:case ie:return e;default:return t}}case te:return t}}}function be(e){return ge(e)===se}X.AsyncMode=ce,X.ConcurrentMode=se,X.ContextConsumer=ae,X.ContextProvider=ie,X.Element=ee,X.ForwardRef=ue,X.Fragment=ne,X.Lazy=he,X.Memo=pe,X.Portal=te,X.Profiler=oe,X.StrictMode=re,X.Suspense=fe,X.isAsyncMode=function(e){return be(e)||ge(e)===ce},X.isConcurrentMode=be,X.isContextConsumer=function(e){return ge(e)===ae},X.isContextProvider=function(e){return ge(e)===ie},X.isElement=function(e){return"object"==typeof e&&null!==e&&e.$$typeof===ee},X.isForwardRef=function(e){return ge(e)===ue},X.isFragment=function(e){return ge(e)===ne},X.isLazy=function(e){return ge(e)===he},X.isMemo=function(e){return ge(e)===pe},X.isPortal=function(e){return ge(e)===te},X.isProfiler=function(e){return ge(e)===oe},X.isStrictMode=function(e){return ge(e)===re},X.isSuspense=function(e){return ge(e)===fe},X.isValidElementType=function(e){return"string"==typeof e||"function"==typeof e||e===ne||e===se||e===oe||e===re||e===fe||e===le||"object"==typeof e&&null!==e&&(e.$$typeof===he||e.$$typeof===pe||e.$$typeof===ie||e.$$typeof===ae||e.$$typeof===ue||e.$$typeof===me||e.$$typeof===ye||e.$$typeof===ve||e.$$typeof===de)},X.typeOf=ge;var xe={exports:{}},we={},Se="function"==typeof Symbol&&Symbol.for,Ee=Se?Symbol.for("react.element"):60103,Ce=Se?Symbol.for("react.portal"):60106,$e=Se?Symbol.for("react.fragment"):60107,Oe=Se?Symbol.for("react.strict_mode"):60108,Pe=Se?Symbol.for("react.profiler"):60114,Re=Se?Symbol.for("react.provider"):60109,_e=Se?Symbol.for("react.context"):60110,Ae=Se?Symbol.for("react.async_mode"):60111,Te=Se?Symbol.for("react.concurrent_mode"):60111,je=Se?Symbol.for("react.forward_ref"):60112,Me=Se?Symbol.for("react.suspense"):60113,Ie=Se?Symbol.for("react.suspense_list"):60120,ke=Se?Symbol.for("react.memo"):60115,Le=Se?Symbol.for("react.lazy"):60116,Ue=Se?Symbol.for("react.block"):60121,Be=Se?Symbol.for("react.fundamental"):60117,We=Se?Symbol.for("react.responder"):60118,De=Se?Symbol.for("react.scope"):60119;function Fe(e){if("object"==typeof e&&null!==e){var t=e.$$typeof;switch(t){case Ee:switch(e=e.type){case Ae:case Te:case $e:case Pe:case Oe:case Me:return e;default:switch(e=e&&e.$$typeof){case _e:case je:case Le:case ke:case Re:return e;default:return t}}case Ce:return t}}}function Ne(e){return Fe(e)===Te}we.AsyncMode=Ae,we.ConcurrentMode=Te,we.ContextConsumer=_e,we.ContextProvider=Re,we.Element=Ee,we.ForwardRef=je,we.Fragment=$e,we.Lazy=Le,we.Memo=ke,we.Portal=Ce,we.Profiler=Pe,we.StrictMode=Oe,we.Suspense=Me,we.isAsyncMode=function(e){return Ne(e)||Fe(e)===Ae},we.isConcurrentMode=Ne,we.isContextConsumer=function(e){return Fe(e)===_e},we.isContextProvider=function(e){return Fe(e)===Re},we.isElement=function(e){return"object"==typeof e&&null!==e&&e.$$typeof===Ee},we.isForwardRef=function(e){return Fe(e)===je},we.isFragment=function(e){return Fe(e)===$e},we.isLazy=function(e){return Fe(e)===Le},we.isMemo=function(e){return Fe(e)===ke},we.isPortal=function(e){return Fe(e)===Ce},we.isProfiler=function(e){return Fe(e)===Pe},we.isStrictMode=function(e){return Fe(e)===Oe},we.isSuspense=function(e){return Fe(e)===Me},we.isValidElementType=function(e){return"string"==typeof e||"function"==typeof e||e===$e||e===Te||e===Pe||e===Oe||e===Me||e===Ie||"object"==typeof e&&null!==e&&(e.$$typeof===Le||e.$$typeof===ke||e.$$typeof===Re||e.$$typeof===_e||e.$$typeof===je||e.$$typeof===Be||e.$$typeof===We||e.$$typeof===De||e.$$typeof===Ue)},we.typeOf=Fe;var Ve=xe.exports=we,ze={};ze[Ve.ForwardRef]={$$typeof:!0,render:!0,defaultProps:!0,displayName:!0,propTypes:!0},ze[Ve.Memo]={$$typeof:!0,compare:!0,defaultProps:!0,displayName:!0,propTypes:!0,type:!0};var He="undefined"!=typeof globalThis?globalThis:"undefined"!=typeof window?window:"undefined"!=typeof global?global:{};function qe(e){var t=[];return{on:function(e){t.push(e)},off:function(e){t=t.filter((function(t){return t!==e}))},get:function(){return e},set:function(n,r){e=n,t.forEach((function(t){return t(e,r)}))}}}var Ke=r.createContext||function(e,t){var n,o,i,a="__create-react-context-"+((He[i="__global_unique_id__"]=(He[i]||0)+1)+"__"),c=function(e){function n(){for(var t,n=arguments.length,r=new Array(n),o=0;o<n;o++)r[o]=arguments[o];return(t=e.call.apply(e,[this].concat(r))||this).emitter=qe(t.props.value),t}y(n,e);var r=n.prototype;return r.getChildContext=function(){var e;return(e={})[a]=this.emitter,e},r.componentWillReceiveProps=function(e){if(this.props.value!==e.value){var n,r=this.props.value,o=e.value;!function(e,t){return e===t?0!==e||1/e==1/t:e!=e&&t!=t}(r,o)?(n="function"==typeof t?t(r,o):1073741823,0!==(n|=0)&&this.emitter.set(e.value,n)):n=0}},r.render=function(){return this.props.children},n}(r.Component);c.childContextTypes=((n={})[a]=v.exports.object.isRequired,n);var s=function(t){function n(){for(var e,n=arguments.length,r=new Array(n),o=0;o<n;o++)r[o]=arguments[o];return(e=t.call.apply(t,[this].concat(r))||this).observedBits=void 0,e.state={value:e.getValue()},e.onUpdate=function(t,n){0!=((0|e.observedBits)&n)&&e.setState({value:e.getValue()})},e}y(n,t);var r=n.prototype;return r.componentWillReceiveProps=function(e){var t=e.observedBits;this.observedBits=null==t?1073741823:t},r.componentDidMount=function(){this.context[a]&&this.context[a].on(this.onUpdate);var e=this.props.observedBits;this.observedBits=null==e?1073741823:e},r.componentWillUnmount=function(){this.context[a]&&this.context[a].off(this.onUpdate)},r.getValue=function(){return this.context[a]?this.context[a].get():e},r.render=function(){return(e=this.props.children,Array.isArray(e)?e[0]:e)(this.state.value);var e},n}(r.Component);return s.contextTypes=((o={})[a]=v.exports.object,o),{Provider:c,Consumer:s}},Ge=function(e){var t=Ke();return t.displayName=e,t},Je=Ge("Router-History"),Ye=Ge("Router"),Qe=function(e){function t(t){var n;return(n=e.call(this,t)||this).state={location:t.history.location},n._isMounted=!1,n._pendingLocation=null,t.staticContext||(n.unlisten=t.history.listen((function(e){n._pendingLocation=e}))),n}y(t,e),t.computeRootMatch=function(e){return{path:"/",url:"/",params:{},isExact:"/"===e}};var n=t.prototype;return n.componentDidMount=function(){var e=this;this._isMounted=!0,this.unlisten&&this.unlisten(),this.props.staticContext||(this.unlisten=this.props.history.listen((function(t){e._isMounted&&e.setState({location:t})}))),this._pendingLocation&&this.setState({location:this._pendingLocation})},n.componentWillUnmount=function(){this.unlisten&&(this.unlisten(),this._isMounted=!1,this._pendingLocation=null)},n.render=function(){return r.createElement(Ye.Provider,{value:{history:this.props.history,location:this.state.location,match:t.computeRootMatch(this.state.location.pathname),staticContext:this.props.staticContext}},r.createElement(Je.Provider,{children:this.props.children||null,value:this.props.history}))},t}(r.Component);r.Component,r.Component;var Xe={},Ze=0;function et(e,t){void 0===t&&(t={}),("string"==typeof t||Array.isArray(t))&&(t={path:t});var n=t,r=n.path,o=n.exact,i=void 0!==o&&o,a=n.strict,c=void 0!==a&&a,s=n.sensitive,u=void 0!==s&&s;return[].concat(r).reduce((function(t,n){if(!n&&""!==n)return null;if(t)return t;var r=function(e,t){var n=""+t.end+t.strict+t.sensitive,r=Xe[n]||(Xe[n]={});if(r[e])return r[e];var o=[],i={regexp:D.exports(e,o,t),keys:o};return Ze<1e4&&(r[e]=i,Ze++),i}(n,{end:i,strict:c,sensitive:u}),o=r.regexp,a=r.keys,s=o.exec(e);if(!s)return null;var f=s[0],l=s.slice(1),p=e===f;return i&&!p?null:{path:n,url:"/"===n&&""===f?"/":f,isExact:p,params:a.reduce((function(e,t,n){return e[t.name]=l[n],e}),{})}}),null)}var tt=function(e){function t(){return e.apply(this,arguments)||this}return y(t,e),t.prototype.render=function(){var e=this;return r.createElement(Ye.Consumer,null,(function(t){t||C(!1);var n=e.props.location||t.location,o=W({},t,{location:n,match:e.props.computedMatch?e.props.computedMatch:e.props.path?et(n.pathname,e.props):t.match}),i=e.props,a=i.children,c=i.component,s=i.render;return Array.isArray(a)&&function(e){return 0===r.Children.count(e)}(a)&&(a=null),r.createElement(Ye.Provider,{value:o},o.match?a?"function"==typeof a?a(o):a:c?r.createElement(c,o):s?s(o):null:"function"==typeof a?a(o):null)}))},t}(r.Component);r.Component;var nt=function(e){function t(){return e.apply(this,arguments)||this}return y(t,e),t.prototype.render=function(){var e=this;return r.createElement(Ye.Consumer,null,(function(t){t||C(!1);var n,o,i=e.props.location||t.location;return r.Children.forEach(e.props.children,(function(e){if(null==o&&r.isValidElement(e)){n=e;var a=e.props.path||e.props.from;o=a?et(i.pathname,W({},e.props,{path:a})):t.match}})),o?r.cloneElement(n,{location:i,computedMatch:o}):null}))},t}(r.Component);function rt(e,t){return rt=Object.setPrototypeOf?Object.setPrototypeOf.bind():function(e,t){return e.__proto__=t,e},rt(e,t)}function ot(e,t){e.prototype=Object.create(t.prototype),e.prototype.constructor=e,rt(e,t)}function it(){return it=Object.assign?Object.assign.bind():function(e){for(var t=1;t<arguments.length;t++){var n=arguments[t];for(var r in n)Object.prototype.hasOwnProperty.call(n,r)&&(e[r]=n[r])}return e},it.apply(this,arguments)}function at(e,t){if(null==e)return{};var n,r,o={},i=Object.keys(e);for(r=0;r<i.length;r++)n=i[r],t.indexOf(n)>=0||(o[n]=e[n]);return o}r.useContext,r.Component;var ct=function(e){function t(){for(var t,n=arguments.length,r=new Array(n),o=0;o<n;o++)r[o]=arguments[o];return(t=e.call.apply(e,[this].concat(r))||this).history=B(t.props),t}return ot(t,e),t.prototype.render=function(){return r.createElement(Qe,{history:this.history,children:this.props.children})},t}(r.Component),st=function(e,t){return"function"==typeof e?e(t):e},ut=function(e,t){return"string"==typeof e?A(e,null,null,t):e},ft=function(e){return e},lt=r.forwardRef;void 0===lt&&(lt=ft);var pt=lt((function(e,t){var n=e.innerRef,o=e.navigate,i=e.onClick,a=at(e,["innerRef","navigate","onClick"]),c=a.target,s=it({},a,{onClick:function(e){try{i&&i(e)}catch(t){throw e.preventDefault(),t}e.defaultPrevented||0!==e.button||c&&"_self"!==c||function(e){return!!(e.metaKey||e.altKey||e.ctrlKey||e.shiftKey)}(e)||(e.preventDefault(),o())}});return s.ref=ft!==lt&&t||n,r.createElement("a",s)})),ht=lt((function(e,t){var n=e.component,o=void 0===n?pt:n,i=e.replace,a=e.to,c=e.innerRef,s=at(e,["component","replace","to","innerRef"]);return r.createElement(Ye.Consumer,null,(function(e){e||C(!1);var n=e.history,u=ut(st(a,e.location),e.location),f=u?n.createHref(u):"",l=it({},s,{href:f,navigate:function(){var t=st(a,e.location),r=_(e.location)===_(ut(t));(i||r?n.replace:n.push)(t)}});return ft!==lt?l.ref=t||c:l.innerRef=c,r.createElement(o,l)}))})),dt=function(e){return e},mt=r.forwardRef;void 0===mt&&(mt=dt),mt((function(e,t){var n=e["aria-current"],o=void 0===n?"page":n,i=e.activeClassName,a=void 0===i?"active":i,c=e.activeStyle,s=e.className,u=e.exact,f=e.isActive,l=e.location,p=e.sensitive,h=e.strict,d=e.style,m=e.to,y=e.innerRef,v=at(e,["aria-current","activeClassName","activeStyle","className","exact","isActive","location","sensitive","strict","style","to","innerRef"]);return r.createElement(Ye.Consumer,null,(function(e){e||C(!1);var n=l||e.location,i=ut(st(m,n),n),g=i.pathname,b=g&&g.replace(/([.+*?=^!:${}()[\]|/\\])/g,"\\$1"),x=b?et(n.pathname,{path:b,exact:u,sensitive:p,strict:h}):null,w=!!(f?f(x,n):x),S="function"==typeof s?s(w):s,E="function"==typeof d?d(w):d;w&&(S=function(){for(var e=arguments.length,t=new Array(e),n=0;n<e;n++)t[n]=arguments[n];return t.filter((function(e){return e})).join(" ")}(S,a),E=it({},E,c));var $=it({"aria-current":w&&o||null,className:S,style:E,to:i},v);return dt!==mt?$.ref=t||y:$.innerRef=y,r.createElement(ht,$)}))}));const yt=p("SHOW_EDIT_DIALOG"),vt=p("SHOW_PREVIEW_DIALOG"),gt=a;function bt(t){return e.createElement(s,{maxWidth:"sm",sx:{py:6,px:2}},e.createElement(u,{spacing:2,alignItems:"center",textAlign:"center"},e.createElement(f,{component:"img",src:"/studio/static-assets/images/content_creation.svg",alt:"",sx:{width:"min(240px, 80%)",opacity:.95}}),e.createElement(l,{variant:"h5",component:"h1",fontWeight:600},"Crafter Workflow"),e.createElement(l,{variant:"body1",color:"text.secondary"},t.message)))}function xt(r){var o=r.location.search,i=new URLSearchParams(o),a=i.get("contentId"),s=i.get("siteId"),u=c(),f=gt((function(e){return e.env.authoringBase})),l=t("We are processing your request :)"),p=l[0],m=l[1];return n((function(){if(s&&a){var e={siteId:s,contentId:a,authoringBase:f,setStatusMessage:m,dispatch:u};d(s,a,{castAsDetailedItem:!0}).subscribe({next:function(t){!function(e,t){var n=t.siteId,r=t.contentId,o=t.authoringBase,i=t.setStatusMessage,a=t.dispatch;if("page"===e.systemType){var c=r.replace("/site/website/","").replace("index.xml","").replace(".xml",".html");window.location.href="/studio/preview#/?page="+c+"&site="+n}else"component"===e.systemType||"levelDescriptor"===e.systemType?a(yt({site:n,path:r,authoringBase:o,readonly:!0})):"asset"===e.systemType?h(e)?a(vt({site:n,type:"image",url:r,authoringBase:o})):r.endsWith(".mp4")?a(vt({site:n,type:"video",url:r,authoringBase:o})):a(vt({site:n,type:"editor",url:r,authoringBase:o})):i("Oops, we don't know how to preview this type of content item.")}(t,e)},error:function(){m("Oops! We can't find the content you are looking for.")}})}else m("siteId and contentId are required parameters for preview.")}),[s,a,f,u]),e.createElement(bt,{message:p})}function wt(){return e.createElement(bt,{message:"We don't recognize that URL. Open the board from the Tools panel or use a valid preview link."})}var St=document.createElement("div"),Et=o(St);document.body.appendChild(St),Et.render(e.createElement(i,null,e.createElement((function(){return e.createElement(ct,null,e.createElement(nt,null,e.createElement(tt,{path:"/preview/:arg1?",component:xt}),e.createElement(tt,{path:"/",exact:!0,component:wt})))}),null)));
+const { createRoot: e } = craftercms.libs.ReactDOMClient, { CrafterCMSNextBridge: t } = craftercms.components, n = craftercms.libs.React, { useEffect: r, useState: i } = craftercms.libs.React, { useDispatch: a, useSelector: o } = craftercms.libs.ReactRedux, { Box: s, Container: c, Stack: l, Typography: u } = craftercms.libs.MaterialUI, { createAction: d } = craftercms.libs.ReduxToolkit, { isImage: f } = craftercms.utils.content, { fetchSandboxItem: p } = craftercms.services.content, { jsx: m, jsxs: h } = craftercms.libs.reactJsxRuntime;
+// node_modules/@remix-run/router/dist/router.js
+function g() {
+	return g = Object.assign ? Object.assign.bind() : function(e) {
+		for (var t = 1; t < arguments.length; t++) {
+			var n = arguments[t];
+			for (var r in n) ({}).hasOwnProperty.call(n, r) && (e[r] = n[r]);
+		}
+		return e;
+	}, g.apply(null, arguments);
+}
+var _;
+(function(e) {
+	e.Pop = "POP", e.Push = "PUSH", e.Replace = "REPLACE";
+})(_ ||= {});
+var v = "popstate";
+function y(e) {
+	e === void 0 && (e = {});
+	function t(e, t) {
+		let { pathname: n = "/", search: r = "", hash: i = "" } = E(e.location.hash.substr(1));
+		return !n.startsWith("/") && !n.startsWith(".") && (n = "/" + n), w("", {
+			pathname: n,
+			search: r,
+			hash: i
+		}, t.state && t.state.usr || null, t.state && t.state.key || "default");
+	}
+	function n(e, t) {
+		let n = e.document.querySelector("base"), r = "";
+		if (n && n.getAttribute("href")) {
+			let t = e.location.href, n = t.indexOf("#");
+			r = n === -1 ? t : t.slice(0, n);
+		}
+		return r + "#" + (typeof t == "string" ? t : T(t));
+	}
+	function r(e, t) {
+		x(e.pathname.charAt(0) === "/", "relative pathnames are not supported in hash history.push(" + JSON.stringify(t) + ")");
+	}
+	return ee(t, n, r, e);
+}
+function b(e, t) {
+	if (e === !1 || e == null) throw Error(t);
+}
+function x(e, t) {
+	if (!e) {
+		typeof console < "u" && console.warn(t);
+		try {
+			throw Error(t);
+		} catch {}
+	}
+}
+function S() {
+	return Math.random().toString(36).substr(2, 8);
+}
+function C(e, t) {
+	return {
+		usr: e.state,
+		key: e.key,
+		idx: t
+	};
+}
+function w(e, t, n, r) {
+	return n === void 0 && (n = null), g({
+		pathname: typeof e == "string" ? e : e.pathname,
+		search: "",
+		hash: ""
+	}, typeof t == "string" ? E(t) : t, {
+		state: n,
+		key: t && t.key || r || S()
+	});
+}
+function T(e) {
+	let { pathname: t = "/", search: n = "", hash: r = "" } = e;
+	return n && n !== "?" && (t += n.charAt(0) === "?" ? n : "?" + n), r && r !== "#" && (t += r.charAt(0) === "#" ? r : "#" + r), t;
+}
+function E(e) {
+	let t = {};
+	if (e) {
+		let n = e.indexOf("#");
+		n >= 0 && (t.hash = e.substr(n), e = e.substr(0, n));
+		let r = e.indexOf("?");
+		r >= 0 && (t.search = e.substr(r), e = e.substr(0, r)), e && (t.pathname = e);
+	}
+	return t;
+}
+function ee(e, t, n, r) {
+	r === void 0 && (r = {});
+	let { window: i = document.defaultView, v5Compat: a = !1 } = r, o = i.history, s = _.Pop, c = null, l = u();
+	l ?? (l = 0, o.replaceState(g({}, o.state, { idx: l }), ""));
+	function u() {
+		return (o.state || { idx: null }).idx;
+	}
+	function d() {
+		s = _.Pop;
+		let e = u(), t = e == null ? null : e - l;
+		l = e, c && c({
+			action: s,
+			location: h.location,
+			delta: t
+		});
+	}
+	function f(e, t) {
+		s = _.Push;
+		let r = w(h.location, e, t);
+		n && n(r, e), l = u() + 1;
+		let d = C(r, l), f = h.createHref(r);
+		try {
+			o.pushState(d, "", f);
+		} catch (e) {
+			if (e instanceof DOMException && e.name === "DataCloneError") throw e;
+			i.location.assign(f);
+		}
+		a && c && c({
+			action: s,
+			location: h.location,
+			delta: 1
+		});
+	}
+	function p(e, t) {
+		s = _.Replace;
+		let r = w(h.location, e, t);
+		n && n(r, e), l = u();
+		let i = C(r, l), d = h.createHref(r);
+		o.replaceState(i, "", d), a && c && c({
+			action: s,
+			location: h.location,
+			delta: 0
+		});
+	}
+	function m(e) {
+		let t = i.location.origin === "null" ? i.location.href : i.location.origin, n = typeof e == "string" ? e : T(e);
+		return n = n.replace(/ $/, "%20"), b(t, "No window.location.(origin|href) available to create URL for href: " + n), new URL(n, t);
+	}
+	let h = {
+		get action() {
+			return s;
+		},
+		get location() {
+			return e(i, o);
+		},
+		listen(e) {
+			if (c) throw Error("A history only accepts one active listener");
+			return i.addEventListener(v, d), c = e, () => {
+				i.removeEventListener(v, d), c = null;
+			};
+		},
+		createHref(e) {
+			return t(i, e);
+		},
+		createURL: m,
+		encodeLocation(e) {
+			let t = m(e);
+			return {
+				pathname: t.pathname,
+				search: t.search,
+				hash: t.hash
+			};
+		},
+		push: f,
+		replace: p,
+		go(e) {
+			return o.go(e);
+		}
+	};
+	return h;
+}
+var te;
+(function(e) {
+	e.data = "data", e.deferred = "deferred", e.redirect = "redirect", e.error = "error";
+})(te ||= {});
+function ne(e, t, n) {
+	return n === void 0 && (n = "/"), re(e, t, n, !1);
+}
+function re(e, t, n, r) {
+	let i = j((typeof t == "string" ? E(t) : t).pathname || "/", n);
+	if (i == null) return null;
+	let a = D(e);
+	ie(a);
+	let o = null, s = he(i);
+	for (let e = 0; o == null && e < a.length; ++e) o = pe(a[e], s, r);
+	return o;
+}
+function D(e, t, n, r) {
+	t === void 0 && (t = []), n === void 0 && (n = []), r === void 0 && (r = "");
+	let i = (e, i, a) => {
+		let o = {
+			relativePath: a === void 0 ? e.path || "" : a,
+			caseSensitive: e.caseSensitive === !0,
+			childrenIndex: i,
+			route: e
+		};
+		o.relativePath.startsWith("/") && (b(o.relativePath.startsWith(r), "Absolute route path \"" + o.relativePath + "\" nested under path \"" + r + "\" is not valid. An absolute child route path must start with the combined path of all its parent routes."), o.relativePath = o.relativePath.slice(r.length));
+		let s = M([r, o.relativePath]), c = n.concat(o);
+		e.children && e.children.length > 0 && (b(e.index !== !0, "Index routes must not have child routes. Please remove all child routes from route path \"" + s + "\"."), D(e.children, t, c, s)), (e.path != null || e.index) && t.push({
+			path: s,
+			score: de(s, e.index),
+			routesMeta: c
+		});
+	};
+	return e.forEach((e, t) => {
+		var n;
+		if (e.path === "" || !((n = e.path) != null && n.includes("?"))) i(e, t);
+		else for (let n of O(e.path)) i(e, t, n);
+	}), t;
+}
+function O(e) {
+	let t = e.split("/");
+	if (t.length === 0) return [];
+	let [n, ...r] = t, i = n.endsWith("?"), a = n.replace(/\?$/, "");
+	if (r.length === 0) return i ? [a, ""] : [a];
+	let o = O(r.join("/")), s = [];
+	return s.push(...o.map((e) => e === "" ? a : [a, e].join("/"))), i && s.push(...o), s.map((t) => e.startsWith("/") && t === "" ? "/" : t);
+}
+function ie(e) {
+	e.sort((e, t) => e.score === t.score ? fe(e.routesMeta.map((e) => e.childrenIndex), t.routesMeta.map((e) => e.childrenIndex)) : t.score - e.score);
+}
+var ae = /^:[\w-]+$/, oe = 3, se = 2, ce = 1, le = 10, ue = -2, k = (e) => e === "*";
+function de(e, t) {
+	let n = e.split("/"), r = n.length;
+	return n.some(k) && (r += ue), t && (r += se), n.filter((e) => !k(e)).reduce((e, t) => e + (ae.test(t) ? oe : t === "" ? ce : le), r);
+}
+function fe(e, t) {
+	return e.length === t.length && e.slice(0, -1).every((e, n) => e === t[n]) ? e[e.length - 1] - t[t.length - 1] : 0;
+}
+function pe(e, t, n) {
+	n === void 0 && (n = !1);
+	let { routesMeta: r } = e, i = {}, a = "/", o = [];
+	for (let e = 0; e < r.length; ++e) {
+		let s = r[e], c = e === r.length - 1, l = a === "/" ? t : t.slice(a.length) || "/", u = A({
+			path: s.relativePath,
+			caseSensitive: s.caseSensitive,
+			end: c
+		}, l), d = s.route;
+		if (!u && c && n && !r[r.length - 1].route.index && (u = A({
+			path: s.relativePath,
+			caseSensitive: s.caseSensitive,
+			end: !1
+		}, l)), !u) return null;
+		Object.assign(i, u.params), o.push({
+			params: i,
+			pathname: M([a, u.pathname]),
+			pathnameBase: N(M([a, u.pathnameBase])),
+			route: d
+		}), u.pathnameBase !== "/" && (a = M([a, u.pathnameBase]));
+	}
+	return o;
+}
+function A(e, t) {
+	typeof e == "string" && (e = {
+		path: e,
+		caseSensitive: !1,
+		end: !0
+	});
+	let [n, r] = me(e.path, e.caseSensitive, e.end), i = t.match(n);
+	if (!i) return null;
+	let a = i[0], o = a.replace(/(.)\/+$/, "$1"), s = i.slice(1);
+	return {
+		params: r.reduce((e, t, n) => {
+			let { paramName: r, isOptional: i } = t;
+			if (r === "*") {
+				let e = s[n] || "";
+				o = a.slice(0, a.length - e.length).replace(/(.)\/+$/, "$1");
+			}
+			let c = s[n];
+			return e[r] = i && !c ? void 0 : (c || "").replace(/%2F/g, "/"), e;
+		}, {}),
+		pathname: a,
+		pathnameBase: o,
+		pattern: e
+	};
+}
+function me(e, t, n) {
+	t === void 0 && (t = !1), n === void 0 && (n = !0), x(e === "*" || !e.endsWith("*") || e.endsWith("/*"), "Route path \"" + e + "\" will be treated as if it were \"" + e.replace(/\*$/, "/*") + "\" because the `*` character must always follow a `/` in the pattern. To get rid of this warning, please change the route path to \"" + e.replace(/\*$/, "/*") + "\".");
+	let r = [], i = "^" + e.replace(/\/*\*?$/, "").replace(/^\/*/, "/").replace(/[\\.*+^${}|()[\]]/g, "\\$&").replace(/\/:([\w-]+)(\?)?/g, (e, t, n) => (r.push({
+		paramName: t,
+		isOptional: n != null
+	}), n ? "/?([^\\/]+)?" : "/([^\\/]+)"));
+	return e.endsWith("*") ? (r.push({ paramName: "*" }), i += e === "*" || e === "/*" ? "(.*)$" : "(?:\\/(.+)|\\/*)$") : n ? i += "\\/*$" : e !== "" && e !== "/" && (i += "(?:(?=\\/|$))"), [new RegExp(i, t ? void 0 : "i"), r];
+}
+function he(e) {
+	try {
+		return e.split("/").map((e) => decodeURIComponent(e).replace(/\//g, "%2F")).join("/");
+	} catch (t) {
+		return x(!1, "The URL path \"" + e + "\" could not be decoded because it is is a malformed URL segment. This is probably due to a bad percent encoding (" + t + ")."), e;
+	}
+}
+function j(e, t) {
+	if (t === "/") return e;
+	if (!e.toLowerCase().startsWith(t.toLowerCase())) return null;
+	let n = t.endsWith("/") ? t.length - 1 : t.length, r = e.charAt(n);
+	return r && r !== "/" ? null : e.slice(n) || "/";
+}
+var ge = (e) => e.replace(/\/\/+/g, "/"), M = (e) => ge(e.join("/")), N = (e) => e.replace(/\/+$/, "").replace(/^\/*/, "/");
+function P(e) {
+	return e != null && typeof e.status == "number" && typeof e.statusText == "string" && typeof e.internal == "boolean" && "data" in e;
+}
+var F = [
+	"post",
+	"put",
+	"patch",
+	"delete"
+];
+new Set(F);
+var I = ["get", ...F];
+new Set(I);
+// node_modules/react-router-dom/node_modules/react-router/dist/index.js
+function L() {
+	return L = Object.assign ? Object.assign.bind() : function(e) {
+		for (var t = 1; t < arguments.length; t++) {
+			var n = arguments[t];
+			for (var r in n) ({}).hasOwnProperty.call(n, r) && (e[r] = n[r]);
+		}
+		return e;
+	}, L.apply(null, arguments);
+}
+var _e = /*#__PURE__*/ n.createContext(null), ve = /*#__PURE__*/ n.createContext(null), R = /*#__PURE__*/ n.createContext(null), z = /*#__PURE__*/ n.createContext(null), B = /*#__PURE__*/ n.createContext({
+	outlet: null,
+	matches: [],
+	isDataRoute: !1
+}), V = /*#__PURE__*/ n.createContext(null);
+function H() {
+	return n.useContext(z) != null;
+}
+function U() {
+	return !H() && b(!1), n.useContext(z).location;
+}
+function ye(e, t) {
+	return be(e, t);
+}
+function be(e, t, r, i) {
+	!H() && b(!1);
+	let { navigator: a } = n.useContext(R), { matches: o } = n.useContext(B), s = o[o.length - 1], c = s ? s.params : {};
+	s && s.pathname;
+	let l = s ? s.pathnameBase : "/";
+	s && s.route;
+	let u = U(), d;
+	if (t) {
+		var f;
+		let e = typeof t == "string" ? E(t) : t;
+		!(l === "/" || (f = e.pathname) != null && f.startsWith(l)) && b(!1), d = e;
+	} else d = u;
+	let p = d.pathname || "/", m = p;
+	if (l !== "/") {
+		let e = l.replace(/^\//, "").split("/");
+		m = "/" + p.replace(/^\//, "").split("/").slice(e.length).join("/");
+	}
+	let h = ne(e, { pathname: m }), g = Te(h && h.map((e) => Object.assign({}, e, {
+		params: Object.assign({}, c, e.params),
+		pathname: M([l, a.encodeLocation ? a.encodeLocation(e.pathname).pathname : e.pathname]),
+		pathnameBase: e.pathnameBase === "/" ? l : M([l, a.encodeLocation ? a.encodeLocation(e.pathnameBase).pathname : e.pathnameBase])
+	})), o, r, i);
+	return t && g ? /*#__PURE__*/ n.createElement(z.Provider, { value: {
+		location: L({
+			pathname: "/",
+			search: "",
+			hash: "",
+			state: null,
+			key: "default"
+		}, d),
+		navigationType: _.Pop
+	} }, g) : g;
+}
+function xe() {
+	let e = ke(), t = P(e) ? e.status + " " + e.statusText : e instanceof Error ? e.message : JSON.stringify(e), r = e instanceof Error ? e.stack : null;
+	return /*#__PURE__*/ n.createElement(n.Fragment, null, /*#__PURE__*/ n.createElement("h2", null, "Unexpected Application Error!"), /*#__PURE__*/ n.createElement("h3", { style: { fontStyle: "italic" } }, t), r ? /*#__PURE__*/ n.createElement("pre", { style: {
+		padding: "0.5rem",
+		backgroundColor: "rgba(200,200,200, 0.5)"
+	} }, r) : null, null);
+}
+var Se = /*#__PURE__*/ n.createElement(xe, null), Ce = class extends n.Component {
+	constructor(e) {
+		super(e), this.state = {
+			location: e.location,
+			revalidation: e.revalidation,
+			error: e.error
+		};
+	}
+	static getDerivedStateFromError(e) {
+		return { error: e };
+	}
+	static getDerivedStateFromProps(e, t) {
+		return t.location !== e.location || t.revalidation !== "idle" && e.revalidation === "idle" ? {
+			error: e.error,
+			location: e.location,
+			revalidation: e.revalidation
+		} : {
+			error: e.error === void 0 ? t.error : e.error,
+			location: t.location,
+			revalidation: e.revalidation || t.revalidation
+		};
+	}
+	componentDidCatch(e, t) {
+		console.error("React Router caught the following error during render", e, t);
+	}
+	render() {
+		return this.state.error === void 0 ? this.props.children : /*#__PURE__*/ n.createElement(B.Provider, { value: this.props.routeContext }, /*#__PURE__*/ n.createElement(V.Provider, {
+			value: this.state.error,
+			children: this.props.component
+		}));
+	}
+};
+function we(e) {
+	let { routeContext: t, match: r, children: i } = e, a = n.useContext(_e);
+	return a && a.static && a.staticContext && (r.route.errorElement || r.route.ErrorBoundary) && (a.staticContext._deepestRenderedBoundaryId = r.route.id), /*#__PURE__*/ n.createElement(B.Provider, { value: t }, i);
+}
+function Te(e, t, r, i) {
+	if (t === void 0 && (t = []), r === void 0 && (r = null), i === void 0 && (i = null), e == null) {
+		var a;
+		if (!r) return null;
+		if (r.errors) e = r.matches;
+		else if ((a = i) != null && a.v7_partialHydration && t.length === 0 && !r.initialized && r.matches.length > 0) e = r.matches;
+		else return null;
+	}
+	let o = e, s = r?.errors;
+	if (s != null) {
+		let e = o.findIndex((e) => e.route.id && s?.[e.route.id] !== void 0);
+		!(e >= 0) && b(!1), o = o.slice(0, Math.min(o.length, e + 1));
+	}
+	let c = !1, l = -1;
+	if (r && i && i.v7_partialHydration) for (let e = 0; e < o.length; e++) {
+		let t = o[e];
+		if ((t.route.HydrateFallback || t.route.hydrateFallbackElement) && (l = e), t.route.id) {
+			let { loaderData: e, errors: n } = r, i = t.route.loader && e[t.route.id] === void 0 && (!n || n[t.route.id] === void 0);
+			if (t.route.lazy || i) {
+				c = !0, o = l >= 0 ? o.slice(0, l + 1) : [o[0]];
+				break;
+			}
+		}
+	}
+	return o.reduceRight((e, i, a) => {
+		let u, d = !1, f = null, p = null;
+		r && (u = s && i.route.id ? s[i.route.id] : void 0, f = i.route.errorElement || Se, c && (l < 0 && a === 0 ? (Ae("route-fallback", !1, "No `HydrateFallback` element provided to render during initial hydration"), d = !0, p = null) : l === a && (d = !0, p = i.route.hydrateFallbackElement || null)));
+		let m = t.concat(o.slice(0, a + 1)), h = () => {
+			let t;
+			return t = u ? f : d ? p : i.route.Component ? /*#__PURE__*/ n.createElement(i.route.Component, null) : i.route.element ? i.route.element : e, /*#__PURE__*/ n.createElement(we, {
+				match: i,
+				routeContext: {
+					outlet: e,
+					matches: m,
+					isDataRoute: r != null
+				},
+				children: t
+			});
+		};
+		return r && (i.route.ErrorBoundary || i.route.errorElement || a === 0) ? /*#__PURE__*/ n.createElement(Ce, {
+			location: r.location,
+			revalidation: r.revalidation,
+			component: f,
+			error: u,
+			children: h(),
+			routeContext: {
+				outlet: null,
+				matches: m,
+				isDataRoute: !0
+			}
+		}) : h();
+	}, null);
+}
+var W = /*#__PURE__*/ function(e) {
+	return e.UseBlocker = "useBlocker", e.UseLoaderData = "useLoaderData", e.UseActionData = "useActionData", e.UseRouteError = "useRouteError", e.UseNavigation = "useNavigation", e.UseRouteLoaderData = "useRouteLoaderData", e.UseMatches = "useMatches", e.UseRevalidator = "useRevalidator", e.UseNavigateStable = "useNavigate", e.UseRouteId = "useRouteId", e;
+}(W || {});
+function Ee(e) {
+	let t = n.useContext(ve);
+	return !t && b(!1), t;
+}
+function De(e) {
+	let t = n.useContext(B);
+	return !t && b(!1), t;
+}
+function Oe(e) {
+	let t = De(e), n = t.matches[t.matches.length - 1];
+	return !n.route.id && b(!1), n.route.id;
+}
+function ke() {
+	let e = n.useContext(V), t = Ee(W.UseRouteError), r = Oe(W.UseRouteError);
+	return e === void 0 ? t.errors?.[r] : e;
+}
+var G = {};
+function Ae(e, t, n) {
+	!t && !G[e] && (G[e] = !0);
+}
+var K = (e, t, n) => ("" + t + e + n, void 0);
+function je(e, t) {
+	e?.v7_startTransition === void 0 && K("v7_startTransition", "React Router will begin wrapping state updates in `React.startTransition` in v7", "https://reactrouter.com/v6/upgrading/future#v7_starttransition"), e?.v7_relativeSplatPath !== void 0 || t && t.v7_relativeSplatPath !== void 0 || K("v7_relativeSplatPath", "Relative route resolution within Splat routes is changing in v7", "https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath"), t && (t.v7_fetcherPersist === void 0 && K("v7_fetcherPersist", "The persistence behavior of fetchers is changing in v7", "https://reactrouter.com/v6/upgrading/future#v7_fetcherpersist"), t.v7_normalizeFormMethod === void 0 && K("v7_normalizeFormMethod", "Casing of `formMethod` fields is being normalized to uppercase in v7", "https://reactrouter.com/v6/upgrading/future#v7_normalizeformmethod"), t.v7_partialHydration === void 0 && K("v7_partialHydration", "`RouterProvider` hydration behavior is changing in v7", "https://reactrouter.com/v6/upgrading/future#v7_partialhydration"), t.v7_skipActionErrorRevalidation === void 0 && K("v7_skipActionErrorRevalidation", "The revalidation behavior after 4xx/5xx `action` responses is changing in v7", "https://reactrouter.com/v6/upgrading/future#v7_skipactionerrorrevalidation"));
+}
+function q(e) {
+	b(!1);
+}
+function Me(e) {
+	let { basename: t = "/", children: r = null, location: i, navigationType: a = _.Pop, navigator: o, static: s = !1, future: c } = e;
+	H() && b(!1);
+	let l = t.replace(/^\/*/, "/"), u = n.useMemo(() => ({
+		basename: l,
+		navigator: o,
+		static: s,
+		future: L({ v7_relativeSplatPath: !1 }, c)
+	}), [
+		l,
+		c,
+		o,
+		s
+	]);
+	typeof i == "string" && (i = E(i));
+	let { pathname: d = "/", search: f = "", hash: p = "", state: m = null, key: h = "default" } = i, g = n.useMemo(() => {
+		let e = j(d, l);
+		return e == null ? null : {
+			location: {
+				pathname: e,
+				search: f,
+				hash: p,
+				state: m,
+				key: h
+			},
+			navigationType: a
+		};
+	}, [
+		l,
+		d,
+		f,
+		p,
+		m,
+		h,
+		a
+	]);
+	return g == null ? null : /*#__PURE__*/ n.createElement(R.Provider, { value: u }, /*#__PURE__*/ n.createElement(z.Provider, {
+		children: r,
+		value: g
+	}));
+}
+function Ne(e) {
+	let { children: t, location: n } = e;
+	return ye(J(t), n);
+}
+var Pe = /*#__PURE__*/ function(e) {
+	return e[e.pending = 0] = "pending", e[e.success = 1] = "success", e[e.error = 2] = "error", e;
+}(Pe || {});
+new Promise(() => {}), n.Component;
+function J(e, t) {
+	t === void 0 && (t = []);
+	let r = [];
+	return n.Children.forEach(e, (e, i) => {
+		if (!/*#__PURE__*/ n.isValidElement(e)) return;
+		let a = [...t, i];
+		if (e.type === n.Fragment) {
+			r.push.apply(r, J(e.props.children, a));
+			return;
+		}
+		e.type !== q && b(!1), e.props.index && e.props.children && b(!1);
+		let o = {
+			id: e.props.id || a.join("-"),
+			caseSensitive: e.props.caseSensitive,
+			element: e.props.element,
+			Component: e.props.Component,
+			index: e.props.index,
+			path: e.props.path,
+			loader: e.props.loader,
+			action: e.props.action,
+			errorElement: e.props.errorElement,
+			ErrorBoundary: e.props.ErrorBoundary,
+			hasErrorBoundary: e.props.ErrorBoundary != null || e.props.errorElement != null,
+			shouldRevalidate: e.props.shouldRevalidate,
+			handle: e.props.handle,
+			lazy: e.props.lazy
+		};
+		e.props.children && (o.children = J(e.props.children, a)), r.push(o);
+	}), r;
+}
+// node_modules/react-router-dom/dist/index.js
+var Fe = "6";
+try {
+	window.__reactRouterVersion = Fe;
+} catch {}
+var Y = n.startTransition;
+function Ie(e) {
+	let { basename: t, children: r, future: i, window: a } = e, o = n.useRef();
+	o.current ??= y({
+		window: a,
+		v5Compat: !0
+	});
+	let s = o.current, [c, l] = n.useState({
+		action: s.action,
+		location: s.location
+	}), { v7_startTransition: u } = i || {}, d = n.useCallback((e) => {
+		u && Y ? Y(() => l(e)) : l(e);
+	}, [l, u]);
+	return n.useLayoutEffect(() => s.listen(d), [s, d]), n.useEffect(() => je(i), [i]), /*#__PURE__*/ n.createElement(Me, {
+		basename: t,
+		children: r,
+		location: c.location,
+		navigationType: c.action,
+		navigator: s,
+		future: i
+	});
+}
+typeof window < "u" && window.document !== void 0 && window.document.createElement;
+var Le;
+(function(e) {
+	e.UseScrollRestoration = "useScrollRestoration", e.UseSubmit = "useSubmit", e.UseSubmitFetcher = "useSubmitFetcher", e.UseFetcher = "useFetcher", e.useViewTransitionState = "useViewTransitionState";
+})(Le ||= {});
+var X;
+(function(e) {
+	e.UseFetcher = "useFetcher", e.UseFetchers = "useFetchers", e.UseScrollRestoration = "useScrollRestoration";
+})(X ||= {});
+// node_modules/@craftercms/studio-ui/state/actions/dialogs.js
+var Re = /*#__PURE__*/ d("SHOW_EDIT_DIALOG"), Z = /*#__PURE__*/ d("SHOW_PREVIEW_DIALOG"), ze = (e, t) => o(e, t);
+// crafterwf-preview-link/components/App.tsx
+function Be(e, { siteId: t, contentId: n, authoringBase: r, setStatusMessage: i, dispatch: a }) {
+	if (e.systemType === "page") {
+		let e = n.replace("/site/website/", "").replace("index.xml", "").replace(".xml", ".html");
+		window.location.href = "/studio/preview#/?page=" + e + "&site=" + t;
+	} else e.systemType === "component" || e.systemType === "levelDescriptor" ? a(Re({
+		site: t,
+		path: n,
+		authoringBase: r,
+		readonly: !0
+	})) : e.systemType === "asset" ? f(e) ? a(Z({
+		site: t,
+		type: "image",
+		url: n,
+		authoringBase: r
+	})) : n.endsWith(".mp4") ? a(Z({
+		site: t,
+		type: "video",
+		url: n,
+		authoringBase: r
+	})) : a(Z({
+		site: t,
+		type: "editor",
+		url: n,
+		authoringBase: r
+	})) : i("Oops, we don't know how to preview this type of content item.");
+}
+function Q(e) {
+	return /* @__PURE__ */ m(c, {
+		maxWidth: "sm",
+		sx: {
+			py: 6,
+			px: 2
+		},
+		children: /* @__PURE__ */ h(l, {
+			spacing: 2,
+			alignItems: "center",
+			textAlign: "center",
+			children: [
+				/* @__PURE__ */ m(s, {
+					component: "img",
+					src: "/studio/static-assets/images/content_creation.svg",
+					alt: "",
+					sx: {
+						width: "min(240px, 80%)",
+						opacity: .95
+					}
+				}),
+				/* @__PURE__ */ m(u, {
+					variant: "h5",
+					component: "h1",
+					fontWeight: 600,
+					children: "Crafter Workflow"
+				}),
+				/* @__PURE__ */ m(u, {
+					variant: "body1",
+					color: "text.secondary",
+					children: e.message
+				})
+			]
+		})
+	});
+}
+function Ve() {
+	let { search: e } = U(), t = new URLSearchParams(e), n = t.get("contentId"), o = t.get("siteId"), s = a(), c = ze((e) => e.env.authoringBase), [l, u] = i("We are processing your request :)");
+	return r(() => {
+		if (!o || !n) {
+			u("siteId and contentId are required parameters for preview.");
+			return;
+		}
+		let e = {
+			siteId: o,
+			contentId: n,
+			authoringBase: c,
+			setStatusMessage: u,
+			dispatch: s
+		};
+		p(o, n, { castAsDetailedItem: !0 }).subscribe({
+			next(t) {
+				Be(t, e);
+			},
+			error() {
+				u("Oops! We can't find the content you are looking for.");
+			}
+		});
+	}, [
+		o,
+		n,
+		c,
+		s
+	]), /* @__PURE__ */ m(Q, { message: l });
+}
+function He() {
+	return /* @__PURE__ */ m(Q, { message: "We don't recognize that URL. Open the board from the Tools panel or use a valid preview link." });
+}
+function Ue() {
+	return /* @__PURE__ */ m(Ie, { children: /* @__PURE__ */ h(Ne, { children: [/* @__PURE__ */ m(q, {
+		path: "/preview/:arg1?",
+		element: /* @__PURE__ */ m(Ve, {})
+	}), /* @__PURE__ */ m(q, {
+		path: "/",
+		element: /* @__PURE__ */ m(He, {})
+	})] }) });
+}
+// crafterwf-preview-link/index.tsx
+var $ = document.createElement("div"), We = e($);
+document.body.appendChild($), We.render(/* @__PURE__ */ m(t, { children: /* @__PURE__ */ m(Ue, {}) }));

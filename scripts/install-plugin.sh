@@ -19,8 +19,8 @@ if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
   echo "  Builds src/ UI bundles into authoring/static-assets, then marketplace/copy." >&2
   echo "  Token: CRAFTER_STUDIO_TOKEN env or scripts/.studio-token (gitignored)." >&2
   echo "" >&2
-  echo "  SKIP_YARN_DIST=1     Skip UI build (use when bundles are already fresh)." >&2
-  echo "  SKIP_YARN_INSTALL=1  Skip 'yarn install' before dist (faster rebuild)." >&2
+  echo "  SKIP_UI_BUILD=1      Skip UI build (use when bundles are already fresh)." >&2
+  echo "  SKIP_NPM_CI=1        Skip 'npm ci' before the build (faster rebuild)." >&2
   exit 0
 fi
 
@@ -34,44 +34,29 @@ if ! studio_verify_token "${STUDIO_URL}"; then
 fi
 
 build_ui() {
-  if [[ "${SKIP_YARN_DIST:-}" == "1" ]]; then
-    echo "Skipping UI build (SKIP_YARN_DIST=1)."
+  if [[ "${SKIP_UI_BUILD:-}" == "1" ]]; then
+    echo "Skipping UI build (SKIP_UI_BUILD=1)."
     if [[ ! -f "${PLUGIN_UI_DEPLOY}/index.js" ]]; then
-      echo "Error: ${PLUGIN_UI_DEPLOY}/index.js missing — run without SKIP_YARN_DIST first." >&2
+      echo "Error: ${PLUGIN_UI_DEPLOY}/index.js missing, run without SKIP_UI_BUILD first." >&2
       exit 1
     fi
     return 0
   fi
-  local major=0
-  major="$(node -p "parseInt(process.versions.node,10)||0" 2>/dev/null || echo 0)"
-  local install_cmd="true"
-  if [[ "${SKIP_YARN_INSTALL:-}" != "1" ]]; then
-    install_cmd="yarn install"
+  if ! command -v docker >/dev/null 2>&1; then
+    echo "Error: Docker is required, the UI build runs in the webtools container of docker-compose.yml." >&2
+    exit 1
+  fi
+  local build_cmd="npm run build"
+  if [[ "${SKIP_NPM_CI:-}" != "1" ]]; then
+    build_cmd="npm ci && ${build_cmd}"
   else
-    echo "Skipping yarn install (SKIP_YARN_INSTALL=1)."
+    echo "Skipping npm ci (SKIP_NPM_CI=1)."
   fi
-  if [[ "${major}" -ge 18 ]]; then
-    echo "Building UI bundles (local Node ${major}) — board-components ~5min, app ~1min..."
-    (
-      cd "${PLUGIN_PATH}/src"
-      eval "${install_cmd}"
-      PLUGIN_DEPLOY_PATH="${PLUGIN_UI_DEPLOY}" yarn dist
-    )
-    return 0
-  fi
-  if command -v docker >/dev/null 2>&1; then
-    local img="${PLUGIN_NODE_IMAGE:-node:20-bookworm}"
-    echo "Building UI bundles via Docker (${img}; host Node is ${major:-unknown})..."
-    docker run --rm \
-      -v "${PLUGIN_PATH}:/work" \
-      -w /work/src \
-      -e "PLUGIN_DEPLOY_PATH=/work/authoring/static-assets/plugins/org/rd/plugin/crafterwf/apps/crafterwf" \
-      "${img}" \
-      bash -lc "corepack enable && ${install_cmd} && yarn dist"
-    return 0
-  fi
-  echo "Error: Need Node 18+ to run 'yarn dist', or install Docker. Host Node major=${major}." >&2
-  exit 1
+  echo "Building UI bundles in the webtools container..."
+  (
+    cd "${PLUGIN_PATH}"
+    docker compose run --rm -T webtools sh -c "${build_cmd}"
+  )
 }
 
 build_ui

@@ -146,7 +146,7 @@ const BoardCard = ({
   const [savingDueOn, setSavingDueOn] = useState(false);
   const [auditRefreshKey, setAuditRefreshKey] = useState(0);
   const ignoreBackdropCloseRef = useRef(false);
-  const boardRefreshTimerRef = useRef<number>();
+  const boardRefreshTimerRef = useRef<number | undefined>(undefined);
 
   const serverAddress =
     typeof window !== 'undefined'

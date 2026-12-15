@@ -1,10 +1,13 @@
 import { execFileSync } from 'child_process';
 import { mkdtempSync, readdirSync, readFileSync } from 'fs';
 import { tmpdir } from 'os';
-import { join } from 'path';
+import { dirname, join } from 'path';
+import { fileURLToPath } from 'url';
 
-// Runs from the package root, as `yarn workspace … test:unit` does.
-const TRANSLATIONS_DIR = 'src/i18n/translations';
+// Resolved from this file, so the script runs from any working directory.
+const I18N_DIR = dirname(fileURLToPath(import.meta.url));
+const SOURCE_DIR = dirname(I18N_DIR);
+const TRANSLATIONS_DIR = join(I18N_DIR, 'translations');
 const ID_PREFIX = 'org.rd.plugin.crafterwf.';
 
 type AstElement = { type: number; value?: string; options?: Record<string, { value: AstElement[] }>; children?: AstElement[] };
@@ -53,7 +56,7 @@ function collectArgumentNames(elements: AstElement[], names = new Set<string>())
 }
 
 const extractFile = join(workDir, 'extract.json');
-formatjs(['extract', 'src/**/*.{ts,tsx}', '--ignore', '**/*.test.ts', '--format', 'simple', '--out-file', extractFile]);
+formatjs(['extract', `${SOURCE_DIR}/**/*.{ts,tsx}`, '--ignore', '**/*.test.ts', '--format', 'simple', '--out-file', extractFile]);
 const sourceAst = compile(extractFile, 'source.ast.json');
 const sourceIds = Object.keys(sourceAst);
 
