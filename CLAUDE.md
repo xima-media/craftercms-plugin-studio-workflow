@@ -27,7 +27,7 @@ keinen Anlass gibt, es umzubauen.
 |------------------------------------|--------------------------------------------------------------------------|
 | Groovy-Klassen                     | `authoring/scripts/classes/plugins/org/rd/plugin/crafterwf/...`           |
 | Groovy-REST-Scripts                | `authoring/scripts/rest/plugins/org/rd/plugin/crafterwf/crafterwf/<bereich>/<name>.<verb>.groovy` |
-| SQL-Migrationen                    | als Groovy in `db/SchemaMigrator.groovy`, die Dateien in `authoring/scripts/sql/crafter-workflow/` sind deren Abbild für den Bootstrap per Shell |
+| SQL-Migrationen                    | als Groovy in `db/SchemaMigrator.groovy`                                 |
 | Frontend-Quellen Widget-Bundle     | `src/crafterwf-widget-bundle/`                                         |
 | Frontend-Quellen Preview-Link-App  | `src/crafterwf-preview-link/`                                                      |
 | Frontend-Bundle (Build-Output)     | `authoring/static-assets/plugins/org/rd/plugin/crafterwf/apps/crafterwf/`  |
@@ -40,14 +40,14 @@ von Hand gepflegt. `react-flow.css` ist das Stylesheet von `@xyflow/react`, das 
 Ein `delivery/`-Tier hat dieses Plugin nicht, es ist rein Authoring.
 
 Studio verarbeitet aus dem Tier nur `content-types/`, `scripts/` und `static-assets/`, und genau die
-transportiert `update.sh`. Die übrigen Zweige von `authoring/` sind keine Studio-Konfiguration,
-sondern Vorlagen für die Installation, sie bleiben beim Update liegen:
+transportiert `update.sh`. Der übrige Zweig von `authoring/` ist keine Studio-Konfiguration,
+sondern eine Vorlage für die Installation, er bleibt beim Update liegen:
 
-| Zweig                                             | Ziel bei der Installation                                   |
-|---------------------------------------------------|-------------------------------------------------------------|
-| `authoring/config/studio/workflow/definitions/`   | `<site>/config/studio/workflow/definitions/`, siehe `docs/WORKFLOW_DEFINITIONS.md` |
-| `authoring/config/studio/extension/groovy/*.append` | wird an die Groovy-Sandbox-Whitelist der Site angehängt     |
-| `authoring/default-site/`                         | Lifecycle-Groovy in Studios eigenes `default-site`, im Container, nicht im Site-Repo |
+| Zweig                     | Ziel bei der Installation                                                            |
+|---------------------------|--------------------------------------------------------------------------------------|
+| `authoring/default-site/` | Lifecycle-Groovy nach Studios `default-site`, `.append` an Studios Groovy-Whitelist  |
+
+Beide Ziele liegen im Container, nicht im Site-Repo. Das Whitelist-Ziel ist `WEB-INF/classes/crafter/studio/groovy/whitelist`.
 
 ## Frontend-Build
 
@@ -108,16 +108,9 @@ Nicht abgedeckt und jeweils ein eigener Schritt:
 
 - Änderungen am `installation:`-Block des Descriptors. Das Plugin muss dann über den Extended Plugin
   Manager oder die Crafter-CLI neu installiert werden.
-- Neue Workflow-Definitionen, Whitelist-Einträge und die Lifecycle-Groovy aus `default-site`. Ziele
-  siehe Tabelle oben.
-- Das MariaDB-Schema. Installiert wird es aus Studio heraus über Project Tools → Crafter Workflow,
-  die Skripte `scripts/grant-workflow-schema.sh`, `scripts/install-workflow-schema.sh` und
-  `scripts/drop-workflow-schema.sh` sind der direkte Weg für den Bootstrap-Fall. Sie erwarten eine
-  lokale Crafter-Installation über `CRAFTER_AUTHORING` und passen nicht ungeprüft auf diese Umgebung.
-
-`scripts/install-plugin.sh` macht all das in einem Durchlauf, ist aber auf die Installation des
-Upstream-Entwicklers zugeschnitten (fester Pfad in `CRAFTER_DATA`, eigenes Token-File) und wird hier
-nicht benutzt.
+- Die Lifecycle-Groovy und ihre Whitelist aus `default-site`, siehe Tabelle oben.
+- Das MariaDB-Schema. Installiert wird es aus Studio heraus über Project Tools → Crafter Workflow.
+  Der dafür nötige Grant für den Studio-Datenbankbenutzer steht in `docs/DATABASE_SCHEMA.md`.
 
 Schlägt das Update fehl oder kommt eine Änderung nicht an, steht die Diagnose in
 `knowledge/INSTALLATION.md` der Site.

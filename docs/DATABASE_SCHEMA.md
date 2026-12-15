@@ -11,15 +11,21 @@ Canonical entity names: [CANONICAL_MODEL.md](./CANONICAL_MODEL.md).
 | Schema name | `` `crafter-workflow` `` (hardcoded in `WorkflowDb`) |
 | DB user | Same as Studio (`crafter` or equivalent) |
 | Table references | Fully qualified: `` `crafter-workflow`.wf_workflow_package `` |
-| Latest version | **19** (`SchemaMigrator.LATEST_SCHEMA_VERSION`) |
+| Latest version | **20** (`SchemaMigrator.LATEST_SCHEMA_VERSION`) |
 
 ### Database privileges
 
-The Studio JDBC user needs privileges on `` `crafter-workflow` ``:
+The Studio JDBC user needs privileges on `` `crafter-workflow` ``. Studio's setup grants it access to its own schema only, so this is missing on every fresh installation. It is needed once per database, not per site. As an administrative MariaDB user, run the `GRANT` once for every account of the Studio user (usually `localhost` and `%`):
 
-```bash
-./scripts/grant-workflow-schema.sh
+```sql
+CREATE DATABASE IF NOT EXISTS `crafter-workflow`
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+GRANT ALL PRIVILEGES ON `crafter-workflow`.* TO 'crafter'@'localhost';
+GRANT ALL PRIVILEGES ON `crafter-workflow`.* TO 'crafter'@'%';
+FLUSH PRIVILEGES;
 ```
+
+If the Studio user is not named `crafter`, use the name from `studio.db.user`.
 
 ### Multi-tenancy
 

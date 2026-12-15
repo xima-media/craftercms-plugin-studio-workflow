@@ -66,31 +66,23 @@ The Groovy classes are compiled and tested with Gradle on the host, against the 
 
 ## Development
 
-`update.sh` brings a change into a running Crafter without reinstalling the plugin: it copies the tier into the
-site's `config/studio`, commits it in the site repository and reloads Studio's Groovy engine. For that the plugin
-has to sit two levels below a CrafterCMS site, e.g. under `<site>/plugins/` or `<site>/sources/`.
-
-`update.sh` and `./gradlew integrationTest` read their settings from a `.env` in the plugin root: `update.sh` needs
-`CRAFTER_BASE_URL` and `CRAFTER_SITE_ID`, the integration specs also `CRAFTER_API_TOKEN`. A variable already set in
-the environment wins over the file.
+`./gradlew integrationTest` runs the integration specs against a running Crafter. It reads `CRAFTER_BASE_URL`,
+`CRAFTER_SITE_ID` and `CRAFTER_API_TOKEN` from a `.env` in the plugin root, a variable already set in the environment
+wins over the file.
 
 ```bash
 cp .env.example .env    # then fill in the values, the file is git-ignored
-docker compose run --rm webtools npm run build
-./update.sh
+./gradlew integrationTest
 ```
 
 ## Installation
 
-Install the plugin via Studio's Plugin Management UI under **Site Tools → Plugin Management**, or use:
-
-```bash
-./scripts/install-plugin.sh [siteId] [studioUrl]
-```
+Install the plugin via Studio's Plugin Management UI under **Site Tools → Plugin Management**.
 
 After install:
 
-1. Grant the Studio DB user access to the `crafter-workflow` schema if needed (`./scripts/grant-workflow-schema.sh`).
+1. Grant the Studio DB user access to the `crafter-workflow` schema if needed, see
+   [Database privileges](docs/DATABASE_SCHEMA.md#database-privileges).
 2. Open **Project Tools → Crafter Workflow** and install the schema from the General tab.
 3. Open the **Workflow** sidebar widget to use the board.
 

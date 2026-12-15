@@ -26,13 +26,7 @@ flowchart LR
 | `/config/studio/workflow/definitions/` | Folder for all workflow definition files (created on first save if missing) |
 | `{workflowId}.workflow.json` | One file per workflow; `workflowId` must match the `id` field inside the file |
 
-Shipped example (plugin `authoring/` tree):
-
-```
-authoring/config/studio/workflow/definitions/editorial.workflow.json
-```
-
-`./scripts/install-plugin.sh` copies `authoring/config/studio/workflow/definitions/*.workflow.json` into the site sandbox. Commit those files in Studio (or git) so all environments share the same workflows.
+The plugin ships no definition. **Project Tools → Crafter Workflow → New Workflow** writes one, starting with the steps Backlog, In Progress and Done from `WorkflowDefinitionService.defaultSteps()`. Every workflow created that way gets the same definition, only its name, `id`, `position` and `isDefault` differ (the first workflow of a site becomes the default).
 
 ## JSON schema
 
@@ -87,7 +81,7 @@ Workflow definitions may declare `createListeners` and `editListeners`. Each lis
 
 Listeners are configured in **Project Tools → Workflows → Edit workflow → Content event listeners** (Create / Edit tabs).
 
-**Runtime wiring:** Studio runs each content type’s stock `controller.groovy`, which calls `CommonLifecycleApi.execute()`. `./scripts/install-plugin.sh` installs a patched `CommonLifecycleApi.groovy` and `CrafterwfWorkflowLifecycleBridge.groovy` under Studio **`default-site/scripts/libs/`** (the lifecycle Groovy classpath). That hook delegates to the plugin’s `WorkflowContentEventService`. **Restart authoring Tomcat** after install so lifecycle classes reload.
+**Runtime wiring:** Studio runs each content type’s stock `controller.groovy`, which calls `CommonLifecycleApi.execute()`. The plugin's `authoring/default-site/scripts/libs/` holds a patched `CommonLifecycleApi.groovy` and `CrafterwfWorkflowLifecycleBridge.groovy`, which are copied by hand into Studio's **`default-site/scripts/libs/`** (the lifecycle Groovy classpath). The copied `CommonLifecycleApi.groovy` replaces Studio's own file and is lost on a Studio update. That hook delegates to the plugin’s `WorkflowContentEventService`. Only if `studio.scripting.sandbox.whitelist.enable` is `true`, append `authoring/default-site/groovy/crafterwf-lifecycle-whitelist.append` to Studio's `WEB-INF/classes/crafter/studio/groovy/whitelist`. **Restart authoring Tomcat** after copying so lifecycle classes reload.
 
 **All save paths run the lifecycle**, including **Preview / Experience Builder** (drag and drop from the Add Content panel, in-context editing, and the form editor opened from preview) and the form editor opened from the Studio shell (dashboard, sidebar, search). Studio skips the lifecycle only for writes carrying `isPreview=true`, a legacy pipeline flag no Studio save sets.
 

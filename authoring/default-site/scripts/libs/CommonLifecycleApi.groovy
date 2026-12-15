@@ -1,14 +1,20 @@
 /*
  * Copyright (C) 2007-2022 Crafter Software Corporation. All Rights Reserved.
- *
- * Crafter Workflow plugin: extended copy — invokes workflow content event listeners from execute().
- * Installed to Studio default-site/scripts/libs by scripts/install-plugin.sh (authoring restart required).
  */
 
 package scripts.libs
 
 import org.slf4j.LoggerFactory
 
+/**
+ * Extended copy of Studio's stock lifecycle API that also hands every content operation to the Crafter Workflow
+ * content event listeners from execute(); it replaces Studio's own file and is copied by hand into Studio's
+ * default-site/scripts/libs, after which authoring must be restarted.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 class CommonLifecycleApi {
     static logger = LoggerFactory.getLogger(CommonLifecycleApi.class)
     def contentLifecycleParams

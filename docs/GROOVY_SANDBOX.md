@@ -26,22 +26,4 @@ If **bean restriction** is enabled, add at least:
 studio.scripting.allowedBeans: dataSource,securityService,cstudioSecurityService,userService,contentService,cstudioContentService,studio.workflowService,publishService,cstudioServicesConfig,cstudioPermissionsService,permissionService,mailSender,mailSenderNoAuth,studioConfiguration
 ```
 
-If **whitelist** is enabled (`studio.scripting.sandbox.whitelist.enable: true`), append the plugin fragment to the site whitelist file (same path as your Studio extension, often `config/studio/extension/groovy/whitelist`):
-
-```bash
-# From the plugin repo (after marketplace/copy)
-cat authoring/config/studio/extension/groovy/crafterwf-plugin-whitelist.append >> \
-  "$CRAFTER_DATA/repos/sites/<siteId>/sandbox/config/studio/extension/groovy/whitelist"
-```
-
-The install script merges this block automatically when that whitelist file exists (see `scripts/install-plugin.sh`).
-
-Commit the site sandbox change in Studio so the whitelist reloads.
-
-## Redeploy
-
-```bash
-SKIP_UI_BUILD=1 ./scripts/install-plugin.sh <siteId>
-```
-
-Then reload the site script engine in Studio (or restart authoring) if classes were cached.
+If **whitelist** is enabled (`studio.scripting.sandbox.whitelist.enable: true`), the plugin ships no whitelist fragment. Every call the plugin classes make outside the Studio whitelist has to be added to the site whitelist (often `config/studio/extension/groovy/whitelist`) and maintained there. Commit the site sandbox change in Studio so the whitelist reloads.
