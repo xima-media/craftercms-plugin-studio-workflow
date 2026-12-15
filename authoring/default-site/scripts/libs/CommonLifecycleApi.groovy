@@ -1,5 +1,17 @@
 /*
  * Copyright (C) 2007-2022 Crafter Software Corporation. All Rights Reserved.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License version 3 as published by
+ * the Free Software Foundation.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
 package scripts.libs
@@ -7,9 +19,8 @@ package scripts.libs
 import org.slf4j.LoggerFactory
 
 /**
- * Extended copy of Studio's stock lifecycle API that also hands every content operation to the Crafter Workflow
- * content event listeners from execute(); it replaces Studio's own file and is copied by hand into Studio's
- * default-site/scripts/libs, after which authoring must be restarted.
+ * Copy of Studio's stock lifecycle API that additionally hands every content operation to the Crafter Workflow
+ * lifecycle bridge; it replaces Studio's own file in default-site/scripts/libs, after which authoring must be restarted.
  *
  * @author Russ Danner
  * @author XIMA MEDIA GmbH
@@ -51,70 +62,47 @@ class CommonLifecycleApi {
         logger.debug("Run update operation event on site '{}' path '{}'", site, path)
     }
 
-    private static String operationName(def contentLifecycleOperation) {
-        if (!contentLifecycleOperation) {
-            return null
-        }
-        try {
-            if (contentLifecycleOperation.metaClass?.respondsTo(contentLifecycleOperation, 'name')) {
-                return contentLifecycleOperation.name()?.toString()?.trim()?.toUpperCase()
-            }
-        } catch (Exception ignored) {
-        }
-        return contentLifecycleOperation?.toString()?.trim()?.toUpperCase()
-    }
-
-    def execute() {
-        def op = contentLifecycleParams?.contentLifecycleOperation
-        def site = contentLifecycleParams?.site
-        def path = contentLifecycleParams?.path
-        def opName = operationName(op)
-        logger.info("[crafterwf] CommonLifecycleApi op={} site={} path={}", op, site, path)
-
-        switch (opName) {
-            case 'COPY':
-                onCopy(contentLifecycleParams.site, contentLifecycleParams.path)
-                break
-            case 'DELETE':
-                onDelete(contentLifecycleParams.site, contentLifecycleParams.path)
-                break
-            case 'DUPLICATE':
-                onDuplicate(contentLifecycleParams.site, contentLifecycleParams.path)
-                break
-            case 'NEW':
-                onNew(contentLifecycleParams.site, contentLifecycleParams.path)
-                break
-            case 'RENAME':
-                onRename(contentLifecycleParams.site, contentLifecycleParams.path)
-                break
-            case 'REVERT':
-                onRevert(contentLifecycleParams.site, contentLifecycleParams.path)
-                break
-            case 'UPDATE':
-                onUpdate(contentLifecycleParams.site, contentLifecycleParams.path)
-                break
-            default:
-                logger.info("Unknown operation '{}' on site '{}' path '{}'", op, site, path)
+    def execute () {
+        if (contentLifecycleParams.contentLifecycleOperation == "COPY") {
+            onCopy(contentLifecycleParams.site, contentLifecycleParams.path)
+        } else if (contentLifecycleParams.contentLifecycleOperation == "DELETE") {
+            onDelete(contentLifecycleParams.site, contentLifecycleParams.path)
+        } else if (contentLifecycleParams.contentLifecycleOperation == "DUPLICATE") {
+            onDuplicate(contentLifecycleParams.site, contentLifecycleParams.path)
+        } else if (contentLifecycleParams.contentLifecycleOperation == "NEW") {
+            onNew(contentLifecycleParams.site, contentLifecycleParams.path)
+        } else if (contentLifecycleParams.contentLifecycleOperation == "RENAME") {
+            onRename(contentLifecycleParams.site, contentLifecycleParams.path)
+        } else if (contentLifecycleParams.contentLifecycleOperation == "REVERT") {
+            onRevert(contentLifecycleParams.site, contentLifecycleParams.path)
+        } else if (contentLifecycleParams.contentLifecycleOperation == "UPDATE") {
+            onUpdate(contentLifecycleParams.site, contentLifecycleParams.path)
+        } else {
+            logger.info("Unknown operation '{}' on site '{}' path '{}'",
+                    contentLifecycleParams.contentLifecycleOperation,
+                    contentLifecycleParams.site,
+                    contentLifecycleParams.path)
         }
 
         invokeWorkflowBridge()
     }
 
+    /**
+     * Hands the lifecycle event to the Crafter Workflow plugin, a no-op for sites without the plugin.
+     */
     private void invokeWorkflowBridge() {
         try {
             CrafterwfWorkflowLifecycleBridge.handle(
-                contentLifecycleParams?.applicationContext,
-                contentLifecycleParams?.site as String,
-                contentLifecycleParams?.path as String,
-                contentLifecycleParams?.contentType as String,
-                contentLifecycleParams?.contentLifecycleOperation,
-                contentLifecycleParams?.user
+                contentLifecycleParams.applicationContext,
+                contentLifecycleParams.site as String,
+                contentLifecycleParams.path as String,
+                contentLifecycleParams.contentType as String,
+                contentLifecycleParams.contentLifecycleOperation,
+                contentLifecycleParams.user
             )
         } catch (Exception e) {
-            logger.warn(
-                "[crafterwf] CommonLifecycleApi bridge failed path={}: {}",
-                contentLifecycleParams?.path, e.message, e
-            )
+            logger.warn("Crafter Workflow lifecycle bridge failed on site '{}' path '{}'",
+                    contentLifecycleParams.site, contentLifecycleParams.path, e)
         }
     }
 }
