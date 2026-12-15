@@ -11,7 +11,7 @@ import { getCurrentIntl } from '@craftercms/studio-ui/utils/i18n';
 import { commonMessages } from '../i18n/commonMessages';
 import { createCrafterwfWidgetDescriptor } from './pluginWidgets';
 
-export const WORKFLOW_BOARD_WIDGET_ID = 'org.rd.plugin.crafterwf.board';
+export const WORKFLOW_BOARD_WIDGET_ID = 'de.xima.craftercms.plugin.crafterwf.board';
 
 export interface OpenWorkflowBoardOptions {
   workflowId: string;

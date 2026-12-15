@@ -35,11 +35,11 @@ export interface StudioPreviewContext {
 
 const messages = defineMessages({
   loadContentFailed: {
-    id: 'org.rd.plugin.crafterwf.studioItemPreview.loadContentFailed',
+    id: 'de.xima.craftercms.plugin.crafterwf.studioItemPreview.loadContentFailed',
     defaultMessage: '// Error loading content: {message}'
   },
   unknownError: {
-    id: 'org.rd.plugin.crafterwf.studioItemPreview.unknownError',
+    id: 'de.xima.craftercms.plugin.crafterwf.studioItemPreview.unknownError',
     defaultMessage: 'Unknown error'
   }
 });

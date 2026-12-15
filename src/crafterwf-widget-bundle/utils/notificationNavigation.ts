@@ -17,15 +17,15 @@ import { showStudioErrorSnack } from './showStudioErrorSnack';
 
 const messages = defineMessages({
   targetContent: {
-    id: 'org.rd.plugin.crafterwf.notificationNavigation.targetContent',
+    id: 'de.xima.craftercms.plugin.crafterwf.notificationNavigation.targetContent',
     defaultMessage: 'Content'
   },
   targetWorkflowPackage: {
-    id: 'org.rd.plugin.crafterwf.notificationNavigation.targetWorkflowPackage',
+    id: 'de.xima.craftercms.plugin.crafterwf.notificationNavigation.targetWorkflowPackage',
     defaultMessage: 'Workflow Package'
   },
   open: {
-    id: 'org.rd.plugin.crafterwf.notificationNavigation.open',
+    id: 'de.xima.craftercms.plugin.crafterwf.notificationNavigation.open',
     defaultMessage: 'Open'
   }
 });

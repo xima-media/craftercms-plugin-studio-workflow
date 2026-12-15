@@ -25,11 +25,11 @@ export interface StepContentRule {
 
 const messages = defineMessages({
   contentRuleBlocked: {
-    id: 'org.rd.plugin.crafterwf.stepRules.contentRuleBlocked',
+    id: 'de.xima.craftercms.plugin.crafterwf.stepRules.contentRuleBlocked',
     defaultMessage: 'Content associated with package not allowed in Step'
   },
   roleRuleBlocked: {
-    id: 'org.rd.plugin.crafterwf.stepRules.roleRuleBlocked',
+    id: 'de.xima.craftercms.plugin.crafterwf.stepRules.roleRuleBlocked',
     defaultMessage: 'Your role is not allowed to move packages into this step'
   }
 });

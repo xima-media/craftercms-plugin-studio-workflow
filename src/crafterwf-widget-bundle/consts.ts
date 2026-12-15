@@ -6,7 +6,7 @@
  * @author XIMA MEDIA GmbH
  * @since 1.0.0
  */
-export const projectToolsConfigurationWidgetId = 'org.rd.plugin.crafterwf.ProjectToolsConfiguration';
+export const projectToolsConfigurationWidgetId = 'de.xima.craftercms.plugin.crafterwf.ProjectToolsConfiguration';
 
 /** UI cap that keeps the step columns on the board readable. */
 export const STEP_NAME_MAX_LENGTH = 80;

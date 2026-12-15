@@ -6,33 +6,24 @@ descriptorVersion: 2
 # Describe the plugin
 plugin:
   type: site
-  id: org.rd.plugin.crafterwf
-  name: Crafter Workflow Board
+  id: de.xima.craftercms.plugin.crafterwf
+  name: Crafter Workflow
   tags:
     - workflow
-    - kanban
+    - approval
   version:
     major: 1
     minor: 0
     patch: 0
-  description: A plugin to provide a kanban workflow board backed by MariaDB
-  documentation: "https://raw.githubusercontent.com/russdanner/plugin-studio-workflow/master/README.md"
+  description: Customizable multi-step approval workflow for CrafterCMS Studio, with roles, permissions and an audit trail
+  documentation: "https://raw.githubusercontent.com/xima-media/craftercms-plugin-studio-workflow/main/docs/README.md"
   website:
-    name: Crafter Workflow Plugin
-    url: https://github.com/russdanner/plugin-studio-workflow
-  media:
-    screenshots:
-      - title: CrafterCMS
-        description: CrafterCMS Workflow Board Plugin
-        url: "https://raw.githubusercontent.com/russdanner/plugin-studio-workflow/master/.crafter/logo.png"
+    name: Crafter Workflow
+    url: https://github.com/xima-media/craftercms-plugin-studio-workflow
   developer:
     company:
-      name: Russ Danner
-      email: russdanner@craftercms.com
-      url: https://github.com/russdanner
-  build:
-    id: cafebabe313b24b5e0481d6ba87901d0b02716c9
-    date: 2022-01-07T00:00:00Z
+      name: XIMA MEDIA GmbH
+      url: https://www.xima.de
   license:
     name: MIT
     url: https://opensource.org/licenses/MIT
@@ -44,18 +35,18 @@ plugin:
     - enterprise
   installation:
     - type: preview-app
-      elementXpath: //widget[@id='org.rd.plugin.crafterwf.openBoardButton']
+      elementXpath: //widget[@id='de.xima.craftercms.plugin.crafterwf.openBoardButton']
       parentXpath: //widget[@id='craftercms.components.ToolsPanel']/configuration/widgets
       element:
         name: widget
         attributes:
           - name: id
-            value: org.rd.plugin.crafterwf.openBoardButton
+            value: de.xima.craftercms.plugin.crafterwf.openBoardButton
         children:
           - name: plugin
             attributes:
               - name: id
-                value: org.rd.plugin.crafterwf
+                value: de.xima.craftercms.plugin.crafterwf
               - name: site
                 value: "{site}"
               - name: type
@@ -74,17 +65,17 @@ plugin:
                     value: "@mui/icons-material/AccountTreeOutlined"
     - type: preview-app
       parentXpath: /siteUi
-      elementXpath: //widget[@id='org.rd.plugin.crafterwf.workflowBypassGuard']
+      elementXpath: //widget[@id='de.xima.craftercms.plugin.crafterwf.workflowBypassGuard']
       element:
         name: widget
         attributes:
           - name: id
-            value: org.rd.plugin.crafterwf.workflowBypassGuard
+            value: de.xima.craftercms.plugin.crafterwf.workflowBypassGuard
         children:
           - name: plugin
             attributes:
               - name: id
-                value: org.rd.plugin.crafterwf
+                value: de.xima.craftercms.plugin.crafterwf
               - name: site
                 value: "{site}"
               - name: type
@@ -95,17 +86,17 @@ plugin:
                 value: index.js
     - type: preview-app
       parentXpath: /siteUi
-      elementXpath: //widget[@id='org.rd.plugin.crafterwf.board']
+      elementXpath: //widget[@id='de.xima.craftercms.plugin.crafterwf.board']
       element:
         name: widget
         attributes:
           - name: id
-            value: org.rd.plugin.crafterwf.board
+            value: de.xima.craftercms.plugin.crafterwf.board
         children:
           - name: plugin
             attributes:
               - name: id
-                value: org.rd.plugin.crafterwf
+                value: de.xima.craftercms.plugin.crafterwf
               - name: site
                 value: "{site}"
               - name: type
@@ -136,12 +127,12 @@ plugin:
               - name: widget
                 attributes:
                   - name: id
-                    value: org.rd.plugin.crafterwf.ProjectToolsConfiguration
+                    value: de.xima.craftercms.plugin.crafterwf.ProjectToolsConfiguration
                 children:
                   - name: plugin
                     attributes:
                       - name: id
-                        value: org.rd.plugin.crafterwf
+                        value: de.xima.craftercms.plugin.crafterwf
                       - name: site
                         value: "{site}"
                       - name: type

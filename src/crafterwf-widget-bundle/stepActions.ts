@@ -20,19 +20,19 @@ export const SUCCESS_STEP_NONE = '__none__';
 
 const messages = defineMessages({
   none: {
-    id: 'org.rd.plugin.crafterwf.stepActions.none',
+    id: 'de.xima.craftercms.plugin.crafterwf.stepActions.none',
     defaultMessage: 'None'
   },
   publishStaging: {
-    id: 'org.rd.plugin.crafterwf.stepActions.publishStaging',
+    id: 'de.xima.craftercms.plugin.crafterwf.stepActions.publishStaging',
     defaultMessage: 'Publish to staging'
   },
   publishLive: {
-    id: 'org.rd.plugin.crafterwf.stepActions.publishLive',
+    id: 'de.xima.craftercms.plugin.crafterwf.stepActions.publishLive',
     defaultMessage: 'Publish to live'
   },
   removePackage: {
-    id: 'org.rd.plugin.crafterwf.stepActions.removePackage',
+    id: 'de.xima.craftercms.plugin.crafterwf.stepActions.removePackage',
     defaultMessage: 'Remove package'
   }
 });

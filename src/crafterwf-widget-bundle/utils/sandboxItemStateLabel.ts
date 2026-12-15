@@ -5,67 +5,67 @@ import { getItemStateId, isInWorkflow } from './sandboxItemStateUtils';
 
 const messages = defineMessages({
   new: {
-    id: 'org.rd.plugin.crafterwf.sandboxItemStateLabel.new',
+    id: 'de.xima.craftercms.plugin.crafterwf.sandboxItemStateLabel.new',
     defaultMessage: 'New'
   },
   modified: {
-    id: 'org.rd.plugin.crafterwf.sandboxItemStateLabel.modified',
+    id: 'de.xima.craftercms.plugin.crafterwf.sandboxItemStateLabel.modified',
     defaultMessage: 'Modified'
   },
   deleted: {
-    id: 'org.rd.plugin.crafterwf.sandboxItemStateLabel.deleted',
+    id: 'de.xima.craftercms.plugin.crafterwf.sandboxItemStateLabel.deleted',
     defaultMessage: 'Deleted'
   },
   locked: {
-    id: 'org.rd.plugin.crafterwf.sandboxItemStateLabel.locked',
+    id: 'de.xima.craftercms.plugin.crafterwf.sandboxItemStateLabel.locked',
     defaultMessage: 'Locked'
   },
   systemProcessing: {
-    id: 'org.rd.plugin.crafterwf.sandboxItemStateLabel.systemProcessing',
+    id: 'de.xima.craftercms.plugin.crafterwf.sandboxItemStateLabel.systemProcessing',
     defaultMessage: 'System Processing'
   },
   submitted: {
-    id: 'org.rd.plugin.crafterwf.sandboxItemStateLabel.submitted',
+    id: 'de.xima.craftercms.plugin.crafterwf.sandboxItemStateLabel.submitted',
     defaultMessage: 'Submitted'
   },
   scheduled: {
-    id: 'org.rd.plugin.crafterwf.sandboxItemStateLabel.scheduled',
+    id: 'de.xima.craftercms.plugin.crafterwf.sandboxItemStateLabel.scheduled',
     defaultMessage: 'Scheduled'
   },
   publishing: {
-    id: 'org.rd.plugin.crafterwf.sandboxItemStateLabel.publishing',
+    id: 'de.xima.craftercms.plugin.crafterwf.sandboxItemStateLabel.publishing',
     defaultMessage: 'Publishing'
   },
   submittedToStaging: {
-    id: 'org.rd.plugin.crafterwf.sandboxItemStateLabel.submittedToStaging',
+    id: 'de.xima.craftercms.plugin.crafterwf.sandboxItemStateLabel.submittedToStaging',
     defaultMessage: 'Submitted to staging'
   },
   submittedToLive: {
-    id: 'org.rd.plugin.crafterwf.sandboxItemStateLabel.submittedToLive',
+    id: 'de.xima.craftercms.plugin.crafterwf.sandboxItemStateLabel.submittedToLive',
     defaultMessage: 'Submitted to live'
   },
   disabled: {
-    id: 'org.rd.plugin.crafterwf.sandboxItemStateLabel.disabled',
+    id: 'de.xima.craftercms.plugin.crafterwf.sandboxItemStateLabel.disabled',
     defaultMessage: 'Disabled'
   },
   live: {
-    id: 'org.rd.plugin.crafterwf.sandboxItemStateLabel.live',
+    id: 'de.xima.craftercms.plugin.crafterwf.sandboxItemStateLabel.live',
     defaultMessage: 'Live'
   },
   staged: {
-    id: 'org.rd.plugin.crafterwf.sandboxItemStateLabel.staged',
+    id: 'de.xima.craftercms.plugin.crafterwf.sandboxItemStateLabel.staged',
     defaultMessage: 'Staged'
   },
   unpublished: {
-    id: 'org.rd.plugin.crafterwf.sandboxItemStateLabel.unpublished',
+    id: 'de.xima.craftercms.plugin.crafterwf.sandboxItemStateLabel.unpublished',
     defaultMessage: 'Unpublished'
   },
   notInWorkflow: {
-    id: 'org.rd.plugin.crafterwf.sandboxItemStateLabel.notInWorkflow',
+    id: 'de.xima.craftercms.plugin.crafterwf.sandboxItemStateLabel.notInWorkflow',
     defaultMessage: 'Not in workflow'
   },
   lockedBy: {
-    id: 'org.rd.plugin.crafterwf.sandboxItemStateLabel.lockedBy',
+    id: 'de.xima.craftercms.plugin.crafterwf.sandboxItemStateLabel.lockedBy',
     defaultMessage: 'Locked by {username}'
   }
 });

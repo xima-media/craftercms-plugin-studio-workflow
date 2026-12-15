@@ -15,15 +15,15 @@ import { commonMessages } from '../../i18n/commonMessages';
 
 const messages = defineMessages({
   workflowsTab: {
-    id: 'org.rd.plugin.crafterwf.projectToolsConfiguration.workflowsTab',
+    id: 'de.xima.craftercms.plugin.crafterwf.projectToolsConfiguration.workflowsTab',
     defaultMessage: 'Workflows'
   },
   auditLogTab: {
-    id: 'org.rd.plugin.crafterwf.projectToolsConfiguration.auditLogTab',
+    id: 'de.xima.craftercms.plugin.crafterwf.projectToolsConfiguration.auditLogTab',
     defaultMessage: 'Audit Log'
   },
   adminTab: {
-    id: 'org.rd.plugin.crafterwf.projectToolsConfiguration.adminTab',
+    id: 'de.xima.craftercms.plugin.crafterwf.projectToolsConfiguration.adminTab',
     defaultMessage: 'Admin'
   }
 });

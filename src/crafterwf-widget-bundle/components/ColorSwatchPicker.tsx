@@ -21,11 +21,11 @@ export interface ColorSwatchPickerProps {
 
 const messages = defineMessages({
   color: {
-    id: 'org.rd.plugin.crafterwf.colorSwatchPicker.color',
+    id: 'de.xima.craftercms.plugin.crafterwf.colorSwatchPicker.color',
     defaultMessage: 'Color'
   },
   labeledColor: {
-    id: 'org.rd.plugin.crafterwf.colorSwatchPicker.labeledColor',
+    id: 'de.xima.craftercms.plugin.crafterwf.colorSwatchPicker.labeledColor',
     defaultMessage: '{label}: {color}'
   }
 });

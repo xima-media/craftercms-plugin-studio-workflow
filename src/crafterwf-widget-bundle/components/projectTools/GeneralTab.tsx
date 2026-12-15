@@ -13,15 +13,15 @@ import { commonMessages } from '../../i18n/commonMessages';
 
 const messages = defineMessages({
   workflowDatabase: {
-    id: 'org.rd.plugin.crafterwf.generalTab.workflowDatabase',
+    id: 'de.xima.craftercms.plugin.crafterwf.generalTab.workflowDatabase',
     defaultMessage: 'Workflow Database:'
   },
   installed: {
-    id: 'org.rd.plugin.crafterwf.generalTab.installed',
+    id: 'de.xima.craftercms.plugin.crafterwf.generalTab.installed',
     defaultMessage: 'Installed'
   },
   install: {
-    id: 'org.rd.plugin.crafterwf.generalTab.install',
+    id: 'de.xima.craftercms.plugin.crafterwf.generalTab.install',
     defaultMessage: 'Install'
   }
 });

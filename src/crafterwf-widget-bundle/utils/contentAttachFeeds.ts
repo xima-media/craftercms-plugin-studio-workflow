@@ -23,19 +23,19 @@ const RECENT_ACTIVITY_ACTIONS = ['CREATE', 'UPDATE', 'MOVE'] as const;
 
 const messages = defineMessages({
   recentActivity: {
-    id: 'org.rd.plugin.crafterwf.contentAttachFeeds.recentActivity',
+    id: 'de.xima.craftercms.plugin.crafterwf.contentAttachFeeds.recentActivity',
     defaultMessage: '{action, select, CREATE {Created} UPDATE {Updated} MOVE {Moved} other {{actionName}}}'
   },
   recentActivityAt: {
-    id: 'org.rd.plugin.crafterwf.contentAttachFeeds.recentActivityAt',
+    id: 'de.xima.craftercms.plugin.crafterwf.contentAttachFeeds.recentActivityAt',
     defaultMessage: '{action, select, CREATE {Created} UPDATE {Updated} MOVE {Moved} other {{actionName}}} · {when}'
   },
   modifiedAt: {
-    id: 'org.rd.plugin.crafterwf.contentAttachFeeds.modifiedAt',
+    id: 'de.xima.craftercms.plugin.crafterwf.contentAttachFeeds.modifiedAt',
     defaultMessage: 'Modified · {when}'
   },
   unpublished: {
-    id: 'org.rd.plugin.crafterwf.contentAttachFeeds.unpublished',
+    id: 'de.xima.craftercms.plugin.crafterwf.contentAttachFeeds.unpublished',
     defaultMessage: 'Unpublished'
   }
 });

@@ -92,23 +92,23 @@ const emptyDetails: CardDetailsRecord = {
 
 const messages = defineMessages({
   attachments: {
-    id: 'org.rd.plugin.crafterwf.boardCard.attachments',
+    id: 'de.xima.craftercms.plugin.crafterwf.boardCard.attachments',
     defaultMessage: 'attachments'
   },
   packageTitle: {
-    id: 'org.rd.plugin.crafterwf.boardCard.packageTitle',
+    id: 'de.xima.craftercms.plugin.crafterwf.boardCard.packageTitle',
     defaultMessage: 'Package title'
   },
   saveTitle: {
-    id: 'org.rd.plugin.crafterwf.boardCard.saveTitle',
+    id: 'de.xima.craftercms.plugin.crafterwf.boardCard.saveTitle',
     defaultMessage: 'Save title'
   },
   cancelTitleEdit: {
-    id: 'org.rd.plugin.crafterwf.boardCard.cancelTitleEdit',
+    id: 'de.xima.craftercms.plugin.crafterwf.boardCard.cancelTitleEdit',
     defaultMessage: 'Cancel title edit'
   },
   renamePackage: {
-    id: 'org.rd.plugin.crafterwf.boardCard.renamePackage',
+    id: 'de.xima.craftercms.plugin.crafterwf.boardCard.renamePackage',
     defaultMessage: 'Rename package'
   }
 });

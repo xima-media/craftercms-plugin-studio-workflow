@@ -10,7 +10,7 @@ import { defineMessages } from 'react-intl';
  */
 export const studioConfigMessages = defineMessages({
   projectToolsTitle: {
-    id: 'org.rd.plugin.crafterwf.projectTools.title',
+    id: 'de.xima.craftercms.plugin.crafterwf.projectTools.title',
     defaultMessage: 'Crafter Workflow'
   }
 });

@@ -68,145 +68,145 @@ const FILTER_DEBOUNCE_MS = 300;
 
 const messages = defineMessages({
   columnName: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDialog.columnName',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDialog.columnName',
     defaultMessage: 'Name'
   },
   columnCreated: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDialog.columnCreated',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDialog.columnCreated',
     defaultMessage: 'Created'
   },
   columnLastModified: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDialog.columnLastModified',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDialog.columnLastModified',
     defaultMessage: 'Last modified'
   },
   columnBinned: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDialog.columnBinned',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDialog.columnBinned',
     defaultMessage: 'Binned'
   },
   columnLastState: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDialog.columnLastState',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDialog.columnLastState',
     defaultMessage: 'Last state'
   },
   columnActions: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDialog.columnActions',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDialog.columnActions',
     defaultMessage: 'Actions'
   },
   loadFailed: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDialog.loadFailed',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDialog.loadFailed',
     defaultMessage: 'Unable to load recycle bin.'
   },
   restoreFailed: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDialog.restoreFailed',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDialog.restoreFailed',
     defaultMessage: 'Unable to restore item. Check permissions and try again.'
   },
   purgeFailed: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDialog.purgeFailed',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDialog.purgeFailed',
     defaultMessage: 'Unable to permanently delete item. Check permissions and try again.'
   },
   checkRestoreFailed: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDialog.checkRestoreFailed',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDialog.checkRestoreFailed',
     defaultMessage: 'Unable to check restore path.'
   },
   heading: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDialog.heading',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDialog.heading',
     defaultMessage: 'Recycle bin'
   },
   subheading: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDialog.subheading',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDialog.subheading',
     defaultMessage: 'Review metadata, preview binned content, restore, or permanently delete.'
   },
   itemCount: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDialog.itemCount',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDialog.itemCount',
     defaultMessage: '{count, plural, one {# item} other {# items}}'
   },
   filterPlaceholder: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDialog.filterPlaceholder',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDialog.filterPlaceholder',
     defaultMessage: 'Filter by name, path, user, state, or date…'
   },
   clearFilter: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDialog.clearFilter',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDialog.clearFilter',
     defaultMessage: 'Clear filter'
   },
   sortBy: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDialog.sortBy',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDialog.sortBy',
     defaultMessage: 'Sort by'
   },
   order: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDialog.order',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDialog.order',
     defaultMessage: 'Order'
   },
   newestFirst: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDialog.newestFirst',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDialog.newestFirst',
     defaultMessage: 'Newest first'
   },
   oldestFirst: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDialog.oldestFirst',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDialog.oldestFirst',
     defaultMessage: 'Oldest first'
   },
   noMatches: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDialog.noMatches',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDialog.noMatches',
     defaultMessage: 'No items match your filter'
   },
   empty: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDialog.empty',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDialog.empty',
     defaultMessage: 'The recycle bin is empty'
   },
   previewTooltip: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDialog.previewTooltip',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDialog.previewTooltip',
     defaultMessage: 'Preview in Studio'
   },
   previewAriaLabel: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDialog.previewAriaLabel',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDialog.previewAriaLabel',
     defaultMessage: 'Preview {name}'
   },
   restoreTooltip: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDialog.restoreTooltip',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDialog.restoreTooltip',
     defaultMessage: 'Restore to original path'
   },
   restoreAriaLabel: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDialog.restoreAriaLabel',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDialog.restoreAriaLabel',
     defaultMessage: 'Restore {name}'
   },
   purgeTooltip: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDialog.purgeTooltip',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDialog.purgeTooltip',
     defaultMessage: 'Delete permanently'
   },
   purgeAriaLabel: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDialog.purgeAriaLabel',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDialog.purgeAriaLabel',
     defaultMessage: 'Delete permanently {name}'
   },
   collisionTitle: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDialog.collisionTitle',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDialog.collisionTitle',
     defaultMessage: 'Path already exists'
   },
   collisionText: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDialog.collisionText',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDialog.collisionText',
     defaultMessage: 'Restoring <strong>{name}</strong> will move content back to:'
   },
   collisionWarning: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDialog.collisionWarning',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDialog.collisionWarning',
     defaultMessage:
       'That path already exists in the sandbox. Confirm only if you intend to overwrite or merge with the existing item.'
   },
   restoreAnyway: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDialog.restoreAnyway',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDialog.restoreAnyway',
     defaultMessage: 'Restore anyway'
   },
   purgeTitle: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDialog.purgeTitle',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDialog.purgeTitle',
     defaultMessage: 'Delete permanently?'
   },
   purgeQuestion: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDialog.purgeQuestion',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDialog.purgeQuestion',
     defaultMessage: 'Permanently delete <strong>{name}</strong>?'
   },
   purgeWarning: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDialog.purgeWarning',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDialog.purgeWarning',
     defaultMessage:
       'This cannot be undone. The sandbox content will be removed and the recycle bin record will be marked purged.'
   },
   purgeConfirm: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDialog.purgeConfirm',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDialog.purgeConfirm',
     defaultMessage: 'Delete permanently'
   }
 });

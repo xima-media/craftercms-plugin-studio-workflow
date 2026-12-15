@@ -13,7 +13,7 @@ import { readFileSync } from 'node:fs';
 import { esmExternalRequirePlugin, type Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 
-const bundleDir = '../authoring/static-assets/plugins/org/rd/plugin/crafterwf/apps/crafterwf';
+const bundleDir = '../authoring/static-assets/plugins/de/xima/craftercms/plugin/crafterwf/apps/crafterwf';
 
 const bundleTargets: Record<string, { entry: string; fileName: string; emptyOutDir: boolean; plugins: Plugin[] }> = {
   'widget-bundle': {

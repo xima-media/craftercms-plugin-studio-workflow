@@ -32,39 +32,39 @@ const DEFAULT_PAGE_SIZE = 10;
 
 const messages = defineMessages({
   rowsPerPage: {
-    id: 'org.rd.plugin.crafterwf.packageAuditTrailSection.rowsPerPage',
+    id: 'de.xima.craftercms.plugin.crafterwf.packageAuditTrailSection.rowsPerPage',
     defaultMessage: 'Rows:'
   },
   loadFailed: {
-    id: 'org.rd.plugin.crafterwf.packageAuditTrailSection.loadFailed',
+    id: 'de.xima.craftercms.plugin.crafterwf.packageAuditTrailSection.loadFailed',
     defaultMessage: 'Unable to load audit trail.'
   },
   auditTrail: {
-    id: 'org.rd.plugin.crafterwf.packageAuditTrailSection.auditTrail',
+    id: 'de.xima.craftercms.plugin.crafterwf.packageAuditTrailSection.auditTrail',
     defaultMessage: 'Audit trail'
   },
   packageAuditTrail: {
-    id: 'org.rd.plugin.crafterwf.packageAuditTrailSection.packageAuditTrail',
+    id: 'de.xima.craftercms.plugin.crafterwf.packageAuditTrailSection.packageAuditTrail',
     defaultMessage: 'Package audit trail'
   },
   date: {
-    id: 'org.rd.plugin.crafterwf.packageAuditTrailSection.date',
+    id: 'de.xima.craftercms.plugin.crafterwf.packageAuditTrailSection.date',
     defaultMessage: 'Date'
   },
   operation: {
-    id: 'org.rd.plugin.crafterwf.packageAuditTrailSection.operation',
+    id: 'de.xima.craftercms.plugin.crafterwf.packageAuditTrailSection.operation',
     defaultMessage: 'Operation'
   },
   note: {
-    id: 'org.rd.plugin.crafterwf.packageAuditTrailSection.note',
+    id: 'de.xima.craftercms.plugin.crafterwf.packageAuditTrailSection.note',
     defaultMessage: 'Note'
   },
   noEntries: {
-    id: 'org.rd.plugin.crafterwf.packageAuditTrailSection.noEntries',
+    id: 'de.xima.craftercms.plugin.crafterwf.packageAuditTrailSection.noEntries',
     defaultMessage: 'No audit entries for this package.'
   },
   unknownUser: {
-    id: 'org.rd.plugin.crafterwf.packageAuditTrailSection.unknownUser',
+    id: 'de.xima.craftercms.plugin.crafterwf.packageAuditTrailSection.unknownUser',
     defaultMessage: 'unknown'
   }
 });

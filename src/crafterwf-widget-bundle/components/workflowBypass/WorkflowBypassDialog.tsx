@@ -26,28 +26,28 @@ export interface WorkflowBypassDialogProps {
 
 const messages = defineMessages({
   checkingTitle: {
-    id: 'org.rd.plugin.crafterwf.workflowBypassDialog.checkingTitle',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowBypassDialog.checkingTitle',
     defaultMessage: 'Checking workflow…'
   },
   blockedTitle: {
-    id: 'org.rd.plugin.crafterwf.workflowBypassDialog.blockedTitle',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowBypassDialog.blockedTitle',
     defaultMessage: '{action, select, request_publish {Submitting} reject {Rejecting} other {Publishing}} not possible'
   },
   checkingText: {
-    id: 'org.rd.plugin.crafterwf.workflowBypassDialog.checkingText',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowBypassDialog.checkingText',
     defaultMessage: 'Checking whether this content is in an active workflow package…'
   },
   blockedText: {
-    id: 'org.rd.plugin.crafterwf.workflowBypassDialog.blockedText',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowBypassDialog.blockedText',
     defaultMessage:
       'This content belongs to a workflow and cannot be {action, select, reject {rejected} other {published}} outside of it.'
   },
   violationWorkflow: {
-    id: 'org.rd.plugin.crafterwf.workflowBypassDialog.violationWorkflow',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowBypassDialog.violationWorkflow',
     defaultMessage: '<strong>Workflow:</strong> {name}'
   },
   violationCurrentStep: {
-    id: 'org.rd.plugin.crafterwf.workflowBypassDialog.violationCurrentStep',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowBypassDialog.violationCurrentStep',
     defaultMessage: '<strong>Current step:</strong> {name}'
   }
 });

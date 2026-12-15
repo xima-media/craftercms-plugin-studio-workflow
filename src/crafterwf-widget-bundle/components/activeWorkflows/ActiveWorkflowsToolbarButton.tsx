@@ -43,36 +43,36 @@ import { ToolbarIconBadge } from '../../utils/toolbarBadge';
 
 const messages = defineMessages({
   title: {
-    id: 'org.rd.plugin.crafterwf.activeWorkflowsToolbarButton.title',
+    id: 'de.xima.craftercms.plugin.crafterwf.activeWorkflowsToolbarButton.title',
     defaultMessage: 'Page packages'
   },
   startWorkflowFailed: {
-    id: 'org.rd.plugin.crafterwf.activeWorkflowsToolbarButton.startWorkflowFailed',
+    id: 'de.xima.craftercms.plugin.crafterwf.activeWorkflowsToolbarButton.startWorkflowFailed',
     defaultMessage: 'Unable to start workflow. Check Project Tools → Workflows and try again.'
   },
   noWorkflowsConfigured: {
-    id: 'org.rd.plugin.crafterwf.activeWorkflowsToolbarButton.noWorkflowsConfigured',
+    id: 'de.xima.craftercms.plugin.crafterwf.activeWorkflowsToolbarButton.noWorkflowsConfigured',
     defaultMessage: 'No workflows are configured for this site. Create one in Project Tools → Crafter Workflow.'
   },
   noPreviewPage: {
-    id: 'org.rd.plugin.crafterwf.activeWorkflowsToolbarButton.noPreviewPage',
+    id: 'de.xima.craftercms.plugin.crafterwf.activeWorkflowsToolbarButton.noPreviewPage',
     defaultMessage: 'Open a page in preview to see active workflows'
   },
   tooltipWithPackages: {
-    id: 'org.rd.plugin.crafterwf.activeWorkflowsToolbarButton.tooltipWithPackages',
+    id: 'de.xima.craftercms.plugin.crafterwf.activeWorkflowsToolbarButton.tooltipWithPackages',
     defaultMessage:
       '{title} — {count, plural, =0 {start a workflow for this page} one {# active package on this page} other {# active packages on this page}}'
   },
   packageCount: {
-    id: 'org.rd.plugin.crafterwf.activeWorkflowsToolbarButton.packageCount',
+    id: 'de.xima.craftercms.plugin.crafterwf.activeWorkflowsToolbarButton.packageCount',
     defaultMessage: '{count, plural, one {# package} other {# packages}}'
   },
   startDialogTitle: {
-    id: 'org.rd.plugin.crafterwf.activeWorkflowsToolbarButton.startDialogTitle',
+    id: 'de.xima.craftercms.plugin.crafterwf.activeWorkflowsToolbarButton.startDialogTitle',
     defaultMessage: 'Start a workflow'
   },
   startDialogText: {
-    id: 'org.rd.plugin.crafterwf.activeWorkflowsToolbarButton.startDialogText',
+    id: 'de.xima.craftercms.plugin.crafterwf.activeWorkflowsToolbarButton.startDialogText',
     defaultMessage:
       'Choose a workflow for this page. A new package will be created on the first step with this content attached.'
   }

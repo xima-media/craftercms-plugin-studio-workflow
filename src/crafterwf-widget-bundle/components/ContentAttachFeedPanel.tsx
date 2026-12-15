@@ -27,11 +27,11 @@ export interface ContentAttachFeedPanelProps {
 
 const messages = defineMessages({
   refreshFeed: {
-    id: 'org.rd.plugin.crafterwf.contentAttachFeedPanel.refreshFeed',
+    id: 'de.xima.craftercms.plugin.crafterwf.contentAttachFeedPanel.refreshFeed',
     defaultMessage: 'Refresh feed'
   },
   emptyFeed: {
-    id: 'org.rd.plugin.crafterwf.contentAttachFeedPanel.emptyFeed',
+    id: 'de.xima.craftercms.plugin.crafterwf.contentAttachFeedPanel.emptyFeed',
     defaultMessage: 'Nothing to show in this feed right now.'
   }
 });

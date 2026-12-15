@@ -19,15 +19,15 @@ import {
 import { buildOpenIcePanelAction, usePreviewContentPath } from '../../utils/studioPreview';
 import { ToolbarIconBadge } from '../../utils/toolbarBadge';
 
-const CONTENT_COMMENTS_PANEL_WIDGET_ID = 'org.rd.plugin.crafterwf.contentCommentsPanel';
+const CONTENT_COMMENTS_PANEL_WIDGET_ID = 'de.xima.craftercms.plugin.crafterwf.contentCommentsPanel';
 
 const messages = defineMessages({
   title: {
-    id: 'org.rd.plugin.crafterwf.contentCommentsToolbarButton.title',
+    id: 'de.xima.craftercms.plugin.crafterwf.contentCommentsToolbarButton.title',
     defaultMessage: 'Comments'
   },
   noPageInPreview: {
-    id: 'org.rd.plugin.crafterwf.contentCommentsToolbarButton.noPageInPreview',
+    id: 'de.xima.craftercms.plugin.crafterwf.contentCommentsToolbarButton.noPageInPreview',
     defaultMessage: 'Open a page in preview to see comments'
   }
 });

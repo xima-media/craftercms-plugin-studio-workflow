@@ -33,52 +33,52 @@ import RecycleBinSelectDialog from './RecycleBinSelectDialog';
 
 const messages = defineMessages({
   title: {
-    id: 'org.rd.plugin.crafterwf.recycleBinToolbarButton.title',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinToolbarButton.title',
     defaultMessage: 'Recycle bin'
   },
   binFailed: {
-    id: 'org.rd.plugin.crafterwf.recycleBinToolbarButton.binFailed',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinToolbarButton.binFailed',
     defaultMessage: 'Unable to move {count, plural, one {item} other {items}} to recycle bin.'
   },
   noPreviewPage: {
-    id: 'org.rd.plugin.crafterwf.recycleBinToolbarButton.noPreviewPage',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinToolbarButton.noPreviewPage',
     defaultMessage: 'Open a page in preview to recycle it.'
   },
   binCurrentPage: {
-    id: 'org.rd.plugin.crafterwf.recycleBinToolbarButton.binCurrentPage',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinToolbarButton.binCurrentPage',
     defaultMessage: 'Put current page in recycle bin'
   },
   noPreviewContent: {
-    id: 'org.rd.plugin.crafterwf.recycleBinToolbarButton.noPreviewContent',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinToolbarButton.noPreviewContent',
     defaultMessage: 'Open preview content first'
   },
   selectItems: {
-    id: 'org.rd.plugin.crafterwf.recycleBinToolbarButton.selectItems',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinToolbarButton.selectItems',
     defaultMessage: 'Select items to put in recycle bin'
   },
   openRecycleBin: {
-    id: 'org.rd.plugin.crafterwf.recycleBinToolbarButton.openRecycleBin',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinToolbarButton.openRecycleBin',
     defaultMessage: 'Open recycle bin'
   },
   confirmCurrentTitle: {
-    id: 'org.rd.plugin.crafterwf.recycleBinToolbarButton.confirmCurrentTitle',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinToolbarButton.confirmCurrentTitle',
     defaultMessage: 'Move to recycle bin?'
   },
   confirmCurrentText: {
-    id: 'org.rd.plugin.crafterwf.recycleBinToolbarButton.confirmCurrentText',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinToolbarButton.confirmCurrentText',
     defaultMessage:
       'Move <strong>{path}</strong> to the recycle bin? You can restore it later from the recycle bin dialog.'
   },
   moveToRecycleBin: {
-    id: 'org.rd.plugin.crafterwf.recycleBinToolbarButton.moveToRecycleBin',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinToolbarButton.moveToRecycleBin',
     defaultMessage: 'Move to recycle bin'
   },
   confirmSelectedTitle: {
-    id: 'org.rd.plugin.crafterwf.recycleBinToolbarButton.confirmSelectedTitle',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinToolbarButton.confirmSelectedTitle',
     defaultMessage: 'Move {count, plural, one {# item} other {# items}} to recycle bin?'
   },
   confirmSelectedText: {
-    id: 'org.rd.plugin.crafterwf.recycleBinToolbarButton.confirmSelectedText',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinToolbarButton.confirmSelectedText',
     defaultMessage: 'Selected items will be moved to the recycle bin and can be restored later.'
   }
 });

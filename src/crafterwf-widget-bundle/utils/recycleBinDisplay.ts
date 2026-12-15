@@ -12,59 +12,59 @@ import { getStudioLocale } from '../i18n/studioLocale';
 
 const messages = defineMessages({
   stateNew: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDisplay.stateNew',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDisplay.stateNew',
     defaultMessage: 'New'
   },
   stateModified: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDisplay.stateModified',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDisplay.stateModified',
     defaultMessage: 'Modified'
   },
   stateDeleted: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDisplay.stateDeleted',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDisplay.stateDeleted',
     defaultMessage: 'Deleted'
   },
   stateLocked: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDisplay.stateLocked',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDisplay.stateLocked',
     defaultMessage: 'Locked'
   },
   stateSystemProcessing: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDisplay.stateSystemProcessing',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDisplay.stateSystemProcessing',
     defaultMessage: 'System processing'
   },
   stateSubmitted: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDisplay.stateSubmitted',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDisplay.stateSubmitted',
     defaultMessage: 'Submitted'
   },
   stateScheduled: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDisplay.stateScheduled',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDisplay.stateScheduled',
     defaultMessage: 'Scheduled'
   },
   statePublishing: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDisplay.statePublishing',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDisplay.statePublishing',
     defaultMessage: 'Publishing'
   },
   stateSubmittedToStaging: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDisplay.stateSubmittedToStaging',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDisplay.stateSubmittedToStaging',
     defaultMessage: 'Submitted to staging'
   },
   stateSubmittedToLive: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDisplay.stateSubmittedToLive',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDisplay.stateSubmittedToLive',
     defaultMessage: 'Submitted to live'
   },
   stateDisabled: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDisplay.stateDisabled',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDisplay.stateDisabled',
     defaultMessage: 'Disabled'
   },
   stateStaged: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDisplay.stateStaged',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDisplay.stateStaged',
     defaultMessage: 'Staged'
   },
   stateLive: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDisplay.stateLive',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDisplay.stateLive',
     defaultMessage: 'Live'
   },
   stateUnpublished: {
-    id: 'org.rd.plugin.crafterwf.recycleBinDisplay.stateUnpublished',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDisplay.stateUnpublished',
     defaultMessage: 'Unpublished'
   }
 });

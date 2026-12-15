@@ -18,19 +18,19 @@ export type { MentionUserOption };
 
 const messages = defineMessages({
   noCommentsIncludingArchived: {
-    id: 'org.rd.plugin.crafterwf.commentsSection.noCommentsIncludingArchived',
+    id: 'de.xima.craftercms.plugin.crafterwf.commentsSection.noCommentsIncludingArchived',
     defaultMessage: 'No comments (including archived).'
   },
   noCommentsYet: {
-    id: 'org.rd.plugin.crafterwf.commentsSection.noCommentsYet',
+    id: 'de.xima.craftercms.plugin.crafterwf.commentsSection.noCommentsYet',
     defaultMessage: 'No comments yet.'
   },
   userWithId: {
-    id: 'org.rd.plugin.crafterwf.commentsSection.userWithId',
+    id: 'de.xima.craftercms.plugin.crafterwf.commentsSection.userWithId',
     defaultMessage: 'User #{userId}'
   },
   unknownAuthor: {
-    id: 'org.rd.plugin.crafterwf.commentsSection.unknownAuthor',
+    id: 'de.xima.craftercms.plugin.crafterwf.commentsSection.unknownAuthor',
     defaultMessage: 'Unknown'
   }
 });

@@ -27,20 +27,18 @@ const plugin: PluginDescriptor = {
   locales,
   scripts: undefined,
   stylesheets: ['react-flow.css'],
-  id: 'org.rd.plugin.crafterwf',
+  id: 'de.xima.craftercms.plugin.crafterwf',
   widgets: {
-    'org.rd.plugin.crafterwf.openBoardButton': OpenBoardDialogPanelButton,
-    'org.rd.plugin.crafterwf.board': Board,
-    'org.rd.plugin.crafterwf.contentCommentsToolbarButton': ContentCommentsToolbarButton,
-    'org.rd.plugin.crafterwf.contentCommentsPanel': ContentCommentsPanel,
-    'org.rd.plugin.crafterwf.notificationsToolbarButton': NotificationsToolbarButton,
-    'org.rd.plugin.crafterwf.notificationsPanel': NotificationsPanel,
-    'org.rd.plugin.crafterwf.activeWorkflowsToolbarButton': ActiveWorkflowsToolbarButton,
-    'org.rd.plugin.crafterwf.recycleBinToolbarButton': RecycleBinToolbarButton,
-    'org.rd.plugin.crafterwf.recycleBinDialog': RecycleBinDialog,
-    // Legacy site ui.xml widget id (renamed during recycle bin work).
-    'org.rd.plugin.crafterwf.recycleBinPanel': RecycleBinDialog,
-    'org.rd.plugin.crafterwf.workflowBypassGuard': WorkflowBypassGuardHost,
+    'de.xima.craftercms.plugin.crafterwf.openBoardButton': OpenBoardDialogPanelButton,
+    'de.xima.craftercms.plugin.crafterwf.board': Board,
+    'de.xima.craftercms.plugin.crafterwf.contentCommentsToolbarButton': ContentCommentsToolbarButton,
+    'de.xima.craftercms.plugin.crafterwf.contentCommentsPanel': ContentCommentsPanel,
+    'de.xima.craftercms.plugin.crafterwf.notificationsToolbarButton': NotificationsToolbarButton,
+    'de.xima.craftercms.plugin.crafterwf.notificationsPanel': NotificationsPanel,
+    'de.xima.craftercms.plugin.crafterwf.activeWorkflowsToolbarButton': ActiveWorkflowsToolbarButton,
+    'de.xima.craftercms.plugin.crafterwf.recycleBinToolbarButton': RecycleBinToolbarButton,
+    'de.xima.craftercms.plugin.crafterwf.recycleBinDialog': RecycleBinDialog,
+    'de.xima.craftercms.plugin.crafterwf.workflowBypassGuard': WorkflowBypassGuardHost,
     [projectToolsConfigurationWidgetId]: ProjectToolsConfiguration
   }
 };

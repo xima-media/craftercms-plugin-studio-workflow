@@ -13,11 +13,11 @@ import { useWidgetTitle } from '../../i18n/useWidgetTitle';
 import { buildOpenIcePanelAction } from '../../utils/studioPreview';
 import { ToolbarIconBadge } from '../../utils/toolbarBadge';
 
-const NOTIFICATIONS_PANEL_WIDGET_ID = 'org.rd.plugin.crafterwf.notificationsPanel';
+const NOTIFICATIONS_PANEL_WIDGET_ID = 'de.xima.craftercms.plugin.crafterwf.notificationsPanel';
 
 const messages = defineMessages({
   title: {
-    id: 'org.rd.plugin.crafterwf.notificationsToolbarButton.title',
+    id: 'de.xima.craftercms.plugin.crafterwf.notificationsToolbarButton.title',
     defaultMessage: 'Notifications'
   }
 });

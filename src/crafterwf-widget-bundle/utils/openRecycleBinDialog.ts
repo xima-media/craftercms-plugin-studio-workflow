@@ -2,7 +2,7 @@ import type { Dispatch } from 'redux';
 
 import { createCrafterwfWidgetDescriptor } from './pluginWidgets';
 
-export const RECYCLE_BIN_DIALOG_WIDGET_ID = 'org.rd.plugin.crafterwf.recycleBinDialog';
+export const RECYCLE_BIN_DIALOG_WIDGET_ID = 'de.xima.craftercms.plugin.crafterwf.recycleBinDialog';
 
 function showWidgetDialogAction() {
   const craftercms = (window as { craftercms?: { libs?: { ReduxToolkit?: { createAction?: Function } } } }).craftercms;

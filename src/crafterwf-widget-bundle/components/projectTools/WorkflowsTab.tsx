@@ -42,93 +42,93 @@ import { formatPluginApiError } from '../../api/pluginErrorMessages';
 
 const messages = defineMessages({
   loadFailedList: {
-    id: 'org.rd.plugin.crafterwf.workflowsTab.loadFailedList',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowsTab.loadFailedList',
     defaultMessage: 'Unable to load workflows.'
   },
   newWorkflowName: {
-    id: 'org.rd.plugin.crafterwf.workflowsTab.newWorkflowName',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowsTab.newWorkflowName',
     defaultMessage: 'New Workflow'
   },
   createFailed: {
-    id: 'org.rd.plugin.crafterwf.workflowsTab.createFailed',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowsTab.createFailed',
     defaultMessage: 'Unable to create workflow.'
   },
   loadFailed: {
-    id: 'org.rd.plugin.crafterwf.workflowsTab.loadFailed',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowsTab.loadFailed',
     defaultMessage: 'Unable to load workflow.'
   },
   deleteBlocked: {
-    id: 'org.rd.plugin.crafterwf.workflowsTab.deleteBlocked',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowsTab.deleteBlocked',
     defaultMessage:
       'This workflow still holds {packageCount, plural, one {# package} other {# packages}}. ' +
       'Remove or move the packages before deleting the workflow.'
   },
   deleteFailedTitle: {
-    id: 'org.rd.plugin.crafterwf.workflowsTab.deleteFailedTitle',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowsTab.deleteFailedTitle',
     defaultMessage: 'Workflow cannot be deleted'
   },
   confirmDelete: {
-    id: 'org.rd.plugin.crafterwf.workflowsTab.confirmDelete',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowsTab.confirmDelete',
     defaultMessage: 'Delete workflow "{name}"?'
   },
   confirmDeleteBody: {
-    id: 'org.rd.plugin.crafterwf.workflowsTab.confirmDeleteBody',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowsTab.confirmDeleteBody',
     defaultMessage: 'The workflow definition is deleted for good.'
   },
   schemaMissing: {
-    id: 'org.rd.plugin.crafterwf.workflowsTab.schemaMissing',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowsTab.schemaMissing',
     defaultMessage: 'Install the database schema on the Admin tab before managing workflows.'
   },
   heading: {
-    id: 'org.rd.plugin.crafterwf.workflowsTab.heading',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowsTab.heading',
     defaultMessage: 'Workflows'
   },
   refreshWorkflows: {
-    id: 'org.rd.plugin.crafterwf.workflowsTab.refreshWorkflows',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowsTab.refreshWorkflows',
     defaultMessage: 'Refresh workflows'
   },
   addWorkflow: {
-    id: 'org.rd.plugin.crafterwf.workflowsTab.addWorkflow',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowsTab.addWorkflow',
     defaultMessage: 'Add workflow'
   },
   loading: {
-    id: 'org.rd.plugin.crafterwf.workflowsTab.loading',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowsTab.loading',
     defaultMessage: 'Loading workflows…'
   },
   name: {
-    id: 'org.rd.plugin.crafterwf.workflowsTab.name',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowsTab.name',
     defaultMessage: 'Name'
   },
   steps: {
-    id: 'org.rd.plugin.crafterwf.workflowsTab.steps',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowsTab.steps',
     defaultMessage: 'Steps'
   },
   packages: {
-    id: 'org.rd.plugin.crafterwf.workflowsTab.packages',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowsTab.packages',
     defaultMessage: 'Packages'
   },
   actions: {
-    id: 'org.rd.plugin.crafterwf.workflowsTab.actions',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowsTab.actions',
     defaultMessage: 'Actions'
   },
   empty: {
-    id: 'org.rd.plugin.crafterwf.workflowsTab.empty',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowsTab.empty',
     defaultMessage: 'No workflows yet. Click Add workflow to create one.'
   },
   editWorkflow: {
-    id: 'org.rd.plugin.crafterwf.workflowsTab.editWorkflow',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowsTab.editWorkflow',
     defaultMessage: 'Edit workflow'
   },
   edit: {
-    id: 'org.rd.plugin.crafterwf.workflowsTab.edit',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowsTab.edit',
     defaultMessage: 'Edit'
   },
   deleteWorkflow: {
-    id: 'org.rd.plugin.crafterwf.workflowsTab.deleteWorkflow',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowsTab.deleteWorkflow',
     defaultMessage: 'Delete workflow'
   },
   saved: {
-    id: 'org.rd.plugin.crafterwf.workflowsTab.saved',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowsTab.saved',
     defaultMessage: 'Workflow saved.'
   }
 });

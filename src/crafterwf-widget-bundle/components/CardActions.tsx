@@ -51,35 +51,35 @@ export interface CardActionsProps {
 
 const messages = defineMessages({
   packageActions: {
-    id: 'org.rd.plugin.crafterwf.cardActions.packageActions',
+    id: 'de.xima.craftercms.plugin.crafterwf.cardActions.packageActions',
     defaultMessage: 'package actions'
   },
   actions: {
-    id: 'org.rd.plugin.crafterwf.cardActions.actions',
+    id: 'de.xima.craftercms.plugin.crafterwf.cardActions.actions',
     defaultMessage: 'Actions'
   },
   newPage: {
-    id: 'org.rd.plugin.crafterwf.cardActions.newPage',
+    id: 'de.xima.craftercms.plugin.crafterwf.cardActions.newPage',
     defaultMessage: 'New Page'
   },
   newComponent: {
-    id: 'org.rd.plugin.crafterwf.cardActions.newComponent',
+    id: 'de.xima.craftercms.plugin.crafterwf.cardActions.newComponent',
     defaultMessage: 'New Component'
   },
   existingContent: {
-    id: 'org.rd.plugin.crafterwf.cardActions.existingContent',
+    id: 'de.xima.craftercms.plugin.crafterwf.cardActions.existingContent',
     defaultMessage: 'Existing Content'
   },
   removePackage: {
-    id: 'org.rd.plugin.crafterwf.cardActions.removePackage',
+    id: 'de.xima.craftercms.plugin.crafterwf.cardActions.removePackage',
     defaultMessage: 'Remove package'
   },
   confirmRemovePackage: {
-    id: 'org.rd.plugin.crafterwf.cardActions.confirmRemovePackage',
+    id: 'de.xima.craftercms.plugin.crafterwf.cardActions.confirmRemovePackage',
     defaultMessage: 'Remove package "{name}"?'
   },
   confirmRemovePackageBody: {
-    id: 'org.rd.plugin.crafterwf.cardActions.confirmRemovePackageBody',
+    id: 'de.xima.craftercms.plugin.crafterwf.cardActions.confirmRemovePackageBody',
     defaultMessage: 'The package is deleted for good together with its comments and cannot be restored.'
   }
 });

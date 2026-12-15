@@ -29,23 +29,23 @@ const INPUT_PADDING = '8.5px 36px 8.5px 14px';
 
 const messages = defineMessages({
   placeholder: {
-    id: 'org.rd.plugin.crafterwf.commentMentionInput.placeholder',
+    id: 'de.xima.craftercms.plugin.crafterwf.commentMentionInput.placeholder',
     defaultMessage: 'Add a comment… Use @ to mention someone'
   },
   loadingUsers: {
-    id: 'org.rd.plugin.crafterwf.commentMentionInput.loadingUsers',
+    id: 'de.xima.craftercms.plugin.crafterwf.commentMentionInput.loadingUsers',
     defaultMessage: 'Loading users…'
   },
   noUsersAvailable: {
-    id: 'org.rd.plugin.crafterwf.commentMentionInput.noUsersAvailable',
+    id: 'de.xima.craftercms.plugin.crafterwf.commentMentionInput.noUsersAvailable',
     defaultMessage: 'No users available'
   },
   noMatchingUsers: {
-    id: 'org.rd.plugin.crafterwf.commentMentionInput.noMatchingUsers',
+    id: 'de.xima.craftercms.plugin.crafterwf.commentMentionInput.noMatchingUsers',
     defaultMessage: 'No matching users'
   },
   sendComment: {
-    id: 'org.rd.plugin.crafterwf.commentMentionInput.sendComment',
+    id: 'de.xima.craftercms.plugin.crafterwf.commentMentionInput.sendComment',
     defaultMessage: 'Send comment'
   }
 });

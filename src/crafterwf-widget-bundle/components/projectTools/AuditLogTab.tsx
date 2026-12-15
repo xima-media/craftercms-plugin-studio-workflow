@@ -37,75 +37,75 @@ export interface AuditLogTabProps {
 
 const messages = defineMessages({
   allTargetTypes: {
-    id: 'org.rd.plugin.crafterwf.auditLogTab.allTargetTypes',
+    id: 'de.xima.craftercms.plugin.crafterwf.auditLogTab.allTargetTypes',
     defaultMessage: 'All target types'
   },
   targetTypePackage: {
-    id: 'org.rd.plugin.crafterwf.auditLogTab.targetTypePackage',
+    id: 'de.xima.craftercms.plugin.crafterwf.auditLogTab.targetTypePackage',
     defaultMessage: 'Package'
   },
   allOperations: {
-    id: 'org.rd.plugin.crafterwf.auditLogTab.allOperations',
+    id: 'de.xima.craftercms.plugin.crafterwf.auditLogTab.allOperations',
     defaultMessage: 'All operations'
   },
   operationPackageCreated: {
-    id: 'org.rd.plugin.crafterwf.auditLogTab.operationPackageCreated',
+    id: 'de.xima.craftercms.plugin.crafterwf.auditLogTab.operationPackageCreated',
     defaultMessage: 'Package created'
   },
   operationPackageStepChanged: {
-    id: 'org.rd.plugin.crafterwf.auditLogTab.operationPackageStepChanged',
+    id: 'de.xima.craftercms.plugin.crafterwf.auditLogTab.operationPackageStepChanged',
     defaultMessage: 'Package step changed'
   },
   operationPackageStepAction: {
-    id: 'org.rd.plugin.crafterwf.auditLogTab.operationPackageStepAction',
+    id: 'de.xima.craftercms.plugin.crafterwf.auditLogTab.operationPackageStepAction',
     defaultMessage: 'Automatic step action'
   },
   operationPackageModified: {
-    id: 'org.rd.plugin.crafterwf.auditLogTab.operationPackageModified',
+    id: 'de.xima.craftercms.plugin.crafterwf.auditLogTab.operationPackageModified',
     defaultMessage: 'Package modified'
   },
   loadFailed: {
-    id: 'org.rd.plugin.crafterwf.auditLogTab.loadFailed',
+    id: 'de.xima.craftercms.plugin.crafterwf.auditLogTab.loadFailed',
     defaultMessage: 'Unable to load audit log.'
   },
   heading: {
-    id: 'org.rd.plugin.crafterwf.auditLogTab.heading',
+    id: 'de.xima.craftercms.plugin.crafterwf.auditLogTab.heading',
     defaultMessage: 'Audit Log'
   },
   schemaMissing: {
-    id: 'org.rd.plugin.crafterwf.auditLogTab.schemaMissing',
+    id: 'de.xima.craftercms.plugin.crafterwf.auditLogTab.schemaMissing',
     defaultMessage: 'Install the workflow schema on the Admin tab first.'
   },
   operation: {
-    id: 'org.rd.plugin.crafterwf.auditLogTab.operation',
+    id: 'de.xima.craftercms.plugin.crafterwf.auditLogTab.operation',
     defaultMessage: 'Operation'
   },
   targetType: {
-    id: 'org.rd.plugin.crafterwf.auditLogTab.targetType',
+    id: 'de.xima.craftercms.plugin.crafterwf.auditLogTab.targetType',
     defaultMessage: 'Target type'
   },
   targetId: {
-    id: 'org.rd.plugin.crafterwf.auditLogTab.targetId',
+    id: 'de.xima.craftercms.plugin.crafterwf.auditLogTab.targetId',
     defaultMessage: 'Target ID'
   },
   searchNote: {
-    id: 'org.rd.plugin.crafterwf.auditLogTab.searchNote',
+    id: 'de.xima.craftercms.plugin.crafterwf.auditLogTab.searchNote',
     defaultMessage: 'Search note'
   },
   apply: {
-    id: 'org.rd.plugin.crafterwf.auditLogTab.apply',
+    id: 'de.xima.craftercms.plugin.crafterwf.auditLogTab.apply',
     defaultMessage: 'Apply'
   },
   date: {
-    id: 'org.rd.plugin.crafterwf.auditLogTab.date',
+    id: 'de.xima.craftercms.plugin.crafterwf.auditLogTab.date',
     defaultMessage: 'Date'
   },
   note: {
-    id: 'org.rd.plugin.crafterwf.auditLogTab.note',
+    id: 'de.xima.craftercms.plugin.crafterwf.auditLogTab.note',
     defaultMessage: 'Note'
   },
   empty: {
-    id: 'org.rd.plugin.crafterwf.auditLogTab.empty',
+    id: 'de.xima.craftercms.plugin.crafterwf.auditLogTab.empty',
     defaultMessage: 'No audit entries found.'
   }
 });

@@ -16,7 +16,7 @@ export interface MentionHighlightProps {
 
 const messages = defineMessages({
   noRolesOnSite: {
-    id: 'org.rd.plugin.crafterwf.mentionHighlight.noRolesOnSite',
+    id: 'de.xima.craftercms.plugin.crafterwf.mentionHighlight.noRolesOnSite',
     defaultMessage: 'No roles on this site'
   }
 });

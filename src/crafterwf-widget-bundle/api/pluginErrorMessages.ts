@@ -12,40 +12,40 @@ import { INTERNAL_ERROR, PluginApiError } from './pluginApi';
 
 const messages = defineMessages({
   MISSING_PARAMETER: {
-    id: 'org.rd.plugin.crafterwf.apiError.MISSING_PARAMETER',
+    id: 'de.xima.craftercms.plugin.crafterwf.apiError.MISSING_PARAMETER',
     defaultMessage: 'The request is missing the value {name}.'
   },
   INVALID_PARAMETER: {
-    id: 'org.rd.plugin.crafterwf.apiError.INVALID_PARAMETER',
+    id: 'de.xima.craftercms.plugin.crafterwf.apiError.INVALID_PARAMETER',
     defaultMessage: 'The value {name} has an invalid format.'
   },
   PACKAGE_NOT_FOUND: {
-    id: 'org.rd.plugin.crafterwf.apiError.PACKAGE_NOT_FOUND',
+    id: 'de.xima.craftercms.plugin.crafterwf.apiError.PACKAGE_NOT_FOUND',
     defaultMessage: 'The package no longer exists.'
   },
   WORKFLOW_NOT_FOUND: {
-    id: 'org.rd.plugin.crafterwf.apiError.WORKFLOW_NOT_FOUND',
+    id: 'de.xima.craftercms.plugin.crafterwf.apiError.WORKFLOW_NOT_FOUND',
     defaultMessage: 'The workflow no longer exists.'
   },
   WORKFLOW_HAS_PACKAGES: {
-    id: 'org.rd.plugin.crafterwf.apiError.WORKFLOW_HAS_PACKAGES',
+    id: 'de.xima.craftercms.plugin.crafterwf.apiError.WORKFLOW_HAS_PACKAGES',
     defaultMessage:
       'The workflow still holds {packageCount, plural, one {# package} other {# packages}}. Remove or move them first.'
   },
   STEP_NOT_FOUND: {
-    id: 'org.rd.plugin.crafterwf.apiError.STEP_NOT_FOUND',
+    id: 'de.xima.craftercms.plugin.crafterwf.apiError.STEP_NOT_FOUND',
     defaultMessage: 'The workflow step no longer exists. Reload the board.'
   },
   ADD_PACKAGE_NOT_ALLOWED: {
-    id: 'org.rd.plugin.crafterwf.apiError.ADD_PACKAGE_NOT_ALLOWED',
+    id: 'de.xima.craftercms.plugin.crafterwf.apiError.ADD_PACKAGE_NOT_ALLOWED',
     defaultMessage: 'Packages cannot be added in this step.'
   },
   INTERNAL_ERROR: {
-    id: 'org.rd.plugin.crafterwf.apiError.INTERNAL_ERROR',
+    id: 'de.xima.craftercms.plugin.crafterwf.apiError.INTERNAL_ERROR',
     defaultMessage: 'The request failed unexpectedly.'
   },
   unknown: {
-    id: 'org.rd.plugin.crafterwf.apiError.unknown',
+    id: 'de.xima.craftercms.plugin.crafterwf.apiError.unknown',
     defaultMessage: 'The request failed. Reference: {requestId}'
   }
 });

@@ -23,15 +23,15 @@ export const WORKFLOW_STEP_NODE_HEIGHT = 140;
 
 const messages = defineMessages({
   allowAddPackage: {
-    id: 'org.rd.plugin.crafterwf.workflowStepFlowNode.allowAddPackage',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepFlowNode.allowAddPackage',
     defaultMessage: '+ Package'
   },
   roleRules: {
-    id: 'org.rd.plugin.crafterwf.workflowStepFlowNode.roleRules',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepFlowNode.roleRules',
     defaultMessage: 'Role rules'
   },
   contentRules: {
-    id: 'org.rd.plugin.crafterwf.workflowStepFlowNode.contentRules',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepFlowNode.contentRules',
     defaultMessage: 'Content rules'
   }
 });

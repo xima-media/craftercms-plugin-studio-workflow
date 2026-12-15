@@ -36,19 +36,19 @@ import { usePreviewContentPath } from '../../utils/studioPreview';
 
 const messages = defineMessages({
   loadError: {
-    id: 'org.rd.plugin.crafterwf.contentCommentsPanel.loadError',
+    id: 'de.xima.craftercms.plugin.crafterwf.contentCommentsPanel.loadError',
     defaultMessage: 'Unable to load comments.'
   },
   noContentInPreview: {
-    id: 'org.rd.plugin.crafterwf.contentCommentsPanel.noContentInPreview',
+    id: 'de.xima.craftercms.plugin.crafterwf.contentCommentsPanel.noContentInPreview',
     defaultMessage: 'Open a content item in preview to see comments.'
   },
   pageComments: {
-    id: 'org.rd.plugin.crafterwf.contentCommentsPanel.pageComments',
+    id: 'de.xima.craftercms.plugin.crafterwf.contentCommentsPanel.pageComments',
     defaultMessage: 'Page comments'
   },
   workflowCards: {
-    id: 'org.rd.plugin.crafterwf.contentCommentsPanel.workflowCards',
+    id: 'de.xima.craftercms.plugin.crafterwf.contentCommentsPanel.workflowCards',
     defaultMessage: 'Workflow cards'
   }
 });

@@ -17,11 +17,11 @@ import { defaultContentRule, defaultRoleRule, evaluateStepMove, StepContentRule,
 
 const messages = defineMessages({
   transitionBlocked: {
-    id: 'org.rd.plugin.crafterwf.workflowApi.transitionBlocked',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowApi.transitionBlocked',
     defaultMessage: 'Packages cannot be moved directly to that step'
   },
   stepActionFailed: {
-    id: 'org.rd.plugin.crafterwf.workflowApi.stepActionFailed',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowApi.stepActionFailed',
     defaultMessage: 'The step action failed. The package was moved back to the previous step.'
   }
 });

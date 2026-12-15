@@ -44,62 +44,62 @@ const ANY_CONTENT_TYPE = '*';
 
 const messages = defineMessages({
   intro: {
-    id: 'org.rd.plugin.crafterwf.workflowEventListenersSection.intro',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEventListenersSection.intro',
     defaultMessage:
       'On matching create or edit events, attach content to a package (created when needed) and move it to ' +
       'the selected step. If no Edit listeners are configured, Create listeners also run when content is ' +
       'saved.'
   },
   createTab: {
-    id: 'org.rd.plugin.crafterwf.workflowEventListenersSection.createTab',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEventListenersSection.createTab',
     defaultMessage: 'Create ({count})'
   },
   editTab: {
-    id: 'org.rd.plugin.crafterwf.workflowEventListenersSection.editTab',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEventListenersSection.editTab',
     defaultMessage: 'Edit ({count})'
   },
   addListener: {
-    id: 'org.rd.plugin.crafterwf.workflowEventListenersSection.addListener',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEventListenersSection.addListener',
     defaultMessage: 'Add listener'
   },
   noCreateListeners: {
-    id: 'org.rd.plugin.crafterwf.workflowEventListenersSection.noCreateListeners',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEventListenersSection.noCreateListeners',
     defaultMessage: 'No create listeners configured.'
   },
   noEditListeners: {
-    id: 'org.rd.plugin.crafterwf.workflowEventListenersSection.noEditListeners',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEventListenersSection.noEditListeners',
     defaultMessage: 'No edit listeners configured.'
   },
   anyContentType: {
-    id: 'org.rd.plugin.crafterwf.workflowEventListenersSection.anyContentType',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEventListenersSection.anyContentType',
     defaultMessage: 'Any content type'
   },
   contentType: {
-    id: 'org.rd.plugin.crafterwf.workflowEventListenersSection.contentType',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEventListenersSection.contentType',
     defaultMessage: 'Content type'
   },
   pathRegex: {
-    id: 'org.rd.plugin.crafterwf.workflowEventListenersSection.pathRegex',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEventListenersSection.pathRegex',
     defaultMessage: 'Path regex'
   },
   pathRegexHelper: {
-    id: 'org.rd.plugin.crafterwf.workflowEventListenersSection.pathRegexHelper',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEventListenersSection.pathRegexHelper',
     defaultMessage: 'Java regex; leave empty to match any path'
   },
   packageNamePrefix: {
-    id: 'org.rd.plugin.crafterwf.workflowEventListenersSection.packageNamePrefix',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEventListenersSection.packageNamePrefix',
     defaultMessage: 'Package name prefix'
   },
   packageNamePrefixHelper: {
-    id: 'org.rd.plugin.crafterwf.workflowEventListenersSection.packageNamePrefixHelper',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEventListenersSection.packageNamePrefixHelper',
     defaultMessage: 'Used when creating a new package'
   },
   targetStep: {
-    id: 'org.rd.plugin.crafterwf.workflowEventListenersSection.targetStep',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEventListenersSection.targetStep',
     defaultMessage: 'Target step'
   },
   removeListener: {
-    id: 'org.rd.plugin.crafterwf.workflowEventListenersSection.removeListener',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEventListenersSection.removeListener',
     defaultMessage: 'Remove listener'
   }
 });

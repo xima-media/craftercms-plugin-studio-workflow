@@ -1,0 +1,150 @@
+package plugins.de.xima.craftercms.plugin.crafterwf.service
+
+import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageDao
+import plugins.de.xima.craftercms.plugin.crafterwf.db.WorkflowDb
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.ApiErrorCode
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.ConflictException
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.NotFoundException
+
+/**
+ * Backs the administration of the plugin: schema status and installation, the workflow definitions of a site and the
+ * publishing targets the step actions can choose from.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
+class WorkflowAdminService {
+
+    private final WorkflowDb db
+    private final WorkflowPackageDao packageDao
+    private final WorkflowDefinitionService definitionService
+    private final def applicationContext
+
+    WorkflowAdminService(WorkflowDb db, WorkflowPackageDao packageDao,
+                         WorkflowDefinitionService definitionService, def applicationContext = null) {
+        this.db = db
+        this.packageDao = packageDao
+        this.definitionService = definitionService
+        this.applicationContext = applicationContext
+    }
+
+    Map getSchemaStatus() {
+        return db.getSchemaStatus()
+    }
+
+    Map installSchema() {
+        try {
+            db.installSchema()
+            def status = db.getSchemaStatus()
+            status.installed = status.installed == true
+            return status
+        } catch (Exception e) {
+            return schemaInstallFailure(e)
+        }
+    }
+
+    /**
+     * Builds the schema status Project Tools shows after a failed installation, telling a missing database grant apart
+     * from any other SQL error so the hint names neither files nor paths an editor cannot reach.
+     *
+     * @param e the exception the installation failed with.
+     * @return the status with `installed` false, `schemaName`, version 0, `error`, `remedialAction` and the message as `detail`.
+     */
+    private static Map schemaInstallFailure(Exception e) {
+        def msg = e.message ?: e.class.simpleName
+        def accessDenied = msg?.toLowerCase()?.contains('access denied') ||
+            msg?.contains('1044')
+        return [
+            installed       : false,
+            schemaName      : 'crafter-workflow',
+            version         : 0,
+            error           : accessDenied
+                ? 'The Studio database user cannot create or use the crafter-workflow schema.'
+                : 'Schema installation failed.',
+            remedialAction  : accessDenied
+                ? 'Database access for Crafter Workflow has not been set up yet. Please refer to the installation documentation.'
+                : 'Check Studio logs for the underlying SQL error.',
+            detail          : msg
+        ]
+    }
+
+    List<Map> listWorkflows(String siteId) {
+        return definitionService.listDefinitionSummaries(siteId) { workflowId ->
+            packageDao.countByWorkflow(siteId, workflowId)
+        }
+    }
+
+    Map getWorkflow(String siteId, String workflowId) {
+        return definitionService.getWorkflowDetail(siteId, workflowId)
+    }
+
+    /**
+     * Creates a workflow definition and returns it as the editor reads it.
+     *
+     * @param siteId the site the workflow is created in.
+     * @param name the workflow name, `Workflow` when blank.
+     * @param withDefaultSteps true for the default steps, false for none.
+     * @param userId the acting user, not used yet.
+     * @return the workflow detail of the new workflow.
+     */
+    Map createWorkflow(String siteId, String name, boolean withDefaultSteps, Long userId) {
+        def definition = definitionService.createWorkflow(siteId, name, withDefaultSteps)
+        return definitionService.getWorkflowDetail(siteId, definition.id as String)
+    }
+
+    Map saveWorkflowDefinition(String siteId, String workflowId, Map workflowFields, List stepsInput, Long userId,
+                               List createListeners = null, List editListeners = null) {
+        definitionService.loadDefinition(siteId, workflowId)
+        if (!stepsInput || stepsInput.isEmpty()) {
+            throw new IllegalArgumentException('At least one workflow step is required')
+        }
+        definitionService.saveWorkflowDefinition(
+            siteId, workflowId, workflowFields, stepsInput, userId,
+            { removedId, firstKeptStepId, uid ->
+                if (packageDao.countByStep(siteId, removedId) > 0) {
+                    packageDao.reassignPackagesStep(siteId, removedId, firstKeptStepId, uid)
+                    packageDao.renumberStep(siteId, firstKeptStepId)
+                }
+            },
+            createListeners,
+            editListeners
+        )
+        return getWorkflow(siteId, workflowId)
+    }
+
+    /**
+     * Deletes the definition of a workflow that holds no packages.
+     *
+     * @param siteId the site the workflow belongs to.
+     * @param workflowId the workflow to delete.
+     * @throws NotFoundException with WORKFLOW_NOT_FOUND when the site has no such workflow.
+     * @throws ConflictException with WORKFLOW_HAS_PACKAGES when packages remain, their number in {@code packageCount}.
+     */
+    void deleteWorkflow(String siteId, String workflowId) {
+        definitionService.loadDefinition(siteId, workflowId)
+        def packageCount = packageDao.countByWorkflow(siteId, workflowId)
+        if (packageCount > 0) {
+            throw new ConflictException(
+                ApiErrorCode.WORKFLOW_HAS_PACKAGES,
+                [packageCount: packageCount],
+                "Workflow ${workflowId} still holds ${packageCount} packages"
+            )
+        }
+        definitionService.deleteWorkflow(siteId, workflowId)
+    }
+
+    Map getPublishingTargets(String siteId) {
+        def environments = PublishingEnvironmentSupport.resolvePublishingEnvironments(applicationContext, siteId)
+        def targets = [environments.live]
+        if (environments.staging) {
+            targets << environments.staging
+        }
+        return [
+            stagingEnabled: environments.stagingEnabled as boolean,
+            targets       : targets,
+            live          : environments.live,
+            staging       : environments.staging
+        ]
+    }
+}

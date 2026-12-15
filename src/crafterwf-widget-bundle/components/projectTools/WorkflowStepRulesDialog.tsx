@@ -42,76 +42,76 @@ type GroupOption = { id: number; name: string };
 
 const messages = defineMessages({
   dialogTitle: {
-    id: 'org.rd.plugin.crafterwf.workflowStepRulesDialog.dialogTitle',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepRulesDialog.dialogTitle',
     defaultMessage: 'Step rules — {stepName}'
   },
   rolesHeading: {
-    id: 'org.rd.plugin.crafterwf.workflowStepRulesDialog.rolesHeading',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepRulesDialog.rolesHeading',
     defaultMessage: 'Roles'
   },
   rolesHint: {
-    id: 'org.rd.plugin.crafterwf.workflowStepRulesDialog.rolesHint',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepRulesDialog.rolesHint',
     defaultMessage: 'Controls which Studio groups can move a package into this step.'
   },
   allRoles: {
-    id: 'org.rd.plugin.crafterwf.workflowStepRulesDialog.allRoles',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepRulesDialog.allRoles',
     defaultMessage: 'All roles'
   },
   includeRoles: {
-    id: 'org.rd.plugin.crafterwf.workflowStepRulesDialog.includeRoles',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepRulesDialog.includeRoles',
     defaultMessage: 'Include only these roles'
   },
   excludeRoles: {
-    id: 'org.rd.plugin.crafterwf.workflowStepRulesDialog.excludeRoles',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepRulesDialog.excludeRoles',
     defaultMessage: 'Exclude these roles'
   },
   allowedRoles: {
-    id: 'org.rd.plugin.crafterwf.workflowStepRulesDialog.allowedRoles',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepRulesDialog.allowedRoles',
     defaultMessage: 'Allowed roles'
   },
   excludedRoles: {
-    id: 'org.rd.plugin.crafterwf.workflowStepRulesDialog.excludedRoles',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepRulesDialog.excludedRoles',
     defaultMessage: 'Excluded roles'
   },
   selectGroups: {
-    id: 'org.rd.plugin.crafterwf.workflowStepRulesDialog.selectGroups',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepRulesDialog.selectGroups',
     defaultMessage: 'Select Studio groups'
   },
   contentHeading: {
-    id: 'org.rd.plugin.crafterwf.workflowStepRulesDialog.contentHeading',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepRulesDialog.contentHeading',
     defaultMessage: 'Content'
   },
   contentHint: {
-    id: 'org.rd.plugin.crafterwf.workflowStepRulesDialog.contentHint',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepRulesDialog.contentHint',
     defaultMessage:
       'Every content item attached to the package must match at least one path pattern or content type when restricted.'
   },
   allContent: {
-    id: 'org.rd.plugin.crafterwf.workflowStepRulesDialog.allContent',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepRulesDialog.allContent',
     defaultMessage: 'All content'
   },
   matchingContentOnly: {
-    id: 'org.rd.plugin.crafterwf.workflowStepRulesDialog.matchingContentOnly',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepRulesDialog.matchingContentOnly',
     defaultMessage: 'Only matching paths or content types'
   },
   pathPatterns: {
-    id: 'org.rd.plugin.crafterwf.workflowStepRulesDialog.pathPatterns',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepRulesDialog.pathPatterns',
     defaultMessage: 'Path patterns'
   },
   pathPatternsHelp: {
-    id: 'org.rd.plugin.crafterwf.workflowStepRulesDialog.pathPatternsHelp',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepRulesDialog.pathPatternsHelp',
     defaultMessage: 'One pattern per line. Use * and ** wildcards.'
   },
   contentTypes: {
-    id: 'org.rd.plugin.crafterwf.workflowStepRulesDialog.contentTypes',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepRulesDialog.contentTypes',
     defaultMessage: 'Content types'
   },
   contentTypesHelp: {
-    id: 'org.rd.plugin.crafterwf.workflowStepRulesDialog.contentTypesHelp',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepRulesDialog.contentTypesHelp',
     defaultMessage: 'One content type per line (e.g. /page/article).'
   },
   apply: {
-    id: 'org.rd.plugin.crafterwf.workflowStepRulesDialog.apply',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepRulesDialog.apply',
     defaultMessage: 'Apply'
   }
 });

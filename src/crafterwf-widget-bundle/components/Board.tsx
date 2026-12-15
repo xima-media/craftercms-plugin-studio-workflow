@@ -87,99 +87,99 @@ type BoardLists = NonNullable<BoardView['lists']>;
 
 const messages = defineMessages({
   packageCount: {
-    id: 'org.rd.plugin.crafterwf.board.packageCount',
+    id: 'de.xima.craftercms.plugin.crafterwf.board.packageCount',
     defaultMessage: '{total, plural, one {# package} other {# packages}}'
   },
   filteredPackageCount: {
-    id: 'org.rd.plugin.crafterwf.board.filteredPackageCount',
+    id: 'de.xima.craftercms.plugin.crafterwf.board.filteredPackageCount',
     defaultMessage: '{visible} of {total, plural, one {# package} other {# packages}}'
   },
   defaultPackageTitle: {
-    id: 'org.rd.plugin.crafterwf.board.defaultPackageTitle',
+    id: 'de.xima.craftercms.plugin.crafterwf.board.defaultPackageTitle',
     defaultMessage: 'New Package'
   },
   noStepSelected: {
-    id: 'org.rd.plugin.crafterwf.board.noStepSelected',
+    id: 'de.xima.craftercms.plugin.crafterwf.board.noStepSelected',
     defaultMessage: 'No workflow step selected'
   },
   siteNotAvailable: {
-    id: 'org.rd.plugin.crafterwf.board.siteNotAvailable',
+    id: 'de.xima.craftercms.plugin.crafterwf.board.siteNotAvailable',
     defaultMessage: 'Site is not available'
   },
   myPackages: {
-    id: 'org.rd.plugin.crafterwf.board.myPackages',
+    id: 'de.xima.craftercms.plugin.crafterwf.board.myPackages',
     defaultMessage: 'My packages'
   },
   myResponsibility: {
-    id: 'org.rd.plugin.crafterwf.board.myResponsibility',
+    id: 'de.xima.craftercms.plugin.crafterwf.board.myResponsibility',
     defaultMessage: 'My responsibility'
   },
   refreshBoard: {
-    id: 'org.rd.plugin.crafterwf.board.refreshBoard',
+    id: 'de.xima.craftercms.plugin.crafterwf.board.refreshBoard',
     defaultMessage: 'Refresh board'
   },
   roleSatisfiesStepRule: {
-    id: 'org.rd.plugin.crafterwf.board.roleSatisfiesStepRule',
+    id: 'de.xima.craftercms.plugin.crafterwf.board.roleSatisfiesStepRule',
     defaultMessage: 'Your role satisfies this step\u2019s role rule'
   },
   responsibleForStep: {
-    id: 'org.rd.plugin.crafterwf.board.responsibleForStep',
+    id: 'de.xima.craftercms.plugin.crafterwf.board.responsibleForStep',
     defaultMessage: 'You are responsible for {stepName}'
   },
   automaticActions: {
-    id: 'org.rd.plugin.crafterwf.board.automaticActions',
+    id: 'de.xima.craftercms.plugin.crafterwf.board.automaticActions',
     defaultMessage: 'Automatic actions'
   },
   automaticActionsForStep: {
-    id: 'org.rd.plugin.crafterwf.board.automaticActionsForStep',
+    id: 'de.xima.craftercms.plugin.crafterwf.board.automaticActionsForStep',
     defaultMessage: 'Automatic actions for {stepName}'
   },
   addPackageAriaLabel: {
-    id: 'org.rd.plugin.crafterwf.board.addPackageAriaLabel',
+    id: 'de.xima.craftercms.plugin.crafterwf.board.addPackageAriaLabel',
     defaultMessage: 'add package'
   },
   addPackage: {
-    id: 'org.rd.plugin.crafterwf.board.addPackage',
+    id: 'de.xima.craftercms.plugin.crafterwf.board.addPackage',
     defaultMessage: 'Add package'
   },
   newPackage: {
-    id: 'org.rd.plugin.crafterwf.board.newPackage',
+    id: 'de.xima.craftercms.plugin.crafterwf.board.newPackage',
     defaultMessage: 'New package'
   },
   creating: {
-    id: 'org.rd.plugin.crafterwf.board.creating',
+    id: 'de.xima.craftercms.plugin.crafterwf.board.creating',
     defaultMessage: 'Creating…'
   },
   create: {
-    id: 'org.rd.plugin.crafterwf.board.create',
+    id: 'de.xima.craftercms.plugin.crafterwf.board.create',
     defaultMessage: 'Create'
   },
   confirmStepActionTitle: {
-    id: 'org.rd.plugin.crafterwf.board.confirmStepActionTitle',
+    id: 'de.xima.craftercms.plugin.crafterwf.board.confirmStepActionTitle',
     defaultMessage: 'Confirm automatic step action'
   },
   confirmStepAction: {
-    id: 'org.rd.plugin.crafterwf.board.confirmStepAction',
+    id: 'de.xima.craftercms.plugin.crafterwf.board.confirmStepAction',
     defaultMessage:
       'Moving <strong>{packageName}</strong> to <strong>{stepName}</strong> will automatically perform ' +
       '<strong>{actionLabel}</strong> on the package\u2019s attached content.'
   },
   confirmRemoveStepAction: {
-    id: 'org.rd.plugin.crafterwf.board.confirmRemoveStepAction',
+    id: 'de.xima.craftercms.plugin.crafterwf.board.confirmRemoveStepAction',
     defaultMessage:
       'Moving <strong>{packageName}</strong> to <strong>{stepName}</strong> will automatically perform ' +
       '<strong>{actionLabel}</strong>. The package will be deleted from the workflow for good.'
   },
   continueQuestion: {
-    id: 'org.rd.plugin.crafterwf.board.continueQuestion',
+    id: 'de.xima.craftercms.plugin.crafterwf.board.continueQuestion',
     defaultMessage: 'Do you want to continue?'
   },
   moving: {
-    id: 'org.rd.plugin.crafterwf.board.moving',
+    id: 'de.xima.craftercms.plugin.crafterwf.board.moving',
     defaultMessage: 'Moving…'
   },
   confirm: {
-    id: 'org.rd.plugin.crafterwf.board.confirm',
+    id: 'de.xima.craftercms.plugin.crafterwf.board.confirm',
     defaultMessage: 'Confirm'
   }
 });

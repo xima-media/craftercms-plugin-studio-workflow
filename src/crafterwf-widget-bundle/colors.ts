@@ -16,51 +16,51 @@ export interface ColorSwatch {
 
 const messages = defineMessages({
   blue: {
-    id: 'org.rd.plugin.crafterwf.colors.blue',
+    id: 'de.xima.craftercms.plugin.crafterwf.colors.blue',
     defaultMessage: 'Blue'
   },
   teal: {
-    id: 'org.rd.plugin.crafterwf.colors.teal',
+    id: 'de.xima.craftercms.plugin.crafterwf.colors.teal',
     defaultMessage: 'Teal'
   },
   green: {
-    id: 'org.rd.plugin.crafterwf.colors.green',
+    id: 'de.xima.craftercms.plugin.crafterwf.colors.green',
     defaultMessage: 'Green'
   },
   lime: {
-    id: 'org.rd.plugin.crafterwf.colors.lime',
+    id: 'de.xima.craftercms.plugin.crafterwf.colors.lime',
     defaultMessage: 'Lime'
   },
   amber: {
-    id: 'org.rd.plugin.crafterwf.colors.amber',
+    id: 'de.xima.craftercms.plugin.crafterwf.colors.amber',
     defaultMessage: 'Amber'
   },
   orange: {
-    id: 'org.rd.plugin.crafterwf.colors.orange',
+    id: 'de.xima.craftercms.plugin.crafterwf.colors.orange',
     defaultMessage: 'Orange'
   },
   red: {
-    id: 'org.rd.plugin.crafterwf.colors.red',
+    id: 'de.xima.craftercms.plugin.crafterwf.colors.red',
     defaultMessage: 'Red'
   },
   pink: {
-    id: 'org.rd.plugin.crafterwf.colors.pink',
+    id: 'de.xima.craftercms.plugin.crafterwf.colors.pink',
     defaultMessage: 'Pink'
   },
   purple: {
-    id: 'org.rd.plugin.crafterwf.colors.purple',
+    id: 'de.xima.craftercms.plugin.crafterwf.colors.purple',
     defaultMessage: 'Purple'
   },
   indigo: {
-    id: 'org.rd.plugin.crafterwf.colors.indigo',
+    id: 'de.xima.craftercms.plugin.crafterwf.colors.indigo',
     defaultMessage: 'Indigo'
   },
   cyan: {
-    id: 'org.rd.plugin.crafterwf.colors.cyan',
+    id: 'de.xima.craftercms.plugin.crafterwf.colors.cyan',
     defaultMessage: 'Cyan'
   },
   graphite: {
-    id: 'org.rd.plugin.crafterwf.colors.graphite',
+    id: 'de.xima.craftercms.plugin.crafterwf.colors.graphite',
     defaultMessage: 'Graphite'
   }
 });

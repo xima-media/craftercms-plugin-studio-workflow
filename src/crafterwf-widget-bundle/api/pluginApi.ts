@@ -13,7 +13,7 @@ import { catchError, map } from 'rxjs/operators';
 import { get, postJSON } from '@craftercms/studio-ui/utils/ajax';
 
 /** Base URL of the plugin's REST scripts, shared by every API module. */
-export const PLUGIN_SERVICE_BASE = '/studio/api/2/plugin/script/plugins/org/rd/plugin/crafterwf/crafterwf';
+export const PLUGIN_SERVICE_BASE = '/studio/api/2/plugin/script/plugins/de/xima/craftercms/plugin/crafterwf';
 
 /** Code the client uses when a failure carries no error body of the plugin, e.g. Studio's own 500. */
 export const INTERNAL_ERROR = 'INTERNAL_ERROR';

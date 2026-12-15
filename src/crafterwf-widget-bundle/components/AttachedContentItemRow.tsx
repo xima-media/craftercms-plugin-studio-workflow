@@ -41,39 +41,39 @@ const iconWrapSx = {
 
 const messages = defineMessages({
   selectItem: {
-    id: 'org.rd.plugin.crafterwf.attachedContentItemRow.selectItem',
+    id: 'de.xima.craftercms.plugin.crafterwf.attachedContentItemRow.selectItem',
     defaultMessage: 'Select {itemName}'
   },
   preview: {
-    id: 'org.rd.plugin.crafterwf.attachedContentItemRow.preview',
+    id: 'de.xima.craftercms.plugin.crafterwf.attachedContentItemRow.preview',
     defaultMessage: 'Preview'
   },
   previewItem: {
-    id: 'org.rd.plugin.crafterwf.attachedContentItemRow.previewItem',
+    id: 'de.xima.craftercms.plugin.crafterwf.attachedContentItemRow.previewItem',
     defaultMessage: 'Preview item'
   },
   history: {
-    id: 'org.rd.plugin.crafterwf.attachedContentItemRow.history',
+    id: 'de.xima.craftercms.plugin.crafterwf.attachedContentItemRow.history',
     defaultMessage: 'History'
   },
   viewItemHistory: {
-    id: 'org.rd.plugin.crafterwf.attachedContentItemRow.viewItemHistory',
+    id: 'de.xima.craftercms.plugin.crafterwf.attachedContentItemRow.viewItemHistory',
     defaultMessage: 'View item history'
   },
   dependencies: {
-    id: 'org.rd.plugin.crafterwf.attachedContentItemRow.dependencies',
+    id: 'de.xima.craftercms.plugin.crafterwf.attachedContentItemRow.dependencies',
     defaultMessage: 'Dependencies'
   },
   viewItemDependencies: {
-    id: 'org.rd.plugin.crafterwf.attachedContentItemRow.viewItemDependencies',
+    id: 'de.xima.craftercms.plugin.crafterwf.attachedContentItemRow.viewItemDependencies',
     defaultMessage: 'View item dependencies'
   },
   remove: {
-    id: 'org.rd.plugin.crafterwf.attachedContentItemRow.remove',
+    id: 'de.xima.craftercms.plugin.crafterwf.attachedContentItemRow.remove',
     defaultMessage: 'Remove'
   },
   removeItem: {
-    id: 'org.rd.plugin.crafterwf.attachedContentItemRow.removeItem',
+    id: 'de.xima.craftercms.plugin.crafterwf.attachedContentItemRow.removeItem',
     defaultMessage: 'Remove item'
   }
 });

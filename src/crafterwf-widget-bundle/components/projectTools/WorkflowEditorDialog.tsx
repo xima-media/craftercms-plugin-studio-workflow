@@ -83,123 +83,123 @@ const SHOW_ALLOW_ADD_PACKAGE = false;
 
 const messages = defineMessages({
   newStepName: {
-    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.newStepName',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEditorDialog.newStepName',
     defaultMessage: 'New Step'
   },
   minimumOneStep: {
-    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.minimumOneStep',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEditorDialog.minimumOneStep',
     defaultMessage: 'A workflow must have at least one step.'
   },
   workflowNameRequired: {
-    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.workflowNameRequired',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEditorDialog.workflowNameRequired',
     defaultMessage: 'Workflow name is required.'
   },
   stepNameRequired: {
-    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.stepNameRequired',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEditorDialog.stepNameRequired',
     defaultMessage: 'Every step needs a name.'
   },
   stepNameTooLong: {
-    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.stepNameTooLong',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEditorDialog.stepNameTooLong',
     defaultMessage: 'Step names must be {maxLength} characters or fewer.'
   },
   noActiveSite: {
-    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.noActiveSite',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEditorDialog.noActiveSite',
     defaultMessage: 'No active site selected.'
   },
   invalidEventListener: {
-    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.invalidEventListener',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEditorDialog.invalidEventListener',
     defaultMessage: 'Every event listener needs a package name prefix and target step.'
   },
   saveFailed: {
-    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.saveFailed',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEditorDialog.saveFailed',
     defaultMessage: 'Unable to save workflow.'
   },
   closeEditor: {
-    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.closeEditor',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEditorDialog.closeEditor',
     defaultMessage: 'Close workflow editor'
   },
   dialogTitle: {
-    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.dialogTitle',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEditorDialog.dialogTitle',
     defaultMessage: 'Edit workflow — {name}'
   },
   untitledWorkflow: {
-    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.untitledWorkflow',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEditorDialog.untitledWorkflow',
     defaultMessage: 'Untitled'
   },
   saving: {
-    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.saving',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEditorDialog.saving',
     defaultMessage: 'Saving…'
   },
   saveWorkflow: {
-    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.saveWorkflow',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEditorDialog.saveWorkflow',
     defaultMessage: 'Save workflow'
   },
   workflowName: {
-    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.workflowName',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEditorDialog.workflowName',
     defaultMessage: 'Workflow name'
   },
   workflowFlow: {
-    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.workflowFlow',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEditorDialog.workflowFlow',
     defaultMessage: 'Workflow flow'
   },
   workflowFlowHint: {
-    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.workflowFlowHint',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEditorDialog.workflowFlowHint',
     defaultMessage: 'Drag steps to move them. Use the toolbar to zoom. Connect steps with the blue dots on each card.'
   },
   stepSettingsTitle: {
-    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.stepSettingsTitle',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEditorDialog.stepSettingsTitle',
     defaultMessage: 'Step settings — {stepName}'
   },
   rules: {
-    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.rules',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEditorDialog.rules',
     defaultMessage: 'Rules'
   },
   removeStep: {
-    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.removeStep',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEditorDialog.removeStep',
     defaultMessage: 'Remove step'
   },
   stepName: {
-    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.stepName',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEditorDialog.stepName',
     defaultMessage: 'Step name'
   },
   color: {
-    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.color',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEditorDialog.color',
     defaultMessage: 'Color'
   },
   allowAddPackage: {
-    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.allowAddPackage',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEditorDialog.allowAddPackage',
     defaultMessage: 'Allow add package'
   },
   noAction: {
-    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.noAction',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEditorDialog.noAction',
     defaultMessage: 'No Action'
   },
   publishActionLegend: {
-    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.publishActionLegend',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEditorDialog.publishActionLegend',
     defaultMessage: 'Publish action (arrow to next step on success)'
   },
   otherActionsLegend: {
-    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.otherActionsLegend',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEditorDialog.otherActionsLegend',
     defaultMessage: 'Other automated actions'
   },
   removeActionHint: {
-    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.removeActionHint',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEditorDialog.removeActionHint',
     defaultMessage: 'Removing deletes the package permanently from the workflow. No success step is used.'
   },
   successStep: {
-    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.successStep',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEditorDialog.successStep',
     defaultMessage: 'Step on success'
   },
   noSuccessStep: {
-    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.noSuccessStep',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEditorDialog.noSuccessStep',
     defaultMessage: 'None — stay on current step'
   },
   selectStepHint: {
-    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.selectStepHint',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEditorDialog.selectStepHint',
     defaultMessage: 'Click a step in the flow canvas above to edit its settings.'
   },
   eventListeners: {
-    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.eventListeners',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowEditorDialog.eventListeners',
     defaultMessage: 'Content event listeners'
   }
 });

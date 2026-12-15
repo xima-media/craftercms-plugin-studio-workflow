@@ -54,55 +54,55 @@ const UNTYPED_CONTENT_GROUP = '';
 
 const messages = defineMessages({
   editDescription: {
-    id: 'org.rd.plugin.crafterwf.cardDetails.editDescription',
+    id: 'de.xima.craftercms.plugin.crafterwf.cardDetails.editDescription',
     defaultMessage: 'Edit description'
   },
   packageDescription: {
-    id: 'org.rd.plugin.crafterwf.cardDetails.packageDescription',
+    id: 'de.xima.craftercms.plugin.crafterwf.cardDetails.packageDescription',
     defaultMessage: 'Package description'
   },
   cancelDescriptionEdit: {
-    id: 'org.rd.plugin.crafterwf.cardDetails.cancelDescriptionEdit',
+    id: 'de.xima.craftercms.plugin.crafterwf.cardDetails.cancelDescriptionEdit',
     defaultMessage: 'Cancel description edit'
   },
   saveDescription: {
-    id: 'org.rd.plugin.crafterwf.cardDetails.saveDescription',
+    id: 'de.xima.craftercms.plugin.crafterwf.cardDetails.saveDescription',
     defaultMessage: 'Save description'
   },
   dueDate: {
-    id: 'org.rd.plugin.crafterwf.cardDetails.dueDate',
+    id: 'de.xima.craftercms.plugin.crafterwf.cardDetails.dueDate',
     defaultMessage: 'Due date'
   },
   dueOn: {
-    id: 'org.rd.plugin.crafterwf.cardDetails.dueOn',
+    id: 'de.xima.craftercms.plugin.crafterwf.cardDetails.dueOn',
     defaultMessage: 'Due {dueOn}'
   },
   relatedContent: {
-    id: 'org.rd.plugin.crafterwf.cardDetails.relatedContent',
+    id: 'de.xima.craftercms.plugin.crafterwf.cardDetails.relatedContent',
     defaultMessage: 'Related content'
   },
   noLinkedContentItems: {
-    id: 'org.rd.plugin.crafterwf.cardDetails.noLinkedContentItems',
+    id: 'de.xima.craftercms.plugin.crafterwf.cardDetails.noLinkedContentItems',
     defaultMessage: 'No linked content items.'
   },
   otherContentType: {
-    id: 'org.rd.plugin.crafterwf.cardDetails.otherContentType',
+    id: 'de.xima.craftercms.plugin.crafterwf.cardDetails.otherContentType',
     defaultMessage: 'Other'
   },
   documentsAndAssets: {
-    id: 'org.rd.plugin.crafterwf.cardDetails.documentsAndAssets',
+    id: 'de.xima.craftercms.plugin.crafterwf.cardDetails.documentsAndAssets',
     defaultMessage: 'Documents & assets'
   },
   noFileAttachments: {
-    id: 'org.rd.plugin.crafterwf.cardDetails.noFileAttachments',
+    id: 'de.xima.craftercms.plugin.crafterwf.cardDetails.noFileAttachments',
     defaultMessage: 'No file attachments.'
   },
   removeAttachment: {
-    id: 'org.rd.plugin.crafterwf.cardDetails.removeAttachment',
+    id: 'de.xima.craftercms.plugin.crafterwf.cardDetails.removeAttachment',
     defaultMessage: 'remove attachment'
   },
   comments: {
-    id: 'org.rd.plugin.crafterwf.cardDetails.comments',
+    id: 'de.xima.craftercms.plugin.crafterwf.cardDetails.comments',
     defaultMessage: 'Comments'
   }
 });

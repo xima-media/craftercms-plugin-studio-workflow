@@ -60,7 +60,7 @@ plugin_id="$(sed -n 's/^  id:[[:space:]]*\([^[:space:]]*\).*$/\1/p' craftercms-p
 # folders through git.
 #
 # Files deleted in the plugin are deleted in the site as well, but only below the folders named after
-# the plugin ID, e.g. scripts/rest/plugins/org/rd/plugin/crafterwf. The folders around them are shared
+# the plugin ID, e.g. scripts/rest/plugins/de/xima/craftercms/plugin/crafterwf. The folders around them are shared
 # with other plugins, whose files a delete there would remove too.
 plugin_path="plugins/${plugin_id//.//}"
 

@@ -86,58 +86,58 @@ const DEFAULT_ORIGIN = { x: 32, y: 48 };
 
 const messages = defineMessages({
   moveEdgeLabel: {
-    id: 'org.rd.plugin.crafterwf.workflowStepsFlowView.moveEdgeLabel',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepsFlowView.moveEdgeLabel',
     defaultMessage: 'Move'
   },
   moveBackEdgeLabel: {
-    id: 'org.rd.plugin.crafterwf.workflowStepsFlowView.moveBackEdgeLabel',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepsFlowView.moveBackEdgeLabel',
     defaultMessage: 'Move (back)'
   },
   zoomIn: {
-    id: 'org.rd.plugin.crafterwf.workflowStepsFlowView.zoomIn',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepsFlowView.zoomIn',
     defaultMessage: 'Zoom in'
   },
   zoomOut: {
-    id: 'org.rd.plugin.crafterwf.workflowStepsFlowView.zoomOut',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepsFlowView.zoomOut',
     defaultMessage: 'Zoom out'
   },
   resetZoom: {
-    id: 'org.rd.plugin.crafterwf.workflowStepsFlowView.resetZoom',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepsFlowView.resetZoom',
     defaultMessage: 'Reset zoom'
   },
   alignRowTooltip: {
-    id: 'org.rd.plugin.crafterwf.workflowStepsFlowView.alignRowTooltip',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepsFlowView.alignRowTooltip',
     defaultMessage: 'Align steps in a horizontal row'
   },
   alignRowAriaLabel: {
-    id: 'org.rd.plugin.crafterwf.workflowStepsFlowView.alignRowAriaLabel',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepsFlowView.alignRowAriaLabel',
     defaultMessage: 'Align steps in a row'
   },
   alignRow: {
-    id: 'org.rd.plugin.crafterwf.workflowStepsFlowView.alignRow',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepsFlowView.alignRow',
     defaultMessage: 'Align row'
   },
   backwardArrowsTooltip: {
-    id: 'org.rd.plugin.crafterwf.workflowStepsFlowView.backwardArrowsTooltip',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepsFlowView.backwardArrowsTooltip',
     defaultMessage: 'Show return / backward Move arrows (display only; does not change saved transitions)'
   },
   showBackwardArrows: {
-    id: 'org.rd.plugin.crafterwf.workflowStepsFlowView.showBackwardArrows',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepsFlowView.showBackwardArrows',
     defaultMessage: 'Show backward arrows'
   },
   backwardArrows: {
-    id: 'org.rd.plugin.crafterwf.workflowStepsFlowView.backwardArrows',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepsFlowView.backwardArrows',
     defaultMessage: 'Backward arrows'
   },
   canvasHint: {
-    id: 'org.rd.plugin.crafterwf.workflowStepsFlowView.canvasHint',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepsFlowView.canvasHint',
     defaultMessage:
       'Drag empty canvas to pan (or hold Space while dragging). Scroll wheel pans when zoom is off. ' +
       'Drag steps to move. Connect via the blue dots. Click a Move line, then drag the blue handle to reposition ' +
       'the curve midpoint (forward and backward lines). Press Delete to remove a selected Move line.'
   },
   addStep: {
-    id: 'org.rd.plugin.crafterwf.workflowStepsFlowView.addStep',
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepsFlowView.addStep',
     defaultMessage: 'Add step'
   }
 });

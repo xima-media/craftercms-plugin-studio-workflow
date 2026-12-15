@@ -39,64 +39,64 @@ import { commonMessages } from '../../i18n/commonMessages';
 
 const messages = defineMessages({
   loadSettingsError: {
-    id: 'org.rd.plugin.crafterwf.notificationsPanel.loadSettingsError',
+    id: 'de.xima.craftercms.plugin.crafterwf.notificationsPanel.loadSettingsError',
     defaultMessage: 'Unable to load email settings.'
   },
   loadNotificationsError: {
-    id: 'org.rd.plugin.crafterwf.notificationsPanel.loadNotificationsError',
+    id: 'de.xima.craftercms.plugin.crafterwf.notificationsPanel.loadNotificationsError',
     defaultMessage: 'Unable to load notifications.'
   },
   saveSettingsError: {
-    id: 'org.rd.plugin.crafterwf.notificationsPanel.saveSettingsError',
+    id: 'de.xima.craftercms.plugin.crafterwf.notificationsPanel.saveSettingsError',
     defaultMessage: 'Unable to save email settings.'
   },
   emailDelivery: {
-    id: 'org.rd.plugin.crafterwf.notificationsPanel.emailDelivery',
+    id: 'de.xima.craftercms.plugin.crafterwf.notificationsPanel.emailDelivery',
     defaultMessage: 'Email delivery'
   },
   emailDeliveryDescription: {
-    id: 'org.rd.plugin.crafterwf.notificationsPanel.emailDeliveryDescription',
+    id: 'de.xima.craftercms.plugin.crafterwf.notificationsPanel.emailDeliveryDescription',
     defaultMessage:
       'Uses the same Crafter Studio SMTP settings as publish/review emails. Custom HTML messages for mentions.'
   },
   sendEmail: {
-    id: 'org.rd.plugin.crafterwf.notificationsPanel.sendEmail',
+    id: 'de.xima.craftercms.plugin.crafterwf.notificationsPanel.sendEmail',
     defaultMessage: 'Send email for workflow notifications'
   },
   delivery: {
-    id: 'org.rd.plugin.crafterwf.notificationsPanel.delivery',
+    id: 'de.xima.craftercms.plugin.crafterwf.notificationsPanel.delivery',
     defaultMessage: 'Delivery'
   },
   deliveryImmediate: {
-    id: 'org.rd.plugin.crafterwf.notificationsPanel.deliveryImmediate',
+    id: 'de.xima.craftercms.plugin.crafterwf.notificationsPanel.deliveryImmediate',
     defaultMessage: 'Immediate'
   },
   deliveryDailySummary: {
-    id: 'org.rd.plugin.crafterwf.notificationsPanel.deliveryDailySummary',
+    id: 'de.xima.craftercms.plugin.crafterwf.notificationsPanel.deliveryDailySummary',
     defaultMessage: 'Daily summary (coming soon)'
   },
   summaryTime: {
-    id: 'org.rd.plugin.crafterwf.notificationsPanel.summaryTime',
+    id: 'de.xima.craftercms.plugin.crafterwf.notificationsPanel.summaryTime',
     defaultMessage: 'Summary time'
   },
   summaryTimeHelper: {
-    id: 'org.rd.plugin.crafterwf.notificationsPanel.summaryTimeHelper',
+    id: 'de.xima.craftercms.plugin.crafterwf.notificationsPanel.summaryTimeHelper',
     defaultMessage: 'Daily digest is not sent yet; immediate email is used until digest is implemented.'
   },
   saving: {
-    id: 'org.rd.plugin.crafterwf.notificationsPanel.saving',
+    id: 'de.xima.craftercms.plugin.crafterwf.notificationsPanel.saving',
     defaultMessage: 'Saving…'
   },
   saveEmailSettings: {
-    id: 'org.rd.plugin.crafterwf.notificationsPanel.saveEmailSettings',
+    id: 'de.xima.craftercms.plugin.crafterwf.notificationsPanel.saveEmailSettings',
     defaultMessage: 'Save email settings'
   },
   noNotifications: {
-    id: 'org.rd.plugin.crafterwf.notificationsPanel.noNotifications',
+    id: 'de.xima.craftercms.plugin.crafterwf.notificationsPanel.noNotifications',
     defaultMessage: 'No notifications.'
   },
   openInInspectMode: {
-    id: 'org.rd.plugin.crafterwf.notificationsPanel.openInInspectMode',
+    id: 'de.xima.craftercms.plugin.crafterwf.notificationsPanel.openInInspectMode',
     defaultMessage: 'Open in inspect mode'
   }
 });

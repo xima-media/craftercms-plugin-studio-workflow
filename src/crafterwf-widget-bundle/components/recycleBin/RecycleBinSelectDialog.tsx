@@ -30,35 +30,35 @@ const EMPTY_EXCLUDED: string[] = [];
 
 const messages = defineMessages({
   recentLoadFailed: {
-    id: 'org.rd.plugin.crafterwf.recycleBinSelectDialog.recentLoadFailed',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinSelectDialog.recentLoadFailed',
     defaultMessage: 'Unable to load your recent activity.'
   },
   unpublishedLoadFailed: {
-    id: 'org.rd.plugin.crafterwf.recycleBinSelectDialog.unpublishedLoadFailed',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinSelectDialog.unpublishedLoadFailed',
     defaultMessage: 'Unable to load unpublished work.'
   },
   dialogTitle: {
-    id: 'org.rd.plugin.crafterwf.recycleBinSelectDialog.dialogTitle',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinSelectDialog.dialogTitle',
     defaultMessage: 'Select items to put in recycle bin'
   },
   recentTab: {
-    id: 'org.rd.plugin.crafterwf.recycleBinSelectDialog.recentTab',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinSelectDialog.recentTab',
     defaultMessage: 'My recent activity'
   },
   unpublishedTab: {
-    id: 'org.rd.plugin.crafterwf.recycleBinSelectDialog.unpublishedTab',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinSelectDialog.unpublishedTab',
     defaultMessage: 'Unpublished work'
   },
   recentDescription: {
-    id: 'org.rd.plugin.crafterwf.recycleBinSelectDialog.recentDescription',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinSelectDialog.recentDescription',
     defaultMessage: 'Select sandbox items to move to the recycle bin'
   },
   unpublishedDescription: {
-    id: 'org.rd.plugin.crafterwf.recycleBinSelectDialog.unpublishedDescription',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinSelectDialog.unpublishedDescription',
     defaultMessage: 'Select unpublished items to move to the recycle bin'
   },
   moveToRecycleBin: {
-    id: 'org.rd.plugin.crafterwf.recycleBinSelectDialog.moveToRecycleBin',
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinSelectDialog.moveToRecycleBin',
     defaultMessage: 'Move to recycle bin ({count})'
   }
 });

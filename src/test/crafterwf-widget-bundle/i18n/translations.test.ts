@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 // Resolved from this file, so the spec runs from any working directory.
 const SOURCE_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../../../crafterwf-widget-bundle');
 const TRANSLATIONS_DIR = join(SOURCE_DIR, 'i18n', 'translations');
-const ID_PREFIX = 'org.rd.plugin.crafterwf.';
+const ID_PREFIX = 'de.xima.craftercms.plugin.crafterwf.';
 const CATALOGS = readdirSync(TRANSLATIONS_DIR).filter((file) => file.endsWith('.json'));
 
 type AstElement = {

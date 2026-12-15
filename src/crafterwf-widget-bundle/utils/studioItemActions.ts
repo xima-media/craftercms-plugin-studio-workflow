@@ -18,7 +18,7 @@ import type { AttachedSandboxItem } from '../types/CardDetailsRecord';
 
 const messages = defineMessages({
   untitled: {
-    id: 'org.rd.plugin.crafterwf.studioItemActions.untitled',
+    id: 'de.xima.craftercms.plugin.crafterwf.studioItemActions.untitled',
     defaultMessage: 'Untitled'
   }
 });

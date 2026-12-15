@@ -10,7 +10,7 @@
 import { createFileBuilder } from '@craftercms/studio-ui/services/plugin';
 import type { PluginFileBuilder } from '@craftercms/studio-ui/models/PluginFileBuilder';
 
-export const CRAFTERWF_PLUGIN_ID = 'org.rd.plugin.crafterwf';
+export const CRAFTERWF_PLUGIN_ID = 'de.xima.craftercms.plugin.crafterwf';
 export const CRAFTERWF_APP_NAME = 'crafterwf';
 export const CRAFTERWF_APP_FILE = 'index.js';
 

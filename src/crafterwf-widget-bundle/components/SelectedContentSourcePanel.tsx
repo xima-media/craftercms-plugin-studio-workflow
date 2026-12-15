@@ -18,19 +18,19 @@ export interface SelectedContentSourcePanelProps {
 
 const messages = defineMessages({
   selectedSource: {
-    id: 'org.rd.plugin.crafterwf.selectedContentSourcePanel.selectedSource',
+    id: 'de.xima.craftercms.plugin.crafterwf.selectedContentSourcePanel.selectedSource',
     defaultMessage: 'Selected source'
   },
   selectHint: {
-    id: 'org.rd.plugin.crafterwf.selectedContentSourcePanel.selectHint',
+    id: 'de.xima.craftercms.plugin.crafterwf.selectedContentSourcePanel.selectHint',
     defaultMessage: 'Select content from search — use checkboxes to build your attach list'
   },
   selectedCount: {
-    id: 'org.rd.plugin.crafterwf.selectedContentSourcePanel.selectedCount',
+    id: 'de.xima.craftercms.plugin.crafterwf.selectedContentSourcePanel.selectedCount',
     defaultMessage: '{count, plural, one {# item} other {# items}} selected — uncheck to remove'
   },
   noContentSelected: {
-    id: 'org.rd.plugin.crafterwf.selectedContentSourcePanel.noContentSelected',
+    id: 'de.xima.craftercms.plugin.crafterwf.selectedContentSourcePanel.noContentSelected',
     defaultMessage: 'No content selected yet.'
   }
 });

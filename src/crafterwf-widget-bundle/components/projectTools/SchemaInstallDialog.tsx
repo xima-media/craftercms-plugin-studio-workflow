@@ -25,31 +25,31 @@ type InstallPhase = 'installing' | 'success' | 'error';
 
 const messages = defineMessages({
   installIncomplete: {
-    id: 'org.rd.plugin.crafterwf.schemaInstallDialog.installIncomplete',
+    id: 'de.xima.craftercms.plugin.crafterwf.schemaInstallDialog.installIncomplete',
     defaultMessage: 'Schema installation did not complete.'
   },
   installRequestFailed: {
-    id: 'org.rd.plugin.crafterwf.schemaInstallDialog.installRequestFailed',
+    id: 'de.xima.craftercms.plugin.crafterwf.schemaInstallDialog.installRequestFailed',
     defaultMessage: 'Schema installation failed. Check Studio logs and database grants.'
   },
   title: {
-    id: 'org.rd.plugin.crafterwf.schemaInstallDialog.title',
+    id: 'de.xima.craftercms.plugin.crafterwf.schemaInstallDialog.title',
     defaultMessage: 'Install workflow database'
   },
   installing: {
-    id: 'org.rd.plugin.crafterwf.schemaInstallDialog.installing',
+    id: 'de.xima.craftercms.plugin.crafterwf.schemaInstallDialog.installing',
     defaultMessage: 'Creating schema and tables…'
   },
   installComplete: {
-    id: 'org.rd.plugin.crafterwf.schemaInstallDialog.installComplete',
+    id: 'de.xima.craftercms.plugin.crafterwf.schemaInstallDialog.installComplete',
     defaultMessage: 'Installation complete'
   },
   schemaReady: {
-    id: 'org.rd.plugin.crafterwf.schemaInstallDialog.schemaReady',
+    id: 'de.xima.craftercms.plugin.crafterwf.schemaInstallDialog.schemaReady',
     defaultMessage: 'Schema <strong>{schemaName}</strong> is ready (version {version}).'
   },
   installFailed: {
-    id: 'org.rd.plugin.crafterwf.schemaInstallDialog.installFailed',
+    id: 'de.xima.craftercms.plugin.crafterwf.schemaInstallDialog.installFailed',
     defaultMessage: 'Installation failed'
   }
 });

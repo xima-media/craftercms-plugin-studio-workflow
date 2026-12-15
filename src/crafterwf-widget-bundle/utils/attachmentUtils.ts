@@ -11,7 +11,7 @@ import { defineMessages, IntlShape } from 'react-intl';
 
 const messages = defineMessages({
   attachment: {
-    id: 'org.rd.plugin.crafterwf.attachmentUtils.attachment',
+    id: 'de.xima.craftercms.plugin.crafterwf.attachmentUtils.attachment',
     defaultMessage: 'Attachment'
   }
 });

@@ -30,39 +30,39 @@ const EMPTY_ATTACHED_PATHS: string[] = [];
 
 const messages = defineMessages({
   dialogTitle: {
-    id: 'org.rd.plugin.crafterwf.contentSearchAttachDialog.dialogTitle',
+    id: 'de.xima.craftercms.plugin.crafterwf.contentSearchAttachDialog.dialogTitle',
     defaultMessage: 'Add existing content'
   },
   recentActivity: {
-    id: 'org.rd.plugin.crafterwf.contentSearchAttachDialog.recentActivity',
+    id: 'de.xima.craftercms.plugin.crafterwf.contentSearchAttachDialog.recentActivity',
     defaultMessage: 'My recent activity'
   },
   recentActivityDescription: {
-    id: 'org.rd.plugin.crafterwf.contentSearchAttachDialog.recentActivityDescription',
+    id: 'de.xima.craftercms.plugin.crafterwf.contentSearchAttachDialog.recentActivityDescription',
     defaultMessage: 'Pages and components you created or edited recently — select items to attach'
   },
   recentActivityError: {
-    id: 'org.rd.plugin.crafterwf.contentSearchAttachDialog.recentActivityError',
+    id: 'de.xima.craftercms.plugin.crafterwf.contentSearchAttachDialog.recentActivityError',
     defaultMessage: 'Unable to load your recent activity.'
   },
   unpublishedWork: {
-    id: 'org.rd.plugin.crafterwf.contentSearchAttachDialog.unpublishedWork',
+    id: 'de.xima.craftercms.plugin.crafterwf.contentSearchAttachDialog.unpublishedWork',
     defaultMessage: 'Unpublished work'
   },
   unpublishedWorkDescription: {
-    id: 'org.rd.plugin.crafterwf.contentSearchAttachDialog.unpublishedWorkDescription',
+    id: 'de.xima.craftercms.plugin.crafterwf.contentSearchAttachDialog.unpublishedWorkDescription',
     defaultMessage: 'Sandbox items not yet published — batch your finished work into this package'
   },
   unpublishedWorkError: {
-    id: 'org.rd.plugin.crafterwf.contentSearchAttachDialog.unpublishedWorkError',
+    id: 'de.xima.craftercms.plugin.crafterwf.contentSearchAttachDialog.unpublishedWorkError',
     defaultMessage: 'Unable to load unpublished work.'
   },
   searchSelectionHint: {
-    id: 'org.rd.plugin.crafterwf.contentSearchAttachDialog.searchSelectionHint',
+    id: 'de.xima.craftercms.plugin.crafterwf.contentSearchAttachDialog.searchSelectionHint',
     defaultMessage: '{count, plural, one {# item} other {# items}} selected — use Attach to add to package'
   },
   attach: {
-    id: 'org.rd.plugin.crafterwf.contentSearchAttachDialog.attach',
+    id: 'de.xima.craftercms.plugin.crafterwf.contentSearchAttachDialog.attach',
     defaultMessage: '{count, plural, =0 {Attach} other {Attach (#)}}'
   }
 });
