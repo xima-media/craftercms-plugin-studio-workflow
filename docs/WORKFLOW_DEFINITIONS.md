@@ -89,7 +89,7 @@ Listeners are configured in **Project Tools → Workflows → Edit workflow → 
 
 **Non-item paths:** folder paths (without a `.xml` or `.html` suffix) are ignored — only enrollable content items trigger listeners.
 
-**Logs:** lifecycle and listener processing log via SLF4J at INFO — look in **`logs/tomcat/catalina.out`** and **`studio.log`**. Examples: `CommonLifecycleApi op=…`, `Workflow lifecycle event:`, `Processing workflow content event:`, `Listener listener-1 matched on …`, `Listener listener-1 skipped for … (type=… configuredType=…)`. Every save, dashboard or preview, shows the lifecycle bridge lines followed by `Processing workflow content event`.
+**Logs:** lifecycle and listener processing log via SLF4J at INFO — look in **`logs/tomcat/catalina.out`** and **`studio.log`**. Examples: `Workflow lifecycle event:`, `Processing workflow content event:`, `Listener listener-1 matched on …`, `Listener listener-1 skipped for … (type=… configuredType=…)`. Every save, dashboard or preview, shows `Processing workflow content event`. The lifecycle bridge in `default-site` logs at DEBUG only.
 
 Example listener block:
 

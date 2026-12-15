@@ -69,7 +69,7 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-    subgraph Widgets["org.rd.plugin.crafterwf widgets"]
+    subgraph Widgets["de.xima.craftercms.plugin.crafterwf widgets"]
         B1[openBoardButton]
         B2[board]
         B3[notificationsToolbarButton]

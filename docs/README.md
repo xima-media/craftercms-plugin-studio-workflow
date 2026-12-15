@@ -1,6 +1,6 @@
 # Crafter Workflow — Design Documentation
 
-Design and implementation reference for the first-party **`crafter-workflow`** database and service layer inside the Studio plugin (`org.rd.plugin.crafterwf`).
+Design and implementation reference for the first-party **`crafter-workflow`** database and service layer inside the Studio plugin (`de.xima.craftercms.plugin.crafterwf`).
 
 These documents describe **what** the system does and **how** it is structured. **All diagrams use [Mermaid](https://mermaid.js.org/).**
 
@@ -11,6 +11,31 @@ These documents describe **what** the system does and **how** it is structured. 
 | Content comments (preview) | [content-comments-panel.png](./images/content-comments-panel.png) |
 | Notifications (bell widget) | [notifications-panel.png](./images/notifications-panel.png) |
 | Recycle bin (preview toolbar) | [recycle-bin-dialog.png](./images/recycle-bin-dialog.png) |
+
+## Installation
+
+Installation, database grant and the lifecycle files are described in the
+[installation guide of the README](../README.md#installationsanleitung).
+
+Optional widget configuration: pin a specific workflow by id. The legacy config key `boardId` is still accepted as an
+alias for `workflowId`:
+
+```xml
+<widget id="de.xima.craftercms.plugin.crafterwf.openBoardButton">
+    <plugin
+        id="de.xima.craftercms.plugin.crafterwf"
+        site="{site}"
+        type="apps"
+        name="crafterwf"
+        file="index.js"
+    />
+    <configuration>
+        <title>Editorial Workflow</title>
+        <icon id="@mui/icons-material/AccountTreeOutlined"/>
+        <workflowId>editorial</workflowId>
+    </configuration>
+</widget>
+```
 
 ## Documents
 
@@ -30,7 +55,7 @@ These documents describe **what** the system does and **how** it is structured. 
 | [EXTENSIONS.md](./EXTENSIONS.md) | Cross-cutting features index |
 | [I18N.md](./I18N.md) | Frontend translations, catalogs and adding a language |
 | [GROOVY_SANDBOX.md](./GROOVY_SANDBOX.md) | Studio Groovy sandbox rules and whitelist |
-| [../README.md#api-testing](../README.md#api-testing) | Vitest and Spock test setup |
+| [../README.md#build-ziele](../README.md#build-ziele) | Build, test and quality commands |
 
 ## Design principles
 

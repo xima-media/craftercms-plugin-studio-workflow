@@ -1,4 +1,4 @@
-# Plugin: Crafter Workflow Board
+# Plugin: Crafter Workflow
 
 Workflow-Erweiterung für CrafterCMS Studio. Sie bildet redaktionelle Prozesse mit definierten Schritten
 wie Erstellung, Prüfung, Freigabe und Veröffentlichung im System ab, mit Rollen, Berechtigungen und
@@ -14,26 +14,26 @@ keinen Anlass gibt, es umzubauen.
 
 ## Identität
 
-| Wert                       | Wert bzw. Ort                                                     |
-|----------------------------|-------------------------------------------------------------------|
-| Plugin-ID                  | `org.rd.plugin.crafterwf`, in `craftercms-plugin.yaml`             |
-| Bundle-Pfad                | `apps/crafterwf`, Typ `apps`, Name `crafterwf`                     |
-| Widget-Bundle              | `index.js`, alle `installation:`-Einträge des Descriptors zeigen darauf |
-| Preview-Link-App           | `app.js`, nur über Deep-Links `…&file=app.js#/preview?…` erreichbar, gebaut in `WorkflowPackageService` |
+| Wert             | Wert bzw. Ort                                                                                           |
+|------------------|---------------------------------------------------------------------------------------------------------|
+| Plugin-ID        | `de.xima.craftercms.plugin.crafterwf`, in `craftercms-plugin.yaml`                                      |
+| Bundle-Pfad      | `apps/crafterwf`, Typ `apps`, Name `crafterwf`                                                          |
+| Widget-Bundle    | `index.js`, alle `installation:`-Einträge des Descriptors zeigen darauf                                 |
+| Preview-Link-App | `app.js`, nur über Deep-Links `…&file=app.js#/preview?…` erreichbar, gebaut in `WorkflowPackageService` |
 
 ## Wo Dateien hingehören
 
-| Art                                | Pfad                                                                     |
-|------------------------------------|--------------------------------------------------------------------------|
-| Groovy-Klassen                     | `authoring/scripts/classes/plugins/org/rd/plugin/crafterwf/...`           |
-| Groovy-REST-Scripts                | `authoring/scripts/rest/plugins/org/rd/plugin/crafterwf/crafterwf/<bereich>/<name>.<verb>.groovy` |
-| SQL-Migrationen                    | als Groovy in `db/SchemaMigrator.groovy`                                 |
-| Frontend-Quellen Widget-Bundle     | `src/crafterwf-widget-bundle/`                                         |
-| Frontend-Quellen Preview-Link-App  | `src/crafterwf-preview-link/`                                                      |
-| Frontend-Bundle (Build-Output)     | `authoring/static-assets/plugins/org/rd/plugin/crafterwf/apps/crafterwf/`  |
-| Unit-Tests Frontend                | `src/test/`, Vitest, `*.test.ts` oder `*.test.tsx`, Pfad gespiegelt aus `src/` |
-| Unit-Tests Groovy                  | `test/unit/`, Spock, ohne laufendes Crafter                                |
-| Integrationstests                  | `test/integration/`, Spock gegen das laufende Crafter                      |
+| Art                               | Pfad                                                                                                |
+|-----------------------------------|-----------------------------------------------------------------------------------------------------|
+| Groovy-Klassen                    | `authoring/scripts/classes/plugins/de/xima/craftercms/plugin/crafterwf/...`                         |
+| Groovy-REST-Scripts               | `authoring/scripts/rest/plugins/de/xima/craftercms/plugin/crafterwf/<bereich>/<name>.<verb>.groovy` |
+| SQL-Migrationen                   | als Groovy in `db/SchemaMigrator.groovy`                                                            |
+| Frontend-Quellen Widget-Bundle    | `src/crafterwf-widget-bundle/`                                                                      |
+| Frontend-Quellen Preview-Link-App | `src/crafterwf-preview-link/`                                                                       |
+| Frontend-Bundle (Build-Output)    | `authoring/static-assets/plugins/de/xima/craftercms/plugin/crafterwf/apps/crafterwf/`               |
+| Unit-Tests Frontend               | `src/test/`, Vitest, `*.test.ts` oder `*.test.tsx`, Pfad gespiegelt aus `src/`                      |
+| Unit-Tests Groovy                 | `test/unit/`, Spock, ohne laufendes Crafter                                                         |
+| Integrationstests                 | `test/integration/`, Spock gegen das laufende Crafter                                               |
 
 Nur `index.js`, `app.js` und `react-flow.css` liegen im Bundle-Ordner, angelegt vom Build und nicht
 von Hand gepflegt. `react-flow.css` ist das Stylesheet von `@xyflow/react`, das der Build mitkopiert.
@@ -156,7 +156,7 @@ docker compose run --rm webtools npm run build
 Wurde am Frontend nichts geändert, genügt `./update.sh` allein. Es transportiert nur: es kopiert die
 von Studio verarbeiteten Ordner des Tiers nach `config/studio` der Site, commitet sie im Site-Repo,
 weil Studio sie aus dem letzten Commit liest, und lädt Studios Groovy-Engine neu. Damit sind Groovy-Klassen, REST-Scripts und das Bundle abgedeckt, mehr nicht.
-Unterhalb der Ordner, die nach der Plugin-ID benannt sind (etwa `scripts/rest/plugins/org/rd/plugin/crafterwf`),
+Unterhalb der Ordner, die nach der Plugin-ID benannt sind (etwa `scripts/rest/plugins/de/xima/craftercms/plugin/crafterwf`),
 löscht es in der Site auch, was im Plugin gelöscht wurde, samt Commit. Die Ordner darüber teilen sich
 mehrere Plugins, dort wird nichts gelöscht.
 
@@ -211,7 +211,7 @@ Nach `./update.sh` selbst nachsehen, ob die Änderung wirkt, bei Groovy-Änderun
 
 ```bash
 curl -s -H "Authorization: Bearer $CRAFTER_API_TOKEN" \
-  "$CRAFTER_BASE_URL/studio/api/2/plugin/script/plugins/org/rd/plugin/crafterwf/crafterwf/admin/schema/status?siteId=$CRAFTER_SITE_ID"
+  "$CRAFTER_BASE_URL/studio/api/2/plugin/script/plugins/de/xima/craftercms/plugin/crafterwf/admin/schema/status?siteId=$CRAFTER_SITE_ID"
 ```
 
 Ein Endpunkt nach dem Vertrag (siehe „REST-Endpunkte“) antwortet auf einen Fehler mit dem passenden Status

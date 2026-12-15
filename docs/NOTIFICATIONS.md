@@ -53,8 +53,8 @@ Package move and generic comment-added notifications are **not** yet implemented
 
 | Widget ID | Purpose |
 |-----------|---------|
-| `org.rd.plugin.crafterwf.notificationsToolbarButton` | Bell with unread count; polls every 30s |
-| `org.rd.plugin.crafterwf.notificationsPanel` | Inbox with labeled links (Content / Workflow Package) |
+| `de.xima.craftercms.plugin.crafterwf.notificationsToolbarButton` | Bell with unread count; polls every 30s |
+| `de.xima.craftercms.plugin.crafterwf.notificationsPanel` | Inbox with labeled links (Content / Workflow Package) |
 
 Click-through uses `notificationNavigation.ts` to open preview or the board with the package expanded.
 

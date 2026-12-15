@@ -41,7 +41,7 @@ The headless Studio hook mounts **once** when the plugin bundle loads (`mountWor
 |-----------|------|
 | `WorkflowBypassGuard` | Watches Studio Redux publish/reject dialogs via `store.subscribe()` |
 
-It runs inside a hidden `CrafterCMSNextBridge` container (no extra toolbar UI). The legacy widget id `org.rd.plugin.crafterwf.workflowBypassGuard` (`WorkflowBypassGuardHost`) remains registered for site `ui.xml` compatibility but renders nothing — hooks are global, not per-toolbar.
+It runs inside a hidden `CrafterCMSNextBridge` container (no extra toolbar UI). The legacy widget id `de.xima.craftercms.plugin.crafterwf.workflowBypassGuard` (`WorkflowBypassGuardHost`) remains registered for site `ui.xml` compatibility but renders nothing — hooks are global, not per-toolbar.
 
 Intercept flow: close Studio dialog immediately → check API → blocking dialog if there is a violation, otherwise reopen the Studio dialog unchanged.
 

@@ -3,7 +3,7 @@
 Plugin REST scripts under:
 
 ```
-/studio/api/2/plugin/script/plugins/org/rd/plugin/crafterwf/crafterwf/
+/studio/api/2/plugin/script/plugins/de/xima/craftercms/plugin/crafterwf/
 ```
 
 All endpoints use **canonical names** only. See [CANONICAL_MODEL.md](./CANONICAL_MODEL.md).
@@ -12,7 +12,7 @@ Convention: required `siteId` on every call, as query parameter also for POST. W
 
 **HTTP methods:** Endpoints that follow the [response and error contract](#response-and-error-contract) read with **GET** and change state with **POST** and a JSON body. Studio picks the method from the script name, `{endpoint}.get.groovy` or `{endpoint}.post.groovy`. Endpoints that do not follow the contract yet still run their mutations as `*.get.groovy` called with GET (the UI's deprecated `pluginPost` does so); of those, only `admin/workflow/save` and `notification/preferences/save` also have a `save.post.groovy` taking a JSON body. A body that is no JSON object is answered with 400 `INVALID_PARAMETER` and `params.name = body`.
 
-**Script layout:** Each endpoint is a Groovy file under `authoring/scripts/rest/plugins/org/rd/plugin/crafterwf/crafterwf/` named `{endpoint}.get.groovy` or `{endpoint}.post.groovy`.
+**Script layout:** Each endpoint is a Groovy file under `authoring/scripts/rest/plugins/de/xima/craftercms/plugin/crafterwf/` named `{endpoint}.get.groovy` or `{endpoint}.post.groovy`.
 
 ## Response and error contract
 
