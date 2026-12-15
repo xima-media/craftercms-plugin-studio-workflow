@@ -105,10 +105,13 @@ scripts/tests/
 
 ### Unit tests (TypeScript)
 
-Pure path/event helpers in `crafterwf-board-components` have lightweight tests via [tsx](https://github.com/privatenumber/tsx) (no Jest/Vitest):
+Pure path/event helpers in `src/crafterwf-widget-bundle` have legacy tests run via
+[tsx](https://github.com/privatenumber/tsx), without a test framework. New frontend tests go to `src/test/`
+and run with Vitest (`npm test`).
 
 ```bash
-cd src && yarn test:unit
+./scripts/run-unit-tests.sh
+# or: docker compose run --rm webtools npm run test:legacy
 ```
 
 Covers `attachmentUtils` (`isSandboxContentPath`, `filterValidSandboxPaths`, `resolveSandboxItemPath`), `stepActions` and `workflowFlowEdges`.
@@ -165,5 +168,6 @@ For full regression after deploy:
 
 - **46+ endpoints** implemented; see [endpoints.manifest.json](./endpoints.manifest.json) for curl coverage.
 - **Publishing / bypass:** `workflow-bypass/check` runs after package content attach; `admin/workflow/save` round-trips `actionType`. Full step-action move (real Studio publish) is opt-in: `RUN_STEP_ACTION_TEST=1`.
-- **Unit tests:** `cd src && yarn test:unit` — path utilities, step actions and flow edges (no Studio required).
+- **Unit tests:** `docker compose run --rm webtools npm run test:legacy` runs path utilities, step actions and flow
+  edges (no Studio required).
 - `admin/schema/install` runs only when `RUN_SCHEMA_INSTALL=1` (idempotent but intentionally opt-in).

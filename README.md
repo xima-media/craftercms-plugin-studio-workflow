@@ -24,10 +24,9 @@ Kanban workflow board inside CrafterCMS Studio, backed by MariaDB.
 
 ![Notifications panel in CrafterCMS Studio](./docs/images/notifications-panel.png)
 
-## CrafterCMS 4.x Compatibility
+## CrafterCMS 4.7 Compatibility
 
-This plugin is modernized for CrafterCMS 4.x and uses the `@craftercms/studio-ui` 4.x SDK.
-It is intended for CrafterCMS `4.0` through `4.4`.
+This plugin is built for CrafterCMS `4.7` and uses the `@craftercms/studio-ui` 5.x SDK.
 
 ## Design documentation
 
@@ -48,17 +47,37 @@ The kanban board enforces `transitionStepIds` when authors drag packages between
 
 ## Build
 
+The frontend is a separate npm project under `src/`. Node and npm run in the `webtools` container from
+`docker-compose.yml`, whose working directory is `src/`, not on the host:
+
 ```bash
-cd src
-yarn install
-yarn dist
+docker compose run --rm webtools npm ci
+docker compose run --rm webtools npm run build
 ```
 
-Or build packages individually:
+`build` runs Vite twice and writes `index.js`, `app.js` and `react-flow.css` straight into
+`authoring/static-assets/plugins/org/rd/plugin/crafterwf/apps/crafterwf/`.
+
+The Groovy classes are compiled and tested with Gradle on the host, against the Studio libraries from the Artifactory:
 
 ```bash
-yarn workspace crafterwf-board-components dist
-yarn workspace crafterwf-app dist
+./gradlew test
+```
+
+## Development
+
+`update.sh` brings a change into a running Crafter without reinstalling the plugin: it copies the tier into the
+site's `config/studio`, commits it in the site repository and reloads Studio's Groovy engine. For that the plugin
+has to sit two levels below a CrafterCMS site, e.g. under `<site>/plugins/` or `<site>/sources/`.
+
+`update.sh` and `./gradlew integrationTest` read their settings from a `.env` in the plugin root: `update.sh` needs
+`CRAFTER_BASE_URL` and `CRAFTER_SITE_ID`, the integration specs also `CRAFTER_API_TOKEN`. A variable already set in
+the environment wins over the file.
+
+```bash
+cp .env.example .env    # then fill in the values, the file is git-ignored
+docker compose run --rm webtools npm run build
+./update.sh
 ```
 
 ## Installation
@@ -109,11 +128,18 @@ curl-based integration tests for plugin REST services:
 ./scripts/run-api-tests.sh           # full suite
 ```
 
-Unit tests for path/event utilities (no Studio required):
+Unit tests without a running Studio:
 
 ```bash
-./scripts/run-unit-tests.sh
-# or: cd src && yarn test:unit
+docker compose run --rm webtools npm test               # Vitest, src/test/
+docker compose run --rm webtools npm run test:legacy    # legacy tsx scripts next to the sources
+./gradlew test                                          # Spock, test/unit/
+```
+
+Integration specs against the running Crafter (`test/integration/`, reads the plugin's `.env`, see Development):
+
+```bash
+./gradlew integrationTest
 ```
 
 Requires a valid `CRAFTER_STUDIO_TOKEN` (or `scripts/.studio-token`) for curl tests. See [scripts/tests/README.md](./scripts/tests/README.md).

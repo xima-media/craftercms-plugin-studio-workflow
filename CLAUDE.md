@@ -28,11 +28,19 @@ keinen Anlass gibt, es umzubauen.
 | Groovy-Klassen                     | `authoring/scripts/classes/plugins/org/rd/plugin/crafterwf/...`           |
 | Groovy-REST-Scripts                | `authoring/scripts/rest/plugins/org/rd/plugin/crafterwf/crafterwf/<bereich>/<name>.<verb>.groovy` |
 | SQL-Migrationen                    | als Groovy in `db/SchemaMigrator.groovy`, die Dateien in `authoring/scripts/sql/crafter-workflow/` sind deren Abbild für den Bootstrap per Shell |
-| Frontend-Quellen                   | `src/packages/crafterwf-board-components/src/`                             |
+| Frontend-Quellen Widget-Bundle     | `src/crafterwf-widget-bundle/`                                         |
+| Frontend-Quellen Preview-Link-App  | `src/crafterwf-preview-link/`                                                      |
 | Frontend-Bundle (Build-Output)     | `authoring/static-assets/plugins/org/rd/plugin/crafterwf/apps/crafterwf/`  |
+| Unit-Tests Frontend                | `src/test/`, Vitest, `*.test.ts` oder `*.test.tsx`                         |
+| Unit-Tests Groovy                  | `test/unit/`, Spock, ohne laufendes Crafter                                |
+| Integrationstests                  | `test/integration/`, Spock gegen das laufende Crafter                      |
+
+Die sieben `*.test.ts` neben dem Code unter `src/crafterwf-widget-bundle/` sind ältere tsx-Skripte
+ohne Test-Framework. Vitest sammelt sie nicht ein, sie laufen über `test:legacy`.
 
 Nur `index.js`, `app.js` und `react-flow.css` liegen im Bundle-Ordner, angelegt vom Build und nicht
-von Hand gepflegt. Ein `delivery/`-Tier hat dieses Plugin nicht, es ist rein Authoring.
+von Hand gepflegt. `react-flow.css` ist das Stylesheet von `@xyflow/react`, das der Build mitkopiert.
+Ein `delivery/`-Tier hat dieses Plugin nicht, es ist rein Authoring.
 
 Studio verarbeitet aus dem Tier nur `content-types/`, `scripts/` und `static-assets/`, und genau die
 transportiert `update.sh`. Die übrigen Zweige von `authoring/` sind keine Studio-Konfiguration,
@@ -46,35 +54,53 @@ sondern Vorlagen für die Installation, sie bleiben beim Update liegen:
 
 ## Frontend-Build
 
-`src/` ist ein Yarn-3-Workspace mit zwei Packages: `crafterwf-board-components` (das Plugin,
-`index.js` plus `react-flow.css`) und `crafterwf-app` (`app.js`). `packages/cra` ist ein
-Upstream-Sample für Browser-Entwicklung, absichtlich nicht mehr im `workspaces`-Array.
+Das Frontend ist ein eigenes Projekt unter `src/`. Dort liegen eine `package.json` mit `package-lock.json`,
+`vite.config.ts`, `tsconfig.json` und `prettier.config.js` für beide Bundles. Vite baut sie in zwei Läufen:
+Mode `widget-bundle` baut `index.js` und `react-flow.css`, Mode `preview-link` baut `app.js`. Beide schreiben direkt in den
+Bundle-Ordner. React, MUI, studio-ui und die übrigen Bibliotheken, die Studio zur Laufzeit liefert, werden
+nicht gebündelt, sondern auf die Globals unter `craftercms.*` umgeschrieben. Die Zuordnung steht in `vite.config.ts`.
 
-Node und Yarn laufen nie auf dem Host, sondern im Container aus der `docker-compose.yml`. Dessen
-`working_dir` ist `/opt/project`, der Workspace liegt eine Ebene tiefer, und Yarn ist im Image nicht
-installiert. Der Aufruf holt sich daher beides selbst: das Arbeitsverzeichnis über `--workdir` und
-Yarn aus der im Repo liegenden Release-Datei. `run --rm` startet den Container dafür einmalig und
-entsorgt ihn danach, ein laufender Container ist also nicht nötig.
+Node und npm laufen nie auf dem Host, sondern im Container aus der `docker-compose.yml`. Dessen
+`working_dir` ist `src/`. `run --rm` startet den Container dafür einmalig und entsorgt ihn
+danach, ein laufender Container ist also nicht nötig.
 
 ```bash
-docker compose run --rm --workdir /opt/project/src webtools node .yarn/releases/yarn-3.2.2.cjs <befehl>
+docker compose run --rm webtools npm <befehl>
 ```
 
-| `<befehl>`                                 | Zweck                                                        |
-|--------------------------------------------|--------------------------------------------------------------|
-| `install`                                  | Abhängigkeiten, einmalig und nach jeder Änderung an `package.json` |
-| `dist:deploy`                              | beide Bundles bauen und nach `authoring/static-assets` kopieren |
-| `test:unit`                                | Unit-Tests der Board-Komponenten, ohne laufendes Studio       |
-| `workspace crafterwf-board-components build` | reiner Typecheck über `tsc`                                 |
+| `<befehl>`             | Zweck                                                             |
+|------------------------|-------------------------------------------------------------------|
+| `ci`                   | Abhängigkeiten nach `package-lock.json`, einmalig und nach jedem Pull |
+| `install`              | Abhängigkeiten nach einer Änderung an `package.json`               |
+| `run build`            | beide Bundles in den Bundle-Ordner bauen                           |
+| `run typecheck`        | reiner Typecheck über `tsc`                                        |
+| `test`                 | Vitest über `src/test/`                                            |
+| `run test:legacy`      | die älteren tsx-Testskripte unter `src/crafterwf-widget-bundle/` |
+| `run format:check`     | Formatierung mit Prettier prüfen, ohne Dateien zu ändern            |
+| `run format`           | mit Prettier formatieren                                           |
 
-`dist:deploy` setzt `PLUGIN_DEPLOY_PATH`, das die Rollup-Configs über `rollup.copy-targets.js` lesen.
-Ein relativer Wert wird gegen das jeweilige Package aufgelöst, das Kopierziel hängt also nicht am
-Arbeitsverzeichnis. Ohne die Variable bleibt der Build in `dist/` liegen.
+React, MUI, react-intl, react-redux und `@craftercms/studio-ui` folgen der Linie, die das laufende
+Studio mitbringt, weil das Bundle sie zur Laufzeit von dort bezieht. Sie werden mit Studio gehoben,
+nicht unabhängig davon.
+
+## Groovy-Build
+
+Gradle kompiliert `authoring/scripts/classes` gegen Studio und führt die Spock-Specs aus. Es läuft auf
+dem Host über den Wrapper. Studio-Klassen und Bibliotheken kommen aus dem XIMA-Artifactory, das
+`~/.gradle/init.gradle` einträgt. Die Versionen stehen oben in `build.gradle` und folgen Studios
+`WEB-INF/lib`. Fehlt beim Kompilieren eine Klasse, wird die Bibliothek in Studios Version ergänzt.
+Die REST-Scripts werden nicht kompiliert, sie prüft der Integrationstest über ihre URL.
+
+| Befehl                     | Zweck                                                              |
+|----------------------------|--------------------------------------------------------------------|
+| `./gradlew compileGroovy`  | Groovy-Klassen kompilieren                                         |
+| `./gradlew test`           | Unit-Specs aus `test/unit/`                                        |
+| `./gradlew integrationTest`| Specs aus `test/integration/` gegen das laufende Crafter, mit der `.env` des Plugins als Umgebung |
 
 ## Änderung ins laufende Crafter bringen
 
 ```bash
-docker compose run --rm --workdir /opt/project/src webtools node .yarn/releases/yarn-3.2.2.cjs dist:deploy
+docker compose run --rm webtools npm run build
 ./update.sh
 ```
 
@@ -102,13 +128,18 @@ Schlägt das Update fehl oder kommt eine Änderung nicht an, steht die Diagnose 
 
 ## Lokale Umgebung und Tokens
 
-CrafterCMS läuft lokal in Docker. Die Zugangsdaten stehen in der `.env` der Site, zwei Ebenen über
-diesem Plugin. Sie ist gitignored. `update.sh` liest sie selbst, für eigene Aufrufe einmal in die
-Shell holen:
+CrafterCMS läuft lokal in Docker. Die Zugangsdaten stehen in der `.env` im Plugin-Root, die Vorlage
+ist `.env.example`. Sie ist gitignored. `update.sh` und `./gradlew integrationTest` lesen sie selbst,
+eine Variable aus der Umgebung gewinnt dabei. Hier ist die `.env` ein lokaler Symlink auf die `.env`
+der Site zwei Ebenen höher, damit die Secrets nur an einer Stelle stehen. Für eigene Aufrufe einmal in
+die Shell holen:
 
 ```bash
-set -a && . ../../.env && set +a
+set -a && . ./.env && set +a
 ```
+
+`update.sh` braucht nur `CRAFTER_BASE_URL` und `CRAFTER_SITE_ID`, die Integrationstests zusätzlich
+`CRAFTER_API_TOKEN`. Die übrigen Variablen kommen über den Symlink aus der `.env` der Site.
 
 | Variable                 | Wofür                                                        |
 |--------------------------|--------------------------------------------------------------|
@@ -126,7 +157,10 @@ Ausgabe oder einen Commit geschrieben.
 
 ## Änderung prüfen
 
-Nach `./update.sh` selbst nachsehen, ob die Änderung wirkt.
+Vor dem Update laufen die Prüfungen ohne Crafter: `npm run typecheck`, `npm test` und
+`npm run test:legacy` im Container (siehe „Frontend-Build“), dazu `./gradlew test` auf dem Host.
+Nach `./update.sh` selbst nachsehen, ob die Änderung wirkt, bei Groovy-Änderungen zusätzlich mit
+`./gradlew integrationTest`.
 
 **Einzelnes REST-Script**, die Antwort ist in `{ "response": …, "result": … }` gewrappt:
 
@@ -136,7 +170,7 @@ curl -s -H "Authorization: Bearer $CRAFTER_API_TOKEN" \
 ```
 
 **Alle Endpunkte**, über die curl-Suiten in `scripts/tests/`. Sie bringen eigene Variablennamen mit,
-die aus der Site-`.env` gefüllt werden:
+die aus der `.env` gefüllt werden:
 
 ```bash
 STUDIO_URL="$CRAFTER_BASE_URL" SITE_ID="$CRAFTER_SITE_ID" CRAFTER_STUDIO_TOKEN="$CRAFTER_API_TOKEN" \

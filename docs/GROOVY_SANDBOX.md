@@ -41,7 +41,7 @@ Commit the site sandbox change in Studio so the whitelist reloads.
 ## Redeploy
 
 ```bash
-SKIP_YARN_DIST=1 ./scripts/install-plugin.sh <siteId>
+SKIP_UI_BUILD=1 ./scripts/install-plugin.sh <siteId>
 ```
 
 Then reload the site script engine in Studio (or restart authoring) if classes were cached.

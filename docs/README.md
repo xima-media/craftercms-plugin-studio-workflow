@@ -30,7 +30,8 @@ These documents describe **what** the system does and **how** it is structured. 
 | [EXTENSIONS.md](./EXTENSIONS.md) | Cross-cutting features index |
 | [I18N.md](./I18N.md) | Frontend translations, catalogs and adding a language |
 | [GROOVY_SANDBOX.md](./GROOVY_SANDBOX.md) | Studio Groovy sandbox rules and whitelist |
-| [../scripts/tests/README.md](../scripts/tests/README.md) | curl API test suite (REST endpoints) + `scripts/run-unit-tests.sh` for TS unit tests |
+| [../scripts/tests/README.md](../scripts/tests/README.md) | curl API test suite + `scripts/run-unit-tests.sh` (legacy TS tests) |
+| [../README.md#api-testing](../README.md#api-testing) | Vitest and Spock test setup |
 
 ## Design principles
 
