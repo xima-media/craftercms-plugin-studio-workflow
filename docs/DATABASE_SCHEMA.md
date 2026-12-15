@@ -10,16 +10,22 @@ Canonical entity names: [CANONICAL_MODEL.md](./CANONICAL_MODEL.md).
 |------|--------|
 | Schema name | `` `crafter-workflow` `` (hardcoded in `WorkflowDb`) |
 | DB user | Same as Studio (`crafter` or equivalent) |
-| Table references | Fully qualified: `` `crafter-workflow`.wf_workflow `` |
-| Latest version | **12** (`SchemaMigrator.LATEST_SCHEMA_VERSION`) |
+| Table references | Fully qualified: `` `crafter-workflow`.wf_workflow_package `` |
+| Latest version | **21** (`SchemaMigrator.LATEST_SCHEMA_VERSION`) |
 
 ### Database privileges
 
-The Studio JDBC user needs privileges on `` `crafter-workflow` ``:
+The Studio JDBC user needs privileges on `` `crafter-workflow` ``. Studio's setup grants it access to its own schema only, so this is missing on every fresh installation. It is needed once per database, not per site. As an administrative MariaDB user, run the `GRANT` once for every account of the Studio user (usually `localhost` and `%`):
 
-```bash
-./scripts/grant-workflow-schema.sh
+```sql
+CREATE DATABASE IF NOT EXISTS `crafter-workflow`
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+GRANT ALL PRIVILEGES ON `crafter-workflow`.* TO 'crafter'@'localhost';
+GRANT ALL PRIVILEGES ON `crafter-workflow`.* TO 'crafter'@'%';
+FLUSH PRIVILEGES;
 ```
+
+If the Studio user is not named `crafter`, use the name from `studio.db.user`.
 
 ### Multi-tenancy
 
@@ -27,7 +33,7 @@ Every tenant-scoped table includes `site_id`. All queries **must** filter by `si
 
 ### Workflow definitions (not in this schema)
 
-Workflow and step **definitions** are stored in the site repository as JSON under `/config/studio/workflow/definitions/`, not in `wf_workflow` / `wf_workflow_step`. Those tables remain for backward compatibility and historical migrations; the plugin reads and writes definitions via `WorkflowDefinitionService` and `contentService`. Package rows reference definition IDs in `workflow_id` and `workflow_step_id`. See [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md).
+Workflow and step **definitions** are stored in the site repository as JSON under `/config/studio/workflow/definitions/`. The plugin reads and writes them via `WorkflowDefinitionService` and `contentService`. The tables `wf_workflow` and `wf_workflow_step` that held them in earlier versions were dropped in V019. Package rows reference definition IDs in `workflow_id` and `workflow_step_id`. See [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md).
 
 ## Entity-relationship diagram
 
@@ -39,48 +45,21 @@ erDiagram
         datetime applied_on
     }
 
-    wf_workflow {
-        char36 id PK
-        varchar site_id
-        varchar name
-        text description
-        varchar background_url
-        int position
-        boolean is_default
-        bigint created_by
-        datetime created_on
-        bigint modified_by
-        datetime modified_on
-    }
-
-    wf_workflow_step {
-        char36 id PK
-        char36 workflow_id FK
-        varchar site_id
-        varchar name
-        decimal position
-        varchar color
-        boolean is_terminal
-        datetime created_on
-        datetime modified_on
-    }
-
     wf_workflow_package {
         char36 id PK
-        char36 workflow_id FK
-        char36 workflow_step_id FK
+        char36 workflow_id "definition id"
+        char36 workflow_step_id "definition step id"
         varchar site_id
         varchar title
         text description
         decimal position
         varchar cover_color
         datetime due_on
-        varchar status
         bigint created_by
+        varchar created_by_username
         datetime created_on
         bigint modified_by
         datetime modified_on
-        datetime closed_on
     }
 
     wf_workflow_package_content_ref {
@@ -92,16 +71,6 @@ erDiagram
         varchar content_type
         int sort_order
         bigint created_by
-        datetime created_on
-    }
-
-    wf_workflow_package_link {
-        char36 id PK
-        char36 workflow_package_id FK
-        varchar site_id
-        varchar name
-        varchar url
-        int sort_order
         datetime created_on
     }
 
@@ -146,24 +115,6 @@ erDiagram
         datetime modified_on
     }
 
-    wf_task {
-        char36 id PK
-        varchar site_id
-        varchar title
-        varchar priority
-        bigint assignee_id
-        varchar assignee_username
-        datetime start_on
-        datetime due_on
-        boolean complete_b
-        boolean archived_b
-        varchar target_type
-        varchar target_id
-        datetime created_on
-        datetime modified_on
-        datetime completed_on
-    }
-
     wf_audit_log {
         char36 id PK
         varchar site_id
@@ -176,18 +127,12 @@ erDiagram
         datetime created_on
     }
 
-    wf_workflow ||--o{ wf_workflow_step : "ordered steps"
-    wf_workflow ||--o{ wf_workflow_package : contains
-    wf_workflow_step ||--o{ wf_workflow_package : holds
     wf_workflow_package ||--o{ wf_workflow_package_content_ref : content
-    wf_workflow_package ||--o{ wf_workflow_package_link : links
     wf_workflow_package ||--o{ wf_comment : "logical target only"
-    wf_task }o--o| wf_workflow_package : "optional target"
     wf_notification }o--o| wf_workflow_package : "optional target"
-    wf_notification }o--o| wf_task : "optional target"
 ```
 
-> **Note:** `wf_comment` and `wf_task` associate with packages through `target_type` + `target_id` only — **no foreign key**. Content-path comments (`target_type=content`) have no workflow relationship.
+> **Note:** `wf_comment` associates with packages through `target_type` + `target_id` only — **no foreign key**. Content-path comments (`target_type=content`) have no workflow relationship.
 
 ## Logical grouping
 
@@ -196,22 +141,16 @@ Collaboration tables are **peers** of the workflow core — not child tables of 
 ```mermaid
 flowchart TB
     subgraph Core["Core workflow"]
-        W[wf_workflow]
-        S[wf_workflow_step]
         P[wf_workflow_package]
-        W --> S --> P
     end
 
     subgraph PackageContents["Package-owned"]
         CR[wf_workflow_package_content_ref]
-        LK[wf_workflow_package_link]
         P --> CR
-        P --> LK
     end
 
     subgraph Collaboration["Collaboration — independent"]
         CM[wf_comment]
-        TK[wf_task]
         N[wf_notification]
         NP[wf_user_notification_preference]
     end
@@ -225,30 +164,11 @@ flowchart TB
     end
 
     P -.->|optional target| CM
-    P -.->|optional target| TK
-    TK --> N
     CM --> N
     P --> AL
-    TK --> AL
 ```
 
 ## Table reference
-
-### `wf_workflow`
-
-A **Workflow** (kanban board definition).
-
-### `wf_workflow_step`
-
-**Legacy table** — step definitions live in site JSON ([WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md)). Columns from V007–V012 remain for upgraded databases but are not written by current definition CRUD.
-
-| Column | Notes |
-|--------|-------|
-| `position` | `DECIMAL(20,10)` for insert-between ordering |
-| `is_terminal` | “Done” step flag; stored in JSON; no auto-archive behavior yet |
-| V007–V008 | Legacy publish-action booleans / `step_action_type`, `step_action_success_step_id` |
-| V009 | `allow_add_package` (superseded by JSON `allowAddPackage`) |
-| V012 | `role_rule_*`, `content_rule_*` (superseded by JSON `roleRule` / `contentRule`) |
 
 ### `wf_workflow_package`
 
@@ -257,12 +177,13 @@ A **WorkflowPackage** in one step at a time.
 | Column | Notes |
 |--------|-------|
 | `workflow_step_id` | Current step (definition slug) |
-| `due_on` | Optional due date (V010); used by calendar |
-| `status` | `active` \| `archived` |
+| `position` | Gap-free multiples of 1000 per step; rewritten for the whole target step on every move |
+| `due_on` | Optional due date (V010); index `idx_workflow_package_due (site_id, due_on)` |
+| `created_by_username` | Creator name snapshot (V015); `NULL` for packages created before V015 |
 
-### `wf_workflow_package_content_ref` / `wf_workflow_package_link`
+### `wf_workflow_package_content_ref`
 
-Crafter content paths and external URLs linked to a package.
+Crafter content paths linked to a package.
 
 | Column | Notes |
 |--------|-------|
@@ -284,10 +205,6 @@ Generic **Comment** targets (`workflow_package`, `content`).
 
 See [NOTIFICATIONS.md](./NOTIFICATIONS.md).
 
-### `wf_task`
-
-See [TASKS.md](./TASKS.md).
-
 ### `wf_audit_log`
 
 See [AUDIT_LOG.md](./AUDIT_LOG.md).
@@ -300,19 +217,27 @@ Plugin migration version tracking.
 
 | Version | Migration | Description |
 |---------|-----------|-------------|
-| 1 | V001 | Core workflow, package, comment, notification tables |
+| 1 | V001 | Core workflow, package, comment, notification tables; `wf_workflow_package_link` removed again in V018, `wf_workflow` and `wf_workflow_step` in V019 |
 | 2 | V002 | Generic `wf_comment`; migrate from package-only comments |
 | 3 | V003 | `archived_on`, `archived_by` on comments |
 | 4 | V004 | Replace notification table with target-based model |
-| 5 | V005 | `wf_task` |
+| 5 | V005 | `wf_task`, removed again in V017 |
 | 6 | V006 | `wf_audit_log` |
-| 7 | V007 | Legacy step publish-action flags on `wf_workflow_step` |
-| 8 | V008 | `step_action_type`, `step_action_success_step_id` on `wf_workflow_step` |
-| 9 | V009 | `allow_add_package` on `wf_workflow_step` |
-| 10 | V010 | `due_on` on `wf_workflow_package` + calendar index |
-| 11 | V011 | `start_on` on `wf_task` |
-| 12 | V012 | `content_type` on content refs; legacy step rule columns on `wf_workflow_step` |
-| 13 | V013 | `wf_recycle_bin_item` — recycle bin metadata |
+| 7 | V007 | Legacy step publish-action flags on `wf_workflow_step`, removed again in V019 |
+| 8 | V008 | `step_action_type`, `step_action_success_step_id` on `wf_workflow_step`, removed again in V019 |
+| 9 | V009 | `allow_add_package` on `wf_workflow_step`, removed again in V019 |
+| 10 | V010 | `due_on` on `wf_workflow_package` + due date index |
+| 11 | V011 | `start_on` on `wf_task`, removed again in V017 |
+| 12 | V012 | `content_type` on content refs; legacy step rule columns on `wf_workflow_step`, removed again in V019 |
+| 13 | V013 | `wf_recycle_bin_item` — recycle bin |
+| 14 | V014 | Original metadata and purge audit on `wf_recycle_bin_item` |
+| 15 | V015 | `created_by_username` on `wf_workflow_package`; normalizes package positions per step |
+| 16 | V016 | `idx_content_ref_site_path` on `wf_workflow_package_content_ref` — lookups of packages by content path |
+| 17 | V017 | Drops `wf_task` and deletes the audit entries and notifications about tasks |
+| 18 | V018 | Drops `wf_workflow_package_link` |
+| 19 | V019 | Drops `wf_workflow` and `wf_workflow_step` |
+| 20 | V020 | Deletes the audit entries and notifications about acknowledged workflow bypasses |
+| 21 | V021 | Deletes archived packages with their content refs and the comments and notifications on them, then drops `status` and `closed_on` from `wf_workflow_package`; rebuilds the indexes `idx_workflow_package_workflow (workflow_id)` and `idx_workflow_package_due (site_id, due_on)` without `status` |
 
 ### `wf_recycle_bin_item`
 
@@ -331,7 +256,7 @@ Migrations are applied in `SchemaMigrator.groovy` (embedded SQL, not separate `.
 flowchart TB
     API[Plugin REST call] --> LOCK[GET_LOCK crafter_workflow_schema_migrate]
     LOCK --> MIG[SchemaMigrator.migrateIfNeeded]
-    MIG --> V1[V001 … V012]
+    MIG --> V1[V001 … V020]
     V1 --> RUN[Continue request]
 ```
 
@@ -346,13 +271,11 @@ Lazy migrate on first API call. Install explicitly via **Project Tools → Gener
 
 | Draft name | Canonical table |
 |------------|-------------------|
-| `wf_stage` | `wf_workflow_step` |
 | `wf_package` | `wf_workflow_package` |
 | `wf_workflow_package_comment` | `wf_comment` |
 
 ## Related documents
 
 - [CANONICAL_MODEL.md](./CANONICAL_MODEL.md)
-- [TASKS.md](./TASKS.md)
 - [AUDIT_LOG.md](./AUDIT_LOG.md)
 - [NOTIFICATIONS.md](./NOTIFICATIONS.md)

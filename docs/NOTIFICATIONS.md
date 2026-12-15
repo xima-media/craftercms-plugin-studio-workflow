@@ -6,7 +6,7 @@ How workflow events reach users via **in-app** inbox and optional **email** in t
 
 | Channel | Status |
 |---------|--------|
-| **In-app** | ✅ Persistent inbox, bell badge, clickable navigation to package/task/content |
+| **In-app** | ✅ Persistent inbox, bell badge, clickable navigation to package/content |
 | **Email** | ✅ Immediate delivery via Studio `mailSender` (direct send); custom HTML templates |
 
 Every notifiable event creates an **in-app** row in `wf_notification`.
@@ -20,14 +20,14 @@ Every notifiable event creates an **in-app** row in `wf_notification`.
 | `user_id` | Recipient Studio user ID |
 | `title` | Short headline |
 | `message` | Body text |
-| `target_type` | e.g. `task`, `workflow_package`, `content` |
+| `target_type` | `workflow_package` or `content` |
 | `target_id` | Target entity ID or content path |
 | `read_b` | `0` = unread |
 | `resolved_b` | User-resolved flag |
 | `archived_b` | Hidden from default lists when set |
 | `created_on`, `modified_on` | Timestamps |
 
-List API enriches notifications with navigation context where possible: `targetTitle`, `targetWorkflowId`, `targetPackageId`.
+List API enriches notifications with navigation context where possible: `targetTitle`, `targetWorkflowId`.
 
 ### User preference: `wf_user_notification_preference`
 
@@ -43,9 +43,7 @@ List API enriches notifications with navigation context where possible: `targetT
 
 | Event | Recipients | Source |
 |-------|------------|--------|
-| Task assigned / updated / completed / archived | Assignee (not actor) | `TaskNotificationSupport` |
 | Comment `@mention` | Mentioned users | `CommentService.notifyMentionedUsers` |
-| Workflow bypass action | Package stakeholders + site/system admins | `WorkflowBypassService` (see [WORKFLOW_BYPASS_GUARD.md](./WORKFLOW_BYPASS_GUARD.md)) |
 
 Package move and generic comment-added notifications are **not** yet implemented.
 
@@ -55,10 +53,10 @@ Package move and generic comment-added notifications are **not** yet implemented
 
 | Widget ID | Purpose |
 |-----------|---------|
-| `org.rd.plugin.crafterwf.notificationsToolbarButton` | Bell with unread count; polls every 30s |
-| `org.rd.plugin.crafterwf.notificationsPanel` | Inbox with labeled links (Content / Workflow Package / Task) |
+| `de.xima.craftercms.plugin.crafterwf.notificationsToolbarButton` | Bell with unread count; polls every 30s |
+| `de.xima.craftercms.plugin.crafterwf.notificationsPanel` | Inbox with labeled links (Content / Workflow Package) |
 
-Click-through uses `notificationNavigation.ts` to open preview, board (package expanded), or tasks panel.
+Click-through uses `notificationNavigation.ts` to open preview or the board with the package expanded.
 
 ## API (implemented)
 
@@ -92,7 +90,7 @@ Recipients must have a valid email on their Studio user profile (Users → profi
 
 Configure SMTP in Studio global config, e.g. `studio.mail.host`, `studio.mail.port`, `studio.mail.from.default`.
 
-**Not workflow plugin mail:** `org.craftercms.studio.impl.v1.job.EmailMessageSender` errors (e.g. `Error sending email to ''`) without `[crafterwf]` in the same window come from OOTB publish/review notifications — often after workflow step actions call `workflowService.requestPublish`.
+**Not workflow plugin mail:** `org.craftercms.studio.impl.v1.job.EmailMessageSender` errors (e.g. `Error sending email to ''`) without `[crafterwf]` in the same window come from OOTB publish notifications, often after workflow step actions call `workflowService.publish`.
 
 ## Planned email flow
 
@@ -110,6 +108,5 @@ flowchart TD
 ## Related documents
 
 - [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md)
-- [TASKS.md](./TASKS.md)
 - [API_CONTRACT.md](./API_CONTRACT.md)
 - [EXTENSIONS.md](./EXTENSIONS.md)

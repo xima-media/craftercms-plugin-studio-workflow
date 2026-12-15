@@ -2,7 +2,7 @@
 
 Threaded discussion stored in **`wf_comment`**. Comments are **independent** of workflow packages: they attach to an arbitrary **target** via `target_type` and `target_id`, not via a foreign key on the package row.
 
-See [CANONICAL_MODEL.md](./CANONICAL_MODEL.md#independent-collaboration-entities) for the loose-coupling model shared with tasks and notifications.
+See [CANONICAL_MODEL.md](./CANONICAL_MODEL.md#independent-collaboration-entities) for the loose-coupling model shared with notifications.
 
 ## Model: `wf_comment`
 
@@ -66,6 +66,5 @@ Package detail responses may **embed** comments from `workflow-package/get.json`
 ## Related documents
 
 - [CANONICAL_MODEL.md](./CANONICAL_MODEL.md)
-- [TASKS.md](./TASKS.md)
 - [NOTIFICATIONS.md](./NOTIFICATIONS.md)
 - [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md)

@@ -59,7 +59,7 @@ Configure in site **Permission Mappings** so editorial roles have `Write` on `/r
 
 ![Recycle bin dialog — sortable table with preview, restore, and permanent delete](./images/recycle-bin-dialog.png)
 
-Preview toolbar widget **`org.rd.plugin.crafterwf.recycleBinToolbarButton`** (Recycle bin icon) with menu:
+Preview toolbar widget **`de.xima.craftercms.plugin.crafterwf.recycleBinToolbarButton`** (Recycle bin icon) with menu:
 
 | Menu item | Behavior |
 |-----------|----------|
@@ -89,7 +89,7 @@ Permanent delete requires confirmation. Older binned rows (before V014) may show
 
 ## REST API
 
-Base: `/studio/api/2/plugin/script/plugins/org/rd/plugin/crafterwf/crafterwf/recycle-bin/`
+Base: `/studio/api/2/plugin/script/plugins/de/xima/craftercms/plugin/crafterwf/recycle-bin/`
 
 | Endpoint | Description |
 |----------|-------------|
@@ -130,7 +130,7 @@ When purged:
 
 ## Test plan
 
-### API (curl / `scripts/run-api-tests.sh`)
+### API
 
 | # | Test | Expected |
 |---|------|----------|

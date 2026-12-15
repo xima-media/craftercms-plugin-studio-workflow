@@ -1,16 +1,22 @@
 .DS_Store
 
+.idea
+*.iml
+.claude/settings.local.json
+
 # Dependencies
 node_modules/
-src/node_modules/
-src/packages/*/node_modules/
 
 # Local Studio auth (never commit)
-scripts/.studio-token
+/.env
 .env.local
 
 # Personal feedback notes (never commit)
 feedback.md
 
-# Build output (optional local artifacts)
-src/packages/*/build/
+# Gradle
+/.gradle/
+/build/
+
+# Personal analysis notes (local only)
+analyse/

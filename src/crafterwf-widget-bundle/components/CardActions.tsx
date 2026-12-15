@@ -1,0 +1,364 @@
+import * as React from 'react';
+import { useDispatch } from 'react-redux';
+import { defineMessages, useIntl } from 'react-intl';
+
+import { Typography, Button } from '@mui/material';
+
+import Menu from '@mui/material/Menu';
+import MenuItem from '@mui/material/MenuItem';
+import Divider from '@mui/material/Divider';
+
+import MoreVertRoundedIcon from '@mui/icons-material/MoreVertRounded';
+import IconButton from '@mui/material/IconButton';
+
+import {
+  showEditDialog,
+  showNewContentDialog,
+  closeNewContentDialog,
+  newContentCreationComplete,
+  showUploadDialog,
+  closeUploadDialog
+} from '@craftercms/studio-ui/state/actions/dialogs';
+import { fetchSandboxItem } from '@craftercms/studio-ui/services/content';
+import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
+import { dispatchDOMEvent, batchActions } from '@craftercms/studio-ui/state/actions/misc';
+import { createCustomDocumentEventListener } from '@craftercms/studio-ui/utils/dom';
+import ConfirmDialog from '@craftercms/studio-ui/components/ConfirmDialog';
+
+import CardRecord from '../types/CardRecord';
+import CardDetailsRecord from '../types/CardDetailsRecord';
+import { attachContent, removePackage } from '../api/workflowApi';
+import { PluginApiError } from '../api/pluginApi';
+import { formatPluginApiError } from '../api/pluginErrorMessages';
+import { showStudioErrorSnack } from '../utils/showStudioErrorSnack';
+import { isValidContentPath, resolveAttachmentLabel, resolveSandboxItemPath } from '../utils/attachmentUtils';
+import { notifyWorkflowsUpdated } from '../utils/activeWorkflows';
+import ContentSearchAttachDialog from './ContentSearchAttachDialog';
+
+export interface CardActionsProps {
+  card: CardRecord;
+  cardDetails: CardDetailsRecord;
+  onMenuOpen(): void;
+  /** Refresh package details only (attach content, comments) */
+  onDetailsChanged?: () => void;
+  /** Full package change including board refresh (archive) */
+  onPackageChanged?: () => void;
+  /** Studio nested dialog opened/closed (search, new content, etc.) */
+  onNestedDialogChange?: (open: boolean) => void;
+  /** icon = card header menu; button = dialog toolbar */
+  variant?: 'icon' | 'button';
+}
+
+const messages = defineMessages({
+  packageActions: {
+    id: 'de.xima.craftercms.plugin.crafterwf.cardActions.packageActions',
+    defaultMessage: 'package actions'
+  },
+  actions: {
+    id: 'de.xima.craftercms.plugin.crafterwf.cardActions.actions',
+    defaultMessage: 'Actions'
+  },
+  newPage: {
+    id: 'de.xima.craftercms.plugin.crafterwf.cardActions.newPage',
+    defaultMessage: 'New Page'
+  },
+  newComponent: {
+    id: 'de.xima.craftercms.plugin.crafterwf.cardActions.newComponent',
+    defaultMessage: 'New Component'
+  },
+  existingContent: {
+    id: 'de.xima.craftercms.plugin.crafterwf.cardActions.existingContent',
+    defaultMessage: 'Existing Content'
+  },
+  removePackage: {
+    id: 'de.xima.craftercms.plugin.crafterwf.cardActions.removePackage',
+    defaultMessage: 'Remove package'
+  },
+  confirmRemovePackage: {
+    id: 'de.xima.craftercms.plugin.crafterwf.cardActions.confirmRemovePackage',
+    defaultMessage: 'Remove package "{name}"?'
+  },
+  confirmRemovePackageBody: {
+    id: 'de.xima.craftercms.plugin.crafterwf.cardActions.confirmRemovePackageBody',
+    defaultMessage: 'The package is deleted for good together with its comments and cannot be restored.'
+  }
+});
+
+/**
+ * Action menu of a package, offering to add new or existing content and to remove the package after a confirmation.
+ *
+ * @param props see {@link CardActionsProps}.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
+const CardActions = ({
+  card,
+  cardDetails,
+  onMenuOpen,
+  onDetailsChanged,
+  onPackageChanged,
+  onNestedDialogChange,
+  variant = 'icon'
+}: CardActionsProps) => {
+  const siteId = useActiveSiteId();
+  const dispatch = useDispatch();
+  const { formatMessage } = useIntl();
+
+  const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
+  const [contentSearchOpen, setContentSearchOpen] = React.useState(false);
+  const [removeConfirmOpen, setRemoveConfirmOpen] = React.useState(false);
+  const open = Boolean(anchorEl);
+
+  const attachedContentPathsKey = (cardDetails?.attachedContentItems ?? [])
+    .map((item) => item.path?.trim() ?? '')
+    .filter(Boolean)
+    .sort()
+    .join('\0');
+  const attachedPaths = React.useMemo(
+    () => (attachedContentPathsKey ? attachedContentPathsKey.split('\0') : []),
+    [attachedContentPathsKey]
+  );
+
+  const serverAddress =
+    typeof window !== 'undefined'
+      ? `${window.location.protocol}//${window.location.hostname}:${window.location.port}`
+      : '';
+
+  const attachContentToPackage = (contentName: string, contentPath: string) => {
+    if (!isValidContentPath(contentPath)) {
+      console.error('[crafterwf] Cannot attach content: invalid path.', contentPath);
+      notifyNestedDialogClosed();
+      return;
+    }
+    attachContent(siteId, card.id, contentPath, contentName, serverAddress).subscribe({
+      next: () => {
+        notifyWorkflowsUpdated();
+        onDetailsChanged?.();
+      },
+      error(e) {
+        console.error(e);
+      }
+    });
+  };
+
+  const notifyNestedDialogClosed = () => {
+    window.setTimeout(() => onNestedDialogChange?.(false), 0);
+  };
+
+  const handleCardActionsClose = () => {
+    setAnchorEl(null);
+  };
+
+  const handleCreatePage = () => {
+    handleCreateContent('/site/website/index.xml');
+  };
+
+  const handleCreateComponent = () => {
+    handleCreateContent('/site/components');
+  };
+
+  const handleCreateContent = (path: string) => {
+    onNestedDialogChange?.(true);
+    fetchSandboxItem(siteId, path, { castAsDetailedItem: true }).subscribe({
+      next(sandboxItem) {
+        createCustomDocumentEventListener('CRAFTERWF_NEW_CONTENT', (response) => {
+          const savedItem = (response?.item ?? response) as Record<string, unknown> | undefined;
+          const contentPath = resolveSandboxItemPath(savedItem);
+          if (!contentPath) {
+            console.error('[crafterwf] New content saved but no path was returned; skipping attach.', response);
+            notifyNestedDialogClosed();
+            return;
+          }
+          attachContentToPackage(resolveAttachmentLabel(savedItem ?? { path: contentPath }), contentPath);
+          notifyNestedDialogClosed();
+        });
+
+        createCustomDocumentEventListener('CRAFTERWF_CONTENTTYPE_SELECTED', (response) => {
+          dispatch(
+            showEditDialog({
+              ...response,
+              onSaveSuccess: batchActions([
+                closeNewContentDialog(),
+                newContentCreationComplete(),
+                dispatchDOMEvent({
+                  id: 'CRAFTERWF_NEW_CONTENT'
+                })
+              ])
+            })
+          );
+        });
+
+        dispatch(
+          showNewContentDialog({
+            item: sandboxItem,
+            // @ts-ignore - required attributes injected by GlobalDialogManager
+            onContentTypeSelected: dispatchDOMEvent({
+              id: 'CRAFTERWF_CONTENTTYPE_SELECTED'
+            })
+          })
+        );
+      },
+      error() {
+        console.error("Oops! We can't find the content you are looking for.");
+      }
+    });
+
+    handleCardActionsClose();
+  };
+
+  const handleUploadAsset = () => {
+    onNestedDialogChange?.(true);
+    createCustomDocumentEventListener('CRAFTERWF_UPLOAD_CONTENT', () => {
+      notifyNestedDialogClosed();
+    });
+
+    dispatch(
+      showUploadDialog({
+        path: '/static-assets/images/library',
+        site: siteId,
+        onClose: batchActions([
+          closeUploadDialog(),
+          dispatchDOMEvent({
+            id: 'CRAFTERWF_UPLOAD_CONTENT'
+          })
+        ])
+      })
+    );
+
+    handleCardActionsClose();
+  };
+
+  const closeContentSearch = () => {
+    setContentSearchOpen(false);
+    notifyNestedDialogClosed();
+  };
+
+  const handleAttachExistingContent = () => {
+    onNestedDialogChange?.(true);
+    setContentSearchOpen(true);
+    handleCardActionsClose();
+  };
+
+  const handleContentSearchAccept = (paths: string[]) => {
+    paths.forEach((path) => {
+      attachContentToPackage(resolveAttachmentLabel(path), path);
+    });
+    closeContentSearch();
+  };
+
+  const handleClickActions = (event: React.MouseEvent<HTMLElement>) => {
+    event.stopPropagation();
+    onMenuOpen();
+    setAnchorEl(event.currentTarget);
+  };
+
+  const handleRemovePackage = () => {
+    handleCardActionsClose();
+    onNestedDialogChange?.(true);
+    setRemoveConfirmOpen(true);
+  };
+
+  const closeRemoveConfirm = () => {
+    setRemoveConfirmOpen(false);
+    notifyNestedDialogClosed();
+  };
+
+  const handleRemoveConfirmed = () => {
+    closeRemoveConfirm();
+    removePackage(siteId, card.id).subscribe({
+      next: () => {
+        notifyWorkflowsUpdated();
+        onPackageChanged?.();
+      },
+      error(e: PluginApiError) {
+        showStudioErrorSnack(formatPluginApiError(e, formatMessage));
+      }
+    });
+  };
+
+  const menuId = variant === 'button' ? 'package-actions-menu-dialog' : 'long-menu';
+  const triggerId = variant === 'button' ? 'package-actions-button' : 'long-button';
+
+  return (
+    <>
+      {variant === 'button' ? (
+        <Button
+          id={triggerId}
+          size="small"
+          variant="outlined"
+          aria-label={formatMessage(messages.packageActions)}
+          aria-controls={open ? menuId : undefined}
+          aria-expanded={open ? 'true' : undefined}
+          aria-haspopup="true"
+          onClick={handleClickActions}
+          sx={(theme) => ({
+            color: 'inherit',
+            borderColor: 'currentColor',
+            opacity: 0.9,
+            '&:hover': {
+              borderColor: 'currentColor',
+              bgcolor: theme.palette.action.hover
+            }
+          })}
+        >
+          {formatMessage(messages.actions)}
+        </Button>
+      ) : (
+        <IconButton
+          id={triggerId}
+          aria-label={formatMessage(messages.packageActions)}
+          aria-controls={open ? menuId : undefined}
+          aria-expanded={open ? 'true' : undefined}
+          aria-haspopup="true"
+          onClick={handleClickActions}
+        >
+          <MoreVertRoundedIcon />
+        </IconButton>
+      )}
+      <Menu
+        id={menuId}
+        anchorEl={anchorEl}
+        open={open}
+        onClose={handleCardActionsClose}
+        PaperProps={{
+          sx: { maxHeight: 360, minWidth: 220 }
+        }}
+        MenuListProps={{
+          'aria-labelledby': triggerId
+        }}
+      >
+        <MenuItem key="createPage" onClick={handleCreatePage}>
+          <Typography>{formatMessage(messages.newPage)}</Typography>
+        </MenuItem>
+        <MenuItem key="createComponent" onClick={handleCreateComponent}>
+          <Typography>{formatMessage(messages.newComponent)}</Typography>
+        </MenuItem>
+        <MenuItem key="attachExistingContent" onClick={handleAttachExistingContent}>
+          <Typography>{formatMessage(messages.existingContent)}</Typography>
+        </MenuItem>
+        <Divider />
+        <MenuItem key="removePackage" onClick={handleRemovePackage}>
+          <Typography>{formatMessage(messages.removePackage)}</Typography>
+        </MenuItem>
+      </Menu>
+      <ConfirmDialog
+        open={removeConfirmOpen}
+        title={formatMessage(messages.confirmRemovePackage, { name: card.name })}
+        body={formatMessage(messages.confirmRemovePackageBody)}
+        okButtonText={formatMessage(messages.removePackage)}
+        onOk={handleRemoveConfirmed}
+        onCancel={closeRemoveConfirm}
+      />
+      <ContentSearchAttachDialog
+        open={contentSearchOpen}
+        onClose={closeContentSearch}
+        onAttach={handleContentSearchAccept}
+        attachedPaths={attachedPaths}
+      />
+    </>
+  );
+};
+
+export default CardActions;

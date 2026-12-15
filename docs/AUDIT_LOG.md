@@ -15,7 +15,7 @@ Record **who** did **what**, to **which target**, **when**, with an optional hum
 | `user_id` | BIGINT | Studio user ID (nullable) |
 | `username` | VARCHAR(255) | Studio username at action time |
 | `operation` | VARCHAR(64) | Operation code (see below) |
-| `target_type` | VARCHAR(64) | `task`, `package`, or `workflow` |
+| `target_type` | VARCHAR(64) | `package` or `workflow` |
 | `target_id` | VARCHAR(1024) | Target entity ID |
 | `note` | TEXT | Human-readable description |
 | `created_on` | DATETIME | Action timestamp |
@@ -24,20 +24,16 @@ Record **who** did **what**, to **which target**, **when**, with an optional hum
 
 | Operation | Target type | When recorded |
 |-----------|-------------|---------------|
-| `task_created` | `task` | Task created |
-| `task_modified` | `task` | Task updated, completed/reopened, or archived/restored |
 | `package_created` | `package` | WorkflowPackage created |
-| `package_step_changed` | `package` | Package moved to a **different** WorkflowStep (reorder within same step is not logged) |
-| `package_modified` | `package` | Title, description, due date, attachment changes, or **package archived** (manual or automated) |
-| `package_step_action` | `package` | Automated publish/review step action ran (success or failure) |
-| `workflow_bypass_acknowledged` | `package` | User acknowledged bypass warning before Studio publish/reject |
-| `workflow_bypass_action` | `package` | User completed Studio publish/reject outside workflow step |
+| `package_step_changed` | `package` | Package moved to a **different** WorkflowStep (reorder within same step is not logged); written before the target step's action runs, also when it fails or removes the package |
+| `package_modified` | `package` | Title, description, due date or attachment changes |
+| `package_removed` | `package` | Package deleted, by hand or by a remove step; the note names the title and, for a remove step, the step |
+| `package_step_action` | `package` | Automated step action ran (success or failure); a failure note says when the package was moved back, which gets no entry of its own; a successful remove step writes `package_removed` instead |
 
 ### Target types
 
 | Value | Meaning |
 |-------|---------|
-| `task` | `wf_task.id` |
 | `package` | `wf_workflow_package.id` |
 | `workflow` | Reserved for future workflow-admin events |
 
@@ -52,10 +48,10 @@ Paginated, filterable search for site administrators and Project Tools.
 | `siteId` | Required |
 | `username` | Exact username filter |
 | `operation` | Exact operation filter |
-| `targetType` | `task`, `package`, or `workflow` |
+| `targetType` | `package` or `workflow` |
 | `targetId` | Exact target ID |
 | `q` / `query` | LIKE search on note, username, target_id, operation |
-| `from`, `to` | Date range on `created_on` |
+| `from`, `to` | Inclusive date range on `created_on`, formats see [API_CONTRACT.md](./API_CONTRACT.md#auditlistjson) |
 | `page` | Page number (default 1) |
 | `pageSize` | Page size (default 50, max 200) |
 
@@ -95,7 +91,7 @@ Requires schema version **12** (install/upgrade on the General tab).
 
 - **`AuditLogDao`** — insert, search
 - **`AuditLogService`** — `record()`, `search()`
-- Wired into **`TaskService`** and **`WorkflowPackageService`** (not REST callers directly)
+- Wired into **`WorkflowPackageService`**, **`WorkflowStepActionService`** and **`RecycleBinService`** (not REST callers directly)
 
 ## Not yet audited
 
@@ -104,7 +100,6 @@ Future candidates:
 - WorkflowStep create/rename/delete/reorder (definition JSON changes)
 - Workflow admin create/delete
 - Comment create/resolve
-- Crafter publish/review/reject actions on linked content (separate from `package_step_action` summary)
 
 ## Related documents
 

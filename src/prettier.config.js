@@ -1,5 +1,10 @@
-
-module.exports = {
+/**
+ * Prettier settings for the frontend sources and tests.
+ *
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
+export default {
   printWidth: 120,
   tabWidth: 2,
   useTabs: false,

@@ -1,12 +1,12 @@
 # Workflow definitions (site repository)
 
-Workflow **definitions** (metadata and ordered steps) live in the site sandbox as version-controlled JSON. **Runtime state** (packages, positions, comments, tasks, audit) stays in the MariaDB schema `` `crafter-workflow` ``.
+Workflow **definitions** (metadata and ordered steps) live in the site sandbox as version-controlled JSON. **Runtime state** (packages, positions, comments, audit) stays in the MariaDB schema `` `crafter-workflow` ``.
 
 ## Storage split
 
 | Layer | Location | Contents |
 |-------|----------|----------|
-| **Definition** | `/config/studio/workflow/definitions/{workflowId}.workflow.json` | Workflow name, description, background, default flag, ordered steps (colors, publish actions, step rules) |
+| **Definition** | `/config/studio/workflow/definitions/{workflowId}.workflow.json` | Workflow name, default flag, ordered steps (colors, publish actions, step rules) |
 | **State** | `` `crafter-workflow` `` tables | `wf_workflow_package` and related rows; `workflow_id` / `workflow_step_id` reference definition IDs |
 
 ```mermaid
@@ -26,13 +26,7 @@ flowchart LR
 | `/config/studio/workflow/definitions/` | Folder for all workflow definition files (created on first save if missing) |
 | `{workflowId}.workflow.json` | One file per workflow; `workflowId` must match the `id` field inside the file |
 
-Shipped example (plugin `authoring/` tree):
-
-```
-authoring/config/studio/workflow/definitions/editorial.workflow.json
-```
-
-`./scripts/install-plugin.sh` copies `authoring/config/studio/workflow/definitions/*.workflow.json` into the site sandbox. Commit those files in Studio (or git) so all environments share the same workflows.
+The plugin ships no definition. **Project Tools → Crafter Workflow → New Workflow** writes one, starting with the steps Backlog, In Progress and Done from `WorkflowDefinitionService.defaultSteps()`. Every workflow created that way gets the same definition, only its name, `id`, `position` and `isDefault` differ (the first workflow of a site becomes the default).
 
 ## JSON schema
 
@@ -42,8 +36,6 @@ Root object:
 |-------|------|----------|-------------|
 | `id` | string | yes | Stable workflow ID (slug); must match filename |
 | `name` | string | yes | Display name |
-| `description` | string | no | Optional description |
-| `backgroundUrl` | string | no | Board background token or URL |
 | `position` | number | no | Sort order in admin list (default `0`) |
 | `isDefault` | boolean | no | Default board when `workflowId` is omitted |
 | `steps` | array | yes | Ordered workflow steps |
@@ -51,6 +43,8 @@ Root object:
 | `editListeners` | array | no | Content **edit** event listeners (see below) |
 | `flowLayout` | object | no | React Flow node positions keyed by step id (see [Workflow flow editor](#workflow-flow-editor)) |
 | `flowViewport` | object | no | Saved canvas pan/zoom for the flow editor (`x`, `y`, `zoom`) |
+
+Older definitions may still contain `description`, `allowUiBypass` or `bypassWarningMessage` on the root, or `isTerminal` on a step. The plugin ignores these fields when reading and drops them the next time the workflow is saved.
 
 Each step object:
 
@@ -60,17 +54,16 @@ Each step object:
 | `name` | string | yes | Column title on the board |
 | `position` | number | no | Sort order (admin saves `(index + 1) * 1000`) |
 | `color` | string | no | Column color token (default `blue`) |
-| `isTerminal` | boolean | no | Marks a “done” column |
-| `allowAddPackage` | boolean | no | Whether new packages can be created in this step |
-| `actionType` | string | no | Automated action: `none`, `request_publish_staging`, `request_publish_live`, `publish_staging`, `publish_live`, `archive_package` |
-| `actionSuccessStepId` | string | no | **Publish actions only** — step to move the package to after a successful publish/request action (ignored for `archive_package`) |
+| `allowAddPackage` | boolean | no | Whether new packages can be created in this step (the checkbox in the workflow editor is currently hidden) |
+| `actionType` | string | no | Automated action: `none`, `publish_staging`, `publish_live`, `remove_package`. Any other value reads as `none` |
+| `actionSuccessStepId` | string | no | **Publish actions only**: step to move the package to after a successful publish action (ignored for `remove_package`) |
 | `roleRule` | object | no | Who may move packages into this step (`mode`: `all` \| `include` \| `exclude`, `roles`: string[]) |
 | `contentRule` | object | no | Content constraints (`mode`: `all` \| `any`, `pathPatterns`, `contentTypes`) |
 | `transitionStepIds` | string[] | no | Step ids a package may be **manually dragged to** from this step on the board (see [Manual move transitions](#manual-move-transitions)) |
 
 ### Content event listeners
 
-Workflow definitions may declare `createListeners` and `editListeners`. Each listener runs when Studio saves content that matches its filters. **Create listeners** run on `NEW`, `DUPLICATE`, and `COPY` lifecycle operations (duplicate/paste create new content items). When `editListeners` is empty, **create listeners also run on content edit/save** (Studio fires an UPDATE lifecycle event on every save).
+Workflow definitions may declare `createListeners` and `editListeners`. Each listener runs when Studio saves content that matches its contentTypeFilters. **Create listeners** run on `NEW`, `DUPLICATE`, and `COPY` lifecycle operations (duplicate/paste create new content items). When `editListeners` is empty, **create listeners also run on content edit/save** (Studio fires an UPDATE lifecycle event on every save).
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
@@ -82,21 +75,21 @@ Workflow definitions may declare `createListeners` and `editListeners`. Each lis
 
 **Action (per matching listener):**
 
-1. Find an active package in this workflow that already contains the content path, or whose title matches `{packageNamePrefix}{displayName}`.
+1. Find a package in this workflow that already contains the content path, or whose title matches `{packageNamePrefix}{displayName}`.
 2. If none exists, create a package in `stepId` (bypasses `allowAddPackage`) and attach the content item.
 3. If the package is not already in `stepId`, move it there (step publish actions run on move).
 
 Listeners are configured in **Project Tools → Workflows → Edit workflow → Content event listeners** (Create / Edit tabs).
 
-**Runtime wiring:** Studio runs each content type’s stock `controller.groovy`, which calls `CommonLifecycleApi.execute()`. `./scripts/install-plugin.sh` installs a patched `CommonLifecycleApi.groovy` and `CrafterwfWorkflowLifecycleBridge.groovy` under Studio **`default-site/scripts/libs/`** (the lifecycle Groovy classpath). That hook delegates to the plugin’s `WorkflowContentEventService`. **Restart authoring Tomcat** after install so lifecycle classes reload.
+**Runtime wiring:** Studio runs each content type’s stock `controller.groovy`, which calls `CommonLifecycleApi.execute()`. The plugin's `authoring/default-site/scripts/libs/` holds a patched `CommonLifecycleApi.groovy` and `CrafterwfWorkflowLifecycleBridge.groovy`, which are copied by hand into Studio's **`default-site/scripts/libs/`** (the lifecycle Groovy classpath). The copied `CommonLifecycleApi.groovy` replaces Studio's own file and is lost on a Studio update. That hook delegates to the plugin’s `WorkflowContentEventService`. Only if `studio.scripting.sandbox.whitelist.enable` is `true`, append `authoring/default-site/groovy/crafterwf-lifecycle-whitelist.append` to Studio's `WEB-INF/classes/crafter/studio/groovy/whitelist`. **Restart authoring Tomcat** after copying so lifecycle classes reload.
 
-**Preview / in-context saves:** Studio’s preview content pipeline does **not** run lifecycle controllers (and the regular form pipeline skips lifecycle when `isPreview=true`). When authors save from **Preview / Experience Builder**, `WorkflowContentEventBridge` (mounted globally via `mountWorkflowStudioHooks()`) listens for Studio `contentEvent` socket actions and calls `content-event/process.json` so listeners still run. Saves from **Site Dashboard → form editor** use the normal pipeline and hit lifecycle directly.
+**All save paths run the lifecycle**, including **Preview / Experience Builder** (drag and drop from the Add Content panel, in-context editing, and the form editor opened from preview) and the form editor opened from the Studio shell (dashboard, sidebar, search). Studio skips the lifecycle only for writes carrying `isPreview=true`, a legacy pipeline flag no Studio save sets.
 
 **Content type resolution:** `WorkflowContentEventService` resolves the content type before matching listeners. If Studio passes `/page/unknown` or `/component/unknown` (path inference fallback), the service re-resolves from the item XML (`<content-type>` element) via `ContentTypeSupport`. Listener skips are logged at INFO with `configuredType=…` when types do not match.
 
 **Non-item paths:** folder paths (without a `.xml` or `.html` suffix) are ignored — only enrollable content items trigger listeners.
 
-**Logs:** lifecycle and listener processing log via SLF4J at INFO — look in **`logs/tomcat/catalina.out`** and **`studio.log`**. Examples: `CommonLifecycleApi op=…`, `Workflow lifecycle event:`, `Processing workflow content event:`, `Listener listener-1 matched on …`, `Listener listener-1 skipped for … (type=… configuredType=…)`. Dashboard saves show lifecycle bridge lines; preview saves show `Processing workflow content event` from the REST bridge.
+**Logs:** lifecycle and listener processing log via SLF4J at INFO — look in **`logs/tomcat/catalina.out`** and **`studio.log`**. Examples: `Workflow lifecycle event:`, `Processing workflow content event:`, `Listener listener-1 matched on …`, `Listener listener-1 skipped for … (type=… configuredType=…)`. Every save, dashboard or preview, shows `Processing workflow content event`. The lifecycle bridge in `default-site` logs at DEBUG only.
 
 Example listener block:
 
@@ -125,7 +118,6 @@ Example (abbreviated):
       "id": "backlog",
       "name": "Backlog",
       "position": 1000,
-      "allowAddPackage": true,
       "actionType": "none",
       "roleRule": { "mode": "all", "roles": [] },
       "contentRule": { "mode": "all", "pathPatterns": [], "contentTypes": [] }
@@ -138,29 +130,29 @@ Example (abbreviated):
 
 Steps may set `actionType` and optional `actionSuccessStepId` (publish actions only). When a package is **moved into** that step, `WorkflowStepActionService` runs the configured action.
 
-**Publish actions** delegate to Crafter Studio’s `workflowService` and run **as the user who moved the package**. They are not a custom publish path — permissions, validation, environment targets, and notifications behave **exactly as in stock Studio** (request-publish vs direct publish, staging vs live, etc.). See [FUNCTIONAL_SPEC.md § Publishing](./FUNCTIONAL_SPEC.md#publishing-and-crafter-studio-workflow).
+**Publish actions** delegate to Crafter Studio’s `workflowService` and run **as the user who moved the package**. They are not a custom publish path: permissions, validation, environment targets, and notifications behave **exactly as in stock Studio**. Content is never submitted to Studio's own workflow. See [FUNCTIONAL_SPEC.md § Publishing](./FUNCTIONAL_SPEC.md#publishing-and-crafter-studio-workflow).
 
 | `actionType` | When it runs | On success |
 |--------------|--------------|------------|
 | `none` | — | Package stays in entered step |
-| `request_publish_staging` / `request_publish_live` | After move into step | Optional move to `actionSuccessStepId` |
 | `publish_staging` / `publish_live` | After move into step | Optional move to `actionSuccessStepId` |
-| `archive_package` | After move into step | Package archived — removed from board; not in workflow (no success step) |
+| `remove_package` | After move into step | Package deleted for good with its comments, notifications and content references — gone from board and database (no success step) |
 
 On publish-action failure (no attachments, staging disabled, publish error), the package may revert to the previous step and the user sees the Studio error message. An audit entry records `package_step_action`.
 
-**Archive action:** calls the same `WorkflowPackageService.archivePackage` path as the card menu **Archive Package** action, recording `package_modified` with note `Archived package "{title}"`. The package leaves the board and is **no longer in the workflow** — there is no success step and no follow-up move. Archive steps do **not** count as publish/review steps for the [workflow bypass guard](./WORKFLOW_BYPASS_GUARD.md).
+**Remove action:** calls the same `WorkflowPackageService.removePackage` path as the card menu **Remove package** action (the menu is currently hidden on the board) and the `workflow-package/remove` endpoint. It deletes the package with its comments, the notifications pointing to it and its content references in one transaction; the site's content and the package's audit entries stay. It records `package_removed` with note `Removed package "{title}" automatically in step "{step}"`. There is no success step and no follow-up move. Before a drag onto such a step the board asks for confirmation and warns that the package will be deleted from the workflow for good; the workflow editor shows the same warning under the action. If the deletion fails, nothing is deleted and the package moves back to the previous step. Remove steps do **not** count as publish steps for the [workflow bypass guard](./WORKFLOW_BYPASS_GUARD.md).
 
 **Server logs (`[crafterwf]`):**
 
 | Log | Meaning |
 |-----|---------|
-| `Invoking Studio workflowService.requestPublish` / `publish` | Publish step action started |
-| `Archived package … automatically in step` | Archive step action succeeded |
-| `Step action … completed … Crafter Studio OOTB may queue publish/review emails` | Publish action succeeded |
+| `Invoking Studio workflowService.publish` | Publish step action started |
+| `Removed a package automatically in step` | Remove step action succeeded |
+| `Remove step action failed on step` | Remove step action failed; package reverts |
+| `Step action … completed … Crafter Studio may queue publish notification emails` | Publish action succeeded |
 | `Step action … failed` | Action failed; package may revert |
 
-Configure actions in **Project Tools → Workflows → Edit workflow →** per-step **Publish action**, **Archive package**, or optional **Success step** (publish only).
+Configure actions in **Project Tools → Workflows → Edit workflow →** per-step **Publish action**, **Remove package**, or optional **Success step** (publish only).
 
 ## Workflow flow editor
 
@@ -179,7 +171,7 @@ The kanban board authors use day-to-day is separate from this admin diagram — 
 | **Zoom (+ / − / 100%)** | Adjust canvas zoom; pan by dragging the background |
 | **Align row** | Snap all steps to a single horizontal row (useful after adding steps) |
 | **Backward arrows** | Toggle (default **off**): when on, shows dashed amber **Move (back)** edges for transitions where the target step appears earlier in the workflow; display-only — does not change saved data |
-| **+ Add step** | Append a new step; select a node to edit name, color, terminal flag, and rules in the panel below |
+| **+ Add step** | Append a new step; select a node to edit name, color and rules in the panel below |
 
 Dashed edges labeled **Publish to Live** (or similar) represent **step publish actions** (`actionType`), not manual Move transitions. They are configured per step in the settings panel, not by connecting handles.
 
@@ -234,23 +226,14 @@ On open, saved positions merge with defaults for any new steps that lack entries
 
 ## Workflow bypass guard
 
-When a workflow has at least one action step (`actionType` ≠ `none`), Studio **publish**, **request publish**, and **reject** actions on attached content are intercepted if the package is **not** on one of those steps. See [WORKFLOW_BYPASS_GUARD.md](./WORKFLOW_BYPASS_GUARD.md).
-
-| Field | Type | Description |
-|-------|------|-------------|
-| `allowUiBypass` | boolean | Default `false`. When true, Studio publish/reject off-step shows an acknowledgement dialog; when false, the action is blocked in the UI. |
-| `bypassWarningMessage` | string | Optional custom text in the guard dialog (workflow root). Empty = plugin default (wording depends on `allowUiBypass`). |
+When a workflow has at least one publish step (`actionType` `publish_staging` or `publish_live`), submitting attached content through Studio is intercepted on every step, and Studio **publish** and **reject** are intercepted if the package is **not** on a publish step. The guard has no settings on the workflow. See [WORKFLOW_BYPASS_GUARD.md](./WORKFLOW_BYPASS_GUARD.md).
 
 ## Service behavior
 
 - **`WorkflowDefinitionService`** — Reads/writes definitions via Studio `contentService` (`write`, `getContentByCommitId`, `getChildItems`, `createFolder`, `deleteContent`).
-- **`WorkflowAdminService`** — Lists, creates, updates, and deletes definitions (no writes to `wf_workflow` / `wf_workflow_step`).
+- **`WorkflowAdminService`**: lists, creates, updates, and deletes definitions.
 - **`WorkflowBoardService`** — Loads board columns from JSON; packages still come from `wf_workflow_package`.
 - **Package rows** — `workflow_id` and `workflow_step_id` store definition slugs (e.g. `editorial`, `backlog`), not DB-generated UUIDs.
-
-## Legacy database tables
-
-`wf_workflow` and `wf_workflow_step` remain in the schema from earlier migrations but are **not** used for definition CRUD. New sites should rely on JSON only. Existing DB-only definitions can be recreated in Project Tools or copied into JSON files manually.
 
 ## Related documents
 

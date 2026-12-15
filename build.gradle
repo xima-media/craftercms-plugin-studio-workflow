@@ -1,0 +1,108 @@
+/**
+ * Compiles and tests the plugin's Groovy against the Studio it runs in.
+ *
+ * Studio compiles the classes under authoring/scripts/classes itself at runtime, so nothing built here is deployed.
+ * The build only checks that the code compiles against Studio's classpath and runs the Spock specs. The Artifactory
+ * holds Studio's classes without their dependencies, so the libraries the classes need are listed explicitly, each
+ * in the version Studio ships in its WEB-INF/lib. The repository itself comes from ~/.gradle/init.gradle.
+ *
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
+
+plugins {
+    id 'groovy'
+}
+
+// Versions of the running Studio, raised together whenever Studio is updated.
+def studioVersion = '4.7.2'
+def groovyVersion = '4.0.33'
+def slf4jVersion = '2.0.20'
+def jaxbApiVersion = '2.3.1'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+sourceSets {
+    main {
+        groovy.srcDirs = ['authoring/scripts/classes']
+        java.srcDirs = []
+        resources.srcDirs = []
+    }
+    test {
+        groovy.srcDirs = ['test/unit']
+        java.srcDirs = []
+        resources.srcDirs = []
+    }
+    integrationTest {
+        groovy.srcDirs = ['test/integration']
+        java.srcDirs = []
+        resources.srcDirs = []
+    }
+}
+
+configurations {
+    integrationTestImplementation.extendsFrom testImplementation
+    integrationTestRuntimeOnly.extendsFrom testRuntimeOnly
+}
+
+def studioClasspath = [
+    "org.craftercms:crafter-studio:${studioVersion}:classes",
+    "org.craftercms:crafter-commons-utilities:${studioVersion}",
+    "org.apache.groovy:groovy:${groovyVersion}",
+    "org.apache.groovy:groovy-json:${groovyVersion}",
+    "org.apache.groovy:groovy-sql:${groovyVersion}",
+    "org.slf4j:slf4j-api:${slf4jVersion}",
+    "javax.xml.bind:jaxb-api:${jaxbApiVersion}"
+]
+
+dependencies {
+    studioClasspath.each { coordinates ->
+        compileOnly coordinates
+        testImplementation coordinates
+    }
+
+    testImplementation(platform('org.spockframework:spock-bom:2.5-groovy-4.0'))
+    // Groovy comes in Studio's version above, a second copy from Spock would clash with it.
+    testImplementation('org.spockframework:spock-core') {
+        exclude group: 'org.apache.groovy'
+    }
+    // Needed by Spock to mock classes, interfaces work without them.
+    testRuntimeOnly 'net.bytebuddy:byte-buddy:1.18.17'
+    testRuntimeOnly 'org.objenesis:objenesis:3.6'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+}
+
+tasks.register('integrationTest', Test) {
+    description = 'Runs the integration specs against the running Crafter of the surrounding site.'
+    group = 'verification'
+    testClassesDirs = sourceSets.integrationTest.output.classesDirs
+    classpath = sourceSets.integrationTest.runtimeClasspath
+    shouldRunAfter tasks.named('test')
+    // The specs check the running Crafter, which Gradle cannot see change, so they never count as up to date.
+    outputs.upToDateWhen { false }
+
+    // The plugin's .env holds base URL, site id and token, the specs read them as environment variables.
+    def envFile = layout.projectDirectory.file('.env').asFile
+    if (envFile.exists()) {
+        envFile.eachLine { line ->
+            def matcher = line =~ /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)=(.*)$/
+            // A variable already set in the environment, as in a CI run, wins over the file.
+            if (matcher.matches() && System.getenv(matcher.group(1)) == null) {
+                def value = matcher.group(2).trim()
+                // Same unquoting as the shell that sources the file in update.sh.
+                if (value.length() >= 2 && value[0] == value[-1] && value[0] in ['"', "'"]) {
+                    value = value[1..-2]
+                }
+                environment matcher.group(1), value
+            }
+        }
+    }
+}
