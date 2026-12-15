@@ -10,6 +10,14 @@ import plugins.org.rd.plugin.crafterwf.model.RecycleBinState
 import plugins.org.rd.plugin.crafterwf.util.RecycleBinPermissionSupport
 import plugins.org.rd.plugin.crafterwf.util.WorkflowBeanLookup
 
+/**
+ * Moves sandbox content into the recycle bin under `/recyclebin/{uuid}/` and restores or purges it again, keeping one
+ * record per binned item and an audit entry per action.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 class RecycleBinService {
 
     private static final Logger logger = LoggerFactory.getLogger(RecycleBinService)
@@ -220,29 +228,6 @@ class RecycleBinService {
             logger.debug('createFolder recycle bin uuid {}: {}', binId, e.message)
             if (!contentExists(siteId, uuidPath)) {
                 throw new IllegalStateException("Unable to create recycle bin folder ${uuidPath}")
-            }
-        }
-    }
-
-    /** @deprecated Pre-creating mirrored path segments caused nested page folders on move. */
-    private void ensureParentFolders(String siteId, String binPath) {
-        def legacy = requireLegacyContentService()
-        def segments = binPath.split('/').findAll { it?.trim() }
-        if (segments.size() <= 2) {
-            return
-        }
-        def current = ''
-        for (int i = 0; i < segments.size() - 1; i++) {
-            current += "/${segments[i]}"
-            if (contentExists(siteId, current)) {
-                continue
-            }
-            def parent = current.lastIndexOf('/') > 0 ? current.substring(0, current.lastIndexOf('/')) : '/'
-            def name = segments[i]
-            try {
-                legacy.createFolder(siteId, parent == '' ? '/' : parent, name)
-            } catch (Exception e) {
-                logger.debug('createFolder {} under {}: {}', name, parent, e.message)
             }
         }
     }
