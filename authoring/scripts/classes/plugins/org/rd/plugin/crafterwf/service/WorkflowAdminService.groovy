@@ -41,6 +41,13 @@ class WorkflowAdminService {
         }
     }
 
+    /**
+     * Builds the schema status Project Tools shows after a failed installation, telling a missing database grant apart
+     * from any other SQL error so the hint names neither files nor paths an editor cannot reach.
+     *
+     * @param e the exception the installation failed with.
+     * @return the status with `installed` false, `schemaName`, version 0, `error`, `remedialAction` and the message as `detail`.
+     */
     private static Map schemaInstallFailure(Exception e) {
         def msg = e.message ?: e.class.simpleName
         def accessDenied = msg?.toLowerCase()?.contains('access denied') ||
@@ -53,7 +60,7 @@ class WorkflowAdminService {
                 ? 'The Studio database user cannot create or use the crafter-workflow schema.'
                 : 'Schema installation failed.',
             remedialAction  : accessDenied
-                ? 'As MariaDB root, run: ./scripts/grant-workflow-schema.sh (or see docs/DATABASE_SCHEMA.md).'
+                ? 'Database access for Crafter Workflow has not been set up yet. Please refer to the installation documentation.'
                 : 'Check Studio logs for the underlying SQL error.',
             detail          : msg
         ]
