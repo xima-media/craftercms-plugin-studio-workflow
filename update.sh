@@ -28,21 +28,26 @@ done
 # The plugin finds everything it needs relative to itself, so it must first make sure it is really
 # sitting in a CrafterCMS site and not somewhere else.
 if [ ! -d "$site_dir/config/studio" ] || [ ! -d "$site_dir/config/engine" ]; then
-  fail "$site_dir does not look like a CrafterCMS site. Expected the plugin at <site>/plugins/<plugin>/."
+  fail "$site_dir does not look like a CrafterCMS site.
+Expected the plugin two levels below the site, e.g. <site>/plugins/<plugin>/."
 fi
 
-if [ ! -f "$site_dir/.env" ]; then
-  fail "no .env in $site_dir. Create it from the template and fill it in:
-cp $site_dir/.env.example $site_dir/.env"
+# A variable already set in the environment wins over the plugin's .env, as in ./gradlew integrationTest.
+base_url_from_env="${CRAFTER_BASE_URL:-}"
+site_id_from_env="${CRAFTER_SITE_ID:-}"
+if [ -f "$plugin_dir/.env" ]; then
+  set -a
+  # shellcheck disable=SC1091
+  . "$plugin_dir/.env"
+  set +a
 fi
+CRAFTER_BASE_URL="${base_url_from_env:-${CRAFTER_BASE_URL:-}}"
+CRAFTER_SITE_ID="${site_id_from_env:-${CRAFTER_SITE_ID:-}}"
 
-set -a
-# shellcheck disable=SC1091
-. "$site_dir/.env"
-set +a
-
-: "${CRAFTER_BASE_URL:?update: CRAFTER_BASE_URL is not set in $site_dir/.env}"
-: "${CRAFTER_SITE_ID:?update: CRAFTER_SITE_ID is not set in $site_dir/.env}"
+missing_hint="set it in the environment or in $plugin_dir/.env, created from the template:
+cp $plugin_dir/.env.example $plugin_dir/.env"
+: "${CRAFTER_BASE_URL:?update: CRAFTER_BASE_URL is missing, $missing_hint}"
+: "${CRAFTER_SITE_ID:?update: CRAFTER_SITE_ID is missing, $missing_hint}"
 
 cd "$plugin_dir"
 
