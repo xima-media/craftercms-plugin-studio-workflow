@@ -125,7 +125,6 @@ Unit tests without a running Studio:
 
 ```bash
 docker compose run --rm webtools npm test               # Vitest, src/test/
-docker compose run --rm webtools npm run test:legacy    # legacy tsx scripts next to the sources, or ./scripts/run-unit-tests.sh
 ./gradlew test                                          # Spock, test/unit/
 ```
 

@@ -31,12 +31,9 @@ keinen Anlass gibt, es umzubauen.
 | Frontend-Quellen Widget-Bundle     | `src/crafterwf-widget-bundle/`                                         |
 | Frontend-Quellen Preview-Link-App  | `src/crafterwf-preview-link/`                                                      |
 | Frontend-Bundle (Build-Output)     | `authoring/static-assets/plugins/org/rd/plugin/crafterwf/apps/crafterwf/`  |
-| Unit-Tests Frontend                | `src/test/`, Vitest, `*.test.ts` oder `*.test.tsx`                         |
+| Unit-Tests Frontend                | `src/test/`, Vitest, `*.test.ts` oder `*.test.tsx`, Pfad gespiegelt aus `src/` |
 | Unit-Tests Groovy                  | `test/unit/`, Spock, ohne laufendes Crafter                                |
 | Integrationstests                  | `test/integration/`, Spock gegen das laufende Crafter                      |
-
-Die sieben `*.test.ts` neben dem Code unter `src/crafterwf-widget-bundle/` sind ältere tsx-Skripte
-ohne Test-Framework. Vitest sammelt sie nicht ein, sie laufen über `test:legacy`.
 
 Nur `index.js`, `app.js` und `react-flow.css` liegen im Bundle-Ordner, angelegt vom Build und nicht
 von Hand gepflegt. `react-flow.css` ist das Stylesheet von `@xyflow/react`, das der Build mitkopiert.
@@ -75,7 +72,6 @@ docker compose run --rm webtools npm <befehl>
 | `run build`            | beide Bundles in den Bundle-Ordner bauen                           |
 | `run typecheck`        | reiner Typecheck über `tsc`                                        |
 | `test`                 | Vitest über `src/test/`                                            |
-| `run test:legacy`      | die älteren tsx-Testskripte unter `src/crafterwf-widget-bundle/` |
 | `run format:check`     | Formatierung mit Prettier prüfen, ohne Dateien zu ändern            |
 | `run format`           | mit Prettier formatieren                                           |
 
@@ -157,8 +153,8 @@ Ausgabe oder einen Commit geschrieben.
 
 ## Änderung prüfen
 
-Vor dem Update laufen die Prüfungen ohne Crafter: `npm run typecheck`, `npm test` und
-`npm run test:legacy` im Container (siehe „Frontend-Build“), dazu `./gradlew test` auf dem Host.
+Vor dem Update laufen die Prüfungen ohne Crafter: `npm run typecheck` und `npm test` im Container
+(siehe „Frontend-Build“), dazu `./gradlew test` auf dem Host.
 Nach `./update.sh` selbst nachsehen, ob die Änderung wirkt, bei Groovy-Änderungen zusätzlich mit
 `./gradlew integrationTest`.
 
