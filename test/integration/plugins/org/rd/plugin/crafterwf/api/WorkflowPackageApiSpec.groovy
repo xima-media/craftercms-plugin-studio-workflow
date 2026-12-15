@@ -169,9 +169,29 @@ class WorkflowPackageApiSpec extends ApiSpecification {
         api.get('workflow-package/get', [workflowPackageId: packageId]).result.workflowPackage.status == 'archived'
     }
 
-    def 'an unknown package is rejected'() {
-        expect:
-        !api.get('workflow-package/get', [workflowPackageId: '00000000-0000-0000-0000-000000000000']).success
+    def 'an unknown package is answered with 404 PACKAGE_NOT_FOUND'() {
+        given:
+        def unknownId = '00000000-0000-0000-0000-000000000000'
+
+        when:
+        def response = api.get('workflow-package/get', [workflowPackageId: unknownId])
+
+        then:
+        response.status == 404
+        response.error.status == 404
+        response.error.code == 'PACKAGE_NOT_FOUND'
+        response.error.params == [workflowPackageId: unknownId]
+        response.error.requestId
+    }
+
+    def 'reading a package without workflowPackageId is answered with 400 MISSING_PARAMETER'() {
+        when:
+        def response = api.get('workflow-package/get', [:])
+
+        then:
+        response.status == 400
+        response.error.code == 'MISSING_PARAMETER'
+        response.error.params == [name: 'workflowPackageId']
     }
 
     private String dueOn(String packageId) {

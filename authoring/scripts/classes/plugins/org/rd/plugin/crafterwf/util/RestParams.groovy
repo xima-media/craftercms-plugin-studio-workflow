@@ -1,8 +1,11 @@
 package plugins.org.rd.plugin.crafterwf.util
 
+import plugins.org.rd.plugin.crafterwf.rest.ApiErrorCode
+import plugins.org.rd.plugin.crafterwf.rest.InvalidInputException
+
 /**
- * Reads and validates the parameters of the plugin's REST scripts, failing with an {@link IllegalArgumentException} that
- * names the offending parameter.
+ * Reads and validates the parameters of the plugin's REST scripts, failing with an {@link InvalidInputException} that
+ * names the offending parameter in {@code params.name}.
  *
  * @author Russ Danner
  * @author XIMA MEDIA GmbH
@@ -10,10 +13,19 @@ package plugins.org.rd.plugin.crafterwf.util
  */
 class RestParams {
 
+    /**
+     * Reads a parameter that must have a non-blank value.
+     *
+     * @param params the request parameters.
+     * @param name the parameter name.
+     * @param message the English detail of the failure, null for a generic one naming the parameter.
+     * @return the trimmed value.
+     * @throws InvalidInputException with {@link ApiErrorCode#MISSING_PARAMETER} when the value is absent or blank.
+     */
     static String requireString(Map params, String name, String message = null) {
         def value = params[name]
         if (value == null || value.toString().trim().isEmpty()) {
-            throw new IllegalArgumentException(message ?: "${name} is required")
+            throw missing(name, message ?: "${name} is required")
         }
         return value.toString().trim()
     }
@@ -45,6 +57,15 @@ class RestParams {
                      .unique()
     }
 
+    /**
+     * Reads the first of several alternative parameters that has a non-blank value.
+     *
+     * @param params the request parameters.
+     * @param names the parameter names in order of preference.
+     * @param message the English detail of the failure, null for a generic one naming all parameters.
+     * @return the trimmed value.
+     * @throws InvalidInputException with {@link ApiErrorCode#MISSING_PARAMETER} and the first name when none has a value.
+     */
     static String requireOneOf(Map params, List<String> names, String message = null) {
         for (String name : names) {
             def value = params[name]
@@ -52,14 +73,22 @@ class RestParams {
                 return value.toString().trim()
             }
         }
-        throw new IllegalArgumentException(message ?: "${names.join(' or ')} is required")
+        throw missing(names.first(), message ?: "${names.join(' or ')} is required")
     }
 
+    /**
+     * Parses a parameter value as a long.
+     *
+     * @param value the raw value.
+     * @param fieldName the parameter name for the failure.
+     * @return the parsed number.
+     * @throws InvalidInputException with {@link ApiErrorCode#INVALID_PARAMETER} when the value is no whole number.
+     */
     static Long parseLong(def value, String fieldName = 'value') {
         try {
             return Long.parseLong(value as String)
         } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Invalid ${fieldName}: must be a number")
+            throw invalid(fieldName, "Invalid ${fieldName}: must be a number")
         }
     }
 
@@ -70,6 +99,15 @@ class RestParams {
         return parseLong(params[name], name)
     }
 
+    /**
+     * Parses a parameter value as an int.
+     *
+     * @param value the raw value.
+     * @param fieldName the parameter name for the failure.
+     * @param defaultValue the result for an absent or blank value.
+     * @return the parsed number or the default.
+     * @throws InvalidInputException with {@link ApiErrorCode#INVALID_PARAMETER} when the value is no whole number.
+     */
     static int parseInt(def value, String fieldName = 'value', int defaultValue = 0) {
         if (value == null || value.toString().trim().isEmpty()) {
             return defaultValue
@@ -77,7 +115,7 @@ class RestParams {
         try {
             return Integer.parseInt(value as String)
         } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Invalid ${fieldName}: must be an integer")
+            throw invalid(fieldName, "Invalid ${fieldName}: must be an integer")
         }
     }
 
@@ -94,7 +132,7 @@ class RestParams {
      * @param params the request parameters.
      * @param name the parameter name.
      * @return the parsed date, null when the parameter is absent or empty.
-     * @throws IllegalArgumentException when the value matches none of the accepted formats.
+     * @throws InvalidInputException with {@link ApiErrorCode#INVALID_PARAMETER} when the value matches none of the formats.
      */
     static Date optionalDateTime(Map params, String name) {
         def value = params[name]
@@ -104,9 +142,31 @@ class RestParams {
         def text = value.toString().trim()
         def parsed = parseDateTime(text)
         if (parsed == null) {
-            throw new IllegalArgumentException("Invalid ${name} format: ${text}")
+            throw invalid(name, "Invalid ${name} format: ${text}")
         }
         return parsed
+    }
+
+    /**
+     * Builds the failure for a parameter without value.
+     *
+     * @param name the parameter name, returned in {@code params.name}.
+     * @param detail the English detail.
+     * @return the exception to throw.
+     */
+    private static InvalidInputException missing(String name, String detail) {
+        return new InvalidInputException(ApiErrorCode.MISSING_PARAMETER, [name: name], detail)
+    }
+
+    /**
+     * Builds the failure for a parameter with a value of the wrong format.
+     *
+     * @param name the parameter name, returned in {@code params.name}.
+     * @param detail the English detail.
+     * @return the exception to throw.
+     */
+    private static InvalidInputException invalid(String name, String detail) {
+        return new InvalidInputException(ApiErrorCode.INVALID_PARAMETER, [name: name], detail)
     }
 
     /**

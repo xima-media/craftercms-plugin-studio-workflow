@@ -5,6 +5,8 @@ import plugins.org.rd.plugin.crafterwf.dao.WorkflowPackageDao
 import plugins.org.rd.plugin.crafterwf.model.AuditOperation
 import plugins.org.rd.plugin.crafterwf.model.AuditTargetType
 import plugins.org.rd.plugin.crafterwf.model.CommentTargetType
+import plugins.org.rd.plugin.crafterwf.rest.ApiErrorCode
+import plugins.org.rd.plugin.crafterwf.rest.NotFoundException
 import plugins.org.rd.plugin.crafterwf.service.AuditLogService
 import plugins.org.rd.plugin.crafterwf.util.AttachmentDisplayName
 import plugins.org.rd.plugin.crafterwf.util.ContentTypeSupport
@@ -56,7 +58,7 @@ class WorkflowPackageService {
      * @param workflowPackageId the package to load
      * @param previewServer base URL of Studio for the preview links, an empty value leaves the plain content path
      * @return a map with {@code workflowPackage}, {@code contentRefs} and {@code comments}
-     * @throws IllegalArgumentException when the package does not exist
+     * @throws NotFoundException with PACKAGE_NOT_FOUND when the package does not exist
      */
     Map getPackage(String siteId, String workflowPackageId, String previewServer) {
         def pkg = requirePackage(siteId, workflowPackageId)
@@ -410,7 +412,7 @@ class WorkflowPackageService {
      * @param userId the acting user
      * @param username the acting user's name for the audit log
      * @return the attachment with {@code id}, {@code name} and {@code url}
-     * @throws IllegalArgumentException when the package does not exist
+     * @throws NotFoundException with PACKAGE_NOT_FOUND when the package does not exist
      */
     Map attachContent(String siteId, String workflowPackageId, String contentPath, String displayName,
                       String previewServer, Long userId, String username) {
@@ -452,7 +454,7 @@ class WorkflowPackageService {
      * @param attachmentId the content reference, an unknown id deletes nothing but is still recorded under its id
      * @param userId the acting user
      * @param username the acting user's name for the audit log
-     * @throws IllegalArgumentException when the package does not exist
+     * @throws NotFoundException with PACKAGE_NOT_FOUND when the package does not exist
      */
     void removeAttachment(String siteId, String workflowPackageId, String attachmentId, Long userId, String username) {
         def pkg = requirePackage(siteId, workflowPackageId)
@@ -482,10 +484,22 @@ class WorkflowPackageService {
         )
     }
 
+    /**
+     * Loads a package the caller expects to exist.
+     *
+     * @param siteId the site the package belongs to
+     * @param workflowPackageId the package to load
+     * @return the package row
+     * @throws NotFoundException with {@link ApiErrorCode#PACKAGE_NOT_FOUND} when the site has no such package
+     */
     private Map requirePackage(String siteId, String workflowPackageId) {
         def pkg = packageDao.findById(siteId, workflowPackageId)
         if (!pkg) {
-            throw new IllegalArgumentException("WorkflowPackage not found: ${workflowPackageId}")
+            throw new NotFoundException(
+                ApiErrorCode.PACKAGE_NOT_FOUND,
+                [workflowPackageId: workflowPackageId],
+                "WorkflowPackage not found: ${workflowPackageId}"
+            )
         }
         return pkg
     }

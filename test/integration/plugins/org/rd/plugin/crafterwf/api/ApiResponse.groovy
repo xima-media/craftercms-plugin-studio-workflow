@@ -31,6 +31,16 @@ class ApiResponse {
         return body instanceof Map ? body.result : null
     }
 
+    /**
+     * Returns the error body of an endpoint that follows the endpoint contract, which Studio wraps under `result`.
+     *
+     * @return the map under `result.error`, null for a successful response or one without error body.
+     */
+    Map getError() {
+        def result = getResult()
+        return result instanceof Map && result.error instanceof Map ? result.error as Map : null
+    }
+
     @Override
     String toString() {
         return "HTTP ${status}: ${text}"

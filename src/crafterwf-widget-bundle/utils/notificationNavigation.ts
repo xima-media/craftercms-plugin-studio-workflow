@@ -10,7 +10,10 @@ import { defineMessages, IntlShape } from 'react-intl';
 import type { Dispatch } from 'redux';
 
 import { COMMENT_TARGET, getWorkflowPackage } from '../api/workflowApi';
+import { PluginApiError } from '../api/pluginApi';
+import { formatPluginApiError } from '../api/pluginErrorMessages';
 import { openWorkflowPackage } from './openWorkflowBoard';
+import { showStudioErrorSnack } from './showStudioErrorSnack';
 
 const messages = defineMessages({
   targetContent: {
@@ -90,6 +93,7 @@ export function canOpenNotificationTarget(notification: NotificationTargetRef): 
  * @param dispatch Studio's Redux dispatch
  * @param siteId the active project, nothing opens without it
  * @param notification the notification whose target is opened, nothing opens without target type and id
+ * @param formatMessage the caller's `formatMessage`, used for the message when a package cannot be loaded
  * @param previewPath opens a content path in preview, used when `inspectPath` is missing
  * @param inspectPath opens a content path in inspect mode, preferred for content targets
  */
@@ -97,6 +101,7 @@ export function openNotificationTarget(
   dispatch: Dispatch,
   siteId: string,
   notification: NotificationTargetRef,
+  formatMessage: IntlShape['formatMessage'],
   previewPath: (path: string, label?: string) => void,
   inspectPath?: (path: string, label?: string) => void
 ) {
@@ -119,14 +124,14 @@ export function openNotificationTarget(
         openWorkflowPackage(dispatch, targetWorkflowId, targetId);
       } else {
         getWorkflowPackage(siteId, targetId).subscribe({
-          next(response) {
-            const workflowId = response.response?.result?.workflowPackage?.workflowId;
+          next(result) {
+            const workflowId = result?.workflowPackage?.workflowId;
             if (workflowId) {
               openWorkflowPackage(dispatch, workflowId, targetId);
             }
           },
-          error(e) {
-            console.error(e);
+          error(error: PluginApiError) {
+            showStudioErrorSnack(formatPluginApiError(error, formatMessage));
           }
         });
       }

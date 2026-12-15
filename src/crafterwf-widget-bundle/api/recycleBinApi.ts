@@ -1,5 +1,14 @@
+/**
+ * Client calls and types for the plugin's recycle bin: listing binned content, moving content into it, restoring and
+ * purging items, plus the browser event that tells open views to reload it.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
+
 import { pluginGet, pluginPost } from './pluginHttp';
-import { PLUGIN_SERVICE_BASE } from './workflowApi';
+import { PLUGIN_SERVICE_BASE } from './pluginApi';
 
 export const RECYCLE_BIN_UPDATED_EVENT = 'crafterwf-recycle-bin-updated';
 

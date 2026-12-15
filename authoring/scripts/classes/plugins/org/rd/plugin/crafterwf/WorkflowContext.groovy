@@ -9,6 +9,8 @@ import plugins.org.rd.plugin.crafterwf.dao.RecycleBinDao
 import plugins.org.rd.plugin.crafterwf.dao.WorkflowPackageAttachmentDao
 import plugins.org.rd.plugin.crafterwf.dao.WorkflowPackageDao
 import plugins.org.rd.plugin.crafterwf.db.WorkflowDb
+import plugins.org.rd.plugin.crafterwf.rest.ApiErrorCode
+import plugins.org.rd.plugin.crafterwf.rest.InvalidInputException
 import plugins.org.rd.plugin.crafterwf.service.AuditLogService
 import plugins.org.rd.plugin.crafterwf.service.CommentService
 import plugins.org.rd.plugin.crafterwf.service.NotificationEmailService
@@ -170,10 +172,17 @@ class WorkflowContext {
         return null
     }
 
+    /**
+     * Reads the site every plugin endpoint needs.
+     *
+     * @param params the request parameters, or a map holding {@code siteId} from a JSON body.
+     * @return the site ID.
+     * @throws InvalidInputException with {@link ApiErrorCode#MISSING_PARAMETER} when {@code siteId} is absent or empty.
+     */
     static String requireSiteId(params) {
         def siteId = params.siteId
         if (!siteId) {
-            throw new IllegalArgumentException('siteId is required')
+            throw new InvalidInputException(ApiErrorCode.MISSING_PARAMETER, [name: 'siteId'], 'siteId is required')
         }
         return siteId as String
     }

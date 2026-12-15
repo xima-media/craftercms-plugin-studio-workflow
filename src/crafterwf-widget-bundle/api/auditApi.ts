@@ -7,7 +7,7 @@
  * @since 1.0.0
  */
 import { get } from '@craftercms/studio-ui/utils/ajax';
-import { PLUGIN_SERVICE_BASE } from './workflowApi';
+import { PLUGIN_SERVICE_BASE } from './pluginApi';
 
 /**
  * Known kinds of object an audit entry refers to; the server may send others, which {@link AuditLogEntry} keeps as plain

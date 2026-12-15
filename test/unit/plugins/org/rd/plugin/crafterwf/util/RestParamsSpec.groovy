@@ -1,5 +1,6 @@
 package plugins.org.rd.plugin.crafterwf.util
 
+import plugins.org.rd.plugin.crafterwf.rest.InvalidInputException
 import spock.lang.Specification
 
 import java.time.Instant
@@ -16,8 +17,11 @@ class RestParamsSpec extends Specification {
         RestParams.requireString(params, 'title')
 
         then:
-        def e = thrown(IllegalArgumentException)
+        def e = thrown(InvalidInputException)
         e.message == 'title is required'
+        e.status == 400
+        e.code == 'MISSING_PARAMETER'
+        e.params == [name: 'title']
 
         where:
         params << [[:], [title: null], [title: '   ']]
@@ -28,8 +32,9 @@ class RestParamsSpec extends Specification {
         RestParams.requireString([:], 'title', 'A title is needed')
 
         then:
-        def e = thrown(IllegalArgumentException)
+        def e = thrown(InvalidInputException)
         e.message == 'A title is needed'
+        e.params == [name: 'title']
     }
 
     def 'optionalString returns the trimmed value or the default'() {
@@ -66,8 +71,10 @@ class RestParamsSpec extends Specification {
         RestParams.requireOneOf([:], ['id', 'itemId'])
 
         then:
-        def e = thrown(IllegalArgumentException)
+        def e = thrown(InvalidInputException)
         e.message == 'id or itemId is required'
+        e.code == 'MISSING_PARAMETER'
+        e.params == [name: 'id']
     }
 
     def 'parseLong rejects a value that is no number with the field name'() {
@@ -75,8 +82,10 @@ class RestParamsSpec extends Specification {
         RestParams.parseLong(value, 'page')
 
         then:
-        def e = thrown(IllegalArgumentException)
+        def e = thrown(InvalidInputException)
         e.message == 'Invalid page: must be a number'
+        e.code == 'INVALID_PARAMETER'
+        e.params == [name: 'page']
 
         where:
         value << ['abc', null, '1.5']
@@ -104,8 +113,10 @@ class RestParamsSpec extends Specification {
         RestParams.parseInt('three', 'index')
 
         then:
-        def e = thrown(IllegalArgumentException)
+        def e = thrown(InvalidInputException)
         e.message == 'Invalid index: must be an integer'
+        e.code == 'INVALID_PARAMETER'
+        e.params == [name: 'index']
     }
 
     def 'parseBoolean reads #value as #expected'() {
@@ -159,8 +170,10 @@ class RestParamsSpec extends Specification {
         RestParams.optionalDateTime([from: value], 'from')
 
         then:
-        def e = thrown(IllegalArgumentException)
+        def e = thrown(InvalidInputException)
         e.message == "Invalid from format: ${value}"
+        e.code == 'INVALID_PARAMETER'
+        e.params == [name: 'from']
 
         where:
         value << ['tomorrow', '20.12.2026', '2026-12-20T10', '2026-12-20 10:30']

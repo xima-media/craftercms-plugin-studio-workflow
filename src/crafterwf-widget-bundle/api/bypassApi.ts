@@ -9,7 +9,7 @@
 import { Observable } from 'rxjs';
 import { AjaxResponse } from 'rxjs/ajax';
 import { pluginGet } from './pluginHttp';
-import { PLUGIN_SERVICE_BASE } from './workflowApi';
+import { PLUGIN_SERVICE_BASE } from './pluginApi';
 
 export type WorkflowBypassStudioAction = 'publish' | 'request_publish' | 'reject';
 

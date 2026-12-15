@@ -1,11 +1,29 @@
 import { createIntl } from 'react-intl';
-import { describe, expect, it } from 'vitest';
+import { of, throwError } from 'rxjs';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const mocks = vi.hoisted(() => ({
+  getWorkflowPackage: vi.fn(),
+  openWorkflowPackage: vi.fn(),
+  showStudioErrorSnack: vi.fn()
+}));
+vi.mock('../../../crafterwf-widget-bundle/api/workflowApi', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  getWorkflowPackage: mocks.getWorkflowPackage
+}));
+vi.mock('../../../crafterwf-widget-bundle/utils/openWorkflowBoard', () => ({
+  openWorkflowPackage: mocks.openWorkflowPackage
+}));
+vi.mock('../../../crafterwf-widget-bundle/utils/showStudioErrorSnack', () => ({
+  showStudioErrorSnack: mocks.showStudioErrorSnack
+}));
 
 import {
   canOpenNotificationTarget,
   NOTIFICATION_TARGET,
   notificationTargetLinkLabel,
-  notificationTargetTypeLabel
+  notificationTargetTypeLabel,
+  openNotificationTarget
 } from '../../../crafterwf-widget-bundle/utils/notificationNavigation';
 
 const { formatMessage } = createIntl({ locale: 'en' });
@@ -48,5 +66,38 @@ describe('canOpenNotificationTarget', () => {
     expect(canOpenNotificationTarget({ targetType: 'content', targetId: '/site/a.xml' })).toBe(true);
     expect(canOpenNotificationTarget({ targetType: 'content' })).toBe(false);
     expect(canOpenNotificationTarget({ targetId: '/site/a.xml' })).toBe(false);
+  });
+});
+
+describe('openNotificationTarget', () => {
+  const dispatch = vi.fn();
+  const previewPath = vi.fn();
+  const packageNotification = { targetType: NOTIFICATION_TARGET.WORKFLOW_PACKAGE, targetId: 'p1' };
+
+  beforeEach(() => vi.resetAllMocks());
+
+  it('opens a package on the board of the workflow it belongs to', () => {
+    mocks.getWorkflowPackage.mockReturnValue(of({ workflowPackage: { id: 'p1', workflowId: 'editorial' } }));
+
+    openNotificationTarget(dispatch, 'site', packageNotification, formatMessage, previewPath);
+
+    expect(mocks.getWorkflowPackage).toHaveBeenCalledWith('site', 'p1');
+    expect(mocks.openWorkflowPackage).toHaveBeenCalledWith(dispatch, 'editorial', 'p1');
+  });
+
+  it('shows the translated message when the package no longer exists', () => {
+    mocks.getWorkflowPackage.mockReturnValue(
+      throwError(() => ({
+        status: 404,
+        code: 'PACKAGE_NOT_FOUND',
+        params: { workflowPackageId: 'p1' },
+        requestId: 'r1'
+      }))
+    );
+
+    openNotificationTarget(dispatch, 'site', packageNotification, formatMessage, previewPath);
+
+    expect(mocks.showStudioErrorSnack).toHaveBeenCalledWith('The package no longer exists.');
+    expect(mocks.openWorkflowPackage).not.toHaveBeenCalled();
   });
 });

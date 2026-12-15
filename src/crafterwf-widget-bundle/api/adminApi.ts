@@ -8,7 +8,7 @@
  */
 import { get, post } from '@craftercms/studio-ui/utils/ajax';
 import { pluginDelete, pluginPost } from './pluginHttp';
-import { PLUGIN_SERVICE_BASE } from './workflowApi';
+import { PLUGIN_SERVICE_BASE } from './pluginApi';
 
 export interface SchemaStatus {
   installed: boolean;

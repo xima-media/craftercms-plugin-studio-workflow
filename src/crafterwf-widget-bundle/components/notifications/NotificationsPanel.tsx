@@ -221,7 +221,7 @@ const NotificationsPanel = () => {
     if (!canOpenNotificationTarget(notification)) {
       return;
     }
-    openNotificationTarget(dispatch, siteId, notification, previewPath, inspectPath);
+    openNotificationTarget(dispatch, siteId, notification, formatMessage, previewPath, inspectPath);
   };
 
   const handleResolve = (notificationId: string, resolved: boolean) => {

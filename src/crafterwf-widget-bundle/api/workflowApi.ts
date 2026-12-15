@@ -7,13 +7,13 @@
  * @since 1.0.0
  */
 import { defineMessages, IntlShape, MessageDescriptor } from 'react-intl';
+import type { Observable } from 'rxjs';
 
 import { pluginGet, pluginPost } from './pluginHttp';
+import { PLUGIN_SERVICE_BASE, pluginApiGet } from './pluginApi';
 import CardRecord from '../types/CardRecord';
 import { normalizeStepActionType, StepActionType } from '../stepActions';
 import { defaultContentRule, defaultRoleRule, evaluateStepMove, StepContentRule, StepRoleRule } from '../stepRules';
-
-export const PLUGIN_SERVICE_BASE = '/studio/api/2/plugin/script/plugins/org/rd/plugin/crafterwf/crafterwf';
 
 const messages = defineMessages({
   transitionBlocked: {
@@ -458,11 +458,20 @@ export function updatePackageDueOn(siteId: string, workflowPackageId: string, du
   return pluginPost(url);
 }
 
-export function getWorkflowPackage(siteId: string, workflowPackageId: string) {
-  const url =
-    `${PLUGIN_SERVICE_BASE}/workflow-package/get.json?siteId=${encodeURIComponent(siteId)}` +
-    `&workflowPackageId=${encodeURIComponent(workflowPackageId)}`;
-  return pluginGet(url);
+/** Result of `workflow-package/get`, reduced to the fields the frontend reads. */
+export interface WorkflowPackageResult {
+  workflowPackage: { id: string; workflowId: string; workflowStepId: string; title: string };
+}
+
+/**
+ * Loads a package through the endpoint contract.
+ *
+ * @param siteId the active project
+ * @param workflowPackageId the package to load
+ * @returns the package, or a `PluginApiError` with `PACKAGE_NOT_FOUND` when it no longer exists
+ */
+export function getWorkflowPackage(siteId: string, workflowPackageId: string): Observable<WorkflowPackageResult> {
+  return pluginApiGet<WorkflowPackageResult>(siteId, 'workflow-package/get', { workflowPackageId });
 }
 
 export function loadPackageDetails(siteId: string, workflowPackageId: string, server: string) {

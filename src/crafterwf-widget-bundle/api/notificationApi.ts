@@ -7,7 +7,7 @@
  * @since 1.0.0
  */
 import { pluginGet, pluginPost } from './pluginHttp';
-import { PLUGIN_SERVICE_BASE } from './workflowApi';
+import { PLUGIN_SERVICE_BASE } from './pluginApi';
 
 export interface WorkflowNotification {
   id: string;
