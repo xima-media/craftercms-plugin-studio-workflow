@@ -93,6 +93,59 @@ Die REST-Scripts werden nicht kompiliert, sie prüft der Integrationstest über 
 | `./gradlew test`           | Unit-Specs aus `test/unit/`                                        |
 | `./gradlew integrationTest`| Specs aus `test/integration/` gegen das laufende Crafter, mit der `.env` des Plugins als Umgebung |
 
+## REST-Endpunkte
+
+Jeder Endpunkt folgt einem Vertrag für Antwort und Fehler. Die Einzelheiten für Aufrufer stehen in
+`docs/API_CONTRACT.md` unter „Response and error contract“, dort ist auch aufgeführt, welche Endpunkte
+schon umgebaut sind.
+
+**Script:** liest die Eingabe, ruft einen Service auf und gibt dessen Ergebnis zurück. Es läuft immer in
+`RestEndpoint.handle` aus dem Paket `rest`, Fehler fängt es nie selbst:
+
+```groovy
+return RestEndpoint.handle(response, params, 'workflow-package/get') {
+    def siteId = WorkflowContext.requireSiteId(params)
+    def workflowPackageId = RestParams.requireString(params, 'workflowPackageId')
+    def ctx = WorkflowContext.create(applicationContext, pluginConfig, false)
+    return ctx.packageService.getPackage(siteId, workflowPackageId, '')
+}
+```
+
+GET nur zum Lesen, alles, was etwas ändert, als `<name>.post.groovy` mit JSON-Body. Eingaben prüfen
+`RestParams` und `WorkflowContext.requireSiteId`.
+
+**Fehler:** Services und Helfer werfen eine Exception aus dem Paket `rest` mit einem Code aus `ApiErrorCode`,
+den nötigen Werten in `params` und einem englischen `detail` für Entwickler. Der Rahmen setzt daraus Status
+und Fehler-Body `result.error` zusammen.
+
+| Exception               | HTTP | Wann                                                  |
+|-------------------------|------|-------------------------------------------------------|
+| `InvalidInputException` | 400  | Parameter fehlt oder hat ein ungültiges Format         |
+| `AccessDeniedException` | 403  | Berechtigung fehlt                                     |
+| `NotFoundException`     | 404  | die genannte Ressource existiert nicht                 |
+| `ConflictException`     | 409  | die Änderung scheitert am aktuellen Zustand            |
+| jede andere             | 500  | Unerwartetes, Code `INTERNAL_ERROR`, ohne `detail`     |
+
+Codes sind flach und in Großbuchstaben, etwa `PACKAGE_NOT_FOUND`. Ein veröffentlichter Code ändert sich nicht.
+
+**Logging:** nur der Rahmen loggt einen Fehler, mit Request-ID, Endpunkt, Site, Code und Status. Benutzername,
+User-ID und Werte aus Parametern oder Body gehören aus Datenschutzgründen nie ins Log, auch nicht in
+eigene Logzeilen eines Services.
+
+**Frontend:** Endpunkte nach dem Vertrag werden über `pluginApiGet` und `pluginApiPost` aus `api/pluginApi.ts`
+aufgerufen, ein Fehler kommt dort als `PluginApiError` an. Benutzer sehen nur den Text aus
+`formatPluginApiError` in `api/pluginErrorMessages.ts`, nie `detail` oder einen anderen Text vom Server.
+Jeder neue Code bekommt dort seine Meldung, mit deutschem Text in `de.json`.
+
+**Neue Endpunkte** werden immer nach diesem Muster gebaut, mit einem Integrationstest für den Erfolg und
+jeden Fehlercode samt Status.
+
+**Übergangsregel, solange nicht alle Endpunkte umgebaut sind:** berührt ein Change einen noch nicht
+umgebauten Endpunkt, sein Script, seine Antwort oder den Service dahinter, schlägt Claude dem Entwickler
+vor, ihn bei einfacher Anpassung im selben Change umzubauen oder bei umfangreichem Umbau einen eigenen
+Change dafür anzulegen. Claude entscheidet das nicht selbst. Ein umgebauter Endpunkt wird in
+`docs/API_CONTRACT.md` eingetragen. Führt die Liste dort alle Endpunkte, wird diese Regel gestrichen.
+
 ## Änderung ins laufende Crafter bringen
 
 ```bash
@@ -103,6 +156,9 @@ docker compose run --rm webtools npm run build
 Wurde am Frontend nichts geändert, genügt `./update.sh` allein. Es transportiert nur: es kopiert die
 von Studio verarbeiteten Ordner des Tiers nach `config/studio` der Site, commitet sie im Site-Repo,
 weil Studio sie aus dem letzten Commit liest, und lädt Studios Groovy-Engine neu. Damit sind Groovy-Klassen, REST-Scripts und das Bundle abgedeckt, mehr nicht.
+Unterhalb der Ordner, die nach der Plugin-ID benannt sind (etwa `scripts/rest/plugins/org/rd/plugin/crafterwf`),
+löscht es in der Site auch, was im Plugin gelöscht wurde, samt Commit. Die Ordner darüber teilen sich
+mehrere Plugins, dort wird nichts gelöscht.
 
 Nicht abgedeckt und jeweils ein eigener Schritt:
 
@@ -158,8 +214,9 @@ curl -s -H "Authorization: Bearer $CRAFTER_API_TOKEN" \
   "$CRAFTER_BASE_URL/studio/api/2/plugin/script/plugins/org/rd/plugin/crafterwf/crafterwf/admin/schema/status?siteId=$CRAFTER_SITE_ID"
 ```
 
-Jeden Fehler, auch eine unbekannte Workflow- oder Paket-ID, quittiert das Plugin mit HTTP 500 und der Ursache
-im Log, nicht mit 404.
+Ein Endpunkt nach dem Vertrag (siehe „REST-Endpunkte“) antwortet auf einen Fehler mit dem passenden Status
+und `result.error`, etwa 404 mit `PACKAGE_NOT_FOUND` für eine unbekannte Paket-ID. Alle anderen quittieren
+jeden Fehler noch mit HTTP 500 und der Ursache im Log.
 
 **Alle Endpunkte**, über die Spock-Specs unter `test/integration/`, eine Spec je REST-Bereich. Sie lesen
 die `.env` selbst und legen sich einen eigenen Workflow samt Paketen, Kommentaren und Benachrichtigungen
@@ -175,6 +232,12 @@ seine Benachrichtigungs-Einstellungen stellen sie wieder her. Eine einzelne Spec
 
 ```bash
 docker logs --tail 200 "$CRAFTER_CONTAINER_NAME" | grep -i -A 20 "exception"
+```
+
+Den Logeintrag zu einem Fehler nach dem Vertrag findet die `requestId` aus `result.error`:
+
+```bash
+docker logs "$CRAFTER_CONTAINER_NAME" 2>&1 | grep -A 20 "requestId=<requestId>"
 ```
 
 Das Frontend lässt sich so nicht prüfen, es braucht den Browser. Dafür ist der Entwickler zuständig:

@@ -8,11 +8,51 @@ Plugin REST scripts under:
 
 All endpoints use **canonical names** only. See [CANONICAL_MODEL.md](./CANONICAL_MODEL.md).
 
-Convention: required `siteId` on every call. Authorization: [AUTHORIZATION.md](./AUTHORIZATION.md).
+Convention: required `siteId` on every call, as query parameter also for POST. Without it Studio answers 400 with its own envelope before the script runs, so the call never gets an error body of the plugin. Authorization: [AUTHORIZATION.md](./AUTHORIZATION.md).
 
-**HTTP methods:** Crafter Studio plugin REST runs query-parameter mutations via **`*.get.groovy`** (call with HTTP GET). Only `admin/workflow/save` and `notification/preferences/save` have a **`save.post.groovy`** taking a JSON POST body. The UI (`pluginPost` / `pluginDelete`) and the integration specs use GET for all other state-changing endpoints.
+**HTTP methods:** Endpoints that follow the [response and error contract](#response-and-error-contract) read with **GET** and change state with **POST** and a JSON body. Studio picks the method from the script name, `{endpoint}.get.groovy` or `{endpoint}.post.groovy`. Endpoints that do not follow the contract yet still run most mutations as `*.get.groovy` called with GET (the UI's `pluginPost` / `pluginDelete` and the integration specs do so); only `admin/workflow/save` and `notification/preferences/save` have a `save.post.groovy` taking a JSON body.
 
-**Script layout:** Each endpoint is a Groovy file under `authoring/scripts/rest/plugins/org/rd/plugin/crafterwf/crafterwf/` named `{endpoint}.get.groovy` (reads and most writes) or `{endpoint}.post.groovy` (JSON body save only).
+**Script layout:** Each endpoint is a Groovy file under `authoring/scripts/rest/plugins/org/rd/plugin/crafterwf/crafterwf/` named `{endpoint}.get.groovy` or `{endpoint}.post.groovy`.
+
+## Response and error contract
+
+Studio wraps every script result as `{"response": {...}, "result": ...}`. For endpoints that follow the contract, only the HTTP status and `result` count: Studio's `response.code` reads `0` even for failures.
+
+**Success:** HTTP 200, the payload under `result`, without any field that signals a failure.
+
+**Failure:** the HTTP status of the error and its body under `result.error`:
+
+```json
+{
+  "error": {
+    "status": 404,
+    "code": "PACKAGE_NOT_FOUND",
+    "params": { "workflowPackageId": "..." },
+    "detail": "WorkflowPackage not found: ...",
+    "requestId": "3f1c..."
+  }
+}
+```
+
+| Field | Meaning |
+|-------|---------|
+| `status` | Same as the HTTP status |
+| `code` | Flat error code, stable once released; the UI maps it to a translated message |
+| `params` | Values the message needs, `{}` when there are none |
+| `detail` | English explanation for developers, never shown to users; `null` for 500 |
+| `requestId` | ID of the log entry the server wrote for this failure |
+
+| HTTP | When | Codes |
+|------|------|-------|
+| 400 | A parameter is missing or has an invalid value | `MISSING_PARAMETER`, `INVALID_PARAMETER` (`params.name`) |
+| 403 | The caller lacks the permission | endpoint specific |
+| 404 | The named resource does not exist | `PACKAGE_NOT_FOUND` (`params.workflowPackageId`) |
+| 409 | The change fails on the current state | endpoint specific |
+| 500 | Anything unexpected; the cause is only in the log | `INTERNAL_ERROR` |
+
+Each failure writes one log line `[crafterwf] <endpoint> failed: status=… code=… site=… requestId=…`, at 500 with the stack trace. It holds no user name, user ID or request values other than the site.
+
+**Endpoints following the contract:** `workflow-package/get`. Every other endpoint still answers any failure with Studio's generic HTTP 500.
 
 Workflow and step **definitions** are stored in the site repo as JSON ([WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md)). Admin and board APIs read/write definitions via `WorkflowDefinitionService`; `workflowId` and step `id` values are stable string slugs (for example `editorial`, `backlog`), not DB UUIDs.
 
@@ -113,9 +153,14 @@ Sets `status = archived`. **Requires:** site member
 
 ### `workflow-package/get.json`
 
+Follows the [response and error contract](#response-and-error-contract).
+
 | Param | Description |
 |-------|-------------|
-| `workflowPackageId` | Package |
+| `workflowPackageId` | Package, required |
+| `server` | Optional base URL for the preview links in the response |
+
+**Errors:** 400 `MISSING_PARAMETER` without `workflowPackageId`, 404 `PACKAGE_NOT_FOUND` for an unknown package.
 
 **Response:**
 
