@@ -28,7 +28,7 @@ Authoritative names for the Crafter Workflow domain. Use these in code, database
 | Separate services | `CommentService`, `NotificationService`, `AuditLogService` |
 | Separate Studio widgets | Content-comments panel, notifications bell — independent of the board |
 | Content without workflow | Comments with `target_type=content` need no package or workflow |
-| No lifecycle cascade | Archiving a package does **not** delete or update linked comments |
+| Removal cascade only for package targets | Removing a package deletes the comments and notifications whose target is the package; comments on its content stay |
 
 ### Target types (collaboration link)
 
@@ -95,7 +95,6 @@ These are intentional or minor inconsistencies — not violations of the indepen
 | Gap | Severity | Detail |
 |-----|----------|--------|
 | **Shared `CommentTargetType` for notifications** | Low | Notifications use `CommentTargetType`; name suggests comment-only scope |
-| **Package archive leaves dangling targets** | By design | Archived packages remain valid target IDs; comments are not auto-archived or re-linked |
 | **Step snapshot on package comments only** | By design | `wf_comment.workflow_id` / `workflow_step_id` populated only for `workflow_package` targets — metadata, not a FK |
 | **Board UI entry points** | UX | Package comments are created in the card detail dialog; a standalone widget exists for content comments |
 

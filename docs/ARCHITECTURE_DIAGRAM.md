@@ -170,9 +170,10 @@ flowchart LR
     V17 --> V18[V018 Remove package links]
     V18 --> V19[V019 Remove legacy workflow tables]
     V19 --> V20[V020 Remove workflow bypass records]
+    V20 --> V21[V021 Remove archived packages and package status]
 ```
 
-Current target: **V20**. See [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md).
+Current target: **V21**. See [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md).
 
 ## Implementation phases
 

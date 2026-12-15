@@ -10,7 +10,7 @@ All endpoints use **canonical names** only. See [CANONICAL_MODEL.md](./CANONICAL
 
 Convention: required `siteId` on every call, as query parameter also for POST. Without it Studio answers 400 with its own envelope before the script runs, so the call never gets an error body of the plugin. Authorization: [AUTHORIZATION.md](./AUTHORIZATION.md).
 
-**HTTP methods:** Endpoints that follow the [response and error contract](#response-and-error-contract) read with **GET** and change state with **POST** and a JSON body. Studio picks the method from the script name, `{endpoint}.get.groovy` or `{endpoint}.post.groovy`. Endpoints that do not follow the contract yet still run most mutations as `*.get.groovy` called with GET (the UI's `pluginPost` / `pluginDelete` and the integration specs do so); only `admin/workflow/save` and `notification/preferences/save` have a `save.post.groovy` taking a JSON body.
+**HTTP methods:** Endpoints that follow the [response and error contract](#response-and-error-contract) read with **GET** and change state with **POST** and a JSON body. Studio picks the method from the script name, `{endpoint}.get.groovy` or `{endpoint}.post.groovy`. Endpoints that do not follow the contract yet still run their mutations as `*.get.groovy` called with GET (the UI's deprecated `pluginPost` does so); of those, only `admin/workflow/save` and `notification/preferences/save` also have a `save.post.groovy` taking a JSON body. A body that is no JSON object is answered with 400 `INVALID_PARAMETER` and `params.name = body`.
 
 **Script layout:** Each endpoint is a Groovy file under `authoring/scripts/rest/plugins/org/rd/plugin/crafterwf/crafterwf/` named `{endpoint}.get.groovy` or `{endpoint}.post.groovy`.
 
@@ -46,13 +46,13 @@ Studio wraps every script result as `{"response": {...}, "result": ...}`. For en
 |------|------|-------|
 | 400 | A parameter is missing or has an invalid value | `MISSING_PARAMETER`, `INVALID_PARAMETER` (`params.name`) |
 | 403 | The caller lacks the permission | endpoint specific |
-| 404 | The named resource does not exist | `PACKAGE_NOT_FOUND` (`params.workflowPackageId`) |
-| 409 | The change fails on the current state | endpoint specific |
+| 404 | The named resource does not exist | `PACKAGE_NOT_FOUND` (`params.workflowPackageId`), `WORKFLOW_NOT_FOUND` (`params.workflowId`), `STEP_NOT_FOUND` (`params.workflowStepId`) |
+| 409 | The change fails on the current state | endpoint specific, see the endpoint |
 | 500 | Anything unexpected; the cause is only in the log | `INTERNAL_ERROR` |
 
 Each failure writes one log line `[crafterwf] <endpoint> failed: status=… code=… site=… requestId=…`, at 500 with the stack trace. It holds no user name, user ID or request values other than the site.
 
-**Endpoints following the contract:** `workflow-package/get`. Every other endpoint still answers any failure with Studio's generic HTTP 500.
+**Endpoints following the contract:** `workflow-package/get`, `workflow-package/create`, `workflow-package/move`, `workflow-package/remove`, `admin/workflow/delete`. Every other endpoint still answers any failure with Studio's generic HTTP 500.
 
 Workflow and step **definitions** are stored in the site repo as JSON ([WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md)). Admin and board APIs read/write definitions via `WorkflowDefinitionService`; `workflowId` and step `id` values are stable string slugs (for example `editorial`, `backlog`), not DB UUIDs.
 
@@ -60,7 +60,7 @@ Workflow and step **definitions** are stored in the site repo as JSON ([WORKFLOW
 
 ### `workflow/board.json`
 
-Load full kanban view: one **Workflow**, ordered **WorkflowSteps**, and active **WorkflowPackages** per step.
+Load full kanban view: one **Workflow**, ordered **WorkflowSteps**, and the **WorkflowPackages** per step.
 
 | Param | Required | Description |
 |-------|----------|-------------|
@@ -90,7 +90,6 @@ Load full kanban view: one **Workflow**, ordered **WorkflowSteps**, and active *
           "description": "...",
           "position": 1.0,
           "coverColor": "blue",
-          "status": "active",
           "createdByUsername": "author",
           "attachmentCount": 3,
           "commentCount": 2
@@ -105,35 +104,45 @@ Load full kanban view: one **Workflow**, ordered **WorkflowSteps**, and active *
 
 ### `workflow-package/create.json`
 
-| Param | Description |
+Follows the [response and error contract](#response-and-error-contract). POST (`create.post.groovy`) with a JSON body:
+
+| Field | Description |
 |-------|-------------|
-| `workflowStepId` | Target WorkflowStep |
-| `title` | Package title |
-| `description` | Optional |
-| `coverColor` | Optional |
+| `workflowStepId` | Target WorkflowStep, required |
+| `title` | Package title, default `New Package` |
+| `description` | Optional, default empty |
+| `coverColor` | Optional, default `blue` |
 
 **Requires:** site member
 
+Creates the package at the end of the step and runs the step's `actionType` like a move onto the step. Returns the package DTO with the step action fields listed under [`workflow-package/move.json`](#workflow-packagemovejson).
+
+**Errors:** 400 `MISSING_PARAMETER` without `workflowStepId`, 404 `STEP_NOT_FOUND` for a step no workflow of the site has, 409 `ADD_PACKAGE_NOT_ALLOWED` (`params.workflowStepId`) when the step does not allow adding packages.
+
 ### `workflow-package/move.json`
 
-| Param | Description |
+Follows the [response and error contract](#response-and-error-contract). POST (`move.post.groovy`) with a JSON body:
+
+| Field | Description |
 |-------|-------------|
-| `workflowId` | Workflow |
-| `workflowStepId` | Target WorkflowStep |
-| `workflowPackageId` | Package |
-| `index` | Target position (0-based), see below |
+| `workflowPackageId` | Package, required |
+| `workflowStepId` | Target WorkflowStep of the package's workflow, required |
+| `index` | Target position (0-based), default 0, see below |
 
 **Requires:** site member
 
 The move renumbers the whole target step to gap-free multiples of 1000, so `index` always resolves to exactly one order. `index` is the position the package occupies afterwards, counted over the target step **without** the moved package: moving a package from the head of `[a, b, c, d]` with `index = 2` yields `[b, c, a, d]`. A value above the step length or below zero appends. Only the moved package gets a new modification stamp and an audit entry. The source step keeps gaps.
 
-On success, returns the moved package DTO. When the target step defines a publish **`actionType`** (not `none`), `WorkflowStepActionService` runs **after** the move against all content attachments (see [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md#step-publish-actions)).
+On success, returns the moved package DTO. When the target step defines an **`actionType`** (not `none`), `WorkflowStepActionService` runs **after** the move (see [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md#step-publish-actions)).
+
+**Errors:** 400 `MISSING_PARAMETER` without `workflowPackageId` or `workflowStepId`, 400 `INVALID_PARAMETER` for an `index` that is no number, 404 `PACKAGE_NOT_FOUND`, 404 `STEP_NOT_FOUND` for a step the package's workflow does not have. A blocked move or a failed step action is no error, see the fields below.
 
 **Optional response fields (step action / rules):**
 
 | Field | When set | Meaning |
 |-------|----------|---------|
-| `stepActionFailed` | Step `actionType` ran and failed | `true` if the publish or archive action failed, the package may be reverted |
+| `removed` | The target step has `actionType = remove_package` | `true`: the package was deleted, the response holds only `id`, `removed`, `stepActionFailed` and `stepActionSucceeded` |
+| `stepActionFailed` | Step `actionType` ran and failed | `true` if the publish or remove action failed, the package may be reverted |
 | `stepActionSucceeded` | Step action completed | `true` when action ran successfully |
 | `message` / `userMessage` | Step action or rule failure | Human-readable error (Studio publish message or rule text) |
 | `reverted` | Step action failed after move | `true` if package was moved back to the previous step |
@@ -141,15 +150,19 @@ On success, returns the moved package DTO. When the target step defines a publis
 | `moveBlocked` | Step `roleRule` / `contentRule` blocked move | `true` — move did not occur |
 | `moveBlockedReason` | With `moveBlocked` | Why the move was rejected |
 
-**Logging:** successful/failed step actions write audit `package_step_action`. Server logs use `[crafterwf]` prefix when invoking Studio `workflowService` (OOTB `EmailMessageSender` errors without `[crafterwf]` are separate — see [NOTIFICATIONS.md](./NOTIFICATIONS.md#email-delivery)).
+**Logging:** a move to another step writes audit `package_step_changed` before the step action runs. The step action then writes `package_step_action`, except a successful remove action, which writes `package_removed`. Moving a package back after a failed action writes no entry of its own. Server logs use `[crafterwf]` prefix when invoking Studio `workflowService` (OOTB `EmailMessageSender` errors without `[crafterwf]` are separate — see [NOTIFICATIONS.md](./NOTIFICATIONS.md#email-delivery)).
 
-### `workflow-package/archive.json`
+### `workflow-package/remove.json`
 
-| Param | Description |
-|-------|-------------|
-| `workflowPackageId` | Package |
+Follows the [response and error contract](#response-and-error-contract). POST (`remove.post.groovy`) with the JSON body `{ "workflowPackageId": "..." }`.
 
-Sets `status = archived`. **Requires:** site member
+**Requires:** site member
+
+Deletes the package for good, together with its content references and the comments and notifications on the package. Comments on the attached content and the audit entries stay. Writes the audit entry `package_removed`. Afterwards `workflow-package/get` answers 404 `PACKAGE_NOT_FOUND`.
+
+**Response:** `{ "removed": true, "workflowPackageId": "..." }`
+
+**Errors:** 400 `MISSING_PARAMETER` without `workflowPackageId`, 404 `PACKAGE_NOT_FOUND`.
 
 ### `workflow-package/get.json`
 
@@ -172,8 +185,7 @@ Follows the [response and error contract](#response-and-error-contract).
     "workflowStepId": "...",
     "title": "Q2 Launch",
     "description": "...",
-    "coverColor": "blue",
-    "status": "active"
+    "coverColor": "blue"
   },
   "contentRefs": [],
   "comments": []
@@ -370,7 +382,7 @@ POST body: `{ siteId, workflowId, workflow, steps }`.
 
 **`workflow` fields (root):** `id`, `name`, `position`, `isDefault`, `createListeners`, `editListeners`.
 
-**Each `steps[]` entry:** `id`, `name`, `position`, `color`, `allowAddPackage`, **`actionType`** (`none` \| `publish_staging` \| `publish_live` \| `archive_package`), **`actionSuccessStepId`** (publish actions only), `roleRule`, `contentRule`.
+**Each `steps[]` entry:** `id`, `name`, `position`, `color`, `allowAddPackage`, **`actionType`** (`none` \| `publish_staging` \| `publish_live` \| `remove_package`), **`actionSuccessStepId`** (publish actions only), `roleRule`, `contentRule`.
 
 See [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md) for field semantics.
 
@@ -380,7 +392,11 @@ Returns `{ stagingEnabled, staging, live }` environment names for the site (used
 
 ### `admin/workflow/delete.json`
 
-| Param | `workflowId` |
+Follows the [response and error contract](#response-and-error-contract). POST (`delete.post.groovy`) with the JSON body `{ "workflowId": "..." }`.
+
+Deletes a workflow definition that holds no packages. **Response:** `{ "deleted": true, "workflowId": "..." }`
+
+**Errors:** 400 `MISSING_PARAMETER` without `workflowId`, 404 `WORKFLOW_NOT_FOUND`, 409 `WORKFLOW_HAS_PACKAGES` with the number of packages in `params.packageCount`.
 
 ### `workflow-bypass/check.json`
 
@@ -389,7 +405,7 @@ Returns `{ stagingEnabled, staging, live }` environment names for the site (used
 | `contentPaths` | Comma-separated content store paths |
 | `action` | `publish` \| `request_publish` \| `reject` |
 
-Returns `{ action, blocked, violations[] }`. `blocked` is true as soon as content is in an active package of a workflow with a publish step: for `request_publish` on every step, for `publish` and `reject` off a publish step. Each violation carries `contentPath`, `packageId`, `packageTitle`, `workflowName` and `currentStepName`, at most one per package.
+Returns `{ action, blocked, violations[] }`. `blocked` is true as soon as content is in a package of a workflow with a publish step: for `request_publish` on every step, for `publish` and `reject` off a publish step. Each violation carries `contentPath`, `packageId`, `packageTitle`, `workflowName` and `currentStepName`, at most one per package.
 
 ## Error responses
 

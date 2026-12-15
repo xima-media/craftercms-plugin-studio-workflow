@@ -11,7 +11,7 @@ Canonical entity names: [CANONICAL_MODEL.md](./CANONICAL_MODEL.md).
 | Schema name | `` `crafter-workflow` `` (hardcoded in `WorkflowDb`) |
 | DB user | Same as Studio (`crafter` or equivalent) |
 | Table references | Fully qualified: `` `crafter-workflow`.wf_workflow_package `` |
-| Latest version | **20** (`SchemaMigrator.LATEST_SCHEMA_VERSION`) |
+| Latest version | **21** (`SchemaMigrator.LATEST_SCHEMA_VERSION`) |
 
 ### Database privileges
 
@@ -55,13 +55,11 @@ erDiagram
         decimal position
         varchar cover_color
         datetime due_on
-        varchar status
         bigint created_by
         varchar created_by_username
         datetime created_on
         bigint modified_by
         datetime modified_on
-        datetime closed_on
     }
 
     wf_workflow_package_content_ref {
@@ -180,8 +178,7 @@ A **WorkflowPackage** in one step at a time.
 |--------|-------|
 | `workflow_step_id` | Current step (definition slug) |
 | `position` | Gap-free multiples of 1000 per step; rewritten for the whole target step on every move |
-| `due_on` | Optional due date (V010) |
-| `status` | `active` \| `archived` |
+| `due_on` | Optional due date (V010); index `idx_workflow_package_due (site_id, due_on)` |
 | `created_by_username` | Creator name snapshot (V015); `NULL` for packages created before V015 |
 
 ### `wf_workflow_package_content_ref`
@@ -240,6 +237,7 @@ Plugin migration version tracking.
 | 18 | V018 | Drops `wf_workflow_package_link` |
 | 19 | V019 | Drops `wf_workflow` and `wf_workflow_step` |
 | 20 | V020 | Deletes the audit entries and notifications about acknowledged workflow bypasses |
+| 21 | V021 | Deletes archived packages with their content refs and the comments and notifications on them, then drops `status` and `closed_on` from `wf_workflow_package`; rebuilds the indexes `idx_workflow_package_workflow (workflow_id)` and `idx_workflow_package_due (site_id, due_on)` without `status` |
 
 ### `wf_recycle_bin_item`
 

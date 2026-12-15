@@ -25,9 +25,10 @@ Record **who** did **what**, to **which target**, **when**, with an optional hum
 | Operation | Target type | When recorded |
 |-----------|-------------|---------------|
 | `package_created` | `package` | WorkflowPackage created |
-| `package_step_changed` | `package` | Package moved to a **different** WorkflowStep (reorder within same step is not logged) |
-| `package_modified` | `package` | Title, description, due date, attachment changes, or **package archived** (manual or automated) |
-| `package_step_action` | `package` | Automated publish or archive step action ran (success or failure) |
+| `package_step_changed` | `package` | Package moved to a **different** WorkflowStep (reorder within same step is not logged); written before the target step's action runs, also when it fails or removes the package |
+| `package_modified` | `package` | Title, description, due date or attachment changes |
+| `package_removed` | `package` | Package deleted, by hand or by a remove step; the note names the title and, for a remove step, the step |
+| `package_step_action` | `package` | Automated step action ran (success or failure); a failure note says when the package was moved back, which gets no entry of its own; a successful remove step writes `package_removed` instead |
 
 ### Target types
 

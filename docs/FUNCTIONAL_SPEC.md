@@ -42,7 +42,7 @@ classDiagram
     }
     class WorkflowPackage {
         +id, title, description
-        +position, status, due_on
+        +position, due_on
     }
     class WorkflowPackageContentRef {
         +contentPath, displayName
@@ -94,7 +94,7 @@ Comments shown in package detail are loaded via `CommentService` by target — n
 |--------|----------|
 | Create | Title + description in a chosen WorkflowStep; appended behind the last package of that step; audit `package_created`. On the board only in steps with `allowAddPackage`, whose checkbox is currently hidden in the workflow editor |
 | Move | Drag or API; renumbers the target step to gap-free multiples of 1000; audit `package_step_changed` when step changes |
-| Archive | Soft close (`status = archived`); through an archive step or [`workflow-package/archive.json`](./API_CONTRACT.md#workflow-packagearchivejson), because the package action menu is currently hidden on the board |
+| Remove | Deletes the package for good with its content refs and the comments and notifications on it; comments on the content and audit entries stay; audit `package_removed`. Through a step with the action **Remove package** (the board asks for confirmation before the move) or [`workflow-package/remove.json`](./API_CONTRACT.md#workflow-packageremovejson); the menu item **Remove package** of the package action menu asks for confirmation, but the menu is currently hidden on the board |
 | Due date | Optional; stored as a UTC instant and delivered as ISO 8601 with `Z`; entered and shown in the browser's local time, but currently hidden on the board and set only through the API; `workflow-package/update-due-on` accepts `yyyy-MM-dd` or an ISO timestamp from minutes on, reading values without a zone as UTC; audit `package_modified` |
 | View details | Description, content refs, comments |
 

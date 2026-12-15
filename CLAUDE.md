@@ -112,7 +112,7 @@ return RestEndpoint.handle(response, params, 'workflow-package/get') {
 ```
 
 GET nur zum Lesen, alles, was etwas ändert, als `<name>.post.groovy` mit JSON-Body. Eingaben prüfen
-`RestParams` und `WorkflowContext.requireSiteId`.
+`RestParams` und `WorkflowContext.requireSiteId`, den Body liest `WorkflowContext.requireJsonBody`.
 
 **Fehler:** Services und Helfer werfen eine Exception aus dem Paket `rest` mit einem Code aus `ApiErrorCode`,
 den nötigen Werten in `params` und einem englischen `detail` für Entwickler. Der Rahmen setzt daraus Status

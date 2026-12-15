@@ -55,8 +55,8 @@ Each step object:
 | `position` | number | no | Sort order (admin saves `(index + 1) * 1000`) |
 | `color` | string | no | Column color token (default `blue`) |
 | `allowAddPackage` | boolean | no | Whether new packages can be created in this step (the checkbox in the workflow editor is currently hidden) |
-| `actionType` | string | no | Automated action: `none`, `publish_staging`, `publish_live`, `archive_package`. Any other value reads as `none` |
-| `actionSuccessStepId` | string | no | **Publish actions only**: step to move the package to after a successful publish action (ignored for `archive_package`) |
+| `actionType` | string | no | Automated action: `none`, `publish_staging`, `publish_live`, `remove_package`. Any other value reads as `none` |
+| `actionSuccessStepId` | string | no | **Publish actions only**: step to move the package to after a successful publish action (ignored for `remove_package`) |
 | `roleRule` | object | no | Who may move packages into this step (`mode`: `all` \| `include` \| `exclude`, `roles`: string[]) |
 | `contentRule` | object | no | Content constraints (`mode`: `all` \| `any`, `pathPatterns`, `contentTypes`) |
 | `transitionStepIds` | string[] | no | Step ids a package may be **manually dragged to** from this step on the board (see [Manual move transitions](#manual-move-transitions)) |
@@ -75,7 +75,7 @@ Workflow definitions may declare `createListeners` and `editListeners`. Each lis
 
 **Action (per matching listener):**
 
-1. Find an active package in this workflow that already contains the content path, or whose title matches `{packageNamePrefix}{displayName}`.
+1. Find a package in this workflow that already contains the content path, or whose title matches `{packageNamePrefix}{displayName}`.
 2. If none exists, create a package in `stepId` (bypasses `allowAddPackage`) and attach the content item.
 3. If the package is not already in `stepId`, move it there (step publish actions run on move).
 
@@ -136,22 +136,23 @@ Steps may set `actionType` and optional `actionSuccessStepId` (publish actions o
 |--------------|--------------|------------|
 | `none` | — | Package stays in entered step |
 | `publish_staging` / `publish_live` | After move into step | Optional move to `actionSuccessStepId` |
-| `archive_package` | After move into step | Package archived — removed from board; not in workflow (no success step) |
+| `remove_package` | After move into step | Package deleted for good with its comments, notifications and content references — gone from board and database (no success step) |
 
 On publish-action failure (no attachments, staging disabled, publish error), the package may revert to the previous step and the user sees the Studio error message. An audit entry records `package_step_action`.
 
-**Archive action:** calls the same `WorkflowPackageService.archivePackage` path as the card menu **Archive Package** action (the menu is currently hidden on the board), recording `package_modified` with note `Archived package "{title}"`. The package leaves the board and is **no longer in the workflow**: there is no success step and no follow-up move. Archive steps do **not** count as publish steps for the [workflow bypass guard](./WORKFLOW_BYPASS_GUARD.md).
+**Remove action:** calls the same `WorkflowPackageService.removePackage` path as the card menu **Remove package** action (the menu is currently hidden on the board) and the `workflow-package/remove` endpoint. It deletes the package with its comments, the notifications pointing to it and its content references in one transaction; the site's content and the package's audit entries stay. It records `package_removed` with note `Removed package "{title}" automatically in step "{step}"`. There is no success step and no follow-up move. Before a drag onto such a step the board asks for confirmation and warns that the package will be deleted from the workflow for good; the workflow editor shows the same warning under the action. If the deletion fails, nothing is deleted and the package moves back to the previous step. Remove steps do **not** count as publish steps for the [workflow bypass guard](./WORKFLOW_BYPASS_GUARD.md).
 
 **Server logs (`[crafterwf]`):**
 
 | Log | Meaning |
 |-----|---------|
 | `Invoking Studio workflowService.publish` | Publish step action started |
-| `Archived package … automatically in step` | Archive step action succeeded |
+| `Removed a package automatically in step` | Remove step action succeeded |
+| `Remove step action failed on step` | Remove step action failed; package reverts |
 | `Step action … completed … Crafter Studio may queue publish notification emails` | Publish action succeeded |
 | `Step action … failed` | Action failed; package may revert |
 
-Configure actions in **Project Tools → Workflows → Edit workflow →** per-step **Publish action**, **Archive package**, or optional **Success step** (publish only).
+Configure actions in **Project Tools → Workflows → Edit workflow →** per-step **Publish action**, **Remove package**, or optional **Success step** (publish only).
 
 ## Workflow flow editor
 

@@ -1,6 +1,6 @@
 # Workflow bypass guard (FB-014)
 
-UI enforcement when authors use **stock Crafter Studio** to publish, submit (request publish), or reject content that is in an active workflow package. Publishing and approval run through the board, so submitting to Studio's own workflow is always intercepted, and publishing or rejecting is intercepted unless the package is on a publish step.
+UI enforcement when authors use **stock Crafter Studio** to publish, submit (request publish), or reject content that is in a workflow package. Publishing and approval run through the board, so submitting to Studio's own workflow is always intercepted, and publishing or rejecting is intercepted unless the package is on a publish step.
 
 Does **not** block Studio APIs server-side — behavior is controlled in the Preview UI.
 
@@ -8,8 +8,8 @@ Does **not** block Studio APIs server-side — behavior is controlled in the Pre
 
 All must be true:
 
-1. Content path is attached to an **active** workflow package.
-2. The workflow definition has at least one **publish step**: a step with `actionType` `publish_staging` or `publish_live`. Archive steps do not count.
+1. Content path is attached to a workflow package.
+2. The workflow definition has at least one **publish step**: a step with `actionType` `publish_staging` or `publish_live`. Remove steps do not count.
 3. The user opens one of these Studio actions (not a step action triggered by moving the package):
    - **Submit** (request publish): intercepted on **every** step, including publish steps.
    - **Publish** or **Reject**: intercepted only when the package’s **current step is not** a publish step.

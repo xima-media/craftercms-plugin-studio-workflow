@@ -43,7 +43,7 @@ Every REST call:
 | Tier | Operations | Suggested gate (implementation TBD) |
 |------|------------|-------------------------------------|
 | **Read** | Open board, view packages, list comments | Any site member |
-| **Operate** | Create/move/archive packages, attach content, add/resolve comments | Any site member with content access |
+| **Operate** | Create/move/remove packages, attach content, add/resolve comments | Any site member with content access |
 | **Administer** | Create/rename/delete/reorder WorkflowSteps, edit workflow metadata | Site `admin` (or `developer`) |
 
 ## What we avoid
