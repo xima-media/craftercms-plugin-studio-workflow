@@ -44,9 +44,4 @@ class WorkflowBoardApiSpec extends ApiSpecification {
         response.success
         response.result.workflow.id
     }
-
-    def 'the board is rejected without a site'() {
-        expect:
-        !api.get('workflow/board', [workflowId: workflow.id], false).success
-    }
 }

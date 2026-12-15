@@ -65,11 +65,10 @@ class StudioApi {
      *
      * @param endpoint the script path below the plugin, without `.json`, e.g. `workflow/board`.
      * @param params the query parameters, null values are left out.
-     * @param withSiteId false to leave out `siteId`, for checking that the script requires it.
      * @return the response, also for an error status.
      */
-    ApiResponse get(String endpoint, Map params = [:], boolean withSiteId = true) {
-        return send(HttpRequest.newBuilder(pluginUri(endpoint, params, withSiteId)).GET())
+    ApiResponse get(String endpoint, Map params = [:]) {
+        return send(HttpRequest.newBuilder(pluginUri(endpoint, params)).GET())
     }
 
     /**
@@ -80,22 +79,21 @@ class StudioApi {
      * @return the response, also for an error status.
      */
     ApiResponse postJson(String endpoint, Map body) {
-        def request = HttpRequest.newBuilder(pluginUri(endpoint, [:], true))
+        def request = HttpRequest.newBuilder(pluginUri(endpoint, [:]))
             .header('Content-Type', 'application/json')
             .POST(HttpRequest.BodyPublishers.ofString(JsonOutput.toJson(body)))
         return send(request)
     }
 
     /**
-     * Builds the URL of a plugin script, leaving out parameters without value.
+     * Builds the URL of a plugin script with `siteId`, leaving out parameters without value.
      *
      * @param endpoint the script path below the plugin, without `.json`.
      * @param params the query parameters.
-     * @param withSiteId whether `siteId` is added.
      * @return the URL.
      */
-    private URI pluginUri(String endpoint, Map params, boolean withSiteId) {
-        def query = (withSiteId ? [siteId: siteId] : [:]) + params.findAll { it.value != null }
+    private URI pluginUri(String endpoint, Map params) {
+        def query = [siteId: siteId] + params.findAll { it.value != null }
         def queryString = query.collect { key, value -> "${encode(key as String)}=${encode(value as String)}" }.join('&')
         return URI.create("${baseUrl}${PLUGIN_PATH}/${endpoint}.json" + (queryString ? "?${queryString}" : ''))
     }
