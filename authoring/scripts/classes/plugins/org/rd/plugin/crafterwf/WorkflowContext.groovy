@@ -97,6 +97,14 @@ class WorkflowContext {
         return new WorkflowContext(db, applicationContext)
     }
 
+    /**
+     * Reads the JSON body of a request for scripts that check the result themselves.
+     *
+     * @param request the servlet request.
+     * @return the body, an empty map for an empty body, or {@code __invalidJson} with {@code detail} for invalid JSON.
+     * @deprecated use {@link #requireJsonBody}, which rejects an invalid body with HTTP 400.
+     */
+    @Deprecated
     static Map parseJsonBody(def request) {
         try {
             def text = request?.reader?.text
@@ -107,6 +115,30 @@ class WorkflowContext {
         } catch (Exception e) {
             return [__invalidJson: true, detail: e.message]
         }
+    }
+
+    /**
+     * Reads the JSON body of a request for an endpoint following the REST contract.
+     *
+     * @param request the servlet request.
+     * @return the body, an empty map for an empty body.
+     * @throws InvalidInputException with {@link ApiErrorCode#INVALID_PARAMETER} for {@code body} when it is no JSON object.
+     */
+    static Map requireJsonBody(def request) {
+        def text = request?.reader?.text
+        if (!text?.trim()) {
+            return [:]
+        }
+        def body
+        try {
+            body = new JsonSlurper().parseText(text)
+        } catch (Exception ignored) {
+            body = null
+        }
+        if (!(body instanceof Map)) {
+            throw new InvalidInputException(ApiErrorCode.INVALID_PARAMETER, [name: 'body'], 'The body is no JSON object')
+        }
+        return body as Map
     }
 
     static Long resolveUserId(def applicationContext, def request = null) {

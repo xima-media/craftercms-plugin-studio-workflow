@@ -23,6 +23,23 @@ const messages = defineMessages({
     id: 'org.rd.plugin.crafterwf.apiError.PACKAGE_NOT_FOUND',
     defaultMessage: 'The package no longer exists.'
   },
+  WORKFLOW_NOT_FOUND: {
+    id: 'org.rd.plugin.crafterwf.apiError.WORKFLOW_NOT_FOUND',
+    defaultMessage: 'The workflow no longer exists.'
+  },
+  WORKFLOW_HAS_PACKAGES: {
+    id: 'org.rd.plugin.crafterwf.apiError.WORKFLOW_HAS_PACKAGES',
+    defaultMessage:
+      'The workflow still holds {packageCount, plural, one {# package} other {# packages}}. Remove or move them first.'
+  },
+  STEP_NOT_FOUND: {
+    id: 'org.rd.plugin.crafterwf.apiError.STEP_NOT_FOUND',
+    defaultMessage: 'The workflow step no longer exists. Reload the board.'
+  },
+  ADD_PACKAGE_NOT_ALLOWED: {
+    id: 'org.rd.plugin.crafterwf.apiError.ADD_PACKAGE_NOT_ALLOWED',
+    defaultMessage: 'Packages cannot be added in this step.'
+  },
   INTERNAL_ERROR: {
     id: 'org.rd.plugin.crafterwf.apiError.INTERNAL_ERROR',
     defaultMessage: 'The request failed unexpectedly.'
@@ -36,7 +53,11 @@ const messages = defineMessages({
 const CODE_MESSAGES: Record<string, MessageDescriptor> = {
   MISSING_PARAMETER: messages.MISSING_PARAMETER,
   INVALID_PARAMETER: messages.INVALID_PARAMETER,
-  PACKAGE_NOT_FOUND: messages.PACKAGE_NOT_FOUND
+  PACKAGE_NOT_FOUND: messages.PACKAGE_NOT_FOUND,
+  WORKFLOW_NOT_FOUND: messages.WORKFLOW_NOT_FOUND,
+  WORKFLOW_HAS_PACKAGES: messages.WORKFLOW_HAS_PACKAGES,
+  STEP_NOT_FOUND: messages.STEP_NOT_FOUND,
+  ADD_PACKAGE_NOT_ALLOWED: messages.ADD_PACKAGE_NOT_ALLOWED
 };
 
 /**

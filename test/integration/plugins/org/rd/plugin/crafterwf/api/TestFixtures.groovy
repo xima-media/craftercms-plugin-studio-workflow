@@ -66,14 +66,14 @@ class TestFixtures {
     }
 
     /**
-     * Creates a package on a step and archives it in {@link #cleanup}.
+     * Creates a package on a step and removes it in {@link #cleanup}.
      *
      * @param stepId the step, which must allow adding packages.
      * @param label a readable part of the title.
      * @return the package id.
      */
     String createPackage(String stepId, String label = 'package') {
-        def created = require(api.get('workflow-package/create', [
+        def created = require(api.postJson('workflow-package/create', [
             workflowStepId: stepId,
             title         : "${prefix} ${label}",
             description   : 'created by integration tests'
@@ -117,8 +117,8 @@ class TestFixtures {
     }
 
     /**
-     * Archives everything created and deletes the workflows, continuing past failures so one broken step does not leave
-     * the rest behind.
+     * Archives the comments and notifications, removes the packages and deletes the workflows, continuing past failures
+     * so one broken step does not leave the rest behind.
      *
      * @throws AssertionError listing every step that failed.
      */
@@ -132,10 +132,14 @@ class TestFixtures {
                 "archive notification ${id}")
         }
         packageIds.each { id ->
-            collectFailure(failures, api.get('workflow-package/archive', [workflowPackageId: id]), "archive package ${id}")
+            def response = api.postJson('workflow-package/remove', [workflowPackageId: id])
+            // A feature that removes a package, or moves it onto a remove step, leaves nothing to clean up.
+            if (response.status != 404) {
+                collectFailure(failures, response, "remove package ${id}")
+            }
         }
         workflowIds.each { id ->
-            collectFailure(failures, api.get('admin/workflow/delete', [workflowId: id]), "delete workflow ${id}")
+            collectFailure(failures, api.postJson('admin/workflow/delete', [workflowId: id]), "delete workflow ${id}")
         }
         [commentIds, notificationIds, packageIds, workflowIds]*.clear()
         if (failures) {

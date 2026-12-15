@@ -2,6 +2,9 @@ package plugins.org.rd.plugin.crafterwf.service
 
 import plugins.org.rd.plugin.crafterwf.dao.WorkflowPackageDao
 import plugins.org.rd.plugin.crafterwf.db.WorkflowDb
+import plugins.org.rd.plugin.crafterwf.rest.ApiErrorCode
+import plugins.org.rd.plugin.crafterwf.rest.ConflictException
+import plugins.org.rd.plugin.crafterwf.rest.NotFoundException
 
 /**
  * Backs the administration of the plugin: schema status and installation, the workflow definitions of a site and the
@@ -68,7 +71,7 @@ class WorkflowAdminService {
 
     List<Map> listWorkflows(String siteId) {
         return definitionService.listDefinitionSummaries(siteId) { workflowId ->
-            packageDao.countActiveByWorkflow(siteId, workflowId)
+            packageDao.countByWorkflow(siteId, workflowId)
         }
     }
 
@@ -99,7 +102,7 @@ class WorkflowAdminService {
         definitionService.saveWorkflowDefinition(
             siteId, workflowId, workflowFields, stepsInput, userId,
             { removedId, firstKeptStepId, uid ->
-                if (packageDao.countActiveByStep(siteId, removedId) > 0) {
+                if (packageDao.countByStep(siteId, removedId) > 0) {
                     packageDao.reassignPackagesStep(siteId, removedId, firstKeptStepId, uid)
                     packageDao.renumberStep(siteId, firstKeptStepId)
                 }
@@ -110,11 +113,23 @@ class WorkflowAdminService {
         return getWorkflow(siteId, workflowId)
     }
 
+    /**
+     * Deletes the definition of a workflow that holds no packages.
+     *
+     * @param siteId the site the workflow belongs to.
+     * @param workflowId the workflow to delete.
+     * @throws NotFoundException with WORKFLOW_NOT_FOUND when the site has no such workflow.
+     * @throws ConflictException with WORKFLOW_HAS_PACKAGES when packages remain, their number in {@code packageCount}.
+     */
     void deleteWorkflow(String siteId, String workflowId) {
         definitionService.loadDefinition(siteId, workflowId)
-        def activePackages = packageDao.countActiveByWorkflow(siteId, workflowId)
-        if (activePackages > 0) {
-            throw new IllegalStateException("Cannot delete workflow with ${activePackages} active packages. Archive packages first.")
+        def packageCount = packageDao.countByWorkflow(siteId, workflowId)
+        if (packageCount > 0) {
+            throw new ConflictException(
+                ApiErrorCode.WORKFLOW_HAS_PACKAGES,
+                [packageCount: packageCount],
+                "Workflow ${workflowId} still holds ${packageCount} packages"
+            )
         }
         definitionService.deleteWorkflow(siteId, workflowId)
     }

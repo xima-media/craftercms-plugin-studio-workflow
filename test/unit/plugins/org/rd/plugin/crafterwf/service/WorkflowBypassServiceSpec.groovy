@@ -79,7 +79,7 @@ class WorkflowBypassServiceSpec extends Specification {
         given:
         attachmentDao.findPackagesByContentPath(SITE, PATH) >> [packageRow('pkg-1', 'draft')]
         definitionService.tryLoadDefinition(SITE, 'wf') >>
-            [id: 'wf', steps: [[id: 'draft'], [id: 'done', actionType: 'archive_package']]]
+            [id: 'wf', steps: [[id: 'draft'], [id: 'done', actionType: 'remove_package']]]
 
         expect:
         !service.check(SITE, [PATH], 'request_publish').blocked

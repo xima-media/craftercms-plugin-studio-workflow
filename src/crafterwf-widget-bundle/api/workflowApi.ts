@@ -10,7 +10,7 @@ import { defineMessages, IntlShape, MessageDescriptor } from 'react-intl';
 import type { Observable } from 'rxjs';
 
 import { pluginGet, pluginPost } from './pluginHttp';
-import { PLUGIN_SERVICE_BASE, pluginApiGet } from './pluginApi';
+import { PLUGIN_SERVICE_BASE, pluginApiGet, pluginApiPost } from './pluginApi';
 import CardRecord from '../types/CardRecord';
 import { normalizeStepActionType, StepActionType } from '../stepActions';
 import { defaultContentRule, defaultRoleRule, evaluateStepMove, StepContentRule, StepRoleRule } from '../stepRules';
@@ -56,7 +56,6 @@ export interface BoardStepPackageApi {
   description?: string;
   position: number;
   coverColor?: string;
-  status: string;
   createdByUsername?: string;
   attachmentCount: number;
   commentCount: number;
@@ -249,32 +248,73 @@ export function loadBoard(siteId: string, workflowId?: string) {
   return pluginGet(url);
 }
 
+/**
+ * Creates a package at the end of a step, which runs the step's action.
+ *
+ * @param siteId the active site
+ * @param workflowStepId the step to create the package in
+ * @param title the package title
+ * @param description the package description, may be empty
+ * @param coverColor the card color
+ * @returns the package with the step action result, only `id` and `removed` when the action removed it, or a
+ *   `PluginApiError` with `STEP_NOT_FOUND` or `ADD_PACKAGE_NOT_ALLOWED`
+ */
 export function createPackage(
   siteId: string,
   workflowStepId: string,
   title: string,
   description: string,
   coverColor: string
-) {
-  const url =
-    `${PLUGIN_SERVICE_BASE}/workflow-package/create.json?siteId=${encodeURIComponent(siteId)}` +
-    `&workflowStepId=${encodeURIComponent(workflowStepId)}` +
-    `&title=${encodeURIComponent(title)}` +
-    `&description=${encodeURIComponent(description)}` +
-    `&coverColor=${encodeURIComponent(coverColor)}`;
-  return pluginPost(url);
+): Observable<PackageActionResult> {
+  return pluginApiPost<PackageActionResult>(siteId, 'workflow-package/create', {
+    workflowStepId,
+    title,
+    description,
+    coverColor
+  });
 }
 
-export function movePackage(siteId: string, workflowPackageId: string, workflowStepId: string, index: number) {
-  const url =
-    `${PLUGIN_SERVICE_BASE}/workflow-package/move.json?siteId=${encodeURIComponent(siteId)}` +
-    `&workflowPackageId=${encodeURIComponent(workflowPackageId)}` +
-    `&workflowStepId=${encodeURIComponent(workflowStepId)}` +
-    `&index=${index}`;
-  return pluginPost(url);
+/**
+ * Moves a package to a position in a step, which runs the target step's action when the step changes.
+ *
+ * @param siteId the active site
+ * @param workflowPackageId the package to move
+ * @param workflowStepId the target step
+ * @param index the position in the target step, counted without the moved package
+ * @returns the package with the step action result or `moveBlocked`, only `id` and `removed` when the action removed
+ *   it, or a `PluginApiError` with `PACKAGE_NOT_FOUND` or `STEP_NOT_FOUND`
+ */
+export function movePackage(
+  siteId: string,
+  workflowPackageId: string,
+  workflowStepId: string,
+  index: number
+): Observable<PackageActionResult> {
+  return pluginApiPost<PackageActionResult>(siteId, 'workflow-package/move', {
+    workflowPackageId,
+    workflowStepId,
+    index
+  });
+}
+
+/**
+ * Deletes a package for good with its comments, notifications and content references.
+ *
+ * @param siteId the active site
+ * @param workflowPackageId the package to remove
+ * @returns the removed package's ID, or a `PluginApiError` with `PACKAGE_NOT_FOUND`
+ */
+export function removePackage(siteId: string, workflowPackageId: string) {
+  return pluginApiPost<{ removed: boolean; workflowPackageId: string }>(siteId, 'workflow-package/remove', {
+    workflowPackageId
+  });
 }
 
 export interface PackageActionResult {
+  /** The package, missing only when the call failed before the server answered with a package. */
+  id?: string;
+  /** True when the step action deleted the package, the result then holds nothing else of it. */
+  removed?: boolean;
   stepActionFailed?: boolean | number | string;
   stepActionStatus?: string;
   stepActionMessage?: string;
@@ -289,73 +329,6 @@ export interface PackageActionResult {
   user_message?: string;
   moveBlocked?: boolean;
   moveBlockedReason?: string;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === 'object' && !Array.isArray(value);
-}
-
-function looksLikeStepActionResult(value: unknown): value is PackageActionResult {
-  if (!isRecord(value)) {
-    return false;
-  }
-  return (
-    'stepActionFailed' in value ||
-    'step_action_failed' in value ||
-    'moveBlocked' in value ||
-    value.moveBlocked === true ||
-    value.stepActionStatus === 'failed' ||
-    value.step_action_status === 'failed' ||
-    (typeof value.userMessage === 'string' && value.userMessage.trim().length > 0) ||
-    (typeof value.user_message === 'string' && value.user_message.trim().length > 0)
-  );
-}
-
-function deepCollectStepActionResults(
-  value: unknown,
-  depth = 0,
-  found: PackageActionResult[] = []
-): PackageActionResult[] {
-  if (!isRecord(value) || depth > 8) {
-    return found;
-  }
-
-  if (looksLikeStepActionResult(value)) {
-    found.push(value as PackageActionResult);
-  }
-
-  for (const nested of Object.values(value)) {
-    if (isRecord(nested)) {
-      deepCollectStepActionResults(nested, depth + 1, found);
-    }
-  }
-
-  return found;
-}
-
-function collectResponseCandidates(response: unknown): PackageActionResult[] {
-  const ajaxBody = (response as { response?: unknown })?.response;
-  if (!isRecord(ajaxBody)) {
-    return [];
-  }
-
-  return deepCollectStepActionResults(ajaxBody);
-}
-
-export function extractPackageActionResult(response: unknown): PackageActionResult | undefined {
-  const flagged = collectResponseCandidates(response);
-  if (flagged.length > 0) {
-    return flagged[0];
-  }
-
-  const ajaxBody = (response as { response?: unknown })?.response;
-  if (!isRecord(ajaxBody)) {
-    return undefined;
-  }
-
-  const payload = ajaxBody.result ?? (isRecord(ajaxBody.response) ? ajaxBody.response.result : undefined) ?? ajaxBody;
-
-  return isRecord(payload) ? (payload as PackageActionResult) : undefined;
 }
 
 function isStepActionFailed(result?: PackageActionResult): boolean {
@@ -404,34 +377,6 @@ export function getStepActionFailureMessage(
     ''
   ).trim();
   return text || formatMessage(messages.stepActionFailed);
-}
-
-/**
- * Resolves a step action failure message from a move or create package ajax response.
- *
- * @param response the raw ajax response
- * @param formatMessage the caller's `formatMessage`, used only when the server sends no text of its own
- * @return the message as described at {@link getStepActionFailureMessage}, or `null` when nothing failed
- */
-export function getPackageActionFailureMessage(
-  response: unknown,
-  formatMessage: IntlShape['formatMessage']
-): string | null {
-  const flaggedCandidates = collectResponseCandidates(response);
-  for (const candidate of flaggedCandidates) {
-    const message = getStepActionFailureMessage(candidate, formatMessage);
-    if (message) {
-      return message;
-    }
-  }
-  return getStepActionFailureMessage(extractPackageActionResult(response), formatMessage);
-}
-
-export function archivePackage(siteId: string, workflowPackageId: string) {
-  const url =
-    `${PLUGIN_SERVICE_BASE}/workflow-package/archive.json?siteId=${encodeURIComponent(siteId)}` +
-    `&workflowPackageId=${encodeURIComponent(workflowPackageId)}`;
-  return pluginPost(url);
 }
 
 export function updatePackageTitle(siteId: string, workflowPackageId: string, title: string) {
@@ -541,9 +486,6 @@ export interface WorkflowComment {
   archivedOn?: string | null;
   archived?: boolean;
 }
-
-/** @deprecated Use WorkflowComment */
-export type PackageComment = WorkflowComment;
 
 export interface ContentPackageWithComments {
   workflowPackageId: string;

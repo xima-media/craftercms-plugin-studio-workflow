@@ -93,11 +93,17 @@ export function startWorkflowPackageForContent(
 
         resolveContentLabel(siteId, contentPath).then((title) => {
           createPackage(siteId, firstStep.id, title, '', firstStep.color || 'blue').subscribe({
-            next(createResponse) {
-              const created = createResponse.response?.result;
-              const packageId = created?.id as string | undefined;
+            next(created) {
+              const packageId = created.id;
               if (!packageId) {
                 reject(new Error('Failed to create workflow package.'));
+                return;
+              }
+              if (created.removed) {
+                // The first step removes every package that enters it, so there is nothing to attach the content to.
+                openWorkflowBoard(dispatch, workflow.name, { workflowId: workflow.id });
+                notifyWorkflowsUpdated();
+                resolve();
                 return;
               }
               attachContent(siteId, packageId, contentPath, title, previewServerAddress()).subscribe({
@@ -121,7 +127,6 @@ export function startWorkflowPackageForContent(
               });
             },
             error(err) {
-              console.error(err);
               reject(err);
             }
           });

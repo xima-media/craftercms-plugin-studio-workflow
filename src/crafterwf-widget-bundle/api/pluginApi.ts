@@ -33,6 +33,17 @@ export interface PluginApiError {
 type QueryValue = string | number | boolean | null | undefined;
 
 /**
+ * Tells whether a caught error is the failure of a plugin endpoint, as opposed to an error thrown on the client.
+ *
+ * @param error whatever a subscription or promise rejected with
+ * @returns true for a {@link PluginApiError}
+ */
+export function isPluginApiError(error: unknown): error is PluginApiError {
+  const candidate = error as Partial<PluginApiError> | null;
+  return typeof candidate?.code === 'string' && typeof candidate?.status === 'number';
+}
+
+/**
  * Reads a plugin endpoint with GET.
  *
  * @param siteId the project the call runs in, sent as query parameter

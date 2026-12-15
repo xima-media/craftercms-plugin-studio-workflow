@@ -56,34 +56,22 @@ class WorkflowStepActionServiceSpec extends Specification {
         service.onPackageEnteredStep(SITE, PACKAGE, USER, USERNAME, 'draft') == [stepActionFailed: false]
     }
 
-    def 'the archive action archives the package'() {
+    def 'the remove action removes the package and names the step'() {
         given:
-        packageOnStep([id: 'done', name: 'Done', actionType: 'archive_package'])
+        packageOnStep([id: 'done', name: 'Done', actionType: 'remove_package'])
 
         when:
         def result = service.onPackageEnteredStep(SITE, PACKAGE, USER, USERNAME, 'review')
 
         then:
-        1 * packageService.archivePackage(SITE, PACKAGE, USER, USERNAME)
-        result == [stepActionFailed: false, stepActionSucceeded: true, archived: true]
+        1 * packageService.removePackage(SITE, PACKAGE, USER, USERNAME, 'Done')
+        result == [stepActionFailed: false, stepActionSucceeded: true, removed: true]
     }
 
-    def 'the archive action leaves an archived package alone'() {
+    def 'a failing remove action moves the package back and records the failure'() {
         given:
-        packageOnStep([id: 'done', name: 'Done', actionType: 'archive_package'], [status: 'archived'])
-
-        when:
-        def result = service.onPackageEnteredStep(SITE, PACKAGE, USER, USERNAME, 'review')
-
-        then:
-        0 * packageService.archivePackage(*_)
-        result.archived == true
-    }
-
-    def 'a failing archive action moves the package back and records the failure'() {
-        given:
-        packageOnStep([id: 'done', name: 'Done', actionType: 'archive_package'])
-        packageService.archivePackage(*_) >> { throw new IllegalStateException('Database unavailable') }
+        packageOnStep([id: 'done', name: 'Done', actionType: 'remove_package'])
+        packageService.removePackage(*_) >> { throw new IllegalStateException('Database unavailable') }
 
         when:
         def result = service.onPackageEnteredStep(SITE, PACKAGE, USER, USERNAME, 'review')
@@ -91,7 +79,7 @@ class WorkflowStepActionServiceSpec extends Specification {
         then:
         1 * packageService.movePackage(SITE, PACKAGE, 'review', 0, USER, USERNAME, false, false)
         1 * auditLogService.record(SITE, USER, USERNAME, 'package_step_action', 'package', PACKAGE,
-            { it.contains('failed') && it.contains('Database unavailable') })
+            { it.contains('failed') && it.contains('Database unavailable') && it.contains('moved back') })
         result == [
             stepActionFailed: true,
             message         : 'Database unavailable The package was moved back to the previous step.',
@@ -184,6 +172,19 @@ class WorkflowStepActionServiceSpec extends Specification {
         result == [stepActionFailed: false, stepActionSucceeded: true]
     }
 
+    def 'a success step that removes the package reports the removal'() {
+        given:
+        packageOnStep([id: 'live', name: 'Go live', actionType: 'publish_live', actionSuccessStepId: 'done'])
+        definitionService.findStep(SITE, 'wf', 'done') >> [id: 'done', name: 'Done', actionType: 'remove_package']
+        attachmentDao.findContentRefs(SITE, PACKAGE) >> [[content_path: '/site/website/index.xml']]
+        packageService.movePackage(SITE, PACKAGE, 'done', 0, USER, USERNAME, true, true, true) >>
+            [id: PACKAGE, removed: true, stepActionFailed: false, stepActionSucceeded: true]
+
+        expect:
+        service.onPackageEnteredStep(SITE, PACKAGE, USER, USERNAME, 'review') ==
+            [stepActionFailed: false, stepActionSucceeded: true, removed: true]
+    }
+
     def 'a blocked move to the success step is reported as failure'() {
         given:
         packageOnStep([id: 'live', name: 'Go live', actionType: 'publish_live', actionSuccessStepId: 'done'])
@@ -251,13 +252,13 @@ class WorkflowStepActionServiceSpec extends Specification {
         )
     }
 
-    private void packageOnStep(Map step, Map packageFields = [:]) {
-        packageDao.findById(SITE, PACKAGE) >> packageRow(step.id as String) + packageFields
+    private void packageOnStep(Map step) {
+        packageDao.findById(SITE, PACKAGE) >> packageRow(step.id as String)
         definitionService.findStep(SITE, 'wf', step.id as String) >> step
     }
 
     private static Map packageRow(String stepId) {
-        return [id: PACKAGE, workflow_id: 'wf', workflow_step_id: stepId, title: 'Spring campaign', status: 'active']
+        return [id: PACKAGE, workflow_id: 'wf', workflow_step_id: stepId, title: 'Spring campaign']
     }
 
     /**

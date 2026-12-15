@@ -7,8 +7,8 @@
  * @since 1.0.0
  */
 import { get, post } from '@craftercms/studio-ui/utils/ajax';
-import { pluginDelete, pluginPost } from './pluginHttp';
-import { PLUGIN_SERVICE_BASE } from './pluginApi';
+import { pluginPost } from './pluginHttp';
+import { PLUGIN_SERVICE_BASE, pluginApiPost } from './pluginApi';
 
 export interface SchemaStatus {
   installed: boolean;
@@ -151,10 +151,15 @@ export function createWorkflow(siteId: string, name: string) {
   return pluginPost(url);
 }
 
+/**
+ * Deletes a workflow definition, which the server refuses while the workflow still holds packages.
+ *
+ * @param siteId the active site.
+ * @param workflowId the workflow to delete.
+ * @returns the deleted workflow's ID, or a `PluginApiError` with `WORKFLOW_HAS_PACKAGES` or `WORKFLOW_NOT_FOUND`.
+ */
 export function deleteWorkflow(siteId: string, workflowId: string) {
-  return pluginDelete(
-    `${PLUGIN_SERVICE_BASE}/admin/workflow/delete.json?siteId=${encodeURIComponent(siteId)}&workflowId=${encodeURIComponent(workflowId)}`
-  );
+  return pluginApiPost<{ deleted: boolean; workflowId: string }>(siteId, 'admin/workflow/delete', { workflowId });
 }
 
 export function saveWorkflowDefinition(siteId: string, workflowId: string, payload: WorkflowDetail) {

@@ -5,6 +5,8 @@ import groovy.json.JsonSlurper
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import plugins.org.rd.plugin.crafterwf.model.StepActionType
+import plugins.org.rd.plugin.crafterwf.rest.ApiErrorCode
+import plugins.org.rd.plugin.crafterwf.rest.NotFoundException
 import plugins.org.rd.plugin.crafterwf.util.EventListenerJson
 import plugins.org.rd.plugin.crafterwf.util.WorkflowBeanLookup
 import plugins.org.rd.plugin.crafterwf.util.WorkflowDefinitionSupport
@@ -36,7 +38,7 @@ class WorkflowDefinitionService {
      * Lists the readable workflow definitions of a site as summaries for the admin list, sorted by position.
      *
      * @param siteId the site whose definitions are listed.
-     * @param packageCountFn returns the active package count for a workflow id, may be null for a count of 0.
+     * @param packageCountFn returns the package count for a workflow id, may be null for a count of 0.
      * @return the summaries with id, name, position, default flag, step count and package count, unreadable definition
      * files are skipped.
      */
@@ -98,15 +100,33 @@ class WorkflowDefinitionService {
         return all.sort { a, b -> (a.position ?: 0) <=> (b.position ?: 0) }[0]
     }
 
+    /**
+     * Loads a step of a workflow the caller expects to exist.
+     *
+     * @param siteId the site the workflow belongs to.
+     * @param workflowId the workflow of the step.
+     * @param stepId the step to load.
+     * @return the step as stored in the definition.
+     * @throws NotFoundException with WORKFLOW_NOT_FOUND when the site has no such workflow.
+     * @throws NotFoundException with STEP_NOT_FOUND when the workflow has no such step.
+     */
     Map findStep(String siteId, String workflowId, String stepId) {
         def definition = loadDefinition(siteId, workflowId)
         def step = WorkflowDefinitionSupport.stepLookup(definition)[stepId]
         if (!step) {
-            throw new IllegalArgumentException("WorkflowStep not found: ${stepId}")
+            throw stepNotFound(stepId)
         }
         return step
     }
 
+    /**
+     * Finds a step in any workflow of the site.
+     *
+     * @param siteId the site to search.
+     * @param stepId the step to find.
+     * @return {@code workflowId} and {@code step} of the first workflow holding the step.
+     * @throws NotFoundException with STEP_NOT_FOUND when no workflow of the site has the step.
+     */
     Map findStepByIdInSite(String siteId, String stepId) {
         for (String workflowId in listWorkflowIds(siteId)) {
             def definition = loadDefinition(siteId, workflowId)
@@ -118,7 +138,17 @@ class WorkflowDefinitionService {
                 ]
             }
         }
-        throw new IllegalArgumentException("WorkflowStep not found: ${stepId}")
+        throw stepNotFound(stepId)
+    }
+
+    /**
+     * Builds the error for a step id that the workflow or site does not have.
+     *
+     * @param stepId the requested step.
+     * @return the exception with STEP_NOT_FOUND and the id in {@code workflowStepId}.
+     */
+    private static NotFoundException stepNotFound(String stepId) {
+        return new NotFoundException(ApiErrorCode.STEP_NOT_FOUND, [workflowStepId: stepId], "WorkflowStep not found: ${stepId}")
     }
 
     Map findStepForPackage(String siteId, String workflowId, String stepId) {
@@ -168,7 +198,8 @@ class WorkflowDefinitionService {
      * @param createListenersInput the create listeners, null keeps the existing ones.
      * @param editListenersInput the edit listeners, null keeps the existing ones.
      * @return the written definition.
-     * @throws IllegalArgumentException if the workflow does not exist or a step has no name.
+     * @throws NotFoundException with WORKFLOW_NOT_FOUND if the workflow does not exist.
+     * @throws IllegalArgumentException if a step has no name.
      */
     Map saveWorkflowDefinition(String siteId, String workflowId, Map workflowFields, List stepsInput, Long userId,
                                Closure reassignPackagesFn, List createListenersInput = null,
@@ -204,7 +235,7 @@ class WorkflowDefinitionService {
             step.allowAddPackage = WorkflowDefinitionSupport.allowsAddPackage(step)
             step.position = (idx + 1) * 1000
             step.actionType = StepActionType.normalize(step.actionType) ?: StepActionType.NONE
-            if (step.actionType == StepActionType.NONE || step.actionType == StepActionType.ARCHIVE_PACKAGE) {
+            if (step.actionType == StepActionType.NONE || step.actionType == StepActionType.REMOVE_PACKAGE) {
                 step.actionSuccessStepId = null
                 step.actionSuccessStepClientKey = null
                 step.remove('actionSuccessStepIndex')
@@ -288,10 +319,22 @@ class WorkflowDefinitionService {
         return ids.unique().sort()
     }
 
+    /**
+     * Loads the definition of a workflow the caller expects to exist.
+     *
+     * @param siteId the site the workflow belongs to.
+     * @param workflowId the workflow to load.
+     * @return the definition.
+     * @throws NotFoundException with WORKFLOW_NOT_FOUND when the site has no such workflow.
+     */
     Map loadDefinition(String siteId, String workflowId) {
         def definition = tryLoadDefinition(siteId, workflowId)
         if (!definition) {
-            throw new IllegalArgumentException("Workflow definition not found: ${workflowId}")
+            throw new NotFoundException(
+                ApiErrorCode.WORKFLOW_NOT_FOUND,
+                [workflowId: workflowId],
+                "Workflow definition not found: ${workflowId}"
+            )
         }
         return definition
     }
@@ -582,7 +625,7 @@ class WorkflowDefinitionService {
 
     static String resolveSuccessStepId(Map step, Map stepActions, Set keptIds,
                                                Map clientKeyToStepId, List savedStepIds) {
-        if (!stepActions.actionType || StepActionType.isArchiveAction(stepActions.actionType)) {
+        if (!stepActions.actionType || StepActionType.isRemoveAction(stepActions.actionType)) {
             return null
         }
         def successStepId = stepActions.actionSuccessStepId

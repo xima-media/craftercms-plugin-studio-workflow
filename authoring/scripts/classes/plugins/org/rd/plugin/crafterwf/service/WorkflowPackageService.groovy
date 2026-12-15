@@ -6,6 +6,7 @@ import plugins.org.rd.plugin.crafterwf.model.AuditOperation
 import plugins.org.rd.plugin.crafterwf.model.AuditTargetType
 import plugins.org.rd.plugin.crafterwf.model.CommentTargetType
 import plugins.org.rd.plugin.crafterwf.rest.ApiErrorCode
+import plugins.org.rd.plugin.crafterwf.rest.ConflictException
 import plugins.org.rd.plugin.crafterwf.rest.NotFoundException
 import plugins.org.rd.plugin.crafterwf.service.AuditLogService
 import plugins.org.rd.plugin.crafterwf.util.AttachmentDisplayName
@@ -15,7 +16,7 @@ import plugins.org.rd.plugin.crafterwf.util.WorkflowDefinitionSupport
 
 /**
  * Manages workflow packages: creating and moving them, editing title, due date and description, attaching content and
- * archiving, each change recorded in the audit log.
+ * removing them, each change recorded in the audit log.
  *
  * @author Russ Danner
  * @author XIMA MEDIA GmbH
@@ -72,8 +73,7 @@ class WorkflowPackageService {
                 title           : pkg.title,
                 description     : pkg.description,
                 coverColor      : pkg.cover_color,
-                dueOn           : pkg.due_on,
-                status          : pkg.status
+                dueOn           : pkg.due_on
             ],
             contentRefs    : contentRefs.collect { ref ->
                 [
@@ -120,12 +120,32 @@ class WorkflowPackageService {
         )
     }
 
+    /**
+     * Creates a package at the end of a step and runs the step's action, unless the package is enrolled by the system.
+     *
+     * @param siteId the site the workflow belongs to
+     * @param workflowId the workflow of the step
+     * @param workflowStepId the step to create the package in
+     * @param title the package title
+     * @param description the package description, may be empty
+     * @param coverColor the card color, may be null
+     * @param userId the acting user
+     * @param username the acting user's name for the audit log
+     * @param systemEnrollment true when a content listener creates the package, which skips the add check and the step action
+     * @return the package, or only {@code id} and {@code removed} when the step action removed it again
+     * @throws NotFoundException with STEP_NOT_FOUND when the workflow has no such step
+     * @throws ConflictException with ADD_PACKAGE_NOT_ALLOWED when the step does not allow adding packages
+     */
     Map createPackageInWorkflow(String siteId, String workflowId, String workflowStepId, String title,
                                 String description, String coverColor, Long userId, String username,
                                 boolean systemEnrollment = false) {
         def step = definitionService.findStep(siteId, workflowId, workflowStepId)
         if (!systemEnrollment && !WorkflowDefinitionSupport.allowsAddPackage(step)) {
-            throw new IllegalArgumentException("Adding packages is not allowed in step \"${step.name}\"")
+            throw new ConflictException(
+                ApiErrorCode.ADD_PACKAGE_NOT_ALLOWED,
+                [workflowStepId: workflowStepId],
+                "Adding packages is not allowed in step ${workflowStepId}"
+            )
         }
         def pkg = packageDao.insertAtEnd(siteId, workflowId, workflowStepId, title, description, coverColor, userId, username)
         auditLogService.record(
@@ -140,9 +160,28 @@ class WorkflowPackageService {
                 : "Created package \"${pkg.title}\" in step \"${step.name}\""
         )
         def stepActionResult = runStepActionsIfNeeded(siteId, pkg.id as String, userId, username, !systemEnrollment, null)
+        if (stepActionResult.removed) {
+            return toRemovedDto(pkg.id as String, stepActionResult)
+        }
         return toPackageDto(requirePackage(siteId, pkg.id as String), stepActionResult)
     }
 
+    /**
+     * Moves a package to a position in a step and, when the step changes, runs the target step's action.
+     *
+     * @param siteId the site the package belongs to
+     * @param workflowPackageId the package to move
+     * @param workflowStepId the target step of the package's workflow
+     * @param index the position in the target step, counted without the moved package, out of range appends
+     * @param userId the acting user
+     * @param username the acting user's name for the audit log
+     * @param executeStepActions false to move without running the target step's action
+     * @param recordAudit false to leave out the `package_step_changed` entry
+     * @param skipTransitionCheck true to bypass the transition and step rules, as a step action's follow-up move does
+     * @return the package with the step action result, a blocked result with `moveBlocked`, or only `id` and `removed`
+     *     when a step action removed the package
+     * @throws NotFoundException with PACKAGE_NOT_FOUND or STEP_NOT_FOUND
+     */
     Map movePackage(String siteId, String workflowPackageId, String workflowStepId, int index, Long userId,
                     String username, boolean executeStepActions = true, boolean recordAudit = true,
                     boolean skipTransitionCheck = false) {
@@ -172,10 +211,8 @@ class WorkflowPackageService {
 
         def stepActionResult = [stepActionFailed: false]
         if (previousStepId != workflowStepId) {
-            stepActionResult = runStepActionsIfNeeded(
-                siteId, workflowPackageId, userId, username, executeStepActions, previousStepId
-            )
-            if (!stepActionResult.stepActionFailed && recordAudit) {
+            // Recorded before the step action, so the audit log keeps the order even when the action fails or removes.
+            if (recordAudit) {
                 def fromName = definitionService.findStepName(siteId, workflowId, previousStepId)
                 auditLogService.record(
                     siteId,
@@ -187,6 +224,12 @@ class WorkflowPackageService {
                     "Moved package \"${pkg.title}\" from \"${fromName}\" to \"${step.name}\""
                 )
             }
+            stepActionResult = runStepActionsIfNeeded(
+                siteId, workflowPackageId, userId, username, executeStepActions, previousStepId
+            )
+        }
+        if (stepActionResult.removed) {
+            return toRemovedDto(workflowPackageId, stepActionResult)
         }
         def updated = packageDao.findById(siteId, workflowPackageId)
         return toPackageDto(updated, stepActionResult)
@@ -202,21 +245,34 @@ class WorkflowPackageService {
         return [stepActionFailed: false]
     }
 
-    void archivePackage(String siteId, String workflowPackageId, Long userId, String username = null) {
-        def pkg = requirePackage(siteId, workflowPackageId)
-        if ((pkg.status as String) == 'archived') {
+    /**
+     * Deletes a package with its comments, notifications and content references and records the removal with the
+     * package title in the audit log, which keeps the package's earlier entries.
+     *
+     * @param siteId the site the package belongs to
+     * @param workflowPackageId the package to remove
+     * @param userId the acting user
+     * @param username the acting user's name for the audit log, `system` when null
+     * @param stepName the step whose action removes the package, named in the audit note, null for a manual removal
+     * @throws NotFoundException with PACKAGE_NOT_FOUND when the package does not exist
+     */
+    void removePackage(String siteId, String workflowPackageId, Long userId, String username = null,
+                       String stepName = null) {
+        def title = requirePackage(siteId, workflowPackageId).title as String
+        if (!packageDao.delete(siteId, workflowPackageId)) {
+            // A concurrent removal deleted it first and has recorded the entry.
             return
         }
-        def title = pkg.title as String
-        packageDao.archive(siteId, workflowPackageId, userId)
         auditLogService.record(
             siteId,
             userId,
             username ?: 'system',
-            AuditOperation.PACKAGE_MODIFIED,
+            AuditOperation.PACKAGE_REMOVED,
             AuditTargetType.PACKAGE,
             workflowPackageId,
-            "Archived package \"${title}\""
+            stepName
+                ? "Removed package \"${title}\" automatically in step \"${stepName}\""
+                : "Removed package \"${title}\""
         )
     }
 
@@ -237,8 +293,7 @@ class WorkflowPackageService {
                 title          : pkg.title,
                 description    : pkg.description,
                 coverColor     : pkg.cover_color,
-                dueOn          : pkg.due_on,
-                status         : pkg.status
+                dueOn          : pkg.due_on
             ]
         }
         def previousTitle = pkg.title
@@ -260,8 +315,7 @@ class WorkflowPackageService {
             title          : updated.title,
             description    : updated.description,
             coverColor     : updated.cover_color,
-            dueOn          : updated.due_on,
-            status         : updated.status
+            dueOn          : updated.due_on
         ]
     }
 
@@ -285,8 +339,7 @@ class WorkflowPackageService {
             title          : updated.title,
             description    : updated.description,
             coverColor     : updated.cover_color,
-            dueOn          : updated.due_on,
-            status         : updated.status
+            dueOn          : updated.due_on
         ]
     }
 
@@ -305,8 +358,7 @@ class WorkflowPackageService {
                 title          : pkg.title,
                 description    : pkg.description,
                 coverColor     : pkg.cover_color,
-                dueOn          : pkg.due_on,
-                status         : pkg.status
+                dueOn          : pkg.due_on
             ]
         }
         packageDao.updateDescription(siteId, workflowPackageId, normalized, userId)
@@ -327,8 +379,7 @@ class WorkflowPackageService {
             title          : updated.title,
             description    : updated.description,
             coverColor     : updated.cover_color,
-            dueOn          : updated.due_on,
-            status         : updated.status
+            dueOn          : updated.due_on
         ]
     }
 
@@ -365,9 +416,9 @@ class WorkflowPackageService {
         definitionService.findStep(siteId, workflowId, stepId)
         def displayName = resolveContentDisplayName(siteId, contentPath)
         def packageTitle = buildListenerPackageTitle(prefix, displayName, contentPath)
-        def pkg = packageDao.findActiveByWorkflowAndContentPath(siteId, workflowId, contentPath)
+        def pkg = packageDao.findByWorkflowAndContentPath(siteId, workflowId, contentPath)
         if (!pkg) {
-            pkg = packageDao.findActiveByWorkflowAndTitle(siteId, workflowId, packageTitle)
+            pkg = packageDao.findByWorkflowAndTitle(siteId, workflowId, packageTitle)
         }
         def created = false
         if (!pkg) {
@@ -390,6 +441,11 @@ class WorkflowPackageService {
             moved = true
         }
         def updated = packageDao.findById(siteId, packageId)
+        if (!updated) {
+            // The action of the target step removed the package.
+            return [workflowPackageId: packageId, title: pkg.title, created: created, attached: !alreadyAttached,
+                    moved: moved, removed: true]
+        }
         return [
             workflowPackageId: packageId,
             title            : updated.title,
@@ -577,7 +633,6 @@ class WorkflowPackageService {
             description    : pkg.description,
             coverColor     : pkg.cover_color,
             dueOn          : pkg.due_on,
-            status         : pkg.status,
             moveBlocked    : true,
             moveBlockedReason: message,
             stepActionFailed: true,
@@ -596,8 +651,7 @@ class WorkflowPackageService {
             title          : pkg.title,
             description    : pkg.description,
             coverColor     : pkg.cover_color,
-            dueOn          : pkg.due_on,
-            status         : pkg.status
+            dueOn          : pkg.due_on
         ]
         if (stepActionResult.stepActionFailed) {
             def failureMessage = stepActionResult.message as String
@@ -610,7 +664,15 @@ class WorkflowPackageService {
         return dto
     }
 
-    private static Map toCreatedDto(Map pkg) {
-        return toPackageDto(pkg, [:])
+    /**
+     * Builds the response for a package that a step action removed, which has no row left to describe.
+     *
+     * @param workflowPackageId the removed package
+     * @param stepActionResult the result of the step action
+     * @return `id`, `removed` and the step action flags
+     */
+    private static Map toRemovedDto(String workflowPackageId, Map stepActionResult) {
+        return [id: workflowPackageId, removed: true, stepActionFailed: false,
+                stepActionSucceeded: stepActionResult.stepActionSucceeded == true]
     }
 }

@@ -38,13 +38,16 @@ import {
   mapBoardResponse,
   BoardApiResponse,
   BoardView,
-  getPackageActionFailureMessage,
+  getStepActionFailureMessage,
   isListDropAllowedForDraggedPackage,
+  PackageActionResult,
   isListMoveBlockedForPackage,
   isTransitionMoveAllowed,
   TRANSITION_BLOCKED_MESSAGE
 } from '../api/workflowApi';
 import { CONTENT_RULE_BLOCKED_MESSAGE } from '../stepRules';
+import { PluginApiError } from '../api/pluginApi';
+import { formatPluginApiError } from '../api/pluginErrorMessages';
 import {
   BoardFilterState,
   countBoardCards,
@@ -57,7 +60,7 @@ import { resolveFullDropIndex } from '../utils/boardDropIndex';
 import { resolveStepColor } from '../colors';
 import { notifyWorkflowsUpdated } from '../utils/activeWorkflows';
 import { showStudioErrorSnack } from '../utils/showStudioErrorSnack';
-import { getStepActionDescriptions, getStepActionLabel, hasStepAction, isArchiveStepAction } from '../stepActions';
+import { getStepActionDescriptions, getStepActionLabel, hasStepAction, isRemoveStepAction } from '../stepActions';
 import { commonMessages } from '../i18n/commonMessages';
 
 export interface BoardProps {
@@ -77,7 +80,7 @@ interface PendingStepActionMove {
   cardName: string;
   stepName: string;
   actionLabel: string;
-  isArchiveAction?: boolean;
+  isRemoveAction?: boolean;
 }
 
 type BoardLists = NonNullable<BoardView['lists']>;
@@ -102,18 +105,6 @@ const messages = defineMessages({
   siteNotAvailable: {
     id: 'org.rd.plugin.crafterwf.board.siteNotAvailable',
     defaultMessage: 'Site is not available'
-  },
-  createPackageFailed: {
-    id: 'org.rd.plugin.crafterwf.board.createPackageFailed',
-    defaultMessage: 'Failed to create package. Check browser console.'
-  },
-  movePackageFailedDetailed: {
-    id: 'org.rd.plugin.crafterwf.board.movePackageFailedDetailed',
-    defaultMessage: 'Failed to move package. Check browser console.'
-  },
-  movePackageFailed: {
-    id: 'org.rd.plugin.crafterwf.board.movePackageFailed',
-    defaultMessage: 'Failed to move package.'
   },
   myPackages: {
     id: 'org.rd.plugin.crafterwf.board.myPackages',
@@ -173,11 +164,11 @@ const messages = defineMessages({
       'Moving <strong>{packageName}</strong> to <strong>{stepName}</strong> will automatically perform ' +
       '<strong>{actionLabel}</strong> on the package\u2019s attached content.'
   },
-  confirmArchiveStepAction: {
-    id: 'org.rd.plugin.crafterwf.board.confirmArchiveStepAction',
+  confirmRemoveStepAction: {
+    id: 'org.rd.plugin.crafterwf.board.confirmRemoveStepAction',
     defaultMessage:
       'Moving <strong>{packageName}</strong> to <strong>{stepName}</strong> will automatically perform ' +
-      '<strong>{actionLabel}</strong>. The package will be removed from the board.'
+      '<strong>{actionLabel}</strong>. The package will be deleted from the workflow for good.'
   },
   continueQuestion: {
     id: 'org.rd.plugin.crafterwf.board.continueQuestion',
@@ -221,7 +212,7 @@ function moveCardBetweenLists(
 }
 
 /**
- * Kanban board of a workflow, its steps as columns holding the active packages, which can be created and moved between
+ * Kanban board of a workflow, its steps as columns holding the packages, which can be created and moved between
  * steps by drag and drop.
  *
  * @param props see {@link BoardProps}.
@@ -377,7 +368,7 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
           cardName: card.name,
           stepName: targetList.name,
           actionLabel,
-          isArchiveAction: isArchiveStepAction(targetList.actionType)
+          isRemoveAction: isRemoveStepAction(targetList.actionType)
         });
         return;
       }
@@ -436,8 +427,8 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
     showStudioErrorSnack(message);
   }, []);
 
-  const showStepActionFailure = (response: unknown) => {
-    const message = getPackageActionFailureMessage(response, formatMessage);
+  const showStepActionFailure = (result: PackageActionResult) => {
+    const message = getStepActionFailureMessage(result, formatMessage);
     if (message) {
       notifyUserError(message);
     }
@@ -451,22 +442,19 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
 
     setCreating(true);
     createPackage(siteId, listId, title, desc, color).subscribe({
-      next: (response) => {
+      next: (result) => {
         setCreating(false);
         setError(undefined);
         setCreateCardOpen(false);
         setNewCardTitle('');
         setNewCardDescription('');
-        showStepActionFailure(response);
+        showStepActionFailure(result);
         notifyWorkflowsUpdated();
         loadBoardData();
       },
-      error(e) {
-        console.error(e);
+      error(e: PluginApiError) {
         setCreating(false);
-        setError(
-          e.response?.response ?? ({ code: '?', message: formatMessage(messages.createPackageFailed) } as ApiResponse)
-        );
+        setError({ code: e.code, message: formatPluginApiError(e, formatMessage) } as ApiResponse);
       }
     });
   };
@@ -488,21 +476,18 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
     setMovingCard(true);
     movingCardRef.current = true;
     movePackage(siteId, cardId, targetListId, targetListIdIndex).subscribe({
-      next: (response) => {
+      next: (result) => {
         setMovingCard(false);
         movingCardRef.current = false;
-        showStepActionFailure(response);
+        showStepActionFailure(result);
         loadBoardData();
       },
-      error(e) {
-        console.error(e);
+      error(e: PluginApiError) {
         setMovingCard(false);
         movingCardRef.current = false;
-        const apiError =
-          e.response?.response ??
-          ({ code: '?', message: formatMessage(messages.movePackageFailedDetailed) } as ApiResponse);
-        notifyUserError(apiError.message || formatMessage(messages.movePackageFailed));
-        setError(apiError);
+        const message = formatPluginApiError(e, formatMessage);
+        notifyUserError(message);
+        setError({ code: e.code, message } as ApiResponse);
         loadBoardData();
       }
     });
@@ -955,7 +940,7 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
         <DialogContent>
           <Typography variant="body1" sx={{ mt: 0.5 }}>
             {formatMessage(
-              pendingStepActionMove?.isArchiveAction ? messages.confirmArchiveStepAction : messages.confirmStepAction,
+              pendingStepActionMove?.isRemoveAction ? messages.confirmRemoveStepAction : messages.confirmStepAction,
               {
                 packageName: pendingStepActionMove?.cardName,
                 stepName: pendingStepActionMove?.stepName,

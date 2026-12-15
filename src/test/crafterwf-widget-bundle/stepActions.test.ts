@@ -6,21 +6,17 @@ import {
   getStepActionLabel,
   hasPublishStepAction,
   hasStepAction,
-  isArchiveStepAction,
+  isRemoveStepAction,
   normalizeStepActionType,
-  STEP_ACTION_ARCHIVE_PACKAGE,
-  STEP_ACTION_NONE
+  STEP_ACTION_NONE,
+  STEP_ACTION_REMOVE_PACKAGE
 } from '../../crafterwf-widget-bundle/stepActions';
 
 const { formatMessage } = createIntl({ locale: 'en' });
 
 describe('normalizeStepActionType', () => {
-  it.each(['publish_staging', 'publish_live', 'archive_package'])('keeps the automated action %s', (type) => {
+  it.each(['publish_staging', 'publish_live', 'remove_package'])('keeps the automated action %s', (type) => {
     expect(normalizeStepActionType(type)).toBe(type);
-  });
-
-  it('keeps the archive action type', () => {
-    expect(normalizeStepActionType('archive_package')).toBe(STEP_ACTION_ARCHIVE_PACKAGE);
   });
 
   it('trims the value', () => {
@@ -33,7 +29,7 @@ describe('normalizeStepActionType', () => {
 });
 
 describe('hasStepAction', () => {
-  it.each(['publish_staging', 'publish_live', 'archive_package'])('is true for %s', (type) => {
+  it.each(['publish_staging', 'publish_live', 'remove_package'])('is true for %s', (type) => {
     expect(hasStepAction(type)).toBe(true);
   });
 
@@ -47,18 +43,18 @@ describe('hasPublishStepAction', () => {
     expect(hasPublishStepAction(type)).toBe(true);
   });
 
-  it.each([['archive_package'], ['none'], [null], [undefined]])('is false for %j', (type) => {
+  it.each([['remove_package'], ['none'], [null], [undefined]])('is false for %j', (type) => {
     expect(hasPublishStepAction(type)).toBe(false);
   });
 });
 
-describe('isArchiveStepAction', () => {
-  it('is true for the archive action', () => {
-    expect(isArchiveStepAction('archive_package')).toBe(true);
+describe('isRemoveStepAction', () => {
+  it('is true for the remove action', () => {
+    expect(isRemoveStepAction(STEP_ACTION_REMOVE_PACKAGE)).toBe(true);
   });
 
   it.each([['publish_staging'], ['publish_live'], ['none'], [null], [undefined]])('is false for %j', (type) => {
-    expect(isArchiveStepAction(type)).toBe(false);
+    expect(isRemoveStepAction(type)).toBe(false);
   });
 });
 
@@ -66,7 +62,7 @@ describe('getStepActionLabel', () => {
   it.each([
     ['publish_staging', 'Publish to staging'],
     ['publish_live', 'Publish to live'],
-    ['archive_package', 'Archive package']
+    ['remove_package', 'Remove package']
   ])('labels %s', (type, label) => {
     expect(getStepActionLabel(type, formatMessage)).toBe(label);
   });

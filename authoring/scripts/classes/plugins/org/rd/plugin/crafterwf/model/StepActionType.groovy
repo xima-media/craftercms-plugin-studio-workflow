@@ -16,14 +16,14 @@ class StepActionType {
     static final String PUBLISH_STAGING = 'publish_staging'
     /** Publishes the package's content to live. */
     static final String PUBLISH_LIVE = 'publish_live'
-    /** Archives the package. */
-    static final String ARCHIVE_PACKAGE = 'archive_package'
+    /** Removes the package with its dependent data from workflow and database. */
+    static final String REMOVE_PACKAGE = 'remove_package'
 
     private static final Set<String> ALL = [
         NONE,
         PUBLISH_STAGING,
         PUBLISH_LIVE,
-        ARCHIVE_PACKAGE
+        REMOVE_PACKAGE
     ] as Set
 
     /**
@@ -41,24 +41,24 @@ class StepActionType {
     }
 
     /**
-     * Tells whether the action publishes content, as opposed to archiving the package.
+     * Tells whether the action publishes content, as opposed to removing the package.
      *
      * @param actionType the raw action value, may be null.
      * @return true for {@link #PUBLISH_STAGING} and {@link #PUBLISH_LIVE}.
      */
     static boolean isPublishAction(String actionType) {
         def type = normalize(actionType)
-        return type != null && type != ARCHIVE_PACKAGE
+        return type != null && type != REMOVE_PACKAGE
     }
 
     /**
-     * Tells whether the action archives the package.
+     * Tells whether the action removes the package.
      *
      * @param actionType the raw action value, may be null.
-     * @return true only for {@link #ARCHIVE_PACKAGE}.
+     * @return true only for {@link #REMOVE_PACKAGE}.
      */
-    static boolean isArchiveAction(String actionType) {
-        return normalize(actionType) == ARCHIVE_PACKAGE
+    static boolean isRemoveAction(String actionType) {
+        return normalize(actionType) == REMOVE_PACKAGE
     }
 
     /**
@@ -81,7 +81,7 @@ class StepActionType {
         switch (actionType) {
             case PUBLISH_STAGING: return 'Publish to staging'
             case PUBLISH_LIVE: return 'Publish to live'
-            case ARCHIVE_PACKAGE: return 'Archive package'
+            case REMOVE_PACKAGE: return 'Remove package'
             default: return actionType ?: 'Step action'
         }
     }

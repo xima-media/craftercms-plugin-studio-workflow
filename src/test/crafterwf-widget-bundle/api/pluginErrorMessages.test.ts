@@ -20,6 +20,22 @@ describe('formatPluginApiError', () => {
     expect(formatPluginApiError(error, german.formatMessage)).toBe('Das Paket existiert nicht mehr.');
   });
 
+  it.each([
+    ['WORKFLOW_NOT_FOUND', { workflowId: 'w1' }, 'Der Workflow existiert nicht mehr.'],
+    [
+      'WORKFLOW_HAS_PACKAGES',
+      { packageCount: 2 },
+      'Der Workflow enthält noch 2 Pakete. Entfernen oder verschieben Sie die Pakete zuerst.'
+    ],
+    ['STEP_NOT_FOUND', { workflowStepId: 's1' }, 'Der Workflow-Schritt existiert nicht mehr. Laden Sie das Board neu.'],
+    ['ADD_PACKAGE_NOT_ALLOWED', { workflowStepId: 's1' }, 'In diesem Schritt können keine Pakete angelegt werden.']
+  ])('shows the German message for %s', (code, params, expected) => {
+    const german = createIntl({ locale: 'de', messages: de });
+    const error = { status: 404, code, params, requestId: 'r1' };
+
+    expect(formatPluginApiError(error, german.formatMessage)).toBe(expected);
+  });
+
   it.each([['SOMETHING_NEW'], ['INTERNAL_ERROR']])('shows the general message with the request ID for %s', (code) => {
     const error = { status: 409, code, params: {}, requestId: 'req-42' };
 

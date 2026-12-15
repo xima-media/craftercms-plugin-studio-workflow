@@ -36,7 +36,7 @@ import {
   getStepActionDescriptions,
   hasStepAction,
   hasPublishStepAction,
-  isArchiveStepAction,
+  isRemoveStepAction,
   SUCCESS_STEP_NONE
 } from '../../stepActions';
 import { hasConfiguredContentRule, hasConfiguredRoleRule } from '../../stepRules';
@@ -323,7 +323,7 @@ function buildEdges(
 
     const actionTarget = resolveSuccessTarget(step, steps);
     const actionLabel = getStepActionLabel(step.actionType, formatMessage);
-    if (!actionTarget || !actionLabel || isArchiveStepAction(step.actionType)) {
+    if (!actionTarget || !actionLabel || isRemoveStepAction(step.actionType)) {
       return;
     }
 

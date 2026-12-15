@@ -40,7 +40,7 @@ class WorkflowPackageAttachmentDao {
                 'FROM ' + db.table('wf_workflow_package_content_ref') + ' r ' +
                 'INNER JOIN ' + db.table('wf_workflow_package') + ' p ' +
                 'ON p.id = r.workflow_package_id AND p.site_id = r.site_id ' +
-                "WHERE r.site_id = ? AND r.content_path IN (${placeholders}) AND p.status = 'active' " +
+                "WHERE r.site_id = ? AND r.content_path IN (${placeholders}) " +
                 'ORDER BY p.modified_on DESC',
                 ([siteId] + pathVariants)
             ).collect { row ->

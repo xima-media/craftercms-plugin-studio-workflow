@@ -68,7 +68,7 @@ class AdminWorkflowApiSpec extends ApiSpecification {
         def workflowId = created.result.workflow.id
 
         when:
-        def response = api.get('admin/workflow/delete', [workflowId: workflowId])
+        def response = api.postJson('admin/workflow/delete', [workflowId: workflowId])
 
         then:
         response.success
@@ -78,20 +78,46 @@ class AdminWorkflowApiSpec extends ApiSpecification {
         cleanup:
         // The workflow is not a fixture, because cleanup would fail to delete it a second time.
         if (workflowId && api.get('admin/workflow/list').result.workflows*.id.contains(workflowId)) {
-            api.get('admin/workflow/delete', [workflowId: workflowId])
+            api.postJson('admin/workflow/delete', [workflowId: workflowId])
         }
     }
 
-    def 'a workflow with an active package cannot be deleted'() {
+    def 'a workflow that holds a package is answered with 409 WORKFLOW_HAS_PACKAGES'() {
         given:
-        fixtures.createPackage(workflow.stepIds.draft)
+        def holder = fixtures.createWorkflow([[key: 'draft']])
+        fixtures.createPackage(holder.stepIds.draft)
 
         when:
-        def response = api.get('admin/workflow/delete', [workflowId: workflow.id])
+        def response = api.postJson('admin/workflow/delete', [workflowId: holder.id])
 
         then:
-        !response.success
-        api.get('admin/workflow/list').result.workflows*.id.contains(workflow.id)
+        response.status == 409
+        response.error.code == 'WORKFLOW_HAS_PACKAGES'
+        response.error.params == [packageCount: 1]
+        api.get('admin/workflow/list').result.workflows*.id.contains(holder.id)
+    }
+
+    def 'deleting an unknown workflow is answered with 404 WORKFLOW_NOT_FOUND'() {
+        given:
+        def unknownId = '00000000-0000-0000-0000-000000000000'
+
+        when:
+        def response = api.postJson('admin/workflow/delete', [workflowId: unknownId])
+
+        then:
+        response.status == 404
+        response.error.code == 'WORKFLOW_NOT_FOUND'
+        response.error.params == [workflowId: unknownId]
+    }
+
+    def 'deleting a workflow without workflowId is answered with 400 MISSING_PARAMETER'() {
+        when:
+        def response = api.postJson('admin/workflow/delete', [:])
+
+        then:
+        response.status == 400
+        response.error.code == 'MISSING_PARAMETER'
+        response.error.params == [name: 'workflowId']
     }
 
     def 'the publishing targets name live and whether staging is enabled'() {

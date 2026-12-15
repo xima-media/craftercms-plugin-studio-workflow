@@ -61,7 +61,7 @@ class StudioApi {
     }
 
     /**
-     * Calls a plugin script with GET, which is also how the plugin's mutations are invoked.
+     * Calls a plugin script with GET, which is also how the mutations not yet on the endpoint contract are invoked.
      *
      * @param endpoint the script path below the plugin, without `.json`, e.g. `workflow/board`.
      * @param params the query parameters, null values are left out.
@@ -79,9 +79,21 @@ class StudioApi {
      * @return the response, also for an error status.
      */
     ApiResponse postJson(String endpoint, Map body) {
+        return postRaw(endpoint, JsonOutput.toJson(body))
+    }
+
+    /**
+     * Calls a plugin script with POST and a body sent as it is, declared as JSON, to check how a script treats a body
+     * that is no JSON object.
+     *
+     * @param endpoint the script path below the plugin, without `.json`.
+     * @param body the request body.
+     * @return the response, also for an error status.
+     */
+    ApiResponse postRaw(String endpoint, String body) {
         def request = HttpRequest.newBuilder(pluginUri(endpoint, [:]))
             .header('Content-Type', 'application/json')
-            .POST(HttpRequest.BodyPublishers.ofString(JsonOutput.toJson(body)))
+            .POST(HttpRequest.BodyPublishers.ofString(body))
         return send(request)
     }
 

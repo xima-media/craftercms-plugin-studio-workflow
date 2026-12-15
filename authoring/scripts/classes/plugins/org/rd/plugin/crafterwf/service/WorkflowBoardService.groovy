@@ -8,7 +8,7 @@ import plugins.org.rd.plugin.crafterwf.util.StepRuleJson
 import plugins.org.rd.plugin.crafterwf.util.WorkflowDefinitionSupport
 
 /**
- * Assembles the board of a workflow: its steps with the active packages in each, as the board UI renders them.
+ * Assembles the board of a workflow: its steps with the packages in each, as the board UI renders them.
  *
  * @author Russ Danner
  * @author XIMA MEDIA GmbH
@@ -42,7 +42,7 @@ class WorkflowBoardService {
         }
         def resolvedWorkflowId = definition.id as String
         def steps = WorkflowDefinitionSupport.sortedSteps(definition)
-        def packages = packageDao.findActiveByWorkflow(siteId, resolvedWorkflowId)
+        def packages = packageDao.findByWorkflow(siteId, resolvedWorkflowId)
         def userGroups = username && siteGroupSupport ? siteGroupSupport.getUserGroupNames(username, siteId) : []
 
         def packagesByStep = packages.groupBy { it.workflow_step_id?.toString() }

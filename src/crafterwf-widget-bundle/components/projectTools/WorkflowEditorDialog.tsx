@@ -49,12 +49,12 @@ import { normalizeStepColorId, STEP_COLOR_SWATCHES } from '../../colors';
 import ColorSwatchPicker from '../ColorSwatchPicker';
 import { STEP_NAME_MAX_LENGTH, WORKFLOW_NAME_MAX_LENGTH } from '../../consts';
 import {
-  ARCHIVE_ACTION_OPTIONS,
-  isArchiveStepAction,
+  isRemoveStepAction,
   normalizeStepActionType,
   PUBLISH_ACTION_OPTIONS,
-  STEP_ACTION_ARCHIVE_PACKAGE,
+  REMOVE_ACTION_OPTIONS,
   STEP_ACTION_NONE,
+  STEP_ACTION_REMOVE_PACKAGE,
   SUCCESS_STEP_NONE,
   StepActionType
 } from '../../stepActions';
@@ -182,10 +182,9 @@ const messages = defineMessages({
     id: 'org.rd.plugin.crafterwf.workflowEditorDialog.otherActionsLegend',
     defaultMessage: 'Other automated actions'
   },
-  archiveActionHint: {
-    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.archiveActionHint',
-    defaultMessage:
-      'Archiving removes the package from the board. It is no longer in the workflow — no success step is used.'
+  removeActionHint: {
+    id: 'org.rd.plugin.crafterwf.workflowEditorDialog.removeActionHint',
+    defaultMessage: 'Removing deletes the package permanently from the workflow. No success step is used.'
   },
   successStep: {
     id: 'org.rd.plugin.crafterwf.workflowEditorDialog.successStep',
@@ -439,7 +438,7 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
     if (actionType === STEP_ACTION_NONE) {
       patch.actionSuccessStepClientKey = undefined;
       patch.actionSuccessStepId = undefined;
-    } else if (actionType === STEP_ACTION_ARCHIVE_PACKAGE) {
+    } else if (actionType === STEP_ACTION_REMOVE_PACKAGE) {
       patch.actionSuccessStepClientKey = undefined;
       patch.actionSuccessStepId = undefined;
     } else {
@@ -728,7 +727,7 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
                         {formatMessage(messages.otherActionsLegend)}
                       </FormLabel>
                       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, pl: 0.5, pt: 0.25 }}>
-                        {ARCHIVE_ACTION_OPTIONS.map((option) => (
+                        {REMOVE_ACTION_OPTIONS.map((option) => (
                           <FormControlLabel
                             key={option.value}
                             value={option.value}
@@ -741,9 +740,9 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
                     </FormControl>
                   </RadioGroup>
 
-                  {isArchiveStepAction(selectedStep.actionType) ? (
+                  {isRemoveStepAction(selectedStep.actionType) ? (
                     <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 420 }}>
-                      {formatMessage(messages.archiveActionHint)}
+                      {formatMessage(messages.removeActionHint)}
                     </Typography>
                   ) : (
                     <FormControl

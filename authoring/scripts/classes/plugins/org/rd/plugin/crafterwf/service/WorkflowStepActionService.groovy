@@ -12,7 +12,7 @@ import plugins.org.rd.plugin.crafterwf.model.StepActionType
 import java.time.ZonedDateTime
 
 /**
- * Runs the publish or archive action of a workflow step when a package enters it, moves the package on to the success
+ * Runs the publish or remove action of a workflow step when a package enters it, moves the package on to the success
  * step afterwards and reverts it to the previous step when the action fails.
  *
  * @author Russ Danner
@@ -65,8 +65,8 @@ class WorkflowStepActionService {
 
         def actionLabel = StepActionType.displayLabel(actionType)
 
-        if (StepActionType.isArchiveAction(actionType)) {
-            return executeArchiveAction(siteId, workflowPackageId, userId, username, pkg, step, previousStepId, actionLabel)
+        if (StepActionType.isRemoveAction(actionType)) {
+            return executeRemoveAction(siteId, workflowPackageId, userId, username, pkg, step, previousStepId, actionLabel)
         }
 
         def environments = PublishingEnvironmentSupport.resolvePublishingEnvironments(applicationContext, siteId)
@@ -151,56 +151,75 @@ class WorkflowStepActionService {
                 workflowStepId    : moveResult.workflowStepId
             ]
         }
-        return [stepActionFailed: false, stepActionSucceeded: true]
+        // A remove step as success step has deleted the package, the caller must not read it back.
+        return [stepActionFailed: false, stepActionSucceeded: true] + (moveResult.removed ? [removed: true] : [:])
     }
 
-    private Map executeArchiveAction(String siteId, String workflowPackageId, Long userId, String username,
-                                     Map pkg, Map step, String previousStepId, String actionLabel) {
-        if ((pkg.status as String) == 'archived') {
-            return [stepActionFailed: false, stepActionSucceeded: true, archived: true]
-        }
+    /**
+     * Removes the package that entered a remove step and reverts it to the previous step when the removal fails, which
+     * leaves the package complete because the removal runs in one transaction.
+     *
+     * @param siteId the site the package belongs to.
+     * @param workflowPackageId the package to remove.
+     * @param userId the acting user.
+     * @param username the acting user's name for the audit log.
+     * @param pkg the package row as it entered the step.
+     * @param step the entered step, its name goes into the audit note.
+     * @param previousStepId the step to revert to on failure, may be null.
+     * @param actionLabel the label of the action for failure messages.
+     * @return `removed` true on success, otherwise the result of the revert with `stepActionFailed`.
+     */
+    private Map executeRemoveAction(String siteId, String workflowPackageId, Long userId, String username,
+                                    Map pkg, Map step, String previousStepId, String actionLabel) {
         try {
-            packageService.archivePackage(siteId, workflowPackageId, userId, username)
-            logger.info(
-                '[crafterwf] Archived package {} automatically in step "{}" (site={})',
-                workflowPackageId, step.name, siteId
-            )
-            return [stepActionFailed: false, stepActionSucceeded: true, archived: true]
+            packageService.removePackage(siteId, workflowPackageId, userId, username, step.name as String)
+            logger.info('[crafterwf] Removed a package automatically in step "{}" (site={})', step.name, siteId)
+            return [stepActionFailed: false, stepActionSucceeded: true, removed: true]
         } catch (Exception e) {
-            logger.warn(
-                '[crafterwf] Archive step action failed for package {} on step {}: {}',
-                workflowPackageId, step.name, e.message, e
-            )
+            logger.warn('[crafterwf] Remove step action failed on step "{}" (site={})', step.name, siteId, e)
             return failAndRevert(
                 siteId, workflowPackageId, userId, username, previousStepId, pkg, step, actionLabel,
-                e.message ?: 'Archive package failed unexpectedly.'
+                e.message ?: 'Removing the package failed unexpectedly.'
             )
         }
     }
 
+    /**
+     * Records a failed step action and moves the package back to the step it came from, if it came from another one.
+     *
+     * @param siteId the site the package belongs to.
+     * @param workflowPackageId the package whose action failed.
+     * @param userId the acting user.
+     * @param username the acting user's name for the audit log.
+     * @param previousStepId the step to move back to, null or the current step to leave the package where it is.
+     * @param pkg the package row as it entered the step.
+     * @param step the step whose action failed.
+     * @param actionLabel the label of the action for the audit note.
+     * @param reason the failure text, extended by the revert when there is one.
+     * @param recordFailureAudit false to skip the failure entry when the caller has written one already.
+     * @return `stepActionFailed` true with the message, whether the package was reverted and its resulting step.
+     */
     private Map failAndRevert(String siteId, String workflowPackageId, Long userId, String username,
                               String previousStepId, Map pkg, Map step, String actionLabel, String reason,
                               boolean recordFailureAudit = true) {
         def currentStepId = pkg.workflow_step_id as String
-        def reverted = false
-        def resultingStepId = currentStepId
-
-        if (recordFailureAudit) {
-            recordStepActionAudit(
-                siteId, userId, username, workflowPackageId, pkg.title as String, step.name as String,
-                actionLabel, 0, false, reason
-            )
-        }
-
-        if (previousStepId?.trim() && previousStepId != currentStepId) {
-            packageService.movePackage(siteId, workflowPackageId, previousStepId, 0, userId, username, false, false)
-            reverted = true
-            resultingStepId = previousStepId
-        }
-
+        def reverted = previousStepId?.trim() && previousStepId != currentStepId
+        def resultingStepId = reverted ? previousStepId : currentStepId
         def message = reverted
             ? "${reason} The package was moved back to the previous step."
             : reason
+
+        // The revert gets no audit entry of its own, the failure entry names it.
+        if (recordFailureAudit) {
+            recordStepActionAudit(
+                siteId, userId, username, workflowPackageId, pkg.title as String, step.name as String,
+                actionLabel, 0, false, message as String
+            )
+        }
+
+        if (reverted) {
+            packageService.movePackage(siteId, workflowPackageId, previousStepId, 0, userId, username, false, false)
+        }
 
         return [
             stepActionFailed: true,

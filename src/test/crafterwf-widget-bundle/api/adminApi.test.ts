@@ -1,6 +1,24 @@
-import { describe, expect, it } from 'vitest';
+import { firstValueFrom, of } from 'rxjs';
+import { describe, expect, it, vi } from 'vitest';
 
-import { normalizeFlowViewport } from '../../../crafterwf-widget-bundle/api/adminApi';
+const ajax = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), postJSON: vi.fn() }));
+vi.mock('@craftercms/studio-ui/utils/ajax', () => ajax);
+
+import { deleteWorkflow, normalizeFlowViewport } from '../../../crafterwf-widget-bundle/api/adminApi';
+import { PLUGIN_SERVICE_BASE } from '../../../crafterwf-widget-bundle/api/pluginApi';
+
+describe('deleteWorkflow', () => {
+  it('posts the workflow ID as JSON with the site in the query', async () => {
+    ajax.postJSON.mockReturnValue(of({ response: { result: { deleted: true, workflowId: 'w1' } } }));
+
+    const result = await firstValueFrom(deleteWorkflow('site', 'w1'));
+
+    expect(result).toEqual({ deleted: true, workflowId: 'w1' });
+    expect(ajax.postJSON).toHaveBeenCalledWith(`${PLUGIN_SERVICE_BASE}/admin/workflow/delete.json?siteId=site`, {
+      workflowId: 'w1'
+    });
+  });
+});
 
 describe('normalizeFlowViewport', () => {
   it('keeps a valid viewport', () => {

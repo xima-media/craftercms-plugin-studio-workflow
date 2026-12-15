@@ -23,7 +23,7 @@ class WorkflowDefinitionSupportSpec extends Specification {
         where:
         actionType                || expected
         ' publish_live '          || 'publish_live'
-        'archive_package'         || 'archive_package'
+        'remove_package'          || 'remove_package'
         'none'                    || null
         'request_publish_live'    || null
         null                      || null
@@ -69,7 +69,7 @@ class WorkflowDefinitionSupportSpec extends Specification {
         given:
         def definition = [steps: [
             [id: 'live', position: 3, actionType: 'publish_live'],
-            [id: 'archive', position: 4, actionType: 'archive_package'],
+            [id: 'remove', position: 4, actionType: 'remove_package'],
             [id: 'draft', position: 1],
             [id: 'staging', position: 2, actionType: 'publish_staging'],
             [id: 'legacy', position: 5, actionType: 'request_publish_live']

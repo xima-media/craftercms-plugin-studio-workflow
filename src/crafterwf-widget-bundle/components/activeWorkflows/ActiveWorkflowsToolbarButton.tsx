@@ -36,6 +36,8 @@ import {
 } from '../../utils/activeWorkflows';
 import { usePreviewContentPath } from '../../utils/studioPreview';
 import { showStudioErrorSnack } from '../../utils/showStudioErrorSnack';
+import { isPluginApiError } from '../../api/pluginApi';
+import { formatPluginApiError } from '../../api/pluginErrorMessages';
 import { parseDate } from '../../utils/dateTimeFormatting';
 import { ToolbarIconBadge } from '../../utils/toolbarBadge';
 
@@ -177,7 +179,9 @@ export function ActiveWorkflowsToolbarButton(props: Record<string, unknown>) {
       await startWorkflowPackageForContent(dispatch, siteId, contentPath, workflow);
     } catch (e) {
       console.error(e);
-      showStudioErrorSnack(formatMessage(messages.startWorkflowFailed));
+      showStudioErrorSnack(
+        isPluginApiError(e) ? formatPluginApiError(e, formatMessage) : formatMessage(messages.startWorkflowFailed)
+      );
     } finally {
       setStarting(false);
     }

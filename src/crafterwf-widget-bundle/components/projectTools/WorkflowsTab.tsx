@@ -25,6 +25,7 @@ import { defineMessages, useIntl } from 'react-intl';
 
 import { ApiResponse, ApiResponseErrorState } from '@craftercms/studio-ui';
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
+import ConfirmDialog from '@craftercms/studio-ui/components/ConfirmDialog';
 import {
   createWorkflow,
   deleteWorkflow,
@@ -34,8 +35,10 @@ import {
   WorkflowSummary
 } from '../../api/adminApi';
 import WorkflowEditorDialog from './WorkflowEditorDialog';
-import { showStudioErrorSnack, showStudioSuccessSnack } from '../../utils/showStudioErrorSnack';
+import { showStudioSuccessSnack } from '../../utils/showStudioErrorSnack';
 import { commonMessages } from '../../i18n/commonMessages';
+import { PluginApiError } from '../../api/pluginApi';
+import { formatPluginApiError } from '../../api/pluginErrorMessages';
 
 const messages = defineMessages({
   loadFailedList: {
@@ -56,15 +59,21 @@ const messages = defineMessages({
   },
   deleteBlocked: {
     id: 'org.rd.plugin.crafterwf.workflowsTab.deleteBlocked',
-    defaultMessage: 'This workflow has active packages. Archive or move packages before deleting the workflow.'
+    defaultMessage:
+      'This workflow still holds {packageCount, plural, one {# package} other {# packages}}. ' +
+      'Remove or move the packages before deleting the workflow.'
+  },
+  deleteFailedTitle: {
+    id: 'org.rd.plugin.crafterwf.workflowsTab.deleteFailedTitle',
+    defaultMessage: 'Workflow cannot be deleted'
   },
   confirmDelete: {
     id: 'org.rd.plugin.crafterwf.workflowsTab.confirmDelete',
     defaultMessage: 'Delete workflow "{name}"?'
   },
-  deleteFailed: {
-    id: 'org.rd.plugin.crafterwf.workflowsTab.deleteFailed',
-    defaultMessage: 'Unable to delete workflow.'
+  confirmDeleteBody: {
+    id: 'org.rd.plugin.crafterwf.workflowsTab.confirmDeleteBody',
+    defaultMessage: 'The workflow definition is deleted for good.'
   },
   schemaMissing: {
     id: 'org.rd.plugin.crafterwf.workflowsTab.schemaMissing',
@@ -148,6 +157,8 @@ const WorkflowsTab = ({ schemaReady }: WorkflowsTabProps) => {
   const [editorOpen, setEditorOpen] = useState(false);
   const [editorLoading, setEditorLoading] = useState(false);
   const [editorDetail, setEditorDetail] = useState<WorkflowDetail | null>(null);
+  const [deleteCandidate, setDeleteCandidate] = useState<WorkflowSummary | null>(null);
+  const [deleteFailure, setDeleteFailure] = useState<string | null>(null);
 
   const loadWorkflows = useCallback(() => {
     if (!schemaReady || !siteId) {
@@ -212,17 +223,23 @@ const WorkflowsTab = ({ schemaReady }: WorkflowsTabProps) => {
 
   const handleDelete = (workflow: WorkflowSummary) => {
     if (workflow.packageCount > 0) {
-      showStudioErrorSnack(formatMessage(messages.deleteBlocked));
+      setDeleteFailure(formatMessage(messages.deleteBlocked, { packageCount: workflow.packageCount }));
       return;
     }
-    if (!window.confirm(formatMessage(messages.confirmDelete, { name: workflow.name }))) {
+    setDeleteCandidate(workflow);
+  };
+
+  const handleDeleteConfirmed = () => {
+    const workflow = deleteCandidate;
+    setDeleteCandidate(null);
+    if (!workflow) {
       return;
     }
     deleteWorkflow(siteId, workflow.id).subscribe({
       next: () => loadWorkflows(),
-      error(e) {
-        console.error(e);
-        setError(e.response?.response ?? ({ code: '?', message: formatMessage(messages.deleteFailed) } as ApiResponse));
+      error(e: PluginApiError) {
+        setDeleteFailure(formatPluginApiError(e, formatMessage));
+        loadWorkflows();
       }
     });
   };
@@ -305,7 +322,6 @@ const WorkflowsTab = ({ schemaReady }: WorkflowsTabProps) => {
                           size="small"
                           onClick={() => handleDelete(workflow)}
                           aria-label={formatMessage(commonMessages.delete)}
-                          disabled={workflow.packageCount > 0}
                         >
                           <DeleteOutlineRoundedIcon fontSize="small" />
                         </IconButton>
@@ -318,6 +334,23 @@ const WorkflowsTab = ({ schemaReady }: WorkflowsTabProps) => {
           </Table>
         </TableContainer>
       )}
+
+      <ConfirmDialog
+        open={deleteCandidate !== null}
+        title={formatMessage(messages.confirmDelete, { name: deleteCandidate?.name ?? '' })}
+        body={formatMessage(messages.confirmDeleteBody)}
+        okButtonText={formatMessage(commonMessages.delete)}
+        onOk={handleDeleteConfirmed}
+        onCancel={() => setDeleteCandidate(null)}
+      />
+
+      <ConfirmDialog
+        open={deleteFailure !== null}
+        title={formatMessage(messages.deleteFailedTitle)}
+        body={deleteFailure}
+        okButtonText={formatMessage(commonMessages.close)}
+        onOk={() => setDeleteFailure(null)}
+      />
 
       {editorDetail && (
         <WorkflowEditorDialog

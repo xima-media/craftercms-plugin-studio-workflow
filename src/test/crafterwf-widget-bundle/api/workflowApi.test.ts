@@ -1,16 +1,22 @@
 import { createIntl } from 'react-intl';
-import { describe, expect, it } from 'vitest';
+import { firstValueFrom, of } from 'rxjs';
+import { describe, expect, it, vi } from 'vitest';
 
+const ajax = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), postJSON: vi.fn() }));
+vi.mock('@craftercms/studio-ui/utils/ajax', () => ajax);
+
+import { PLUGIN_SERVICE_BASE } from '../../../crafterwf-widget-bundle/api/pluginApi';
 import {
   BoardApiResponse,
   BoardView,
-  extractPackageActionResult,
-  getPackageActionFailureMessage,
+  createPackage,
   getStepActionFailureMessage,
   isListDropAllowedForDraggedPackage,
   isListMoveBlockedForPackage,
   isTransitionMoveAllowed,
-  mapBoardResponse
+  mapBoardResponse,
+  movePackage,
+  removePackage
 } from '../../../crafterwf-widget-bundle/api/workflowApi';
 
 const { formatMessage } = createIntl({ locale: 'en' });
@@ -156,7 +162,6 @@ describe('mapBoardResponse', () => {
             description: 'All pages',
             position: 0,
             coverColor: 'red',
-            status: 'active',
             createdByUsername: 'author',
             attachmentCount: 2,
             commentCount: 3,
@@ -170,9 +175,7 @@ describe('mapBoardResponse', () => {
         id: 's2',
         name: 'Review',
         position: 1,
-        workflowPackages: [
-          { id: 'p2', title: 'Bare', position: 0, status: 'active', attachmentCount: 0, commentCount: 0 }
-        ]
+        workflowPackages: [{ id: 'p2', title: 'Bare', position: 0, attachmentCount: 0, commentCount: 0 }]
       }
     ]
   };
@@ -240,42 +243,6 @@ describe('mapBoardResponse', () => {
   });
 });
 
-describe('extractPackageActionResult', () => {
-  it('returns undefined without a response body', () => {
-    expect(extractPackageActionResult(undefined)).toBeUndefined();
-    expect(extractPackageActionResult({})).toBeUndefined();
-    expect(extractPackageActionResult({ response: 'text' })).toBeUndefined();
-  });
-
-  it('returns the result of the body', () => {
-    expect(extractPackageActionResult({ response: { result: { workflowStepId: 's2' } } })).toEqual({
-      workflowStepId: 's2'
-    });
-  });
-
-  it('returns the result of a doubly wrapped body', () => {
-    expect(extractPackageActionResult({ response: { response: { result: { workflowStepId: 's2' } } } })).toEqual({
-      workflowStepId: 's2'
-    });
-  });
-
-  it('returns the body itself without a result', () => {
-    expect(extractPackageActionResult({ response: { workflowStepId: 's2' } })).toEqual({ workflowStepId: 's2' });
-  });
-
-  it('prefers a nested step action result anywhere in the body', () => {
-    const stepAction = { stepActionFailed: true, stepActionMessage: 'Publishing failed' };
-    expect(extractPackageActionResult({ response: { result: { package: { id: 'p1' }, stepAction } } })).toBe(
-      stepAction
-    );
-  });
-
-  it('recognizes snake_case step action results', () => {
-    const stepAction = { step_action_status: 'failed' };
-    expect(extractPackageActionResult({ response: { result: { nested: stepAction } } })).toBe(stepAction);
-  });
-});
-
 describe('getStepActionFailureMessage', () => {
   it('returns null without a result', () => {
     expect(getStepActionFailureMessage(undefined, formatMessage)).toBeNull();
@@ -313,33 +280,43 @@ describe('getStepActionFailureMessage', () => {
   });
 });
 
-describe('getPackageActionFailureMessage', () => {
-  it('returns null for a successful response', () => {
-    expect(
-      getPackageActionFailureMessage({ response: { result: { workflowStepId: 's2' } } }, formatMessage)
-    ).toBeNull();
+describe('package calls', () => {
+  const envelope = (result: unknown) => of({ response: { result } });
+  const url = (path: string) => `${PLUGIN_SERVICE_BASE}/${path}.json?siteId=site`;
+
+  it('creates a package with a JSON body and returns the plain result', async () => {
+    ajax.postJSON.mockReturnValue(envelope({ id: 'p1', workflowStepId: 's1' }));
+
+    const result = await firstValueFrom(createPackage('site', 's1', 'Spring', '', 'blue'));
+
+    expect(result).toEqual({ id: 'p1', workflowStepId: 's1' });
+    expect(ajax.postJSON).toHaveBeenCalledWith(url('workflow-package/create'), {
+      workflowStepId: 's1',
+      title: 'Spring',
+      description: '',
+      coverColor: 'blue'
+    });
   });
 
-  it('returns the message of the first failing nested result', () => {
-    const response = {
-      response: { result: { first: { stepActionFailed: false }, second: { userMessage: 'Publishing failed' } } }
-    };
-    expect(getPackageActionFailureMessage(response, formatMessage)).toBe('Publishing failed');
+  it('moves a package with a JSON body', async () => {
+    ajax.postJSON.mockReturnValue(envelope({ id: 'p1', removed: true, stepActionFailed: false }));
+
+    const result = await firstValueFrom(movePackage('site', 'p1', 's2', 3));
+
+    expect(result.removed).toBe(true);
+    expect(ajax.postJSON).toHaveBeenCalledWith(url('workflow-package/move'), {
+      workflowPackageId: 'p1',
+      workflowStepId: 's2',
+      index: 3
+    });
   });
 
-  it('falls back to the plain result, for a revert with text', () => {
-    expect(
-      getPackageActionFailureMessage({ response: { result: { reverted: true, message: 'Moved back' } } }, formatMessage)
-    ).toBe('Moved back');
-  });
+  it('removes a package with a JSON body', async () => {
+    ajax.postJSON.mockReturnValue(envelope({ removed: true, workflowPackageId: 'p1' }));
 
-  it('returns the generic text for a failure without text', () => {
-    expect(getPackageActionFailureMessage({ response: { result: { stepActionFailed: 'true' } } }, formatMessage)).toBe(
-      STEP_ACTION_FAILED
-    );
-  });
+    const result = await firstValueFrom(removePackage('site', 'p1'));
 
-  it('returns null without a response body', () => {
-    expect(getPackageActionFailureMessage(undefined, formatMessage)).toBeNull();
+    expect(result).toEqual({ removed: true, workflowPackageId: 'p1' });
+    expect(ajax.postJSON).toHaveBeenCalledWith(url('workflow-package/remove'), { workflowPackageId: 'p1' });
   });
 });

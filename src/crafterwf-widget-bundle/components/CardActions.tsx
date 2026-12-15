@@ -23,10 +23,14 @@ import { fetchSandboxItem } from '@craftercms/studio-ui/services/content';
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
 import { dispatchDOMEvent, batchActions } from '@craftercms/studio-ui/state/actions/misc';
 import { createCustomDocumentEventListener } from '@craftercms/studio-ui/utils/dom';
+import ConfirmDialog from '@craftercms/studio-ui/components/ConfirmDialog';
 
 import CardRecord from '../types/CardRecord';
 import CardDetailsRecord from '../types/CardDetailsRecord';
-import { attachContent, archivePackage } from '../api/workflowApi';
+import { attachContent, removePackage } from '../api/workflowApi';
+import { PluginApiError } from '../api/pluginApi';
+import { formatPluginApiError } from '../api/pluginErrorMessages';
+import { showStudioErrorSnack } from '../utils/showStudioErrorSnack';
 import { isValidContentPath, resolveAttachmentLabel, resolveSandboxItemPath } from '../utils/attachmentUtils';
 import { notifyWorkflowsUpdated } from '../utils/activeWorkflows';
 import ContentSearchAttachDialog from './ContentSearchAttachDialog';
@@ -66,14 +70,22 @@ const messages = defineMessages({
     id: 'org.rd.plugin.crafterwf.cardActions.existingContent',
     defaultMessage: 'Existing Content'
   },
-  archivePackage: {
-    id: 'org.rd.plugin.crafterwf.cardActions.archivePackage',
-    defaultMessage: 'Archive Package'
+  removePackage: {
+    id: 'org.rd.plugin.crafterwf.cardActions.removePackage',
+    defaultMessage: 'Remove package'
+  },
+  confirmRemovePackage: {
+    id: 'org.rd.plugin.crafterwf.cardActions.confirmRemovePackage',
+    defaultMessage: 'Remove package "{name}"?'
+  },
+  confirmRemovePackageBody: {
+    id: 'org.rd.plugin.crafterwf.cardActions.confirmRemovePackageBody',
+    defaultMessage: 'The package is deleted for good together with its comments and cannot be restored.'
   }
 });
 
 /**
- * Action menu of a package, offering to add new or existing content and to archive the package.
+ * Action menu of a package, offering to add new or existing content and to remove the package after a confirmation.
  *
  * @param props see {@link CardActionsProps}.
  *
@@ -96,6 +108,7 @@ const CardActions = ({
 
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
   const [contentSearchOpen, setContentSearchOpen] = React.useState(false);
+  const [removeConfirmOpen, setRemoveConfirmOpen] = React.useState(false);
   const open = Boolean(anchorEl);
 
   const attachedContentPathsKey = (cardDetails?.attachedContentItems ?? [])
@@ -241,17 +254,28 @@ const CardActions = ({
     setAnchorEl(event.currentTarget);
   };
 
-  const handleArchivePackage = () => {
-    archivePackage(siteId, card.id).subscribe({
+  const handleRemovePackage = () => {
+    handleCardActionsClose();
+    onNestedDialogChange?.(true);
+    setRemoveConfirmOpen(true);
+  };
+
+  const closeRemoveConfirm = () => {
+    setRemoveConfirmOpen(false);
+    notifyNestedDialogClosed();
+  };
+
+  const handleRemoveConfirmed = () => {
+    closeRemoveConfirm();
+    removePackage(siteId, card.id).subscribe({
       next: () => {
         notifyWorkflowsUpdated();
         onPackageChanged?.();
       },
-      error(e) {
-        console.error(e);
+      error(e: PluginApiError) {
+        showStudioErrorSnack(formatPluginApiError(e, formatMessage));
       }
     });
-    handleCardActionsClose();
   };
 
   const menuId = variant === 'button' ? 'package-actions-menu-dialog' : 'long-menu';
@@ -315,10 +339,18 @@ const CardActions = ({
           <Typography>{formatMessage(messages.existingContent)}</Typography>
         </MenuItem>
         <Divider />
-        <MenuItem key="archivePackage" onClick={handleArchivePackage}>
-          <Typography>{formatMessage(messages.archivePackage)}</Typography>
+        <MenuItem key="removePackage" onClick={handleRemovePackage}>
+          <Typography>{formatMessage(messages.removePackage)}</Typography>
         </MenuItem>
       </Menu>
+      <ConfirmDialog
+        open={removeConfirmOpen}
+        title={formatMessage(messages.confirmRemovePackage, { name: card.name })}
+        body={formatMessage(messages.confirmRemovePackageBody)}
+        okButtonText={formatMessage(messages.removePackage)}
+        onOk={handleRemoveConfirmed}
+        onCancel={closeRemoveConfirm}
+      />
       <ContentSearchAttachDialog
         open={contentSearchOpen}
         onClose={closeContentSearch}

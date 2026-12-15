@@ -24,7 +24,7 @@ class WorkflowBypassService {
     }
 
     /**
-     * Checks whether a Studio action on the given content bypasses the workflow of any active package holding it.
+     * Checks whether a Studio action on the given content bypasses the workflow of any package holding it.
      *
      * @param siteId the site of the content.
      * @param contentPaths the sandbox paths the Studio dialog acts on.

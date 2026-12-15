@@ -5,6 +5,7 @@ const ajax = vi.hoisted(() => ({ get: vi.fn(), postJSON: vi.fn() }));
 vi.mock('@craftercms/studio-ui/utils/ajax', () => ajax);
 
 import {
+  isPluginApiError,
   PLUGIN_SERVICE_BASE,
   pluginApiGet,
   pluginApiPost,
@@ -111,4 +112,17 @@ describe('pluginApiPost', () => {
       requestId: null
     });
   });
+});
+
+describe('isPluginApiError', () => {
+  it('is true for the failure of a plugin endpoint', () => {
+    expect(isPluginApiError({ status: 409, code: 'ADD_PACKAGE_NOT_ALLOWED', params: {} })).toBe(true);
+  });
+
+  it.each([[new Error('client')], [{ code: 'X' }], [{ status: 500 }], [null], [undefined], ['text']])(
+    'is false for %j',
+    (error) => {
+      expect(isPluginApiError(error)).toBe(false);
+    }
+  );
 });

@@ -15,7 +15,7 @@ class SchemaMigrator {
 
     private static final Logger logger = LoggerFactory.getLogger(SchemaMigrator)
     private static final String LOCK_NAME = 'crafter_workflow_schema_migrate'
-    private static final int LATEST_SCHEMA_VERSION = 20
+    private static final int LATEST_SCHEMA_VERSION = 21
 
     private final WorkflowDb db
 
@@ -187,6 +187,12 @@ class SchemaMigrator {
                     applyV020(sql)
                     recordVersion(sql, 20, 'Remove workflow bypass records')
                 }
+                if (currentVersion(sql) < 21 || !packageStatusRemoved(sql)) {
+                    applyV021(sql)
+                }
+                if (currentVersion(sql) < 21) {
+                    recordVersion(sql, 21, 'Remove archived packages and package status')
+                }
             } finally {
                 sql.execute('SELECT RELEASE_LOCK(?)', [LOCK_NAME])
             }
@@ -224,6 +230,9 @@ class SchemaMigrator {
                 return false
             }
             if (!legacyWorkflowTablesRemoved(sql)) {
+                return false
+            }
+            if (!packageStatusRemoved(sql)) {
                 return false
             }
             if (!auditTableReady(sql)) {
@@ -303,6 +312,12 @@ class SchemaMigrator {
                     } catch (Exception ignored) {
                         legacyWorkflowTablesGone = false
                     }
+                    def packageStatusGone = false
+                    try {
+                        packageStatusGone = packageStatusRemoved(sql)
+                    } catch (Exception ignored) {
+                        packageStatusGone = false
+                    }
                     def auditReady = false
                     try {
                         auditReady = auditTableReady(sql)
@@ -336,7 +351,8 @@ class SchemaMigrator {
                     return [
                         installed  : version >= LATEST_SCHEMA_VERSION && commentTableReady && archiveColumnsReady &&
                             notificationReady && tasksRemoved && packageLinksRemoved && legacyWorkflowTablesGone &&
-                            auditReady && packageDueOnReady && contentTypeReady && packageCreatorReady && contentRefPathReady,
+                            packageStatusGone && auditReady && packageDueOnReady && contentTypeReady && packageCreatorReady &&
+                            contentRefPathReady,
                         schemaName : db.schemaName,
                         version    : version
                     ]
@@ -919,6 +935,71 @@ class SchemaMigrator {
         // Bypass notifications have no type of their own, only the title prefix they were created with marks them.
         sql.execute('DELETE FROM ' + db.table('wf_notification') + " WHERE title LIKE 'Workflow bypass:%'")
         logger.info('Applied crafter-workflow schema migration V020 to `{}`', db.schemaName)
+    }
+
+    /**
+     * Deletes the archived packages with their notifications, comments and content references, keeping their audit
+     * entries, and then drops the package status, each step guarded so a run that stopped halfway can be repeated.
+     *
+     * @param sql open connection of the running migration.
+     */
+    private void applyV021(sql) {
+        def table = db.table('wf_workflow_package')
+        if (columnExists(sql, 'wf_workflow_package', 'status')) {
+            def archivedIds = 'SELECT id FROM ' + table + " WHERE status = 'archived'"
+            sql.execute('DELETE FROM ' + db.table('wf_notification') +
+                " WHERE target_type = 'workflow_package' AND target_id IN (" + archivedIds + ')')
+            sql.execute('DELETE FROM ' + db.table('wf_comment') +
+                " WHERE target_type = 'workflow_package' AND target_id IN (" + archivedIds + ')')
+            sql.execute('DELETE FROM ' + db.table('wf_workflow_package_content_ref') +
+                ' WHERE workflow_package_id IN (' + archivedIds + ')')
+            sql.execute('DELETE FROM ' + table + " WHERE status = 'archived'")
+        }
+        if (indexExists(sql, 'wf_workflow_package', 'idx_workflow_package_workflow_status')) {
+            sql.execute('DROP INDEX idx_workflow_package_workflow_status ON ' + table)
+        }
+        if (indexExists(sql, 'wf_workflow_package', 'idx_workflow_package_due') && dueIndexHoldsStatus(sql)) {
+            sql.execute('DROP INDEX idx_workflow_package_due ON ' + table)
+        }
+        if (columnExists(sql, 'wf_workflow_package', 'status')) {
+            sql.execute('ALTER TABLE ' + table + ' DROP COLUMN status')
+        }
+        if (columnExists(sql, 'wf_workflow_package', 'closed_on')) {
+            sql.execute('ALTER TABLE ' + table + ' DROP COLUMN closed_on')
+        }
+        if (!indexExists(sql, 'wf_workflow_package', 'idx_workflow_package_workflow')) {
+            sql.execute('CREATE INDEX idx_workflow_package_workflow ON ' + table + ' (workflow_id)')
+        }
+        if (!indexExists(sql, 'wf_workflow_package', 'idx_workflow_package_due')) {
+            sql.execute('CREATE INDEX idx_workflow_package_due ON ' + table + ' (site_id, due_on)')
+        }
+        logger.info('Applied crafter-workflow schema migration V021 to `{}`', db.schemaName)
+    }
+
+    /**
+     * Tells whether the due date index still contains the status column it was created with in V010.
+     *
+     * @param sql open connection of the running migration.
+     * @return true when {@code idx_workflow_package_due} includes {@code status}.
+     */
+    private boolean dueIndexHoldsStatus(sql) {
+        def row = sql.firstRow(
+            'SELECT COUNT(*) AS c FROM information_schema.statistics ' +
+            'WHERE LOWER(table_schema) = LOWER(?) AND LOWER(table_name) = LOWER(?) AND LOWER(index_name) = LOWER(?) ' +
+            'AND LOWER(column_name) = LOWER(?)',
+            [db.schemaName, 'wf_workflow_package', 'idx_workflow_package_due', 'status']
+        )
+        return row && (row.c as int) > 0
+    }
+
+    /**
+     * Tells whether V021 has removed the package status.
+     *
+     * @param sql open connection to the database.
+     * @return true when {@code wf_workflow_package} has no {@code status} column.
+     */
+    private boolean packageStatusRemoved(sql) {
+        return !columnExists(sql, 'wf_workflow_package', 'status')
     }
 
     private boolean indexExists(sql, String tableName, String indexName) {
