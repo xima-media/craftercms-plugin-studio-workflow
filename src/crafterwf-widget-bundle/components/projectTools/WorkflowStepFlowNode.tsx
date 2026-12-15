@@ -53,6 +53,7 @@ const WorkflowStepFlowNode = ({ data, selected }: NodeProps) => {
   const stepData = data as WorkflowStepFlowNodeData;
   const stepColor = resolveStepColor(stepData.color);
   const isSelected = selected || stepData.selected;
+  const frameColor = isSelected ? theme.palette.primary.main : theme.palette.divider;
   const actionLabel = hasStepAction(stepData.actionType)
     ? getStepActionLabel(stepData.actionType, formatMessage)
     : null;
@@ -75,8 +76,14 @@ const WorkflowStepFlowNode = ({ data, selected }: NodeProps) => {
           minHeight: WORKFLOW_STEP_NODE_HEIGHT,
           boxSizing: 'border-box',
           borderRadius: 12,
-          border: `3px solid ${isSelected ? theme.palette.primary.main : theme.palette.divider}`,
-          borderTop: `8px solid ${stepColor}`,
+          // Per-side colors only: `border` and `borderColor` are shorthands, changing one on selection resets the top edge.
+          borderStyle: 'solid',
+          borderWidth: 3,
+          borderTopWidth: 8,
+          borderTopColor: stepColor,
+          borderRightColor: frameColor,
+          borderBottomColor: frameColor,
+          borderLeftColor: frameColor,
           background: theme.palette.background.paper,
           color: theme.palette.text.primary,
           opacity: 1,
