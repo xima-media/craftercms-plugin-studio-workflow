@@ -63,8 +63,8 @@ export default defineConfig(({ command, mode }) => {
       include: ['test/**/*.test.{ts,tsx}'],
       // Hooks and components are rendered with Testing Library, which needs a DOM.
       environment: 'jsdom',
-      // The suite starts empty, an empty run must not fail.
-      passWithNoTests: true
+      // A zone with daylight saving time exposes missing conversions that the container's UTC would hide.
+      env: { TZ: 'Europe/Berlin' }
     }
   };
 });

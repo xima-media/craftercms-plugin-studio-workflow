@@ -8,7 +8,6 @@
     "build": "vite build --mode widget-bundle && vite build --mode preview-link",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:legacy": "tsx crafterwf-widget-bundle/i18n/translations.test.ts && tsx crafterwf-widget-bundle/utils/attachmentUtils.test.ts && tsx crafterwf-widget-bundle/stepActions.test.ts && tsx crafterwf-widget-bundle/components/projectTools/workflowFlowEdges.test.ts && tsx crafterwf-widget-bundle/utils/boardDropIndex.test.ts && tsx crafterwf-widget-bundle/boardFilters.test.ts && tsx crafterwf-widget-bundle/utils/dateTimeFormatting.test.ts",
     "format": "prettier --write crafterwf-widget-bundle crafterwf-preview-link test vite.config.ts prettier.config.js",
     "format:check": "prettier --check crafterwf-widget-bundle crafterwf-preview-link test vite.config.ts prettier.config.js"
   },
@@ -34,7 +33,6 @@
     "react-router-dom": "^6.30.6",
     "redux": "^5.0.1",
     "rxjs": "^7.8.2",
-    "tsx": "^4.23.16",
     "typescript": "^5.9.3",
     "vite": "^8.4.3",
     "vitest": "^5.1.2"
