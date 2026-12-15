@@ -14,7 +14,7 @@ plugin:
   version:
     major: 1
     minor: 0
-    patch: 12
+    patch: 0
   description: A plugin to provide a kanban workflow board backed by MariaDB
   documentation: "https://raw.githubusercontent.com/russdanner/plugin-studio-workflow/master/README.md"
   website:
@@ -38,15 +38,7 @@ plugin:
     url: https://opensource.org/licenses/MIT
   crafterCmsVersions:
     - major: 4
-      minor: 0
-    - major: 4
-      minor: 1
-    - major: 4
-      minor: 2
-    - major: 4
-      minor: 3
-    - major: 4
-      minor: 4
+      minor: 7
   crafterCmsEditions:
     - community
     - enterprise
