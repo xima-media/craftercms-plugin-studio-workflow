@@ -9,7 +9,6 @@ node_modules/
 
 # Local Studio auth (never commit)
 /.env
-scripts/.studio-token
 .env.local
 
 # Personal feedback notes (never commit)
