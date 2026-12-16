@@ -2,9 +2,11 @@
  * Compiles and tests the plugin's Groovy against the Studio it runs in.
  *
  * Studio compiles the classes under authoring/scripts/classes itself at runtime, so nothing built here is deployed.
- * The build only checks that the code compiles against Studio's classpath and runs the Spock specs. The Artifactory
- * holds Studio's classes without their dependencies, so the libraries the classes need are listed explicitly, each
- * in the version Studio ships in its WEB-INF/lib. The repository itself comes from ~/.gradle/init.gradle.
+ * The build only checks that the code compiles against Studio's classpath and runs the Spock specs. That classpath
+ * is taken from the Studio WAR of the matching release, which ships every library in the exact version Studio uses,
+ * Groovy included. The WAR comes from GitHub Packages, which requires a classic token with read:packages even for
+ * public packages. It is read from gpr.user and gpr.key in ~/.gradle/gradle.properties, or from GITHUB_ACTOR and
+ * GITHUB_TOKEN.
  *
  * @author XIMA MEDIA GmbH
  * @since 1.0.0
@@ -14,15 +16,27 @@ plugins {
     id 'groovy'
 }
 
-// Versions of the running Studio, raised together whenever Studio is updated.
+// Version of the running Studio, raised whenever Studio is updated.
 def studioVersion = '4.7.2'
-def groovyVersion = '4.0.33'
-def slf4jVersion = '2.0.20'
-def jaxbApiVersion = '2.3.1'
 
 java {
     toolchain {
         languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+repositories {
+    mavenCentral()
+    maven {
+        name = 'craftersoftware'
+        url = 'https://maven.pkg.github.com/craftersoftware/craftercms'
+        credentials {
+            username = providers.gradleProperty('gpr.user').orElse(providers.environmentVariable('GITHUB_ACTOR')).getOrNull()
+            password = providers.gradleProperty('gpr.key').orElse(providers.environmentVariable('GITHUB_TOKEN')).getOrNull()
+        }
+        content {
+            includeGroup 'org.craftercms'
+        }
     }
 }
 
@@ -45,28 +59,36 @@ sourceSets {
 }
 
 configurations {
+    studioWar {
+        canBeConsumed = false
+        transitive = false
+    }
     integrationTestImplementation.extendsFrom testImplementation
     integrationTestRuntimeOnly.extendsFrom testRuntimeOnly
 }
 
-def studioClasspath = [
-    "org.craftercms:crafter-studio:${studioVersion}:classes",
-    "org.craftercms:crafter-commons-utilities:${studioVersion}",
-    "org.apache.groovy:groovy:${groovyVersion}",
-    "org.apache.groovy:groovy-json:${groovyVersion}",
-    "org.apache.groovy:groovy-sql:${groovyVersion}",
-    "org.slf4j:slf4j-api:${slf4jVersion}",
-    "javax.xml.bind:jaxb-api:${jaxbApiVersion}"
-]
+def studioDir = layout.buildDirectory.dir('studio')
+
+def extractStudio = tasks.register('extractStudio', Sync) {
+    from({ zipTree(configurations.studioWar.singleFile) }) {
+        include 'WEB-INF/lib/*.jar', 'WEB-INF/classes/**'
+    }
+    into studioDir
+}
+
+def studioClasspath = files(
+    { fileTree(studioDir.get().dir('WEB-INF/lib')).include('*.jar') },
+    studioDir.map { it.dir('WEB-INF/classes') }
+).builtBy(extractStudio)
 
 dependencies {
-    studioClasspath.each { coordinates ->
-        compileOnly coordinates
-        testImplementation coordinates
-    }
+    studioWar "org.craftercms:crafter-studio:${studioVersion}@war"
+
+    compileOnly studioClasspath
+    testImplementation studioClasspath
 
     testImplementation(platform('org.spockframework:spock-bom:2.5-groovy-4.0'))
-    // Groovy comes in Studio's version above, a second copy from Spock would clash with it.
+    // Groovy comes from the Studio WAR, a second copy from Spock would clash with it.
     testImplementation('org.spockframework:spock-core') {
         exclude group: 'org.apache.groovy'
     }
