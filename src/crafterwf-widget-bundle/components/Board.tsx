@@ -866,11 +866,11 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
                                         onPackageChanged={handlePackageBoardChanged}
                                       />
                                     </Box>
-                                    {provided.placeholder}
                                   </div>
                                 )}
                               </Draggable>
                             ))}
+                          {provided.placeholder}
                           <Box sx={{ minHeight: 12, flexShrink: 0 }} aria-hidden />
                         </Box>
                       )}
