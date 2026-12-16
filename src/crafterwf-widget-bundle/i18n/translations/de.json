@@ -69,6 +69,7 @@
   "de.xima.craftercms.plugin.crafterwf.board.siteNotAvailable": "Projekt ist nicht verfügbar",
   "de.xima.craftercms.plugin.crafterwf.boardCard.attachments": "Anhänge",
   "de.xima.craftercms.plugin.crafterwf.boardCard.cancelTitleEdit": "Titelbearbeitung abbrechen",
+  "de.xima.craftercms.plugin.crafterwf.boardCard.detailsLoadFailed": "Die Paketdetails konnten nicht geladen werden.",
   "de.xima.craftercms.plugin.crafterwf.boardCard.packageTitle": "Paketname",
   "de.xima.craftercms.plugin.crafterwf.boardCard.renamePackage": "Paket umbenennen",
   "de.xima.craftercms.plugin.crafterwf.boardCard.saveTitle": "Titel speichern",

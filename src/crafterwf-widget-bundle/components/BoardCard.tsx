@@ -55,6 +55,7 @@ import {
   resolveAttachmentUrl
 } from '../utils/attachmentUtils';
 import { commonMessages } from '../i18n/commonMessages';
+import { showStudioErrorSnack } from '../utils/showStudioErrorSnack';
 import { toApiDateTime } from '../utils/dateTimeFormatting';
 
 export interface BoardCardProps {
@@ -94,6 +95,10 @@ const messages = defineMessages({
   attachments: {
     id: 'de.xima.craftercms.plugin.crafterwf.boardCard.attachments',
     defaultMessage: 'attachments'
+  },
+  detailsLoadFailed: {
+    id: 'de.xima.craftercms.plugin.crafterwf.boardCard.detailsLoadFailed',
+    defaultMessage: 'The package details could not be loaded.'
   },
   packageTitle: {
     id: 'de.xima.craftercms.plugin.crafterwf.boardCard.packageTitle',
@@ -240,6 +245,7 @@ const BoardCard = ({
         setError(
           e.response?.response ?? ({ code: '?', message: formatMessage(commonMessages.unknownError) } as ApiResponse)
         );
+        showStudioErrorSnack(formatMessage(messages.detailsLoadFailed));
       }
     });
 
