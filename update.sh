@@ -4,11 +4,10 @@
 # the authoring tier in the site's sandbox repository and rebuilds Studio's Groovy engine, so a
 # change takes effect in a running Crafter.
 #
-# It transports only. Building the frontend bundle is a separate step that runs in the webtools
-# container, see README.md. Wiring is a separate step too: whenever the installation block of the
-# descriptor changes, the plugin has to be installed again through the Extended Plugin Manager or the
-# Crafter CLI. Going that way is skipped here on purpose, because the copy stays out of the
-# publishing queue.
+# It transports only. Building the frontend bundle is a separate step, see README.md. Wiring is a
+# separate step too: whenever the installation block of the descriptor changes, the plugin has to be
+# installed again through the Crafter CLI. Going that way is skipped here on purpose, because the copy
+# stays out of the publishing queue.
 
 set -euo pipefail
 

@@ -28,10 +28,10 @@ keinen Anlass gibt, es umzubauen.
 | Groovy-Klassen                    | `authoring/scripts/classes/plugins/de/xima/craftercms/plugin/crafterwf/...`                         |
 | Groovy-REST-Scripts               | `authoring/scripts/rest/plugins/de/xima/craftercms/plugin/crafterwf/<bereich>/<name>.<verb>.groovy` |
 | SQL-Migrationen                   | als Groovy in `db/SchemaMigrator.groovy`                                                            |
-| Frontend-Quellen Widget-Bundle    | `src/crafterwf-widget-bundle/`                                                                      |
-| Frontend-Quellen Preview-Link-App | `src/crafterwf-preview-link/`                                                                       |
+| Frontend-Quellen Widget-Bundle    | `src/crafterwf-widget-bundle/src/`                                                                  |
+| Frontend-Quellen Preview-Link-App | `src/crafterwf-preview-link/src/`                                                                   |
 | Frontend-Bundle (Build-Output)    | `authoring/static-assets/plugins/de/xima/craftercms/plugin/crafterwf/apps/crafterwf/`               |
-| Unit-Tests Frontend               | `src/test/`, Vitest, `*.test.ts` oder `*.test.tsx`, Pfad gespiegelt aus `src/`                      |
+| Unit-Tests Frontend               | `test/` im Paket, Vitest, `*.test.ts` oder `*.test.tsx`, Pfad gespiegelt aus `src/` des Pakets      |
 | Unit-Tests Groovy                 | `test/unit/`, Spock, ohne laufendes Crafter                                                         |
 | Integrationstests                 | `test/integration/`, Spock gegen das laufende Crafter                                               |
 
@@ -51,29 +51,28 @@ Beide Ziele liegen im Container, nicht im Site-Repo. Das Whitelist-Ziel ist `WEB
 
 ## Frontend-Build
 
-Das Frontend ist ein eigenes Projekt unter `src/`. Dort liegen eine `package.json` mit `package-lock.json`,
-`vite.config.ts`, `tsconfig.json` und `prettier.config.js` für beide Bundles. Vite baut sie in zwei Läufen:
-Mode `widget-bundle` baut `index.js` und `react-flow.css`, Mode `preview-link` baut `app.js`. Beide schreiben direkt in den
-Bundle-Ordner. React, MUI, studio-ui und die übrigen Bibliotheken, die Studio zur Laufzeit liefert, werden
-nicht gebündelt, sondern auf die Globals unter `craftercms.*` umgeschrieben. Die Zuordnung steht in `vite.config.ts`.
+Das Frontend ist ein npm-Workspace unter `src/` mit einem Paket je Bundle, der Code liegt jeweils in dessen `src/`.
+Jedes Paket baut sein Bundle mit der eigenen `vite.config.ts` direkt in den Bundle-Ordner: `crafterwf-widget-bundle`
+baut `index.js` und `react-flow.css`, `crafterwf-preview-link` baut `app.js`. React, MUI, studio-ui und die übrigen
+Bibliotheken, die Studio zur Laufzeit liefert, werden nicht gebündelt, sondern auf die Globals unter `craftercms.*`
+umgeschrieben. Die Zuordnung steht in der `vite.config.ts` in `src/`, die Pakete importieren sie von dort.
 
-Node und npm laufen nie auf dem Host, sondern im Container aus der `docker-compose.yml`. Dessen
-`working_dir` ist `src/`. `run --rm` startet den Container dafür einmalig und entsorgt ihn
-danach, ein laufender Container ist also nicht nötig.
+Die Toolchain ist [Vite+](https://viteplus.dev), aufgerufen über die globale CLI `vp` in `src/`. Node und
+npm legt `devEngines` in der `package.json` fest, `vp` lädt die passenden Versionen selbst. Formatter
+(Oxfmt) und Linter (Oxlint, typbewusst samt Typecheck) sind im `fmt`- und `lint`-Block der `vite.config.ts`
+in `src/` konfiguriert und gelten für alle Pakete. Die Bibliotheken aus Studio stehen in der `package.json`
+in `src/`, alles Übrige im Paket, das es nutzt.
 
 ```bash
-docker compose run --rm webtools npm <befehl>
+(cd src && vp <befehl>)
 ```
 
-| `<befehl>`             | Zweck                                                             |
-|------------------------|-------------------------------------------------------------------|
-| `ci`                   | Abhängigkeiten nach `package-lock.json`, einmalig und nach jedem Pull |
-| `install`              | Abhängigkeiten nach einer Änderung an `package.json`               |
-| `run build`            | beide Bundles in den Bundle-Ordner bauen                           |
-| `run typecheck`        | reiner Typecheck über `tsc`                                        |
-| `test`                 | Vitest über `src/test/`                                            |
-| `run format:check`     | Formatierung mit Prettier prüfen, ohne Dateien zu ändern            |
-| `run format`           | mit Prettier formatieren                                           |
+| `<befehl>`  | Zweck                                                                 |
+|-------------|-----------------------------------------------------------------------|
+| `install`   | Abhängigkeiten nach `package-lock.json`, einmalig und nach jedem Pull |
+| `run build` | beide Bundles in den Bundle-Ordner bauen                              |
+| `check`     | Format, Lint und Typen prüfen, `--fix` behebt                         |
+| `test`      | Vitest über die Tests aller Pakete, Imports aus `vite-plus/test`      |
 
 React, MUI, react-intl, react-redux und `@craftercms/studio-ui` folgen der Linie, die das laufende
 Studio mitbringt, weil das Bundle sie zur Laufzeit von dort bezieht. Sie werden mit Studio gehoben,
@@ -82,9 +81,10 @@ nicht unabhängig davon.
 ## Groovy-Build
 
 Gradle kompiliert `authoring/scripts/classes` gegen Studio und führt die Spock-Specs aus. Es läuft auf
-dem Host über den Wrapper. Studio-Klassen und Bibliotheken kommen aus dem XIMA-Artifactory, das
-`~/.gradle/init.gradle` einträgt. Die Versionen stehen oben in `build.gradle` und folgen Studios
-`WEB-INF/lib`. Fehlt beim Kompilieren eine Klasse, wird die Bibliothek in Studios Version ergänzt.
+dem Host über den Wrapper. Der Classpath ist `WEB-INF/lib` und `WEB-INF/classes` aus Studios WAR in
+der Version oben in `build.gradle`, geladen aus GitHub Packages. Dafür braucht es einen Classic Token mit
+`read:packages`, als `gpr.user` und `gpr.key` in `~/.gradle/gradle.properties` oder als `GITHUB_ACTOR` und
+`GITHUB_TOKEN` in der Umgebung, nie im Projekt.
 Die REST-Scripts werden nicht kompiliert, sie prüft der Integrationstest über ihre URL.
 
 | Befehl                     | Zweck                                                              |
@@ -149,7 +149,7 @@ Change dafür anzulegen. Claude entscheidet das nicht selbst. Ein umgebauter End
 ## Änderung ins laufende Crafter bringen
 
 ```bash
-docker compose run --rm webtools npm run build
+(cd src && vp run build)
 ./update.sh
 ```
 
@@ -202,7 +202,7 @@ Ausgabe oder einen Commit geschrieben.
 
 ## Änderung prüfen
 
-Vor dem Update laufen die Prüfungen ohne Crafter: `npm run typecheck` und `npm test` im Container
+Vor dem Update laufen die Prüfungen ohne Crafter: `vp check` und `vp test` in `src/`
 (siehe „Frontend-Build“), dazu `./gradlew test` auf dem Host.
 Nach `./update.sh` selbst nachsehen, ob die Änderung wirkt, bei Groovy-Änderungen zusätzlich mit
 `./gradlew integrationTest`.
