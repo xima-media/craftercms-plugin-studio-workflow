@@ -28,18 +28,18 @@ import { commonMessages } from '../i18n/commonMessages';
 export interface CardDetailsProps {
   card: CardRecord;
   cardDetails: CardDetailsRecord;
-  onRemoveAttachment(id: string): void;
-  onRemoveContentItem?(path: string): void;
-  onAddComment?(body: string, mentionedUserIds?: number[]): void;
-  onResolveComment?(commentId: string, resolved: boolean): void;
-  onArchiveComment?(commentId: string, archived: boolean): void;
+  onRemoveAttachment: (id: string) => void;
+  onRemoveContentItem?: (path: string) => void;
+  onAddComment?: (body: string, mentionedUserIds?: number[]) => void;
+  onResolveComment?: (commentId: string, resolved: boolean) => void;
+  onArchiveComment?: (commentId: string, archived: boolean) => void;
   showArchivedComments?: boolean;
-  onShowArchivedCommentsChange?(show: boolean): void;
+  onShowArchivedCommentsChange?: (show: boolean) => void;
   description: string;
-  onSaveDescription?(description: string): void;
+  onSaveDescription?: (description: string) => void;
   savingDescription?: boolean;
   dueOn?: string;
-  onDueOnChange?(dueOn: string | null): void;
+  onDueOnChange?: (dueOn: string | null) => void;
   savingDueOn?: boolean;
   auditRefreshKey?: number;
 }

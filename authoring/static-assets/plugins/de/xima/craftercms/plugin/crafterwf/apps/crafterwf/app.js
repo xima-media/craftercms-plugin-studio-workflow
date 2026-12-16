@@ -1,5 +1,5 @@
 const { createRoot: e } = craftercms.libs.ReactDOMClient, { CrafterCMSNextBridge: t } = craftercms.components, n = craftercms.libs.React, { useEffect: r, useState: i } = craftercms.libs.React, { useDispatch: a, useSelector: o } = craftercms.libs.ReactRedux, { Box: s, Container: c, Stack: l, Typography: u } = craftercms.libs.MaterialUI, { createAction: d } = craftercms.libs.ReduxToolkit, { isImage: f } = craftercms.utils.content, { fetchSandboxItem: p } = craftercms.services.content, { jsx: m, jsxs: h } = craftercms.libs.reactJsxRuntime;
-// node_modules/@remix-run/router/dist/router.js
+// ../node_modules/@remix-run/router/dist/router.js
 function g() {
 	return g = Object.assign ? Object.assign.bind() : function(e) {
 		for (var t = 1; t < arguments.length; t++) {
@@ -302,7 +302,7 @@ var F = [
 new Set(F);
 var I = ["get", ...F];
 new Set(I);
-// node_modules/react-router-dom/node_modules/react-router/dist/index.js
+// ../node_modules/react-router-dom/node_modules/react-router/dist/index.js
 function L() {
 	return L = Object.assign ? Object.assign.bind() : function(e) {
 		for (var t = 1; t < arguments.length; t++) {
@@ -564,7 +564,7 @@ function J(e, t) {
 		e.props.children && (o.children = J(e.props.children, a)), r.push(o);
 	}), r;
 }
-// node_modules/react-router-dom/dist/index.js
+// ../node_modules/react-router-dom/dist/index.js
 var Fe = "6";
 try {
 	window.__reactRouterVersion = Fe;
@@ -600,9 +600,9 @@ var X;
 (function(e) {
 	e.UseFetcher = "useFetcher", e.UseFetchers = "useFetchers", e.UseScrollRestoration = "useScrollRestoration";
 })(X ||= {});
-// node_modules/@craftercms/studio-ui/state/actions/dialogs.js
+// ../node_modules/@craftercms/studio-ui/state/actions/dialogs.js
 var Re = /*#__PURE__*/ d("SHOW_EDIT_DIALOG"), Z = /*#__PURE__*/ d("SHOW_PREVIEW_DIALOG"), ze = (e, t) => o(e, t);
-// crafterwf-preview-link/components/App.tsx
+// src/components/App.tsx
 function Be(e, { siteId: t, contentId: n, authoringBase: r, setStatusMessage: i, dispatch: a }) {
 	if (e.systemType === "page") {
 		let e = n.replace("/site/website/", "").replace("index.xml", "").replace(".xml", ".html");
@@ -612,7 +612,7 @@ function Be(e, { siteId: t, contentId: n, authoringBase: r, setStatusMessage: i,
 		path: n,
 		authoringBase: r,
 		readonly: !0
-	})) : e.systemType === "asset" ? f(e) ? a(Z({
+	})) : e.systemType === "asset" ? f(n) ? a(Z({
 		site: t,
 		type: "image",
 		url: n,
@@ -706,6 +706,6 @@ function Ue() {
 		element: /* @__PURE__ */ m(He, {})
 	})] }) });
 }
-// crafterwf-preview-link/index.tsx
+// src/index.tsx
 var $ = document.createElement("div"), We = e($);
 document.body.appendChild($), We.render(/* @__PURE__ */ m(t, { children: /* @__PURE__ */ m(Ue, {}) }));

@@ -217,7 +217,8 @@ export function ActiveWorkflowsToolbarButton(props: Record<string, unknown>) {
       return;
     }
     if (packageCount === 0) {
-      handleStartWorkflow();
+      // Handles its own errors, so nothing is left to catch here.
+      void handleStartWorkflow();
       return;
     }
     if (workflowGroups.length === 1) {

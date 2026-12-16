@@ -1,3 +1,10 @@
+/**
+ * Unread and mention state of workflow comments for the toolbar badge, kept per site and content path.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 import { WorkflowComment } from '../api/workflowApi';
 
 export const COMMENTS_UPDATED_EVENT = 'crafterwf:comments-updated';
@@ -80,9 +87,16 @@ export function countCommentBadgeState(
   return { unreadCount, mentionCount };
 }
 
+/**
+ * Collects all comments of a content path, the content's own first, then those of every package in order.
+ *
+ * @param contentComments the comments attached to the content itself
+ * @param packages the packages containing the content, a package without `comments` contributes none
+ * @returns a new array, the inputs stay unchanged.
+ */
 export function collectCommentsForContentPath(
   contentComments: WorkflowComment[],
-  packages: { comments: WorkflowComment[] }[]
+  packages: { comments?: WorkflowComment[] }[]
 ): WorkflowComment[] {
   const all = [...contentComments];
   packages.forEach((pkg) => {

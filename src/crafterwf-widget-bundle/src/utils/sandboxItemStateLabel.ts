@@ -87,7 +87,7 @@ const WORKFLOW_STATE_LABELS: Record<string, MessageDescriptor> = {
 /**
  * Plain-text workflow or publishing state for attachment rows, matching the Studio item navigator.
  *
- * @param item the sandbox item whose state is shown
+ * @param item the sandbox item whose state is shown, `undefined` yields an empty string
  * @param formatMessage formats the label in the user's Studio language
  * @return the state label, an empty string when the item carries no state map
  *
@@ -95,7 +95,10 @@ const WORKFLOW_STATE_LABELS: Record<string, MessageDescriptor> = {
  * @author XIMA MEDIA GmbH
  * @since 1.0.0
  */
-export function getSandboxItemStateLabel(item: AttachedSandboxItem, formatMessage: IntlShape['formatMessage']): string {
+export function getSandboxItemStateLabel(
+  item: AttachedSandboxItem | undefined,
+  formatMessage: IntlShape['formatMessage']
+): string {
   if (!item?.stateMap) {
     return '';
   }

@@ -21,8 +21,8 @@ export interface ContentAttachFeedPanelProps {
   loading: boolean;
   error?: string | null;
   selectedPaths: string[];
-  onToggle(path: string, selected: boolean): void;
-  onRefresh?(): void;
+  onToggle: (path: string, selected: boolean) => void;
+  onRefresh?: () => void;
 }
 
 const messages = defineMessages({

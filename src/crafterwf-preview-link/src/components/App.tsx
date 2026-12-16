@@ -1,14 +1,35 @@
 import * as React from 'react';
 import { useEffect, useState } from 'react';
 import { useDispatch } from 'react-redux';
+import type { Dispatch } from 'redux';
 import { Box, Container, Stack, Typography } from '@mui/material';
 import { HashRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { showEditDialog, showPreviewDialog } from '@craftercms/studio-ui/state/actions/dialogs';
 import { useSelection } from '@craftercms/studio-ui/hooks/useSelection';
 import { isImage } from '@craftercms/studio-ui/utils/content';
 import { fetchSandboxItem } from '@craftercms/studio-ui/services/content';
+import type { DetailedItem } from '@craftercms/studio-ui/models/Item';
 
-function handlePreviewRequest(sandboxItem, { siteId, contentId, authoringBase, setStatusMessage, dispatch }) {
+interface PreviewContext {
+  siteId: string;
+  contentId: string;
+  authoringBase: string;
+  setStatusMessage: (message: string) => void;
+  dispatch: Dispatch;
+}
+
+/**
+ * Opens a content item the way Studio shows its type: pages in the preview, components and level descriptors in the
+ * read-only edit dialog, assets in the preview dialog.
+ *
+ * @param sandboxItem the item to open
+ * @param context the project, the item path, Studio's authoring base, the dispatch and a setter for the status text
+ *   shown when the type cannot be previewed, see {@link PreviewContext}
+ */
+function handlePreviewRequest(
+  sandboxItem: DetailedItem,
+  { siteId, contentId, authoringBase, setStatusMessage, dispatch }: PreviewContext
+) {
   if (sandboxItem.systemType === 'page') {
     const pageUrl = contentId.replace('/site/website/', '').replace('index.xml', '').replace('.xml', '.html');
     window.location.href = '/studio/preview#/?page=' + pageUrl + '&site=' + siteId;
@@ -55,7 +76,13 @@ function handlePreviewRequest(sandboxItem, { siteId, contentId, authoringBase, s
   }
 }
 
-function CrafterWfAppPage(props) {
+/**
+ * Status page of the deep links, the plugin's name with a single line of text.
+ *
+ * @param props `message`, the text to show
+ * @returns the centered status page.
+ */
+function CrafterWfAppPage(props: { message: string }) {
   return (
     <Container maxWidth="sm" sx={{ py: 6, px: 2 }}>
       <Stack spacing={2} alignItems="center" textAlign="center">

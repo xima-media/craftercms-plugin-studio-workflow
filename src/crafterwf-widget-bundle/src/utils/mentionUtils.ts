@@ -1,3 +1,10 @@
+/**
+ * Finds, resolves and segments @mentions in comment bodies, both while composing and for display.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 export interface MentionUserRef {
   id: number;
   username: string;
@@ -10,16 +17,30 @@ export type CommentBodySegment =
   | { type: 'mention'; username: string; user?: MentionUserRef }
   | { type: 'pendingMention'; value: string };
 
-/** Active @mention fragment at the cursor while composing (e.g. "@adm"). */
+/**
+ * Returns the @mention fragment being typed at the cursor, such as `adm` for "@adm".
+ *
+ * @param text the comment draft
+ * @param cursor the cursor offset in `text`
+ * @returns the fragment without the `@`, empty right after it, `null` when the cursor is not in a mention.
+ */
 export function getMentionQuery(text: string, cursor: number): string | null {
   const before = text.slice(0, cursor);
-  const match = /(?:^|[\s([{])@([\w.\-]*)$/.exec(before);
+  const match = /(?:^|[\s([{])@([\w.-]*)$/.exec(before);
   if (!match) {
     return null;
   }
   return match[1];
 }
 
+/**
+ * Splits a comment draft into text and mention segments, the mention at the cursor kept as a pending one.
+ *
+ * @param body the comment draft
+ * @param users the users a mention can resolve to
+ * @param cursor the cursor offset in `body`
+ * @returns the segments in order, empty for an empty draft.
+ */
 export function parseCommentDraftSegments(body: string, users: MentionUserRef[], cursor: number): CommentBodySegment[] {
   if (!body) {
     return [];
@@ -27,7 +48,7 @@ export function parseCommentDraftSegments(body: string, users: MentionUserRef[],
 
   const before = body.slice(0, cursor);
   const atIndex = before.lastIndexOf('@');
-  const hasPending = atIndex >= 0 && /^@[\w.\-]*$/.test(before.slice(atIndex)) && getMentionQuery(body, cursor) != null;
+  const hasPending = atIndex >= 0 && /^@[\w.-]*$/.test(before.slice(atIndex)) && getMentionQuery(body, cursor) != null;
 
   if (!hasPending) {
     return parseCommentBodyMentions(body, users);

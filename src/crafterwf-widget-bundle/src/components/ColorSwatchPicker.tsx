@@ -11,7 +11,7 @@ export interface ColorSwatchPickerProps {
   label?: string;
   swatches: ColorSwatch[];
   value: string;
-  onChange(value: string): void;
+  onChange: (value: string) => void;
   /** Use step color resolver for preview ring; defaults to swatch hex */
   resolveColor?: (id: string) => string;
   size?: number;
@@ -41,7 +41,7 @@ function SwatchButton({
   selected: boolean;
   resolveColor: (id: string) => string;
   size: number;
-  onSelect(): void;
+  onSelect: () => void;
 }) {
   const { formatMessage } = useIntl();
   const swatchLabel = formatMessage(swatch.label);

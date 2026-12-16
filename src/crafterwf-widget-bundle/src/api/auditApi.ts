@@ -26,8 +26,9 @@ export interface AuditLogEntry {
   siteId: string;
   userId?: number;
   username: string;
-  operation: AuditOperation | string;
-  targetType: AuditTargetType | string;
+  // `string & {}` keeps unknown values from the server while editors still suggest the known ones.
+  operation: AuditOperation | (string & {});
+  targetType: AuditTargetType | (string & {});
   targetId: string;
   note?: string;
   createdOn: string;

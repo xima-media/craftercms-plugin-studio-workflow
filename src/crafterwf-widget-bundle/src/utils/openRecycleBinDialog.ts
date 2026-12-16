@@ -4,9 +4,14 @@ import { createCrafterwfWidgetDescriptor } from './pluginWidgets';
 
 export const RECYCLE_BIN_DIALOG_WIDGET_ID = 'de.xima.craftercms.plugin.crafterwf.recycleBinDialog';
 
+/**
+ * Creates Studio's `SHOW_WIDGET_DIALOG` action creator through the Redux Toolkit global Studio exposes.
+ *
+ * @returns the action creator, `undefined` when Studio's Redux Toolkit is not reachable.
+ */
 function showWidgetDialogAction() {
   const craftercms = (window as { craftercms?: { libs?: { ReduxToolkit?: { createAction?: Function } } } }).craftercms;
-  return craftercms?.libs?.ReduxToolkit?.createAction('SHOW_WIDGET_DIALOG');
+  return craftercms?.libs?.ReduxToolkit?.createAction?.('SHOW_WIDGET_DIALOG');
 }
 
 /**

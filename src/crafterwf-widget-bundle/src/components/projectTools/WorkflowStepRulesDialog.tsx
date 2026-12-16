@@ -34,8 +34,8 @@ export interface WorkflowStepRulesDialogProps {
   stepName: string;
   roleRule: StepRoleRule;
   contentRule: StepContentRule;
-  onClose(): void;
-  onSave(roleRule: StepRoleRule, contentRule: StepContentRule): void;
+  onClose: () => void;
+  onSave: (roleRule: StepRoleRule, contentRule: StepContentRule) => void;
 }
 
 type GroupOption = { id: number; name: string };

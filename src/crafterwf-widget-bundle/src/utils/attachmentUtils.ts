@@ -92,6 +92,12 @@ export function resolveSandboxItemPath(item: Record<string, unknown> | null | un
   return null;
 }
 
+/**
+ * Reads the content path from an attachment URL, either a static asset path or a preview URL with `contentId`.
+ *
+ * @param url the attachment URL, encoded or not
+ * @return the content path, `null` when the URL carries none.
+ */
 export function extractContentPathFromAttachmentUrl(url: string): string | null {
   if (!url) {
     return null;
@@ -105,7 +111,7 @@ export function extractContentPathFromAttachmentUrl(url: string): string | null 
     if (url.includes('%')) {
       working = decodeURIComponent(url);
     }
-  } catch (_error) {
+  } catch {
     working = url;
   }
 
@@ -124,7 +130,7 @@ export function extractContentPathFromAttachmentUrl(url: string): string | null 
     }
     try {
       path = decodeURIComponent(path);
-    } catch (_error) {
+    } catch {
       // keep raw path
     }
     return path && path !== 'undefined' ? path : null;
@@ -137,7 +143,7 @@ export function extractContentPathFromAttachmentUrl(url: string): string | null 
   }
   try {
     path = decodeURIComponent(path);
-  } catch (_error) {
+  } catch {
     // keep raw path
   }
   return path && path !== 'undefined' ? path : null;

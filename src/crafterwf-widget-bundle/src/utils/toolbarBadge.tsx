@@ -1,3 +1,10 @@
+/**
+ * Badges for the plugin's toolbar buttons, a dot for activity and a compact number for what needs attention.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 import * as React from 'react';
 
 import { Badge, BadgeProps } from '@mui/material';
@@ -34,7 +41,10 @@ export interface ToolbarIconBadgeProps extends Omit<BadgeProps, 'variant' | 'bad
 }
 
 /**
- * Toolbar badge: dot when there is activity; numeric count only when overdueCount &gt; 0.
+ * Toolbar badge: dot when there is activity, numeric count only when overdueCount &gt; 0.
+ *
+ * @param props the counts and the badge props, see {@link ToolbarIconBadgeProps}
+ * @returns the children, wrapped in a badge only when there is something to show.
  */
 export function ToolbarIconBadge({
   count = 0,

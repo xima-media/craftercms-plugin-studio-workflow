@@ -207,8 +207,8 @@ const messages = defineMessages({
 export interface WorkflowEditorDialogProps {
   open: boolean;
   detail: WorkflowDetail;
-  onClose(): void;
-  onSaved(): void;
+  onClose: () => void;
+  onSaved: () => void;
 }
 
 function mapFlowLayoutToClientKeys(layout: WorkflowFlowLayout | undefined, steps: EditorStep[]): WorkflowFlowLayout {
@@ -318,9 +318,8 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
       setFlowViewport(loadedViewport);
       setInitialFlowViewport(loadedViewport);
       setSelectedClientKey(mappedSteps[0]?.clientKey ?? null);
-      const defaultStepId = mappedSteps[0]?.id || '';
-      setCreateListeners(mapDetailListeners(detail.createListeners ?? detail.workflow.createListeners, defaultStepId));
-      setEditListeners(mapDetailListeners(detail.editListeners ?? detail.workflow.editListeners, defaultStepId));
+      setCreateListeners(mapDetailListeners(detail.createListeners ?? detail.workflow.createListeners));
+      setEditListeners(mapDetailListeners(detail.editListeners ?? detail.workflow.editListeners));
       setError(undefined);
       setValidationError(null);
     }

@@ -71,6 +71,15 @@ export function openWorkflowBoardForGroup(dispatch: Dispatch, group: WorkflowPac
   });
 }
 
+/**
+ * Starts a workflow for a content item: creates a package in the first step, attaches the content and opens the board.
+ *
+ * @param dispatch the Studio Redux dispatch
+ * @param siteId the project
+ * @param contentPath the content to put into the workflow
+ * @param workflow the workflow to start
+ * @return a promise that resolves once the board opens, also when the first step removed the new package at once.
+ */
 export function startWorkflowPackageForContent(
   dispatch: Dispatch,
   siteId: string,
@@ -91,47 +100,49 @@ export function startWorkflowPackageForContent(
           return;
         }
 
-        resolveContentLabel(siteId, contentPath).then((title) => {
-          createPackage(siteId, firstStep.id, title, '', firstStep.color || 'blue').subscribe({
-            next(created) {
-              const packageId = created.id;
-              if (!packageId) {
-                reject(new Error('Failed to create workflow package.'));
-                return;
-              }
-              if (created.removed) {
-                // The first step removes every package that enters it, so there is nothing to attach the content to.
-                openWorkflowBoard(dispatch, workflow.name, { workflowId: workflow.id });
-                notifyWorkflowsUpdated();
-                resolve();
-                return;
-              }
-              attachContent(siteId, packageId, contentPath, title, previewServerAddress()).subscribe({
-                next() {
-                  openWorkflowBoard(dispatch, workflow.name, {
-                    workflowId: workflow.id,
-                    openPackageId: packageId
-                  });
+        resolveContentLabel(siteId, contentPath)
+          .then((title) => {
+            createPackage(siteId, firstStep.id, title, '', firstStep.color || 'blue').subscribe({
+              next(created) {
+                const packageId = created.id;
+                if (!packageId) {
+                  reject(new Error('Failed to create workflow package.'));
+                  return;
+                }
+                if (created.removed) {
+                  // The first step removes every package that enters it, so there is nothing to attach the content to.
+                  openWorkflowBoard(dispatch, workflow.name, { workflowId: workflow.id });
                   notifyWorkflowsUpdated();
                   resolve();
-                },
-                error(err) {
-                  console.error(err);
-                  openWorkflowBoard(dispatch, workflow.name, {
-                    workflowId: workflow.id,
-                    openPackageId: packageId
-                  });
-                  notifyWorkflowsUpdated();
-                  reject(err);
+                  return;
                 }
-              });
-            },
-            error(err) {
-              reject(err);
-            }
-          });
-          // Without it a failing label lookup would leave the returned promise pending forever.
-        }).catch(reject);
+                attachContent(siteId, packageId, contentPath, title, previewServerAddress()).subscribe({
+                  next() {
+                    openWorkflowBoard(dispatch, workflow.name, {
+                      workflowId: workflow.id,
+                      openPackageId: packageId
+                    });
+                    notifyWorkflowsUpdated();
+                    resolve();
+                  },
+                  error(err) {
+                    console.error(err);
+                    openWorkflowBoard(dispatch, workflow.name, {
+                      workflowId: workflow.id,
+                      openPackageId: packageId
+                    });
+                    notifyWorkflowsUpdated();
+                    reject(err);
+                  }
+                });
+              },
+              error(err) {
+                reject(err);
+              }
+            });
+            // Without it a failing label lookup would leave the returned promise pending forever.
+          })
+          .catch(reject);
       },
       error(err) {
         console.error(err);

@@ -23,7 +23,6 @@ import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import { defineMessages, useIntl } from 'react-intl';
 
-import { ApiResponse } from '@craftercms/studio-ui';
 import { fetchItemsByPath } from '@craftercms/studio-ui/services/content';
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
 
@@ -139,7 +138,6 @@ const BoardCard = ({
 }: BoardCardProps) => {
   const siteId = useActiveSiteId();
   const { formatMessage } = useIntl();
-  const [error, setError] = useState<ApiResponse>();
   const [cardDetailsData, setCardDetailsData] = useState<CardDetailsRecord>(emptyDetails);
   const [showArchivedComments, setShowArchivedComments] = useState(false);
   const [packageTitle, setPackageTitle] = useState(card.name);
@@ -173,7 +171,7 @@ const BoardCard = ({
   const loadCardDetailsData = () => {
     loadPackageDetails(siteId, card.id, serverAddress).subscribe({
       next: (response) => {
-        const details = response.response.result;
+        const details: Pick<CardDetailsRecord, 'attachments'> = response.response.result;
 
         const contentItemPaths: string[] = [];
         const documentItems: Array<{ id: string; name: string; url: string; path: string }> = [];
@@ -242,9 +240,6 @@ const BoardCard = ({
       },
       error(e) {
         console.error(e);
-        setError(
-          e.response?.response ?? ({ code: '?', message: formatMessage(commonMessages.unknownError) } as ApiResponse)
-        );
         showStudioErrorSnack(formatMessage(messages.detailsLoadFailed));
       }
     });

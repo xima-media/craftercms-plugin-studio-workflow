@@ -21,7 +21,7 @@ export interface WorkflowBypassDialogProps {
   checking?: boolean;
   action: WorkflowBypassStudioAction;
   violations: WorkflowBypassViolation[];
-  onClose(): void;
+  onClose: () => void;
 }
 
 const messages = defineMessages({

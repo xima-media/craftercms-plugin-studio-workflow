@@ -13,8 +13,8 @@ import {
 import type { WorkflowFlowEdgePath } from '../../api/adminApi';
 
 type WorkflowMoveEdgeContextValue = {
-  onControlOffsetDrag(edgeId: string, offset: EdgeControlOffset): void;
-  onControlOffsetDragEnd(edgeId: string, offset: EdgeControlOffset): void;
+  onControlOffsetDrag: (edgeId: string, offset: EdgeControlOffset) => void;
+  onControlOffsetDragEnd: (edgeId: string, offset: EdgeControlOffset) => void;
 };
 
 export const WorkflowMoveEdgeContext = React.createContext<WorkflowMoveEdgeContextValue | null>(null);
@@ -36,6 +36,17 @@ function resolveOffset(
   return resolveEdgeControlOffset(edgeData, sourceX, sourceY, targetX, targetY, Boolean(edgeData?.backward));
 }
 
+/**
+ * React Flow edge between two steps, drawn as a curve whose control point can be dragged while the edge is selected.
+ *
+ * @param props the React Flow edge props, whose `data` is a {@link WorkflowMoveEdgeData}; the drag is reported
+ *   through {@link WorkflowMoveEdgeContext}.
+ * @returns the edge with its label, and the drag handle while selected.
+ *
+ * @author Russ Danner
+ * @author XIMA MEDIA GmbH
+ * @since 1.0.0
+ */
 const WorkflowMoveEdge = ({
   id,
   sourceX,

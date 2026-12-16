@@ -70,7 +70,13 @@ export function normalizeStepActionType(value: unknown): StepActionType {
   return 'none';
 }
 
-export function hasStepAction(actionType?: StepActionType | string | null): boolean {
+/**
+ * Tells whether a step runs an automatic action on the packages that enter it.
+ *
+ * @param actionType the step's action type, unknown values count as none
+ * @return true for every action except `none`.
+ */
+export function hasStepAction(actionType?: string | null): boolean {
   return normalizeStepActionType(actionType) !== 'none';
 }
 
@@ -80,7 +86,7 @@ export function hasStepAction(actionType?: StepActionType | string | null): bool
  * @param actionType the step's action type, unknown values count as none
  * @return true for `publish_staging` and `publish_live`
  */
-export function hasPublishStepAction(actionType?: StepActionType | string | null): boolean {
+export function hasPublishStepAction(actionType?: string | null): boolean {
   const normalized = normalizeStepActionType(actionType);
   return normalized !== 'none' && normalized !== STEP_ACTION_REMOVE_PACKAGE;
 }
@@ -91,7 +97,7 @@ export function hasPublishStepAction(actionType?: StepActionType | string | null
  * @param actionType the step's action type, unknown values count as none
  * @return true for `remove_package`
  */
-export function isRemoveStepAction(actionType?: StepActionType | string | null): boolean {
+export function isRemoveStepAction(actionType?: string | null): boolean {
   return normalizeStepActionType(actionType) === STEP_ACTION_REMOVE_PACKAGE;
 }
 
@@ -103,7 +109,7 @@ export function isRemoveStepAction(actionType?: StepActionType | string | null):
  * @return the label, or `null` when the step has no action
  */
 export function getStepActionLabel(
-  actionType: StepActionType | string | null | undefined,
+  actionType: string | null | undefined,
   formatMessage: IntlShape['formatMessage']
 ): string | null {
   const normalized = normalizeStepActionType(actionType);
@@ -122,7 +128,7 @@ export function getStepActionLabel(
  * @return the labels, empty when the step has no action
  */
 export function getStepActionDescriptions(
-  actionType: StepActionType | string | null | undefined,
+  actionType: string | null | undefined,
   formatMessage: IntlShape['formatMessage']
 ): string[] {
   const label = getStepActionLabel(actionType, formatMessage);

@@ -13,7 +13,7 @@ import { filterValidSandboxPaths } from '../utils/attachmentUtils';
 
 export interface SelectedContentSourcePanelProps {
   selectedPaths: string[];
-  onRemove(path: string): void;
+  onRemove: (path: string) => void;
 }
 
 const messages = defineMessages({

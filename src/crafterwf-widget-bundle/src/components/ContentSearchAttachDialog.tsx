@@ -20,8 +20,8 @@ import { commonMessages } from '../i18n/commonMessages';
 
 export interface ContentSearchAttachDialogProps {
   open: boolean;
-  onClose(): void;
-  onAttach(paths: string[]): void;
+  onClose: () => void;
+  onAttach: (paths: string[]) => void;
   /** Paths already on the package — hidden from feeds. */
   attachedPaths?: string[];
 }

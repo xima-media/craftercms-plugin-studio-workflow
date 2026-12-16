@@ -24,13 +24,12 @@ import {
   Toolbar
 } from '@mui/material';
 
-import { DragDropContext, Draggable, Droppable } from 'react-beautiful-dnd';
+import { DragDropContext, Draggable, Droppable, type DropResult } from 'react-beautiful-dnd';
 import { defineMessages, useIntl } from 'react-intl';
 
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
 import { ApiResponse, ApiResponseErrorState } from '@craftercms/studio-ui';
 import BoardCard from './BoardCard';
-import CardRecord from '../types/CardRecord';
 import {
   loadBoard,
   createPackage,
@@ -232,7 +231,6 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
   const [createCardOpen, setCreateCardOpen] = React.useState(false);
   const [newCardTitle, setNewCardTitle] = React.useState('');
   const [newCardDescription, setNewCardDescription] = React.useState('');
-  const [newCardColor, setNewCardColor] = React.useState('blue');
   const [newCardList, setNewCardList] = React.useState('');
 
   const [openPackageId, setOpenPackageId] = React.useState<string | null>(initialOpenPackageId ?? null);
@@ -308,7 +306,7 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
     setState((prev) => ({ ...prev, lists }));
   };
 
-  const onDragEnd = (result) => {
+  const onDragEnd = (result: DropResult) => {
     if (!result.destination) {
       return;
     }
@@ -409,7 +407,7 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
       setError({ code: '1001', message: formatMessage(messages.noStepSelected) } as ApiResponse);
       return;
     }
-    addCardToList(newCardList, title, newCardDescription.trim(), newCardColor);
+    addCardToList(newCardList, title, newCardDescription.trim(), 'blue');
   };
 
   const handleAddCardToList = (listId: string) => {

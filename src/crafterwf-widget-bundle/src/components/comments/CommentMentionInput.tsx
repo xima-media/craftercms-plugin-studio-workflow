@@ -171,7 +171,7 @@ const CommentMentionInput = ({
       return;
     }
     const fragment = before.slice(atIndex);
-    if (!/^@[\w.\-]*$/.test(fragment)) {
+    if (!/^@[\w.-]*$/.test(fragment)) {
       return;
     }
     const prefix = before.slice(0, atIndex);

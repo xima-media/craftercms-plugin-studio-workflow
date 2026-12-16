@@ -31,14 +31,7 @@ import type {
   WorkflowStepDto
 } from '../../api/adminApi';
 import { DEFAULT_FLOW_VIEWPORT } from '../../api/adminApi';
-import {
-  getStepActionLabel,
-  getStepActionDescriptions,
-  hasStepAction,
-  hasPublishStepAction,
-  isRemoveStepAction,
-  SUCCESS_STEP_NONE
-} from '../../stepActions';
+import { getStepActionLabel, hasPublishStepAction, isRemoveStepAction, SUCCESS_STEP_NONE } from '../../stepActions';
 import { hasConfiguredContentRule, hasConfiguredRoleRule } from '../../stepRules';
 import { commonMessages } from '../../i18n/commonMessages';
 import WorkflowStepFlowNode, {
@@ -65,12 +58,12 @@ export interface WorkflowStepsFlowViewProps {
   flowEdgeLayout: WorkflowFlowEdgeLayout;
   initialFlowViewport?: WorkflowFlowViewport | null;
   selectedClientKey: string | null;
-  onSelectStep(clientKey: string): void;
-  onFlowLayoutChange(layout: WorkflowFlowLayout): void;
-  onFlowEdgeLayoutChange(layout: WorkflowFlowEdgeLayout): void;
-  onFlowViewportChange?(viewport: WorkflowFlowViewport): void;
-  onTransitionChange(sourceClientKey: string, targetClientKeys: string[]): void;
-  onAddStep(): void;
+  onSelectStep: (clientKey: string) => void;
+  onFlowLayoutChange: (layout: WorkflowFlowLayout) => void;
+  onFlowEdgeLayoutChange: (layout: WorkflowFlowEdgeLayout) => void;
+  onFlowViewportChange?: (viewport: WorkflowFlowViewport) => void;
+  onTransitionChange: (sourceClientKey: string, targetClientKeys: string[]) => void;
+  onAddStep: () => void;
 }
 
 const NODE_TYPES = {
@@ -226,7 +219,7 @@ function buildNodes(
   flowLayout: WorkflowFlowLayout,
   selectedClientKey: string | null,
   formatMessage: IntlShape['formatMessage']
-): Node[] {
+): Node<WorkflowStepFlowNodeData>[] {
   return steps.map((step, index) => {
     const position = flowLayout[step.clientKey] ?? defaultPosition(index);
     return {
@@ -359,12 +352,19 @@ function layoutFromNodes(nodes: Node[]): WorkflowFlowLayout {
   return layout;
 }
 
+/**
+ * Canvas toolbar for zooming and resetting the view and the row layout.
+ *
+ * @param props `onResetRowLayout` puts every step back into one row, `onFlowViewportChange` gets the viewport after
+ *   each zoom.
+ * @return the toolbar panel.
+ */
 function FlowZoomToolbar({
   onResetRowLayout,
   onFlowViewportChange
 }: {
-  onResetRowLayout(): void;
-  onFlowViewportChange?(viewport: WorkflowFlowViewport): void;
+  onResetRowLayout: () => void;
+  onFlowViewportChange?: (viewport: WorkflowFlowViewport) => void;
 }) {
   const { zoomIn, zoomOut, setViewport, getViewport } = useReactFlow();
   const { formatMessage } = useIntl();
@@ -421,7 +421,9 @@ function FlowZoomToolbar({
             variant="outlined"
             aria-label={formatMessage(messages.resetZoom)}
             onClick={() => {
-              void setViewport(DEFAULT_FLOW_VIEWPORT, { duration: 150 }).then(() => onFlowViewportChange?.(getViewport()));
+              void setViewport(DEFAULT_FLOW_VIEWPORT, { duration: 150 }).then(() =>
+                onFlowViewportChange?.(getViewport())
+              );
             }}
           >
             100%
@@ -447,7 +449,7 @@ function FlowDisplayToolbar({
   onShowBackwardArrowsChange
 }: {
   showBackwardArrows: boolean;
-  onShowBackwardArrowsChange(checked: boolean): void;
+  onShowBackwardArrowsChange: (checked: boolean) => void;
 }) {
   const { formatMessage } = useIntl();
   const stopCanvasPointer = (event: React.MouseEvent) => {
@@ -495,6 +497,12 @@ function FlowDisplayToolbar({
   );
 }
 
+/**
+ * Applies the stored viewport whenever it changes, leaving the view alone otherwise so zooming stays with the user.
+ *
+ * @param props `initialFlowViewport`, the stored viewport, the default viewport when missing.
+ * @return nothing to render.
+ */
 function FlowViewportInitializer({ initialFlowViewport }: { initialFlowViewport?: WorkflowFlowViewport | null }) {
   const { setViewport } = useReactFlow();
   const initialKey = JSON.stringify(initialFlowViewport ?? null);
@@ -505,7 +513,7 @@ function FlowViewportInitializer({ initialFlowViewport }: { initialFlowViewport?
       return;
     }
     appliedInitialKeyRef.current = initialKey;
-    setViewport(initialFlowViewport ?? DEFAULT_FLOW_VIEWPORT, { duration: 0 });
+    void setViewport(initialFlowViewport ?? DEFAULT_FLOW_VIEWPORT, { duration: 0 });
   }, [initialKey, initialFlowViewport, setViewport]);
 
   return null;
@@ -549,7 +557,7 @@ function FlowCanvas({
     [steps]
   );
 
-  const [flowNodes, setFlowNodes] = React.useState<Node[]>(() =>
+  const [flowNodes, setFlowNodes] = React.useState<Node<WorkflowStepFlowNodeData>[]>(() =>
     buildNodes(steps, flowLayout, selectedClientKey, formatMessage)
   );
 
@@ -622,7 +630,7 @@ function FlowCanvas({
         data: buildNodeData(
           steps.find((step) => step.clientKey === node.id) ?? {
             clientKey: node.id,
-            name: String(node.data?.label ?? '')
+            name: node.data.label
           },
           selectedClientKey,
           formatMessage
@@ -631,7 +639,7 @@ function FlowCanvas({
     );
   }, [selectedClientKey, stepLabels, steps, formatMessage]);
 
-  const handleNodesChange: OnNodesChange = useCallback((changes) => {
+  const handleNodesChange: OnNodesChange<Node<WorkflowStepFlowNodeData>> = useCallback((changes) => {
     setFlowNodes((current) => applyNodeChanges(changes, current));
   }, []);
 

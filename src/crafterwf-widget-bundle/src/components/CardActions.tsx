@@ -15,9 +15,7 @@ import {
   showEditDialog,
   showNewContentDialog,
   closeNewContentDialog,
-  newContentCreationComplete,
-  showUploadDialog,
-  closeUploadDialog
+  newContentCreationComplete
 } from '@craftercms/studio-ui/state/actions/dialogs';
 import { fetchSandboxItem } from '@craftercms/studio-ui/services/content';
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
@@ -38,7 +36,7 @@ import ContentSearchAttachDialog from './ContentSearchAttachDialog';
 export interface CardActionsProps {
   card: CardRecord;
   cardDetails: CardDetailsRecord;
-  onMenuOpen(): void;
+  onMenuOpen: () => void;
   /** Refresh package details only (attach content, comments) */
   onDetailsChanged?: () => void;
   /** Full package change including board refresh (archive) */
@@ -204,28 +202,6 @@ const CardActions = ({
         console.error("Oops! We can't find the content you are looking for.");
       }
     });
-
-    handleCardActionsClose();
-  };
-
-  const handleUploadAsset = () => {
-    onNestedDialogChange?.(true);
-    createCustomDocumentEventListener('CRAFTERWF_UPLOAD_CONTENT', () => {
-      notifyNestedDialogClosed();
-    });
-
-    dispatch(
-      showUploadDialog({
-        path: '/static-assets/images/library',
-        site: siteId,
-        onClose: batchActions([
-          closeUploadDialog(),
-          dispatchDOMEvent({
-            id: 'CRAFTERWF_UPLOAD_CONTENT'
-          })
-        ])
-      })
-    );
 
     handleCardActionsClose();
   };

@@ -34,8 +34,8 @@ export interface WorkflowEventListenersSectionProps {
   steps: WorkflowStepDto[];
   createListeners: EditorEventListener[];
   editListeners: EditorEventListener[];
-  onCreateListenersChange(listeners: EditorEventListener[]): void;
-  onEditListenersChange(listeners: EditorEventListener[]): void;
+  onCreateListenersChange: (listeners: EditorEventListener[]) => void;
+  onEditListenersChange: (listeners: EditorEventListener[]) => void;
 }
 
 type ContentTypeOption = { id: string; label: string };
