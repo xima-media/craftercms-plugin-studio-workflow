@@ -396,8 +396,8 @@ function FlowZoomToolbar({
             variant="outlined"
             aria-label={formatMessage(messages.zoomIn)}
             onClick={() => {
-              zoomIn({ duration: 150 });
-              window.requestAnimationFrame(() => onFlowViewportChange?.(getViewport()));
+              // Resolves when the transition ends, so the final viewport is reported, not an intermediate one.
+              void zoomIn({ duration: 150 }).then(() => onFlowViewportChange?.(getViewport()));
             }}
           >
             +
@@ -409,8 +409,7 @@ function FlowZoomToolbar({
             variant="outlined"
             aria-label={formatMessage(messages.zoomOut)}
             onClick={() => {
-              zoomOut({ duration: 150 });
-              window.requestAnimationFrame(() => onFlowViewportChange?.(getViewport()));
+              void zoomOut({ duration: 150 }).then(() => onFlowViewportChange?.(getViewport()));
             }}
           >
             −
@@ -422,8 +421,7 @@ function FlowZoomToolbar({
             variant="outlined"
             aria-label={formatMessage(messages.resetZoom)}
             onClick={() => {
-              setViewport(DEFAULT_FLOW_VIEWPORT, { duration: 150 });
-              window.requestAnimationFrame(() => onFlowViewportChange?.(getViewport()));
+              void setViewport(DEFAULT_FLOW_VIEWPORT, { duration: 150 }).then(() => onFlowViewportChange?.(getViewport()));
             }}
           >
             100%
