@@ -22,7 +22,7 @@ function handlePreviewRequest(sandboxItem, { siteId, contentId, authoringBase, s
       })
     );
   } else if (sandboxItem.systemType === 'asset') {
-    if (isImage(sandboxItem)) {
+    if (isImage(contentId)) {
       dispatch(
         showPreviewDialog({
           site: siteId,
