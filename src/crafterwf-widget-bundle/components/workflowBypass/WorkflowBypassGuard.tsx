@@ -131,7 +131,7 @@ function resolvePublishAction(payload: Record<string, unknown>): WorkflowBypassS
 function dialogFingerprint(kind: 'publish' | 'reject', payload: Record<string, unknown>): string {
   const items = payload.items as SandboxItem[] | undefined;
   const itemPaths = (items ?? []).map((item) => item.path || item.localId || item.id || '').join(',');
-  return `${kind}:${itemPaths}:${String(payload.scheduling ?? '')}`;
+  return `${kind}:${itemPaths}:${JSON.stringify(payload.scheduling ?? null)}`;
 }
 
 /**
