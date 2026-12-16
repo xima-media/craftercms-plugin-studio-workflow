@@ -7,6 +7,8 @@
  * @since 1.0.0
  */
 import { PluginDescriptor } from '@craftercms/studio-ui';
+// The build collects it into react-flow.css, which Studio loads through `stylesheets` below.
+import '@xyflow/react/dist/style.css';
 import Board from './components/Board';
 import OpenBoardDialogPanelButton from './components/OpenBoardDialogPanelButton';
 import ContentCommentsPanel from './components/contentComments/ContentCommentsPanel';

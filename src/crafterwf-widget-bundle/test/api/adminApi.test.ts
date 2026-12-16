@@ -1,11 +1,11 @@
 import { firstValueFrom, of } from 'rxjs';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vite-plus/test';
 
 const ajax = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), postJSON: vi.fn() }));
 vi.mock('@craftercms/studio-ui/utils/ajax', () => ajax);
 
-import { deleteWorkflow, normalizeFlowViewport } from '../../../crafterwf-widget-bundle/api/adminApi';
-import { PLUGIN_SERVICE_BASE } from '../../../crafterwf-widget-bundle/api/pluginApi';
+import { deleteWorkflow, normalizeFlowViewport } from '../../src/api/adminApi';
+import { PLUGIN_SERVICE_BASE } from '../../src/api/pluginApi';
 
 describe('deleteWorkflow', () => {
   it('posts the workflow ID as JSON with the site in the query', async () => {

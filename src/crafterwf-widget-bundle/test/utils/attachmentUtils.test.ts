@@ -1,5 +1,5 @@
 import { createIntl } from 'react-intl';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 
 import {
   extractContentPathFromAttachmentUrl,
@@ -11,7 +11,7 @@ import {
   resolveAttachmentLabel,
   resolveAttachmentUrl,
   resolveSandboxItemPath
-} from '../../../crafterwf-widget-bundle/utils/attachmentUtils';
+} from '../../src/utils/attachmentUtils';
 
 const { formatMessage } = createIntl({ locale: 'en' });
 

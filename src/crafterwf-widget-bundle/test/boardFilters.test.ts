@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 
 import {
   BoardFilterState,
@@ -9,8 +9,8 @@ import {
   isCardVisible,
   isOwnPackage,
   isOwnResponsibilityStep
-} from '../../crafterwf-widget-bundle/boardFilters';
-import { StepRoleRule } from '../../crafterwf-widget-bundle/stepRules';
+} from '../src/boardFilters';
+import { StepRoleRule } from '../src/stepRules';
 
 const ME = 'author';
 

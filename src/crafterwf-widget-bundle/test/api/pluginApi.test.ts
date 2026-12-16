@@ -1,5 +1,5 @@
 import { firstValueFrom, of, throwError } from 'rxjs';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 const ajax = vi.hoisted(() => ({ get: vi.fn(), postJSON: vi.fn() }));
 vi.mock('@craftercms/studio-ui/utils/ajax', () => ajax);
@@ -10,7 +10,7 @@ import {
   pluginApiGet,
   pluginApiPost,
   PluginApiError
-} from '../../../crafterwf-widget-bundle/api/pluginApi';
+} from '../../src/api/pluginApi';
 
 const envelope = (result: unknown) => ({ response: { response: { code: 0, message: 'OK' }, result } });
 

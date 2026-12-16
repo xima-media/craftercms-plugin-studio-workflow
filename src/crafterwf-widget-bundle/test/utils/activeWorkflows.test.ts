@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 
-import { ContentPackageWithComments } from '../../../crafterwf-widget-bundle/api/workflowApi';
-import { groupPackagesByWorkflow } from '../../../crafterwf-widget-bundle/utils/activeWorkflows';
+import { ContentPackageWithComments } from '../../src/api/workflowApi';
+import { groupPackagesByWorkflow } from '../../src/utils/activeWorkflows';
 
 function pkg(id: string, workflowId?: string, workflowName?: string): ContentPackageWithComments {
   return { workflowPackageId: id, workflowId, workflowName, title: id, comments: [] };

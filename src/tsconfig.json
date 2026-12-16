@@ -15,8 +15,8 @@
     "strict": true,
     "strictNullChecks": false,
     "noImplicitAny": false,
-    "types": ["node"]
+    "types": ["node", "vite-plus/client"]
   },
-  "include": ["crafterwf-widget-bundle", "crafterwf-preview-link", "test", "vite.config.ts"],
+  "include": ["crafterwf-widget-bundle", "crafterwf-preview-link", "vite.config.ts"],
   "exclude": ["node_modules"]
 }

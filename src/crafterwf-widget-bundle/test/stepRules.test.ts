@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 
 import {
   CONTENT_RULE_BLOCKED_MESSAGE,
@@ -13,7 +13,7 @@ import {
   ROLE_RULE_BLOCKED_MESSAGE,
   StepContentRule,
   StepRoleRule
-} from '../../crafterwf-widget-bundle/stepRules';
+} from '../src/stepRules';
 
 const allowed = { allowed: true };
 const roleBlocked = { allowed: false, message: ROLE_RULE_BLOCKED_MESSAGE };

@@ -1,8 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 
-import resolveFullDropIndexDefault, {
-  resolveFullDropIndex
-} from '../../../crafterwf-widget-bundle/utils/boardDropIndex';
+import resolveFullDropIndexDefault, { resolveFullDropIndex } from '../../src/utils/boardDropIndex';
 
 const all = ['a', 'b', 'c', 'd', 'e'];
 

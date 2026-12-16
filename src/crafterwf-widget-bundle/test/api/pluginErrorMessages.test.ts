@@ -1,8 +1,8 @@
 import { createIntl } from 'react-intl';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 
-import de from '../../../crafterwf-widget-bundle/i18n/translations/de.json';
-import { formatPluginApiError } from '../../../crafterwf-widget-bundle/api/pluginErrorMessages';
+import de from '../../src/i18n/translations/de.json';
+import { formatPluginApiError } from '../../src/api/pluginErrorMessages';
 
 const { formatMessage } = createIntl({ locale: 'en' });
 

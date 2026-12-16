@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 
+import type { WorkflowFlowEdgePath } from '../../../src/api/adminApi';
 import {
   buildQuadraticBezierPath,
   computeControlOffsetFromHandle,
@@ -16,7 +17,7 @@ import {
   resolveEdgeControlOffset,
   resolveStoredEdgePath,
   transitionEdgeId
-} from '../../../../crafterwf-widget-bundle/components/projectTools/workflowFlowEdges';
+} from '../../../src/components/projectTools/workflowFlowEdges';
 
 function expectPoint(actual: { x: number; y: number }, x: number, y: number) {
   expect(actual.x).toBeCloseTo(x);
@@ -192,7 +193,12 @@ describe('mapFlowEdgeLayoutToClientKeys', () => {
   it('drops edges to unknown steps, invalid keys and empty values', () => {
     expect(
       mapFlowEdgeLayoutToClientKeys(
-        { 'id1::gone': { offsetX: 1, offsetY: 1 }, broken: { offsetX: 1 }, 'k1::k2': null },
+        // A stored layout is untrusted JSON, so a null entry has to be dropped despite the declared type.
+        {
+          'id1::gone': { offsetX: 1, offsetY: 1 },
+          broken: { offsetX: 1 },
+          'k1::k2': null as unknown as WorkflowFlowEdgePath
+        },
         steps
       )
     ).toEqual({});

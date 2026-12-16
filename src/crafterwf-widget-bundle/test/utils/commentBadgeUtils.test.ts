@@ -1,6 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
-import { WorkflowComment } from '../../../crafterwf-widget-bundle/api/workflowApi';
+import { WorkflowComment } from '../../src/api/workflowApi';
 import {
   collectCommentsForContentPath,
   commentMentionsUsername,
@@ -9,7 +9,7 @@ import {
   isUnreadComment,
   markCommentsViewed,
   notifyCommentsUpdated
-} from '../../../crafterwf-widget-bundle/utils/commentBadgeUtils';
+} from '../../src/utils/commentBadgeUtils';
 
 const ME = 7;
 

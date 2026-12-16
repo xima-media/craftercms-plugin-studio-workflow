@@ -1,6 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
-import { readBoardFilterState, writeBoardFilterState } from '../../crafterwf-widget-bundle/boardFilterPreference';
+import { readBoardFilterState, writeBoardFilterState } from '../src/boardFilterPreference';
 
 const OFF = { mine: false, myResponsibility: false };
 

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 
 import {
   extractMentionedUserIds,
@@ -6,7 +6,7 @@ import {
   MentionUserRef,
   parseCommentBodyMentions,
   parseCommentDraftSegments
-} from '../../../crafterwf-widget-bundle/utils/mentionUtils';
+} from '../../src/utils/mentionUtils';
 
 const admin: MentionUserRef = { id: 1, username: 'admin' };
 const ann: MentionUserRef = { id: 2, username: 'ann' };

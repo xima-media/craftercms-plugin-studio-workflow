@@ -1,87 +1,42 @@
 /**
- * Builds the plugin's two Studio bundles and configures Vitest.
- *
- * Each bundle is a separate run selected by the mode: `widget-bundle` builds the widget bundle `index.js` together
- * with `react-flow.css`, `preview-link` builds the preview link page `app.js`. One run with two entries would move
- * shared code into a third chunk that Studio never loads. Both runs write straight into the bundle folder Studio
- * serves the plugin from.
+ * Workspace config of the frontend: formatter and linter for all packages, the test run across them, and the binding
+ * to Studio's runtime globals that the config of each bundle package imports from here.
  *
  * @author XIMA MEDIA GmbH
  * @since 1.0.0
  */
-import { readFileSync } from 'node:fs';
-import { esmExternalRequirePlugin, type Plugin } from 'vite';
-import { defineConfig } from 'vitest/config';
+import { fileURLToPath } from 'node:url';
+import { defineConfig, esmExternalRequirePlugin, type Plugin } from 'vite-plus';
 
-const bundleDir = '../authoring/static-assets/plugins/de/xima/craftercms/plugin/crafterwf/apps/crafterwf';
-
-const bundleTargets: Record<string, { entry: string; fileName: string; emptyOutDir: boolean; plugins: Plugin[] }> = {
-  'widget-bundle': {
-    entry: 'crafterwf-widget-bundle/index.tsx',
-    fileName: 'index.js',
-    // Only the first run may empty the bundle folder, the second one adds its file to it.
-    emptyOutDir: true,
-    plugins: [reactFlowStylesheet()]
+export default defineConfig({
+  fmt: {
+    singleQuote: true,
+    trailingComma: 'none',
+    printWidth: 120
   },
-  'preview-link': {
-    entry: 'crafterwf-preview-link/index.tsx',
-    fileName: 'app.js',
-    emptyOutDir: false,
-    plugins: []
-  }
-};
-
-export default defineConfig(({ command, mode }) => {
-  const target = bundleTargets[mode];
-  if (command === 'build' && !target) {
-    throw new Error(`Unknown bundle mode "${mode}", expected one of: ${Object.keys(bundleTargets).join(', ')}`);
-  }
-
-  return {
-    // Only the bundles talk to Studio, tests run against React and MUI from node_modules in development mode.
-    plugins: target
-      ? [esmExternalRequirePlugin({ external: hostModules }), importsAsHostGlobals(), ...target.plugins]
-      : [],
-    define: target && {
-      // Not replaced by Vite in library mode, but read by React and the bundled libraries.
-      'process.env.NODE_ENV': JSON.stringify('production')
-    },
-    build: target && {
-      outDir: bundleDir,
-      emptyOutDir: target.emptyOutDir,
-      lib: {
-        entry: target.entry,
-        formats: ['es'],
-        fileName: () => target.fileName
-      },
-      rolldownOptions: {
-        // An external whose bindings went unused would stay as a bare import Studio cannot resolve, so drop it instead.
-        treeshake: { moduleSideEffects: 'no-external' }
-      }
-    },
-    test: {
-      include: ['test/**/*.test.{ts,tsx}'],
-      // Hooks and components are rendered with Testing Library, which needs a DOM.
-      environment: 'jsdom',
-      // A zone with daylight saving time exposes missing conversions that the container's UTC would hide.
-      env: { TZ: 'Europe/Berlin' }
+  lint: {
+    options: {
+      typeAware: true,
+      typeCheck: true
     }
-  };
+  },
+  test: {
+    projects: ['crafterwf-*']
+  }
 });
 
+/** Folder Studio serves the plugin from, both bundles write into it and neither may empty it. */
+export const bundleDir = fileURLToPath(
+  new URL('../authoring/static-assets/plugins/de/xima/craftercms/plugin/crafterwf/apps/crafterwf', import.meta.url)
+);
+
 /**
- * Adds the stylesheet of React Flow to the bundle folder as `react-flow.css`, where the flow editor loads it from.
+ * Binds a bundle's imports of host modules to Studio's runtime globals, for the build of a bundle only.
  *
- * @returns the Vite plugin emitting the stylesheet as an asset.
+ * @returns the Vite plugins keeping host modules out of the bundle and rewriting their imports.
  */
-function reactFlowStylesheet(): Plugin {
-  return {
-    name: 'react-flow-stylesheet',
-    generateBundle() {
-      const source = readFileSync('node_modules/@xyflow/react/dist/style.css');
-      this.emitFile({ type: 'asset', fileName: 'react-flow.css', source });
-    }
-  };
+export function hostGlobalPlugins(): Plugin[] {
+  return [esmExternalRequirePlugin({ external: hostModules }), importsAsHostGlobals()];
 }
 
 /* ==================================================================================================

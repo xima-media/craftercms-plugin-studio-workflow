@@ -1,20 +1,20 @@
 import { createIntl } from 'react-intl';
 import { of, throwError } from 'rxjs';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
 const mocks = vi.hoisted(() => ({
   getWorkflowPackage: vi.fn(),
   openWorkflowPackage: vi.fn(),
   showStudioErrorSnack: vi.fn()
 }));
-vi.mock('../../../crafterwf-widget-bundle/api/workflowApi', async (importOriginal) => ({
+vi.mock('../../src/api/workflowApi', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   getWorkflowPackage: mocks.getWorkflowPackage
 }));
-vi.mock('../../../crafterwf-widget-bundle/utils/openWorkflowBoard', () => ({
+vi.mock('../../src/utils/openWorkflowBoard', () => ({
   openWorkflowPackage: mocks.openWorkflowPackage
 }));
-vi.mock('../../../crafterwf-widget-bundle/utils/showStudioErrorSnack', () => ({
+vi.mock('../../src/utils/showStudioErrorSnack', () => ({
   showStudioErrorSnack: mocks.showStudioErrorSnack
 }));
 
@@ -24,7 +24,7 @@ import {
   notificationTargetLinkLabel,
   notificationTargetTypeLabel,
   openNotificationTarget
-} from '../../../crafterwf-widget-bundle/utils/notificationNavigation';
+} from '../../src/utils/notificationNavigation';
 
 const { formatMessage } = createIntl({ locale: 'en' });
 

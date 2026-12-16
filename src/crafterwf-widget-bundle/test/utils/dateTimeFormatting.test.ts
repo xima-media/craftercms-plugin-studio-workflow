@@ -1,13 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vite-plus/test';
 
-import {
-  formatDateTime,
-  parseDate,
-  toApiDateTime,
-  toDateTimeInputValue
-} from '../../../crafterwf-widget-bundle/utils/dateTimeFormatting';
+import { formatDateTime, parseDate, toApiDateTime, toDateTimeInputValue } from '../../src/utils/dateTimeFormatting';
 
-vi.mock('../../../crafterwf-widget-bundle/i18n/studioLocale', () => ({ getStudioLocale: () => 'de' }));
+vi.mock('../../src/i18n/studioLocale', () => ({ getStudioLocale: () => 'de' }));
 
 // The suite runs in Europe/Berlin, see vite.config.ts.
 describe('formatDateTime', () => {

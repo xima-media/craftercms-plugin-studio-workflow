@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 
-import { normalizeStepColorId, resolveStepColor, STEP_COLOR_SWATCHES } from '../../crafterwf-widget-bundle/colors';
+import { normalizeStepColorId, resolveStepColor, STEP_COLOR_SWATCHES } from '../src/colors';
 
 const FALLBACK_HEX = STEP_COLOR_SWATCHES[0].hex;
 const FALLBACK_ID = STEP_COLOR_SWATCHES[0].id;

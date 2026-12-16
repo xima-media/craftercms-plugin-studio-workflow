@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 
-import { excludeAttachedPaths } from '../../../crafterwf-widget-bundle/utils/contentAttachFeeds';
+import { excludeAttachedPaths } from '../../src/utils/contentAttachFeeds';
 
 const entries = [{ path: '/site/a.xml' }, { path: '/site/b.xml' }, { path: '/static-assets/c.png' }];
 

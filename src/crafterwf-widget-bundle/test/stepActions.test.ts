@@ -1,5 +1,5 @@
 import { createIntl } from 'react-intl';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 
 import {
   getStepActionDescriptions,
@@ -10,7 +10,7 @@ import {
   normalizeStepActionType,
   STEP_ACTION_NONE,
   STEP_ACTION_REMOVE_PACKAGE
-} from '../../crafterwf-widget-bundle/stepActions';
+} from '../src/stepActions';
 
 const { formatMessage } = createIntl({ locale: 'en' });
 

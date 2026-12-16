@@ -1,8 +1,8 @@
 import { createIntl } from 'react-intl';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 
-import type { AttachedSandboxItem } from '../../../crafterwf-widget-bundle/types/CardDetailsRecord';
-import { getSandboxItemStateLabel } from '../../../crafterwf-widget-bundle/utils/sandboxItemStateLabel';
+import type { AttachedSandboxItem } from '../../src/types/CardDetailsRecord';
+import { getSandboxItemStateLabel } from '../../src/utils/sandboxItemStateLabel';
 
 const { formatMessage } = createIntl({ locale: 'en' });
 

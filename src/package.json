@@ -3,44 +3,52 @@
   "version": "1.0.0",
   "private": true,
   "license": "MIT",
+  "workspaces": [
+    "crafterwf-widget-bundle",
+    "crafterwf-preview-link"
+  ],
   "type": "module",
   "scripts": {
-    "build": "vite build --mode widget-bundle && vite build --mode preview-link",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "format": "prettier --write crafterwf-widget-bundle crafterwf-preview-link test vite.config.ts prettier.config.js",
-    "format:check": "prettier --check crafterwf-widget-bundle crafterwf-preview-link test vite.config.ts prettier.config.js"
+    "build": "vp run -r build",
+    "check": "vp check",
+    "test": "vp test"
   },
   "devDependencies": {
     "@craftercms/studio-ui": "~5.0.4",
-    "@formatjs/cli": "^6.23.4",
     "@mui/icons-material": "~7.3.11",
     "@mui/lab": "7.0.1-beta.25",
     "@mui/material": "~7.3.11",
-    "@testing-library/dom": "^10.4.2",
-    "@testing-library/react": "^16.3.3",
     "@types/node": "^24.19.5",
     "@types/react": "~19.2.18",
     "@types/react-dom": "~19.2.7",
-    "@xyflow/react": "^12.12.1",
-    "jsdom": "^29.1.1",
-    "prettier": "^3.10.3",
     "react": "~19.2.9",
-    "react-beautiful-dnd": "^13.1.1",
     "react-dom": "~19.2.9",
     "react-intl": "^8.1.4",
     "react-redux": "^9.3.1",
-    "react-router-dom": "^6.30.6",
     "redux": "^5.0.1",
     "rxjs": "^7.8.2",
     "typescript": "^5.9.3",
-    "vite": "^8.4.3",
-    "vitest": "^5.1.2"
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4000",
+    "vite-plus": "1.11.0"
   },
   "overrides": {
     "react-beautiful-dnd": {
       "react": "$react",
       "react-dom": "$react-dom"
+    },
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4000",
+    "vitest": "5.1.2"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "npm",
+      "version": "11.21.3",
+      "onFail": "download"
+    },
+    "runtime": {
+      "name": "node",
+      "version": "26.15.0",
+      "onFail": "download"
     }
   }
 }
