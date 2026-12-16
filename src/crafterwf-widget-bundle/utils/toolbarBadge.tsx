@@ -33,18 +33,6 @@ export interface ToolbarIconBadgeProps extends Omit<BadgeProps, 'variant' | 'bad
   overdueCount?: number;
 }
 
-function mergeDotBadgeSx(sx?: BadgeProps['sx']): BadgeProps['sx'] {
-  const extra = sx as { '& .MuiBadge-badge'?: Record<string, unknown> } | undefined;
-  return {
-    ...sx,
-    ...TOOLBAR_DOT_BADGE_SX,
-    '& .MuiBadge-badge': {
-      ...(extra?.['& .MuiBadge-badge'] ?? {}),
-      ...TOOLBAR_DOT_BADGE_SX['& .MuiBadge-badge']
-    }
-  };
-}
-
 /**
  * Toolbar badge: dot when there is activity; numeric count only when overdueCount &gt; 0.
  */
@@ -60,6 +48,9 @@ export function ToolbarIconBadge({
   const hasNumeric = overdueCount > 0;
   const hasActivity = count > 0;
 
+  // MUI merges an sx array in order, nested selectors included, so the caller's styles keep what the badge does not set.
+  const callerSx = Array.isArray(sx) ? sx : [sx];
+
   if (!hasNumeric && !hasActivity) {
     return <>{children}</>;
   }
@@ -71,7 +62,7 @@ export function ToolbarIconBadge({
         color={color}
         max={max}
         overlap="circular"
-        sx={{ ...TOOLBAR_BADGE_SX, ...sx }}
+        sx={[TOOLBAR_BADGE_SX, ...callerSx]}
         {...rest}
       >
         {children}
@@ -80,7 +71,7 @@ export function ToolbarIconBadge({
   }
 
   return (
-    <Badge variant="dot" color={color} overlap="circular" sx={mergeDotBadgeSx(sx)} {...rest}>
+    <Badge variant="dot" color={color} overlap="circular" sx={[...callerSx, TOOLBAR_DOT_BADGE_SX]} {...rest}>
       {children}
     </Badge>
   );
