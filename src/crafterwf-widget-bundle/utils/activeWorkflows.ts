@@ -130,7 +130,8 @@ export function startWorkflowPackageForContent(
               reject(err);
             }
           });
-        });
+          // Without it a failing label lookup would leave the returned promise pending forever.
+        }).catch(reject);
       },
       error(err) {
         console.error(err);
