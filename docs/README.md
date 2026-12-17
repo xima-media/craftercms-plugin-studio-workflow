@@ -106,7 +106,7 @@ flowchart TB
 | **Notification** | In-app alert to a Studio user |
 | **AuditLogEntry** | Append-only record of package actions |
 
-**Deferred:** WorkflowRole (DB tables), WorkflowHook, email notification delivery. Step **roleRule** / **contentRule** live in definition JSON — see [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md).
+**Deferred:** WorkflowRole (DB tables), WorkflowHook, email notification delivery. Step **responsibleRoles** / **contentRule** live in definition JSON, see [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md).
 
 See [CANONICAL_MODEL.md](./CANONICAL_MODEL.md) and [ARCHITECTURE_DIAGRAM.md](./ARCHITECTURE_DIAGRAM.md).
 
@@ -121,7 +121,7 @@ See [CANONICAL_MODEL.md](./CANONICAL_MODEL.md) and [ARCHITECTURE_DIAGRAM.md](./A
 | Audit log + Project Tools tab | ✅ |
 | Project Tools workflow admin | ✅ |
 | Visual workflow flow editor (React Flow, transitions, layout) | ✅ |
-| Step role/content rules (JSON) | ✅ |
+| Step responsible roles and content rules (JSON) | ✅ |
 | Step publish actions on package move | ✅ |
 | Package due dates (API only, hidden on the board) | ✅ |
 | Recycle bin (soft-delete, restore) | ✅ |

@@ -264,7 +264,7 @@ Lazy migrate on first API call. Install explicitly via **Project Tools → Gener
 
 ## Deferred tables (future)
 
-- `wf_workflow_role`, `wf_site_role_template` — per-workflow capabilities beyond JSON step `roleRule`
+- `wf_workflow_role`, `wf_site_role_template`: per-workflow capabilities beyond JSON step `responsibleRoles`
 - `wf_workflow_hook` — Groovy hook registry
 
 ## Prior design draft names (do not use)

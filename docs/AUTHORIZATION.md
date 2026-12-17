@@ -43,8 +43,16 @@ Every REST call:
 | Tier | Operations | Suggested gate (implementation TBD) |
 |------|------------|-------------------------------------|
 | **Read** | Open board, view packages, list comments | Any site member |
-| **Operate** | Create/move/remove packages, attach content, add/resolve comments | Any site member with content access |
+| **Operate** | Create/move/remove packages, attach content, add/resolve comments | Any site member with content access; moving a package out of a step with responsible roles needs one of them |
 | **Administer** | Create/rename/delete/reorder WorkflowSteps, edit workflow metadata | Site `admin` (or `developer`) |
+
+## Step responsibility
+
+A workflow step may name Studio roles of the site as `responsibleRoles` ([WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md#responsible-roles)). Only users having one of them may move a package out of that step into another one, the server answers others with 403 `NOT_RESPONSIBLE_FOR_STEP`. A step without responsible roles leaves moving on to every site member.
+
+A user's roles are resolved as Studio does it for the site: from the user's groups through the site's role mapping (`role-mappings-config.xml`). Members of `system_admin` have every role of the mapping and are therefore responsible for every step that names any role of it. No role is exempt beyond that, a site `admin` is only responsible for steps that name `admin`. Groups are not compared directly, a group counts only through the roles the mapping assigns to it.
+
+The plugin reads the role mapping, it does not change it.
 
 ## What we avoid
 

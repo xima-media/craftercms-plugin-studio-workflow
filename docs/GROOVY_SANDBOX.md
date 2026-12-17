@@ -23,7 +23,7 @@ Crafter Studio plugin REST scripts and classes under `config/studio/scripts/clas
 If **bean restriction** is enabled, add at least:
 
 ```yaml
-studio.scripting.allowedBeans: dataSource,securityService,cstudioSecurityService,userService,contentService,cstudioContentService,studio.workflowService,publishService,cstudioServicesConfig,cstudioPermissionsService,permissionService,mailSender,mailSenderNoAuth,studioConfiguration
+studio.scripting.allowedBeans: dataSource,securityService,cstudioSecurityService,userService,contentService,cstudioContentService,studio.workflowService,publishService,cstudioServicesConfig,cstudioPermissionsService,permissionService,mailSender,mailSenderNoAuth,studioConfiguration,configurationService
 ```
 
 If **whitelist** is enabled (`studio.scripting.sandbox.whitelist.enable: true`), the plugin ships no whitelist fragment. Every call the plugin classes make outside the Studio whitelist has to be added to the site whitelist (often `config/studio/extension/groovy/whitelist`) and maintained there. Commit the site sandbox change in Studio so the whitelist reloads.

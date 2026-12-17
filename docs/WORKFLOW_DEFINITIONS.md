@@ -44,7 +44,7 @@ Root object:
 | `flowLayout` | object | no | React Flow node positions keyed by step id (see [Workflow flow editor](#workflow-flow-editor)) |
 | `flowViewport` | object | no | Saved canvas pan/zoom for the flow editor (`x`, `y`, `zoom`) |
 
-Older definitions may still contain `description`, `allowUiBypass` or `bypassWarningMessage` on the root, or `isTerminal` on a step. The plugin ignores these fields when reading and drops them the next time the workflow is saved.
+Older definitions may still contain `description`, `allowUiBypass` or `bypassWarningMessage` on the root, or `isTerminal` or `roleRule` on a step. The plugin ignores these fields when reading and drops them the next time the workflow is saved. A step whose old `roleRule` named roles has no responsible roles until they are set again in the editor.
 
 Each step object:
 
@@ -57,7 +57,7 @@ Each step object:
 | `allowAddPackage` | boolean | no | Whether new packages can be created in this step (the checkbox in the workflow editor is currently hidden) |
 | `actionType` | string | no | Automated action: `none`, `publish_staging`, `publish_live`, `remove_package`. Any other value reads as `none` |
 | `actionSuccessStepId` | string | no | **Publish actions only**: step to move the package to after a successful publish action (ignored for `remove_package`) |
-| `roleRule` | object | no | Who may move packages into this step (`mode`: `all` \| `include` \| `exclude`, `roles`: string[]) |
+| `responsibleRoles` | string[] | no | Studio roles of the site responsible for this step, see [Responsible roles](#responsible-roles). Empty or omitted: the step has no responsibility of its own |
 | `contentRule` | object | no | Content constraints (`mode`: `all` \| `any`, `pathPatterns`, `contentTypes`) |
 | `transitionStepIds` | string[] | no | Step ids a package may be **manually dragged to** from this step on the board (see [Manual move transitions](#manual-move-transitions)) |
 
@@ -77,7 +77,7 @@ Workflow definitions may declare `createListeners` and `editListeners`. Each lis
 
 1. Find a package in this workflow that already contains the content path, or whose title matches `{packageNamePrefix}{displayName}`.
 2. If none exists, create a package in `stepId` (bypasses `allowAddPackage`) and attach the content item.
-3. If the package is not already in `stepId`, move it there (step publish actions run on move).
+3. If the package is not already in `stepId`, move it there (step publish actions run on move). The move ignores the [responsible roles](#responsible-roles) and [manual move transitions](#manual-move-transitions) of the package's current step and the content rule of `stepId`: edited content always returns to `stepId`, whoever edited it.
 
 Listeners are configured in **Project Tools → Workflows → Edit workflow → Content event listeners** (Create / Edit tabs).
 
@@ -119,12 +119,31 @@ Example (abbreviated):
       "name": "Backlog",
       "position": 1000,
       "actionType": "none",
-      "roleRule": { "mode": "all", "roles": [] },
+      "responsibleRoles": [],
       "contentRule": { "mode": "all", "pathPatterns": [], "contentTypes": [] }
     }
   ]
 }
 ```
+
+### Responsible roles
+
+`responsibleRoles` assigns Studio roles of the site to a step. A role in the list is responsible for the step: only users having one of these roles can move a package **out of** the step into another one, and even they only through the step's [manual move transitions](#manual-move-transitions) and subject to the target step's `contentRule`. Moving a package **into** a step does not depend on its responsible roles. Reordering within a step, the follow-up moves of a step action, the move back after a failed step action and the moves of a [content event listener](#content-event-listeners) are not checked either.
+
+```json
+{
+  "id": "review",
+  "name": "Review",
+  "responsibleRoles": ["reviewer"],
+  "transitionStepIds": ["publish", "in-progress"]
+}
+```
+
+Here only reviewers move packages on from `review`, and only to `publish` or back to `in-progress`. An empty list means the step has no responsibility of its own: every member of the site can move packages on.
+
+A user's roles in the site are the ones Studio resolves from their groups through the site's role mapping (`config/studio/role-mappings-config.xml`), a system admin has every role of the mapping. Names are compared case-insensitively, no other role is exempt, `admin` included. On save the list is trimmed and cleared of blanks and duplicates. The workflow editor offers the roles of the site's role mapping; a saved role the mapping no longer names stays visible there and can be removed.
+
+The board marks the steps the signed-in user is responsible for and the filter **My responsibility** shows only their packages, see [FUNCTIONAL_SPEC.md](./FUNCTIONAL_SPEC.md).
 
 ## Step automated actions
 
@@ -138,7 +157,7 @@ Steps may set `actionType` and optional `actionSuccessStepId` (publish actions o
 | `publish_staging` / `publish_live` | After move into step | Optional move to `actionSuccessStepId` |
 | `remove_package` | After move into step | Package deleted for good with its comments, notifications and content references — gone from board and database (no success step) |
 
-On publish-action failure (no attachments, staging disabled, publish error), the package may revert to the previous step and the user sees the Studio error message. An audit entry records `package_step_action`.
+On publish-action failure (no attachments, staging disabled, publish error), the package may revert to the previous step and the user sees the Studio error message. The revert is not subject to responsible roles, transitions or content rule. An audit entry records `package_step_action`.
 
 **Remove action:** calls the same `WorkflowPackageService.removePackage` path as the card menu **Remove package** action (the menu is currently hidden on the board) and the `workflow-package/remove` endpoint. It deletes the package with its comments, the notifications pointing to it and its content references in one transaction; the site's content and the package's audit entries stay. It records `package_removed` with note `Removed package "{title}" automatically in step "{step}"`. There is no success step and no follow-up move. Before a drag onto such a step the board asks for confirmation and warns that the package will be deleted from the workflow for good; the workflow editor shows the same warning under the action. If the deletion fails, nothing is deleted and the package moves back to the previous step. Remove steps do **not** count as publish steps for the [workflow bypass guard](./WORKFLOW_BYPASS_GUARD.md).
 
@@ -181,10 +200,10 @@ Each step may list `transitionStepIds`: the step ids packages are allowed to rea
 
 | `transitionStepIds` | Board behavior |
 |---------------------|----------------|
-| **Omitted or empty** | Legacy behavior — packages may be dragged to any step (subject to role/content rules) |
+| **Omitted or empty** | Legacy behavior: packages may be dragged to any step (subject to responsible roles and content rule) |
 | **Non-empty array** | Only listed target steps accept drops from this source; other columns are disabled while dragging |
 
-The server enforces the same rules in `WorkflowPackageService` when a move is submitted via REST. **Save workflow** after editing arrows so the board picks up changes.
+The server enforces the same rules in `WorkflowPackageService` when a move is submitted via REST, after checking the source step's [responsible roles](#responsible-roles). **Save workflow** after editing arrows so the board picks up changes.
 
 Example step with explicit transitions:
 

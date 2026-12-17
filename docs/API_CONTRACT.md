@@ -8,9 +8,9 @@ Plugin REST scripts under:
 
 All endpoints use **canonical names** only. See [CANONICAL_MODEL.md](./CANONICAL_MODEL.md).
 
-Convention: required `siteId` on every call, as query parameter also for POST. Without it Studio answers 400 with its own envelope before the script runs, so the call never gets an error body of the plugin. Authorization: [AUTHORIZATION.md](./AUTHORIZATION.md).
+Convention: required `siteId` on every call, as query parameter also for POST. Without it Studio answers 400 with its own envelope before the script runs, an empty value gets 500, so neither call gets an error body of the plugin. Authorization: [AUTHORIZATION.md](./AUTHORIZATION.md).
 
-**HTTP methods:** Endpoints that follow the [response and error contract](#response-and-error-contract) read with **GET** and change state with **POST** and a JSON body. Studio picks the method from the script name, `{endpoint}.get.groovy` or `{endpoint}.post.groovy`. Endpoints that do not follow the contract yet still run their mutations as `*.get.groovy` called with GET (the UI's deprecated `pluginPost` does so); of those, only `admin/workflow/save` and `notification/preferences/save` also have a `save.post.groovy` taking a JSON body. A body that is no JSON object is answered with 400 `INVALID_PARAMETER` and `params.name = body`.
+**HTTP methods:** Endpoints that follow the [response and error contract](#response-and-error-contract) read with **GET** and change state with **POST** and a JSON body. Studio picks the method from the script name, `{endpoint}.get.groovy` or `{endpoint}.post.groovy`. Endpoints that do not follow the contract yet still run their mutations as `*.get.groovy` called with GET (the UI's deprecated `pluginPost` does so); of those, only `notification/preferences/save` also has a `save.post.groovy` taking a JSON body. A body that is no JSON object is answered with 400 `INVALID_PARAMETER` and `params.name = body`.
 
 **Script layout:** Each endpoint is a Groovy file under `authoring/scripts/rest/plugins/de/xima/craftercms/plugin/crafterwf/` named `{endpoint}.get.groovy` or `{endpoint}.post.groovy`.
 
@@ -45,14 +45,14 @@ Studio wraps every script result as `{"response": {...}, "result": ...}`. For en
 | HTTP | When | Codes |
 |------|------|-------|
 | 400 | A parameter is missing or has an invalid value | `MISSING_PARAMETER`, `INVALID_PARAMETER` (`params.name`) |
-| 403 | The caller lacks the permission | endpoint specific |
-| 404 | The named resource does not exist | `PACKAGE_NOT_FOUND` (`params.workflowPackageId`), `WORKFLOW_NOT_FOUND` (`params.workflowId`), `STEP_NOT_FOUND` (`params.workflowStepId`) |
+| 403 | The caller lacks the permission | endpoint specific, e.g. `NOT_RESPONSIBLE_FOR_STEP` (`params.workflowStepId`) |
+| 404 | The named resource does not exist | `PACKAGE_NOT_FOUND` (`params.workflowPackageId`), `WORKFLOW_NOT_FOUND` (`params.workflowId`), `STEP_NOT_FOUND` (`params.workflowStepId`), `NO_WORKFLOW` |
 | 409 | The change fails on the current state | endpoint specific, see the endpoint |
 | 500 | Anything unexpected; the cause is only in the log | `INTERNAL_ERROR` |
 
 Each failure writes one log line `[crafterwf] <endpoint> failed: status=… code=… site=… requestId=…`, at 500 with the stack trace. It holds no user name, user ID or request values other than the site.
 
-**Endpoints following the contract:** `workflow-package/get`, `workflow-package/create`, `workflow-package/move`, `workflow-package/remove`, `admin/workflow/delete`. Every other endpoint still answers any failure with Studio's generic HTTP 500.
+**Endpoints following the contract:** `workflow/board`, `workflow-package/get`, `workflow-package/create`, `workflow-package/move`, `workflow-package/remove`, `admin/workflow/get`, `admin/workflow/save`, `admin/workflow/delete`, `admin/site-roles/list`. Every other endpoint still answers any failure with Studio's generic HTTP 500.
 
 Workflow and step **definitions** are stored in the site repo as JSON ([WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md)). Admin and board APIs read/write definitions via `WorkflowDefinitionService`; `workflowId` and step `id` values are stable string slugs (for example `editorial`, `backlog`), not DB UUIDs.
 
@@ -60,7 +60,9 @@ Workflow and step **definitions** are stored in the site repo as JSON ([WORKFLOW
 
 ### `workflow/board.json`
 
-Load full kanban view: one **Workflow**, ordered **WorkflowSteps**, and the **WorkflowPackages** per step.
+Follows the [response and error contract](#response-and-error-contract). GET.
+
+Load full kanban view: one **Workflow**, ordered **WorkflowSteps**, and the **WorkflowPackages** per step, plus the caller's Studio roles in the site, which the board compares with each step's `responsibleRoles`.
 
 | Param | Required | Description |
 |-------|----------|-------------|
@@ -77,12 +79,17 @@ Load full kanban view: one **Workflow**, ordered **WorkflowSteps**, and the **Wo
     "name": "News Editorial",
     "position": 0
   },
+  "currentUser": {
+    "username": "jane",
+    "roles": ["author", "reviewer"]
+  },
   "workflowSteps": [
     {
       "id": "in-progress",
       "name": "In Review",
       "position": 1.0,
       "color": "blue",
+      "responsibleRoles": ["reviewer"],
       "workflowPackages": [
         {
           "id": "package-uuid",
@@ -99,6 +106,10 @@ Load full kanban view: one **Workflow**, ordered **WorkflowSteps**, and the **Wo
   ]
 }
 ```
+
+`currentUser.roles` holds the roles Studio resolves for the caller from their groups and the site's role mapping, every role of the mapping for a system admin. Each step also carries `actionType`, `allowAddPackage`, `contentRule` and `transitionStepIds` as described in [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md).
+
+**Errors:** 404 `WORKFLOW_NOT_FOUND` for an unknown `workflowId`, 404 `NO_WORKFLOW` without `workflowId` when the site has no workflow definition.
 
 ## WorkflowPackages
 
@@ -135,7 +146,9 @@ The move renumbers the whole target step to gap-free multiples of 1000, so `inde
 
 On success, returns the moved package DTO. When the target step defines an **`actionType`** (not `none`), `WorkflowStepActionService` runs **after** the move (see [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md#step-publish-actions)).
 
-**Errors:** 400 `MISSING_PARAMETER` without `workflowPackageId` or `workflowStepId`, 400 `INVALID_PARAMETER` for an `index` that is no number, 404 `PACKAGE_NOT_FOUND`, 404 `STEP_NOT_FOUND` for a step the package's workflow does not have. A blocked move or a failed step action is no error, see the fields below.
+**Responsibility:** moving a package to another step requires one of the `responsibleRoles` of the step it is in, when that step has any. Without one the move is answered with 403 `NOT_RESPONSIBLE_FOR_STEP` before transitions and content rule are checked, the package stays where it is and no audit entry is written. Reordering within a step, the follow-up moves of a step action, the move back after a failed step action and the moves of a content event listener are not checked.
+
+**Errors:** 400 `MISSING_PARAMETER` without `workflowPackageId` or `workflowStepId`, 400 `INVALID_PARAMETER` for an `index` that is no number, 403 `NOT_RESPONSIBLE_FOR_STEP` (`params.workflowStepId` of the current step), 404 `PACKAGE_NOT_FOUND`, 404 `STEP_NOT_FOUND` for a step the package's workflow does not have. A move blocked by transitions or content rule and a failed step action are no error, see the fields below.
 
 **Optional response fields (step action / rules):**
 
@@ -147,7 +160,7 @@ On success, returns the moved package DTO. When the target step defines an **`ac
 | `message` / `userMessage` | Step action or rule failure | Human-readable error (Studio publish message or rule text) |
 | `reverted` | Step action failed after move | `true` if package was moved back to the previous step |
 | `workflowStepId` | After move or revert | Resulting step id |
-| `moveBlocked` | Step `roleRule` / `contentRule` blocked move | `true` — move did not occur |
+| `moveBlocked` | The source step's `transitionStepIds` or the target step's `contentRule` blocked the move | `true`, the move did not occur |
 | `moveBlockedReason` | With `moveBlocked` | Why the move was rejected |
 
 **Logging:** a move to another step writes audit `package_step_changed` before the step action runs. The step action then writes `package_step_action`, except a successful remove action, which writes `package_removed`. Moving a package back after a failed action writes no entry of its own. Server logs use `[crafterwf]` prefix when invoking Studio `workflowService` (OOTB `EmailMessageSender` errors without `[crafterwf]` are separate — see [NOTIFICATIONS.md](./NOTIFICATIONS.md#email-delivery)).
@@ -367,7 +380,15 @@ List workflows for site with step/package counts.
 
 ### `admin/workflow/get.json`
 
-| Param | `workflowId` |
+Follows the [response and error contract](#response-and-error-contract). GET.
+
+| Param | Required | Description |
+|-------|----------|-------------|
+| `workflowId` | Yes | Workflow definition ID |
+
+**Response:** `{ workflow, steps, createListeners, editListeners }`, each step with the fields listed under [`admin/workflow/save.post.json`](#adminworkflowsavepostjson).
+
+**Errors:** 400 `MISSING_PARAMETER` without `workflowId`, 404 `WORKFLOW_NOT_FOUND`.
 
 ### `admin/workflow/create.json`
 
@@ -378,13 +399,25 @@ List workflows for site with step/package counts.
 
 ### `admin/workflow/save.post.json`
 
-POST body: `{ siteId, workflowId, workflow, steps }`.
+Follows the [response and error contract](#response-and-error-contract). POST with the JSON body `{ workflowId, workflow, steps, createListeners, editListeners }`, `siteId` in the query. The listeners may also come inside `workflow`, the root fields win.
 
 **`workflow` fields (root):** `id`, `name`, `position`, `isDefault`, `createListeners`, `editListeners`.
 
-**Each `steps[]` entry:** `id`, `name`, `position`, `color`, `allowAddPackage`, **`actionType`** (`none` \| `publish_staging` \| `publish_live` \| `remove_package`), **`actionSuccessStepId`** (publish actions only), `roleRule`, `contentRule`.
+**Each `steps[]` entry:** `id`, `name`, `position`, `color`, `allowAddPackage`, **`actionType`** (`none` \| `publish_staging` \| `publish_live` \| `remove_package`), **`actionSuccessStepId`** (publish actions only), `transitionStepIds`, **`responsibleRoles`** (list of Studio role names, trimmed and deduplicated on save), `contentRule`. A sent `roleRule` is dropped.
 
 See [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md) for field semantics.
+
+**Response:** the saved workflow as `admin/workflow/get.json` returns it.
+
+**Errors:** 400 `MISSING_PARAMETER` without `workflowId`, 400 `INVALID_PARAMETER` with `params.name = steps` when `steps` is missing, empty or no list, a step has no name or its `responsibleRoles` is no list, 404 `WORKFLOW_NOT_FOUND`. A rejected save leaves the definition unchanged.
+
+### `admin/site-roles/list.json`
+
+Follows the [response and error contract](#response-and-error-contract). GET.
+
+**Response:** `{ "roles": ["admin", "author", "developer", "publisher", "reviewer"] }`, every role the site's role mapping assigns to a group, each once and sorted. The workflow editor offers them as responsible roles of a step.
+
+**Errors:** none of its own, a missing `siteId` is answered by Studio as described above.
 
 ### `admin/publishing/targets.json`
 

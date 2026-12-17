@@ -9,7 +9,7 @@ Cross-cutting features beyond the core workflow aggregate.
 | **Comments** | [COMMENTS.md](./COMMENTS.md) | ✅ Package + content targets; independent of workflow |
 | **Notifications (in-app)** | [NOTIFICATIONS.md](./NOTIFICATIONS.md) | ✅ Bell widget, panel, @mention trigger |
 | **Audit log** | [AUDIT_LOG.md](./AUDIT_LOG.md) | ✅ Package events; Project Tools tab |
-| **Step rules** | [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md) | ✅ JSON `roleRule` / `contentRule`; enforced on move |
+| **Step rules** | [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md) | ✅ JSON `responsibleRoles` / `contentRule`; enforced on move |
 | **Step publish actions** | [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md) | ✅ `actionType` on steps; runs on package move |
 | **Content event listeners** | [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md) | ✅ `createListeners` / `editListeners` in workflow JSON; server enrollment on content save |
 | **Workflow bypass guard** | [WORKFLOW_BYPASS_GUARD.md](./WORKFLOW_BYPASS_GUARD.md) | ✅ Blocks Studio submit on any step and publish/reject outside publish steps |
@@ -48,7 +48,7 @@ flowchart TB
 |---------|-------------|
 | **Daily email digest** | Scheduled `daily_summary` delivery job not yet implemented (`email_enabled` + immediate send ✅ via direct SMTP) |
 | **Groovy hooks** | Post-commit `package.moved` / `package.modified` scripts (not implemented) |
-| **WorkflowRole (DB)** | Per-workflow Studio role → capabilities tables (step `roleRule` in JSON is implemented) |
+| **WorkflowRole (DB)** | Per-workflow Studio role → capabilities tables (step `responsibleRoles` in JSON is implemented) |
 
 ## Related documents
 

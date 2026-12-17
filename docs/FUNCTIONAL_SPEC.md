@@ -38,7 +38,7 @@ classDiagram
     }
     class WorkflowStep {
         +id, name, position
-        +roleRule, contentRule, actionType
+        +responsibleRoles, contentRule, actionType
     }
     class WorkflowPackage {
         +id, title, description
@@ -82,7 +82,7 @@ Crafter workflow state (`availableActionsMap`) is read by the bypass guard from 
 - Multiple workflows per site via widget `workflowId` or default workflow
 - Drag-and-drop **WorkflowPackages** between **WorkflowSteps**
 - Package detail: description, attachments, comments
-- Filter bar with two combinable toggles, **My packages** (creator is the signed-in user) and **My responsibility** (the step defines a role rule the signed-in user satisfies), plus the board reload button
+- Filter bar with two combinable toggles, **My packages** (creator is the signed-in user) and **My responsibility** (one of the step's responsible roles is a Studio role of the signed-in user in the site, a step without responsible roles never matches), plus the board reload button
 
 The two toggles are combined additively: a package stays visible as soon as one active toggle matches it. Steps without a match stay visible, only their cards are filtered, and steps the user is responsible for are marked at their header. The toggle state is kept per project and workflow in `localStorage`.
 
@@ -162,7 +162,7 @@ Bell widget with unread count; panel with navigation to package or content previ
 | Tab | Purpose |
 |-----|---------|
 | **General** | Schema status and install |
-| **Workflows** | Create, edit, delete workflows; visual flow editor (React Flow) for step layout, manual **Move** transitions, publish actions, role/content rules, and content event listeners |
+| **Workflows** | Create, edit, delete workflows; visual flow editor (React Flow) for step layout, manual **Move** transitions, publish actions, responsible roles and content rules, and content event listeners |
 | **Audit Log** | Search audit history |
 
 ### C9 — Content comments panel
@@ -221,9 +221,10 @@ This is separate from Crafter’s built-in **asset workflow** (publish states on
 ### Move package between WorkflowSteps
 
 1. Drag-and-drop or API move
-2. **Manual transitions** — if the source step defines `transitionStepIds`, only those target steps accept the drop (UI disables other columns while dragging; server rejects invalid targets)
-3. **Step rules** validated (`roleRule`, `contentRule` from definition JSON); blocked moves return user-visible message
-4. On step change: optional **publish action** runs; audit entry and DB update
+2. **Responsibility**: if the source step has `responsibleRoles`, only users with one of these roles in the site may move the package to another step. The UI disables the other columns while dragging and names the reason, the server answers 403 `NOT_RESPONSIBLE_FOR_STEP`. Reordering within a step is not checked.
+3. **Manual transitions**: if the source step defines `transitionStepIds`, only those target steps accept the drop (UI disables other columns while dragging; server rejects invalid targets)
+4. **Content rule** of the target step validated (`contentRule` from definition JSON); blocked moves return user-visible message
+5. On step change: optional **publish action** runs; audit entry and DB update
 
 ## Configuration
 
@@ -236,9 +237,10 @@ This is separate from Crafter’s built-in **asset workflow** (publish states on
 | Integration | Usage |
 |-------------|-------|
 | `@craftercms/studio-ui` | Widgets, dialogs, content APIs |
-| Studio site roles | Site membership (admin for workflow config) |
+| Studio site roles | Site membership (admin for workflow config), responsibility for steps through `responsibleRoles` |
 | `availableActionsMap` | Bypass guard: tells publishing from submitting |
-| `userService` | Resolve user IDs for notifications and audit |
+| `userService` | Resolve user IDs for notifications and audit, and the signed-in user's roles in the site |
+| `configurationService` | The site's role mapping, which offers the roles for `responsibleRoles` |
 | Plugin REST scripts | All workflow operations |
 | MariaDB | Schema `` `crafter-workflow` `` |
 

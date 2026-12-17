@@ -167,7 +167,7 @@ See [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md).
 | Groovy hooks | Post-commit `package.moved` / `package.modified` scripts |
 | Email notification delivery | Preference table exists; send logic not implemented |
 
-**Implemented (not deferred):** Step **roleRule** / **contentRule** and publish **actionType** on definition JSON — enforced by `StepRuleService` and `WorkflowStepActionService`. See [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md).
+**Implemented (not deferred):** Step **responsibleRoles** / **contentRule** and publish **actionType** on definition JSON, enforced by `StepRuleService` and `WorkflowStepActionService`. See [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md).
 
 May be added without renaming core entities.
 
