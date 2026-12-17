@@ -13,7 +13,14 @@ import { pluginGet, pluginPost } from './pluginHttp';
 import { PLUGIN_SERVICE_BASE, pluginApiGet, pluginApiPost } from './pluginApi';
 import CardRecord from '../types/CardRecord';
 import { normalizeStepActionType, StepActionType } from '../stepActions';
-import { defaultContentRule, defaultRoleRule, evaluateStepMove, StepContentRule, StepRoleRule } from '../stepRules';
+import {
+  defaultContentRule,
+  evaluateStepMove,
+  hasResponsibleRoles,
+  isResponsibleForStep,
+  StepContentRule
+} from '../stepRules';
+import { NOT_RESPONSIBLE_FOR_STEP_MESSAGE } from './pluginErrorMessages';
 
 const messages = defineMessages({
   transitionBlocked: {
@@ -38,7 +45,8 @@ export interface BoardView {
     color?: string;
     actionType?: StepActionType;
     allowAddPackage?: boolean;
-    roleRule?: StepRoleRule;
+    /** Studio roles responsible for the step, only users with one of them may move packages out of it. */
+    responsibleRoles?: string[];
     contentRule?: StepContentRule;
     /** Empty = packages may move to any step. Non-empty = only these target step ids. */
     transitionStepIds?: string[];
@@ -47,7 +55,8 @@ export interface BoardView {
     cards: CardRecord[];
   }>;
   currentUsername?: string;
-  currentUserGroups?: string[];
+  /** The signed-in user's Studio roles in the site. */
+  currentUserRoles?: string[];
 }
 
 export interface BoardStepPackageApi {
@@ -67,7 +76,7 @@ export interface BoardStepPackageApi {
 export interface BoardApiResponse {
   currentUser?: {
     username?: string;
-    groups?: string[];
+    roles?: string[];
   };
   workflow: {
     id: string;
@@ -81,21 +90,11 @@ export interface BoardApiResponse {
     color?: string;
     actionType?: string;
     allowAddPackage?: boolean;
-    roleRule?: StepRoleRule;
+    responsibleRoles?: string[];
     contentRule?: StepContentRule;
     transitionStepIds?: string[];
     workflowPackages: BoardStepPackageApi[];
   }>;
-}
-
-function normalizeRoleRule(rule?: StepRoleRule): StepRoleRule {
-  if (!rule) {
-    return defaultRoleRule();
-  }
-  return {
-    mode: rule.mode === 'include' || rule.mode === 'exclude' ? rule.mode : 'all',
-    roles: rule.roles ?? []
-  };
 }
 
 function normalizeContentRule(rule?: StepContentRule): StepContentRule {
@@ -134,30 +133,37 @@ export function isTransitionMoveAllowed(
 }
 
 /**
- * Checks transitions and the target step's rules for a package being dragged between steps.
+ * Checks a package being dragged between steps in the order the server does: responsibility for the source step,
+ * then its transitions, then the target step's content rule.
  *
  * @param sourceList the step the package leaves, `undefined` or the target itself always allows the drop
  * @param targetList the step the package would enter
  * @param packageSummary the package's content paths and types, matched against the content rule
- * @param userGroups the current user's Studio groups, matched against the role rule
+ * @param userRoles the current user's Studio roles in the site, matched against the source step's responsible roles
  * @param formatMessage the caller's `formatMessage`, which decides the language of the reason
- * @return whether the drop is allowed, with the reason when it is not
+ * @returns whether the drop is allowed, with the reason when it is not
  */
 export function isListDropAllowedForDraggedPackage(
   sourceList: BoardView['lists'][number] | undefined,
   targetList: BoardView['lists'][number],
   packageSummary: { contentPaths?: string[]; contentTypes?: string[] },
-  userGroups: string[],
+  userRoles: string[],
   formatMessage: IntlShape['formatMessage']
 ): { allowed: boolean; message?: string } {
   if (!sourceList || sourceList.id === targetList.id) {
     return { allowed: true };
   }
+  if (
+    hasResponsibleRoles(sourceList.responsibleRoles) &&
+    !isResponsibleForStep(sourceList.responsibleRoles, userRoles)
+  ) {
+    return { allowed: false, message: formatMessage(NOT_RESPONSIBLE_FOR_STEP_MESSAGE) };
+  }
   const transition = isTransitionMoveAllowed(sourceList, targetList.id, formatMessage);
   if (!transition.allowed) {
     return transition;
   }
-  const blocked = isListMoveBlockedForPackage(targetList, packageSummary, userGroups, formatMessage);
+  const blocked = isListMoveBlockedForPackage(targetList, packageSummary, formatMessage);
   if (blocked.blocked) {
     return { allowed: false, message: blocked.message };
   }
@@ -165,27 +171,23 @@ export function isListDropAllowedForDraggedPackage(
 }
 
 /**
- * Checks whether the step's role and content rules refuse a package.
+ * Checks whether the target step's content rule refuses a package.
  *
- * @param list the target step, a server-side `moveBlocked` flag wins over the rules
+ * @param list the target step, a server-side `moveBlocked` flag wins over the rule
  * @param packageSummary the package's content paths and types, matched against the content rule
- * @param userGroups the current user's Studio groups, matched against the role rule
  * @param formatMessage the caller's `formatMessage`, which decides the language of the reason
- * @return whether the move is blocked, with the server's reason as is or the translated rule reason
+ * @returns whether the move is blocked, with the server's reason as is or the translated rule reason
  */
 export function isListMoveBlockedForPackage(
-  list: Pick<BoardView['lists'][number], 'roleRule' | 'contentRule' | 'moveBlocked' | 'moveBlockedMessage'>,
+  list: Pick<BoardView['lists'][number], 'contentRule' | 'moveBlocked' | 'moveBlockedMessage'>,
   packageSummary: { contentPaths?: string[]; contentTypes?: string[] },
-  userGroups: string[],
   formatMessage: IntlShape['formatMessage']
 ): { blocked: boolean; message?: string } {
   if (list.moveBlocked) {
     return { blocked: true, message: list.moveBlockedMessage };
   }
   const result = evaluateStepMove(
-    normalizeRoleRule(list.roleRule),
     normalizeContentRule(list.contentRule),
-    userGroups,
     packageSummary.contentPaths ?? [],
     packageSummary.contentTypes ?? []
   );
@@ -199,7 +201,6 @@ export function isListMoveBlockedForPackage(
  * @returns the board with its steps and their packages, step rules normalized and missing counts and lists defaulted.
  */
 export function mapBoardResponse(result: BoardApiResponse): BoardView {
-  const userGroups = result.currentUser?.groups ?? [];
   return {
     board: {
       id: result.workflow.id,
@@ -207,9 +208,8 @@ export function mapBoardResponse(result: BoardApiResponse): BoardView {
       url: null
     },
     currentUsername: result.currentUser?.username,
-    currentUserGroups: userGroups,
+    currentUserRoles: result.currentUser?.roles ?? [],
     lists: result.workflowSteps.map((step) => {
-      const roleRule = normalizeRoleRule(step.roleRule);
       const contentRule = normalizeContentRule(step.contentRule);
       return {
         id: step.id,
@@ -217,7 +217,7 @@ export function mapBoardResponse(result: BoardApiResponse): BoardView {
         color: step.color,
         actionType: normalizeStepActionType(step.actionType),
         allowAddPackage: step.allowAddPackage === true,
-        roleRule,
+        responsibleRoles: step.responsibleRoles ?? [],
         contentRule,
         transitionStepIds: step.transitionStepIds ?? [],
         cards: step.workflowPackages.map((pkg) => ({
@@ -240,12 +240,15 @@ export function mapBoardResponse(result: BoardApiResponse): BoardView {
   };
 }
 
-export function loadBoard(siteId: string, workflowId?: string) {
-  let url = `${PLUGIN_SERVICE_BASE}/workflow/board.json?siteId=${encodeURIComponent(siteId)}`;
-  if (workflowId) {
-    url += `&workflowId=${encodeURIComponent(workflowId)}`;
-  }
-  return pluginGet(url);
+/**
+ * Loads the board of a workflow.
+ *
+ * @param siteId the active site
+ * @param workflowId the workflow to show, `undefined` for the site's default workflow
+ * @returns the board response, or a `PluginApiError` with `WORKFLOW_NOT_FOUND` or `NO_WORKFLOW`
+ */
+export function loadBoard(siteId: string, workflowId?: string): Observable<BoardApiResponse> {
+  return pluginApiGet<BoardApiResponse>(siteId, 'workflow/board', { workflowId });
 }
 
 /**
@@ -275,14 +278,14 @@ export function createPackage(
 }
 
 /**
- * Moves a package to a position in a step, which runs the target step's action when the step changes.
+ * Moves a package to a position in a step, which runs the target step's action when the step changes, and fails with a
+ * `PluginApiError` with `NOT_RESPONSIBLE_FOR_STEP`, `PACKAGE_NOT_FOUND` or `STEP_NOT_FOUND`.
  *
  * @param siteId the active site
  * @param workflowPackageId the package to move
  * @param workflowStepId the target step
  * @param index the position in the target step, counted without the moved package
- * @returns the package with the step action result or `moveBlocked`, only `id` and `removed` when the action removed
- *   it, or a `PluginApiError` with `PACKAGE_NOT_FOUND` or `STEP_NOT_FOUND`
+ * @returns the package with the step action result or `moveBlocked`, only `id` and `removed` when the action removed it
  */
 export function movePackage(
   siteId: string,

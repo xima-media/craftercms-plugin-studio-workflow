@@ -47,7 +47,7 @@ class TestFixtures {
      * Creates a workflow with the given steps, each allowing packages unless the step says otherwise, and removes it in
      * {@link #cleanup}.
      *
-     * @param steps the steps in board order, each a `key` to refer to it by plus step fields like `actionType`.
+     * @param steps the steps in board order, each a `key`, optional `transitions` as target keys and step fields.
      * @return the workflow id under `id` and the generated step id per key under `stepIds`.
      */
     Map createWorkflow(List<Map> steps) {
@@ -58,9 +58,11 @@ class TestFixtures {
 
         def stepIds = steps.collectEntries { step -> [(step.key): uniqueId(step.key as String)] }
         def stepsInput = steps.collect { step ->
-            [allowAddPackage: true] + step.findAll { it.key != 'key' } + [id: stepIds[step.key], name: step.name ?: step.key]
+            def fields = step.findAll { !(it.key in ['key', 'transitions']) }
+            def transitions = step.transitions ? [transitionStepIds: step.transitions.collect { stepIds[it] }] : [:]
+            [allowAddPackage: true] + fields + transitions + [id: stepIds[step.key], name: step.name ?: step.key]
         }
-        require(api.postJson('admin/workflow/save', [siteId: api.siteId, workflowId: workflowId, steps: stepsInput]),
+        require(api.postJson('admin/workflow/save', [workflowId: workflowId, steps: stepsInput]),
             'save workflow')
         return [id: workflowId, stepIds: stepIds]
     }

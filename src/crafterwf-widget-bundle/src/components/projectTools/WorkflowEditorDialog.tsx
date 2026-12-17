@@ -34,6 +34,7 @@ import { defineMessages, useIntl } from 'react-intl';
 
 import { ApiResponse, ApiResponseErrorState } from '@craftercms/studio-ui';
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
+import useEnhancedDialogState from '@craftercms/studio-ui/hooks/useEnhancedDialogState';
 import {
   saveWorkflowDefinition,
   getPublishingTargets,
@@ -58,7 +59,9 @@ import {
   SUCCESS_STEP_NONE,
   StepActionType
 } from '../../stepActions';
-import { defaultContentRule, defaultRoleRule } from '../../stepRules';
+import { defaultContentRule } from '../../stepRules';
+import { PluginApiError } from '../../api/pluginApi';
+import { formatPluginApiError } from '../../api/pluginErrorMessages';
 import { commonMessages } from '../../i18n/commonMessages';
 import { EditorEventListener, mapDetailListeners } from '../../eventListeners';
 import WorkflowEventListenersSection from './WorkflowEventListenersSection';
@@ -109,10 +112,6 @@ const messages = defineMessages({
   invalidEventListener: {
     id: 'de.xima.craftercms.plugin.crafterwf.workflowEditorDialog.invalidEventListener',
     defaultMessage: 'Every event listener needs a package name prefix and target step.'
-  },
-  saveFailed: {
-    id: 'de.xima.craftercms.plugin.crafterwf.workflowEditorDialog.saveFailed',
-    defaultMessage: 'Unable to save workflow.'
   },
   closeEditor: {
     id: 'de.xima.craftercms.plugin.crafterwf.workflowEditorDialog.closeEditor',
@@ -276,7 +275,7 @@ function mapDetailSteps(steps: WorkflowStepDto[]): EditorStep[] {
  * while {@link SHOW_ALLOW_ADD_PACKAGE} is set.
  *
  * @param props dialog state, the definition to edit and the callbacks, see {@link WorkflowEditorDialogProps}.
- * @return the dialog, which keeps itself open and shows the error when saving fails.
+ * @returns the dialog, which keeps itself open and shows the error when saving fails.
  *
  * @author Russ Danner
  * @author XIMA MEDIA GmbH
@@ -297,6 +296,7 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
   const [error, setError] = useState<ApiResponse>();
   const [validationError, setValidationError] = useState<string | null>(null);
   const [rulesStepIndex, setRulesStepIndex] = useState<number | null>(null);
+  const rulesDialogState = useEnhancedDialogState();
   const [createListeners, setCreateListeners] = useState<EditorEventListener[]>([]);
   const [editListeners, setEditListeners] = useState<EditorEventListener[]>([]);
   const stepSettingsRef = useRef<HTMLDivElement>(null);
@@ -512,7 +512,7 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
         actionSuccessStepId: step.actionSuccessStepId,
         actionSuccessStepClientKey: step.actionSuccessStepClientKey,
         transitionStepClientKeys: step.transitionStepClientKeys ?? [],
-        roleRule: step.roleRule,
+        responsibleRoles: step.responsibleRoles ?? [],
         contentRule: step.contentRule,
         position: (index + 1) * 1000
       }))
@@ -521,10 +521,10 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
         setSaving(false);
         onSaved();
       },
-      error(e) {
+      error(e: PluginApiError) {
         console.error(e);
         setSaving(false);
-        setError(e.response?.response ?? ({ code: '?', message: formatMessage(messages.saveFailed) } as ApiResponse));
+        setError({ code: e.code, message: formatPluginApiError(e, formatMessage) } as ApiResponse);
       }
     });
   };
@@ -642,7 +642,10 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
                         size="small"
                         variant="outlined"
                         startIcon={<RuleRoundedIcon />}
-                        onClick={() => setRulesStepIndex(selectedStepIndex)}
+                        onClick={() => {
+                          setRulesStepIndex(selectedStepIndex);
+                          rulesDialogState.onOpen();
+                        }}
                       >
                         {formatMessage(messages.rules)}
                       </Button>
@@ -816,15 +819,13 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
 
       {rulesStepIndex != null && steps[rulesStepIndex] && (
         <WorkflowStepRulesDialog
-          open
+          open={rulesDialogState.open}
           stepName={steps[rulesStepIndex].name?.trim() || formatMessage(commonMessages.step)}
-          roleRule={steps[rulesStepIndex].roleRule ?? defaultRoleRule()}
+          responsibleRoles={steps[rulesStepIndex].responsibleRoles ?? []}
           contentRule={steps[rulesStepIndex].contentRule ?? defaultContentRule()}
-          onClose={() => setRulesStepIndex(null)}
-          onSave={(roleRule, contentRule) => {
-            updateStep(rulesStepIndex, { roleRule, contentRule });
-            setRulesStepIndex(null);
-          }}
+          onClose={rulesDialogState.onClose}
+          onClosed={() => setRulesStepIndex(null)}
+          onSave={(responsibleRoles, contentRule) => updateStep(rulesStepIndex, { responsibleRoles, contentRule })}
         />
       )}
     </Dialog>

@@ -218,7 +218,8 @@ class WorkflowStepActionService {
         }
 
         if (reverted) {
-            packageService.movePackage(siteId, workflowPackageId, previousStepId, 0, userId, username, false, false)
+            // A revert is no move by the user, so neither responsibility nor transitions may keep it from happening.
+            packageService.movePackage(siteId, workflowPackageId, previousStepId, 0, userId, username, false, false, true)
         }
 
         return [

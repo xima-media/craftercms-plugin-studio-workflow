@@ -3,23 +3,18 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
   CONTENT_RULE_BLOCKED_MESSAGE,
   defaultContentRule,
-  defaultRoleRule,
   evaluateContentRule,
-  evaluateRoleRule,
   evaluateStepMove,
   hasConfiguredContentRule,
-  hasConfiguredRoleRule,
+  hasResponsibleRoles,
+  isResponsibleForStep,
   pathMatchesPattern,
-  ROLE_RULE_BLOCKED_MESSAGE,
-  StepContentRule,
-  StepRoleRule
+  StepContentRule
 } from '../src/stepRules';
 
 const allowed = { allowed: true };
-const roleBlocked = { allowed: false, message: ROLE_RULE_BLOCKED_MESSAGE };
 const contentBlocked = { allowed: false, message: CONTENT_RULE_BLOCKED_MESSAGE };
 
-const roleRule = (mode: StepRoleRule['mode'], roles: string[]): StepRoleRule => ({ mode, roles });
 const contentRule = (pathPatterns: string[], contentTypes: string[] = []): StepContentRule => ({
   mode: 'any',
   pathPatterns,
@@ -27,10 +22,6 @@ const contentRule = (pathPatterns: string[], contentTypes: string[] = []): StepC
 });
 
 describe('default rules', () => {
-  it('lets everybody in', () => {
-    expect(defaultRoleRule()).toEqual({ mode: 'all', roles: [] });
-  });
-
   it('lets all content in', () => {
     expect(defaultContentRule()).toEqual({ mode: 'all', pathPatterns: [], contentTypes: [] });
   });
@@ -107,38 +98,32 @@ describe('pathMatchesPattern', () => {
   });
 });
 
-describe('evaluateRoleRule', () => {
-  it('allows everybody without a rule', () => {
-    expect(evaluateRoleRule(undefined, [])).toEqual(allowed);
+describe('hasResponsibleRoles', () => {
+  it('is false without roles', () => {
+    expect(hasResponsibleRoles()).toBe(false);
+    expect(hasResponsibleRoles([])).toBe(false);
   });
 
-  it('allows everybody in mode all', () => {
-    expect(evaluateRoleRule(roleRule('all', ['reviewers']), [])).toEqual(allowed);
+  it('is true with a role', () => {
+    expect(hasResponsibleRoles(['reviewer'])).toBe(true);
+  });
+});
+
+describe('isResponsibleForStep', () => {
+  it('is true when the user has one of the responsible roles', () => {
+    expect(isResponsibleForStep(['reviewer', 'publisher'], ['author', 'publisher'])).toBe(true);
   });
 
-  it.each(['include', 'exclude'] as const)('allows everybody in mode %s without roles', (mode) => {
-    expect(evaluateRoleRule(roleRule(mode, []), ['authors'])).toEqual(allowed);
+  it('is false when the user has none of them', () => {
+    expect(isResponsibleForStep(['reviewer'], ['author', 'admin'])).toBe(false);
   });
 
-  it('allows a user with an included role', () => {
-    expect(evaluateRoleRule(roleRule('include', ['reviewers', 'admins']), ['authors', 'admins'])).toEqual(allowed);
-  });
-
-  it('refuses a user without an included role', () => {
-    expect(evaluateRoleRule(roleRule('include', ['reviewers']), ['authors'])).toEqual(roleBlocked);
-  });
-
-  it('refuses a user with an excluded role', () => {
-    expect(evaluateRoleRule(roleRule('exclude', ['authors']), ['authors'])).toEqual(roleBlocked);
-  });
-
-  it('allows a user without an excluded role', () => {
-    expect(evaluateRoleRule(roleRule('exclude', ['authors']), ['reviewers'])).toEqual(allowed);
+  it.each([[undefined], [[]]])('is false for a step without responsible roles (%j)', (responsibleRoles) => {
+    expect(isResponsibleForStep(responsibleRoles, ['reviewer'])).toBe(false);
   });
 
   it('compares roles case-insensitively', () => {
-    expect(evaluateRoleRule(roleRule('include', ['Reviewers']), ['REVIEWERS'])).toEqual(allowed);
-    expect(evaluateRoleRule(roleRule('exclude', ['Authors']), ['authors'])).toEqual(roleBlocked);
+    expect(isResponsibleForStep(['Reviewer'], ['REVIEWER'])).toBe(true);
   });
 });
 
@@ -195,37 +180,12 @@ describe('evaluateContentRule', () => {
 });
 
 describe('evaluateStepMove', () => {
-  const blockingContentRule = contentRule(['/static-assets/**']);
-
-  it('reports the role rule first when both refuse', () => {
-    expect(
-      evaluateStepMove(roleRule('include', ['reviewers']), blockingContentRule, ['authors'], ['/site/a.xml'], [])
-    ).toEqual(roleBlocked);
+  it('refuses what the content rule refuses', () => {
+    expect(evaluateStepMove(contentRule(['/static-assets/**']), ['/site/a.xml'], [])).toEqual(contentBlocked);
   });
 
-  it('checks the content rule once the role rule allows', () => {
-    expect(
-      evaluateStepMove(roleRule('include', ['authors']), blockingContentRule, ['authors'], ['/site/a.xml'], [])
-    ).toEqual(contentBlocked);
-  });
-
-  it('allows the move when both rules allow', () => {
-    expect(evaluateStepMove(undefined, undefined, [], ['/site/a.xml'], [])).toEqual(allowed);
-  });
-});
-
-describe('hasConfiguredRoleRule', () => {
-  it('is false without a rule and for mode all', () => {
-    expect(hasConfiguredRoleRule()).toBe(false);
-    expect(hasConfiguredRoleRule(roleRule('all', ['authors']))).toBe(false);
-  });
-
-  it('is false without roles', () => {
-    expect(hasConfiguredRoleRule(roleRule('include', []))).toBe(false);
-  });
-
-  it.each(['include', 'exclude'] as const)('is true for mode %s with roles', (mode) => {
-    expect(hasConfiguredRoleRule(roleRule(mode, ['authors']))).toBe(true);
+  it('allows the move without a content rule', () => {
+    expect(evaluateStepMove(undefined, ['/site/a.xml'], [])).toEqual(allowed);
   });
 });
 

@@ -4,7 +4,13 @@ import { describe, expect, it, vi } from 'vite-plus/test';
 const ajax = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), postJSON: vi.fn() }));
 vi.mock('@craftercms/studio-ui/utils/ajax', () => ajax);
 
-import { deleteWorkflow, normalizeFlowViewport } from '../../src/api/adminApi';
+import {
+  deleteWorkflow,
+  getWorkflow,
+  listSiteRoles,
+  normalizeFlowViewport,
+  saveWorkflowDefinition
+} from '../../src/api/adminApi';
 import { PLUGIN_SERVICE_BASE } from '../../src/api/pluginApi';
 
 describe('deleteWorkflow', () => {
@@ -16,6 +22,47 @@ describe('deleteWorkflow', () => {
     expect(result).toEqual({ deleted: true, workflowId: 'w1' });
     expect(ajax.postJSON).toHaveBeenCalledWith(`${PLUGIN_SERVICE_BASE}/admin/workflow/delete.json?siteId=site`, {
       workflowId: 'w1'
+    });
+  });
+});
+
+describe('getWorkflow', () => {
+  it('reads the workflow through the contract and returns the unwrapped result', async () => {
+    const detail = { workflow: { id: 'w1', name: 'Editorial' }, steps: [] };
+    ajax.get.mockReturnValue(of({ response: { result: detail } }));
+
+    expect(await firstValueFrom(getWorkflow('site', 'w1'))).toEqual(detail);
+    expect(ajax.get).toHaveBeenCalledWith(`${PLUGIN_SERVICE_BASE}/admin/workflow/get.json?siteId=site&workflowId=w1`);
+  });
+});
+
+describe('listSiteRoles', () => {
+  it('reads the roles of the site', async () => {
+    ajax.get.mockReturnValue(of({ response: { result: { roles: ['admin', 'reviewer'] } } }));
+
+    expect(await firstValueFrom(listSiteRoles('site'))).toEqual({ roles: ['admin', 'reviewer'] });
+    expect(ajax.get).toHaveBeenCalledWith(`${PLUGIN_SERVICE_BASE}/admin/site-roles/list.json?siteId=site`);
+  });
+});
+
+describe('saveWorkflowDefinition', () => {
+  it('posts the definition as JSON with the site only in the query and the listeners at both places', async () => {
+    ajax.postJSON.mockReturnValue(
+      of({ response: { result: { workflow: { id: 'w1', name: 'Editorial' }, steps: [] } } })
+    );
+    const steps = [{ name: 'Review', responsibleRoles: ['reviewer'] }];
+    const createListeners = [{ id: 'l1', contentType: '', pathRegex: '', packageNamePrefix: 'New', stepId: 'review' }];
+
+    await firstValueFrom(
+      saveWorkflowDefinition('site', 'w1', { workflow: { id: 'w1', name: 'Editorial' }, steps, createListeners })
+    );
+
+    expect(ajax.postJSON).toHaveBeenCalledWith(`${PLUGIN_SERVICE_BASE}/admin/workflow/save.json?siteId=site`, {
+      workflowId: 'w1',
+      workflow: { id: 'w1', name: 'Editorial', createListeners, editListeners: [] },
+      steps,
+      createListeners,
+      editListeners: []
     });
   });
 });

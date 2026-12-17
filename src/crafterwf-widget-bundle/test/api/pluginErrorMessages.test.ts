@@ -28,7 +28,18 @@ describe('formatPluginApiError', () => {
       'Der Workflow enthält noch 2 Pakete. Entfernen oder verschieben Sie die Pakete zuerst.'
     ],
     ['STEP_NOT_FOUND', { workflowStepId: 's1' }, 'Der Workflow-Schritt existiert nicht mehr. Laden Sie das Board neu.'],
-    ['ADD_PACKAGE_NOT_ALLOWED', { workflowStepId: 's1' }, 'In diesem Schritt können keine Pakete angelegt werden.']
+    ['ADD_PACKAGE_NOT_ALLOWED', { workflowStepId: 's1' }, 'In diesem Schritt können keine Pakete angelegt werden.'],
+    [
+      'NOT_RESPONSIBLE_FOR_STEP',
+      { workflowStepId: 's1' },
+      'Sie sind für den Schritt nicht zuständig und können Pakete daraus nicht weiterbewegen.'
+    ],
+    [
+      'NO_WORKFLOW',
+      {},
+      'Für dieses Projekt ist noch kein Workflow eingerichtet. ' +
+        'Sie können einen Workflow unter Projektwerkzeuge → Crafter Workflow erstellen.'
+    ]
   ])('shows the German message for %s', (code, params, expected) => {
     const german = createIntl({ locale: 'de', messages: de });
     const error = { status: 404, code, params, requestId: 'r1' };

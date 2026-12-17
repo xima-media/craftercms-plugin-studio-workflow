@@ -1,6 +1,6 @@
 /**
- * Role and content rules of a workflow step, with their defaults and the checks that decide whether a package may be
- * moved into the step.
+ * Responsible roles and content rule of a workflow step: who may move packages out of the step and which packages the
+ * step accepts, with the checks the board runs while a package is dragged.
  *
  * @author Russ Danner
  * @author XIMA MEDIA GmbH
@@ -9,13 +9,7 @@
 
 import { defineMessages, MessageDescriptor } from 'react-intl';
 
-export type StepRoleRuleMode = 'all' | 'include' | 'exclude';
 export type StepContentRuleMode = 'all' | 'any';
-
-export interface StepRoleRule {
-  mode: StepRoleRuleMode;
-  roles: string[];
-}
 
 export interface StepContentRule {
   mode: StepContentRuleMode;
@@ -27,24 +21,15 @@ const messages = defineMessages({
   contentRuleBlocked: {
     id: 'de.xima.craftercms.plugin.crafterwf.stepRules.contentRuleBlocked',
     defaultMessage: 'Content associated with package not allowed in Step'
-  },
-  roleRuleBlocked: {
-    id: 'de.xima.craftercms.plugin.crafterwf.stepRules.roleRuleBlocked',
-    defaultMessage: 'Your role is not allowed to move packages into this step'
   }
 });
 
 export const CONTENT_RULE_BLOCKED_MESSAGE: MessageDescriptor = messages.contentRuleBlocked;
-export const ROLE_RULE_BLOCKED_MESSAGE: MessageDescriptor = messages.roleRuleBlocked;
 
 /** Outcome of a rule check, with the reason to show the user when the move is refused. */
 export interface StepMoveEvaluation {
   allowed: boolean;
   message?: MessageDescriptor;
-}
-
-export function defaultRoleRule(): StepRoleRule {
-  return { mode: 'all', roles: [] };
 }
 
 export function defaultContentRule(): StepContentRule {
@@ -101,20 +86,30 @@ function contentTypeMatches(contentType: string, configured: string): boolean {
   return contentType === configured || contentType.endsWith(configured);
 }
 
-export function evaluateRoleRule(rule: StepRoleRule | undefined, userGroups: string[]): StepMoveEvaluation {
-  const mode = rule?.mode ?? 'all';
-  const roles = rule?.roles ?? [];
-  if (mode === 'all' || roles.length === 0) {
-    return { allowed: true };
+/**
+ * Tells whether a step has its own responsibility, which limits who may move packages out of it.
+ *
+ * @param responsibleRoles the step's responsible roles, undefined for none
+ * @returns true when at least one role is responsible
+ */
+export function hasResponsibleRoles(responsibleRoles?: string[]): boolean {
+  return (responsibleRoles?.length ?? 0) > 0;
+}
+
+/**
+ * Tells whether a user is responsible for a step, that is has one of its responsible roles, compared case-insensitively
+ * as the server does.
+ *
+ * @param responsibleRoles the step's responsible roles, undefined for none
+ * @param userRoles the user's roles in the site
+ * @returns true when the roles share one, false for a step without responsible roles
+ */
+export function isResponsibleForStep(responsibleRoles: string[] | undefined, userRoles: string[]): boolean {
+  if (!hasResponsibleRoles(responsibleRoles)) {
+    return false;
   }
-  const userSet = new Set(userGroups.map((g) => g.toLowerCase()));
-  const configured = roles.map((r) => r.toLowerCase());
-  if (mode === 'include') {
-    const matched = configured.some((role) => userSet.has(role));
-    return matched ? { allowed: true } : { allowed: false, message: ROLE_RULE_BLOCKED_MESSAGE };
-  }
-  const blocked = configured.some((role) => userSet.has(role));
-  return blocked ? { allowed: false, message: ROLE_RULE_BLOCKED_MESSAGE } : { allowed: true };
+  const userSet = new Set(userRoles.map((role) => role.toLowerCase()));
+  return responsibleRoles!.some((role) => userSet.has(role.toLowerCase()));
 }
 
 export function evaluateContentRule(
@@ -146,23 +141,20 @@ export function evaluateContentRule(
   return { allowed: true };
 }
 
+/**
+ * Checks whether the target step accepts a package, which only its content rule decides.
+ *
+ * @param contentRule the target step's content rule, undefined for none
+ * @param contentPaths the paths of the package's content
+ * @param contentTypes the content type per path, at the same position
+ * @returns allowed, or refused with the reason to show
+ */
 export function evaluateStepMove(
-  roleRule: StepRoleRule | undefined,
   contentRule: StepContentRule | undefined,
-  userGroups: string[],
   contentPaths: string[],
   contentTypes: string[]
 ): StepMoveEvaluation {
-  const roleResult = evaluateRoleRule(roleRule, userGroups);
-  if (!roleResult.allowed) {
-    return roleResult;
-  }
   return evaluateContentRule(contentRule, contentPaths, contentTypes);
-}
-
-export function hasConfiguredRoleRule(rule?: StepRoleRule): boolean {
-  const normalized = rule ?? defaultRoleRule();
-  return normalized.mode !== 'all' && normalized.roles.length > 0;
 }
 
 export function hasConfiguredContentRule(rule?: StepContentRule): boolean {

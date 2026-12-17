@@ -3,12 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   Autocomplete,
   Box,
-  Button,
   Chip,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
   FormControl,
   FormControlLabel,
   Radio,
@@ -18,64 +13,56 @@ import {
   Typography
 } from '@mui/material';
 import { defineMessages, useIntl } from 'react-intl';
-import { fetchAll as fetchAllGroups } from '@craftercms/studio-ui/services/groups';
-import {
-  defaultContentRule,
-  defaultRoleRule,
-  StepContentRule,
-  StepContentRuleMode,
-  StepRoleRule,
-  StepRoleRuleMode
-} from '../../stepRules';
+import { ApiResponse, ApiResponseErrorState } from '@craftercms/studio-ui';
+import EnhancedDialog from '@craftercms/studio-ui/components/EnhancedDialog';
+import DialogBody from '@craftercms/studio-ui/components/DialogBody';
+import DialogFooter from '@craftercms/studio-ui/components/DialogFooter';
+import PrimaryButton from '@craftercms/studio-ui/components/PrimaryButton';
+import SecondaryButton from '@craftercms/studio-ui/components/SecondaryButton';
+import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
+import { listSiteRoles } from '../../api/adminApi';
+import { PluginApiError } from '../../api/pluginApi';
+import { formatPluginApiError } from '../../api/pluginErrorMessages';
+import { StepContentRule, StepContentRuleMode } from '../../stepRules';
 import { commonMessages } from '../../i18n/commonMessages';
 
 export interface WorkflowStepRulesDialogProps {
+  /** Open state, as `useEnhancedDialogState` of the caller holds it. */
   open: boolean;
   stepName: string;
-  roleRule: StepRoleRule;
+  /** The step's responsible roles when the dialog opens. */
+  responsibleRoles: string[];
+  /** The step's content rule when the dialog opens. */
   contentRule: StepContentRule;
   onClose: () => void;
-  onSave: (roleRule: StepRoleRule, contentRule: StepContentRule) => void;
+  /** Called once the dialog has closed and its content is gone. */
+  onClosed?: () => void;
+  /** Receives the edited rules, the dialog does not save them itself. */
+  onSave: (responsibleRoles: string[], contentRule: StepContentRule) => void;
 }
-
-type GroupOption = { id: number; name: string };
 
 const messages = defineMessages({
   dialogTitle: {
     id: 'de.xima.craftercms.plugin.crafterwf.workflowStepRulesDialog.dialogTitle',
-    defaultMessage: 'Step rules — {stepName}'
+    defaultMessage: 'Step rules: {stepName}'
   },
-  rolesHeading: {
-    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepRulesDialog.rolesHeading',
-    defaultMessage: 'Roles'
+  responsibleRolesHeading: {
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepRulesDialog.responsibleRolesHeading',
+    defaultMessage: 'Responsible roles'
   },
-  rolesHint: {
-    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepRulesDialog.rolesHint',
-    defaultMessage: 'Controls which Studio groups can move a package into this step.'
+  responsibleRolesHint: {
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepRulesDialog.responsibleRolesHint',
+    defaultMessage:
+      'Only users with one of these roles can move packages out of this step through the configured transitions. ' +
+      'Without a selection, anyone can.'
   },
-  allRoles: {
-    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepRulesDialog.allRoles',
-    defaultMessage: 'All roles'
+  responsibleRoles: {
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepRulesDialog.responsibleRoles',
+    defaultMessage: 'Responsible roles'
   },
-  includeRoles: {
-    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepRulesDialog.includeRoles',
-    defaultMessage: 'Include only these roles'
-  },
-  excludeRoles: {
-    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepRulesDialog.excludeRoles',
-    defaultMessage: 'Exclude these roles'
-  },
-  allowedRoles: {
-    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepRulesDialog.allowedRoles',
-    defaultMessage: 'Allowed roles'
-  },
-  excludedRoles: {
-    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepRulesDialog.excludedRoles',
-    defaultMessage: 'Excluded roles'
-  },
-  selectGroups: {
-    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepRulesDialog.selectGroups',
-    defaultMessage: 'Select Studio groups'
+  selectRoles: {
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepRulesDialog.selectRoles',
+    defaultMessage: 'Select roles'
   },
   contentHeading: {
     id: 'de.xima.craftercms.plugin.crafterwf.workflowStepRulesDialog.contentHeading',
@@ -117,11 +104,11 @@ const messages = defineMessages({
 });
 
 /**
- * Dialog for the rules of one workflow step: which Studio groups may move packages into it and which content paths and
- * types it accepts, reset to the given rules whenever it opens.
+ * Dialog for the rules of one workflow step: which Studio roles of the site are responsible for it and which content
+ * paths and types it accepts, starting from the given rules whenever it opens.
  *
  * @param props dialog state, the step's current rules and the callbacks, see {@link WorkflowStepRulesDialogProps}.
- * @return the dialog, which hands the edited rules to `onSave` without saving them itself.
+ * @returns the dialog, which hands the edited rules to `onSave` without saving them itself.
  *
  * @author Russ Danner
  * @author XIMA MEDIA GmbH
@@ -130,59 +117,73 @@ const messages = defineMessages({
 const WorkflowStepRulesDialog = ({
   open,
   stepName,
-  roleRule: initialRoleRule,
-  contentRule: initialContentRule,
+  responsibleRoles,
+  contentRule,
   onClose,
+  onClosed,
   onSave
 }: WorkflowStepRulesDialogProps) => {
   const { formatMessage } = useIntl();
-  const [roleMode, setRoleMode] = useState<StepRoleRuleMode>('all');
-  const [roleSelections, setRoleSelections] = useState<string[]>([]);
-  const [contentMode, setContentMode] = useState<StepContentRuleMode>('all');
-  const [pathPatterns, setPathPatterns] = useState('');
-  const [contentTypes, setContentTypes] = useState('');
-  const [groupOptions, setGroupOptions] = useState<GroupOption[]>([]);
+  return (
+    <EnhancedDialog
+      open={open}
+      onClose={onClose}
+      onClosed={onClosed}
+      maxWidth="sm"
+      title={formatMessage(messages.dialogTitle, { stepName })}
+    >
+      <WorkflowStepRulesDialogContainer responsibleRoles={responsibleRoles} contentRule={contentRule} onSave={onSave} />
+    </EnhancedDialog>
+  );
+};
+
+interface WorkflowStepRulesDialogContainerProps {
+  responsibleRoles: string[];
+  contentRule: StepContentRule;
+  onSave: WorkflowStepRulesDialogProps['onSave'];
+  /** Injected by `EnhancedDialog`, which clones its child with it. */
+  onClose?: () => void;
+}
+
+/**
+ * Body and footer of the rules dialog, mounted anew each time the dialog opens, which loads the site's roles and offers
+ * them together with saved roles the role mapping no longer names, so that these stay visible and removable.
+ *
+ * @param props the step's current rules and the callbacks, see {@link WorkflowStepRulesDialogContainerProps}.
+ * @returns the dialog content, a failed role lookup shows its error and limits the choice to the saved roles.
+ */
+const WorkflowStepRulesDialogContainer = ({
+  responsibleRoles: initialResponsibleRoles,
+  contentRule: initialContentRule,
+  onSave,
+  onClose
+}: WorkflowStepRulesDialogContainerProps) => {
+  const { formatMessage } = useIntl();
+  const siteId = useActiveSiteId();
+  const [responsibleRoles, setResponsibleRoles] = useState<string[]>(initialResponsibleRoles);
+  const [contentMode, setContentMode] = useState<StepContentRuleMode>(initialContentRule.mode);
+  const [pathPatterns, setPathPatterns] = useState((initialContentRule.pathPatterns ?? []).join('\n'));
+  const [contentTypes, setContentTypes] = useState((initialContentRule.contentTypes ?? []).join('\n'));
+  const [siteRoles, setSiteRoles] = useState<string[]>([]);
+  const [rolesError, setRolesError] = useState<ApiResponse>();
 
   useEffect(() => {
-    if (!open) {
-      return;
-    }
-    const role = initialRoleRule ?? defaultRoleRule();
-    const content = initialContentRule ?? defaultContentRule();
-    setRoleMode(role.mode);
-    setRoleSelections(role.roles ?? []);
-    setContentMode(content.mode);
-    setPathPatterns((content.pathPatterns ?? []).join('\n'));
-    setContentTypes((content.contentTypes ?? []).join('\n'));
-  }, [open, initialRoleRule, initialContentRule]);
-
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-    fetchAllGroups({ limit: 500, offset: 0 }).subscribe({
-      next(groups) {
-        const mapped = (groups as Array<{ id?: number; name?: string; groupName?: string }>)
-          .map((group) => ({
-            id: Number(group.id),
-            name: (group.name || group.groupName || '').trim()
-          }))
-          .filter((group) => group.name && group.id != null && !Number.isNaN(group.id));
-        setGroupOptions(mapped);
+    const subscription = listSiteRoles(siteId).subscribe({
+      next({ roles }) {
+        setSiteRoles(roles ?? []);
       },
-      error() {
-        setGroupOptions([]);
+      error(e: PluginApiError) {
+        setRolesError({ code: e.code, message: formatPluginApiError(e, formatMessage) } as ApiResponse);
       }
     });
-  }, [open]);
+    return () => subscription.unsubscribe();
+  }, [siteId, formatMessage]);
 
-  const selectedGroupOptions = useMemo(
-    () =>
-      roleSelections
-        .map((name) => groupOptions.find((g) => g.name === name))
-        .filter((group): group is GroupOption => !!group),
-    [roleSelections, groupOptions]
-  );
+  const roleOptions = useMemo(() => {
+    // The server compares role names case-insensitively, so a saved role only differing in case is no orphan.
+    const knownRoles = new Set(siteRoles.map((role) => role.toLowerCase()));
+    return [...siteRoles, ...initialResponsibleRoles.filter((role) => !knownRoles.has(role.toLowerCase()))];
+  }, [siteRoles, initialResponsibleRoles]);
 
   const parseMultiline = (value: string): string[] =>
     value
@@ -191,75 +192,45 @@ const WorkflowStepRulesDialog = ({
       .filter(Boolean);
 
   const handleSave = () => {
-    onSave(
-      {
-        mode: roleMode,
-        roles: roleMode === 'all' ? [] : roleSelections
-      },
-      {
-        mode: contentMode,
-        pathPatterns: contentMode === 'all' ? [] : parseMultiline(pathPatterns),
-        contentTypes: contentMode === 'all' ? [] : parseMultiline(contentTypes)
-      }
-    );
-    onClose();
+    onSave(responsibleRoles, {
+      mode: contentMode,
+      pathPatterns: contentMode === 'all' ? [] : parseMultiline(pathPatterns),
+      contentTypes: contentMode === 'all' ? [] : parseMultiline(contentTypes)
+    });
+    onClose?.();
   };
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle>{formatMessage(messages.dialogTitle, { stepName })}</DialogTitle>
-      <DialogContent dividers>
+    <>
+      <DialogBody>
         <Stack spacing={2.5}>
           <Box>
             <Typography variant="subtitle2" fontWeight={600} gutterBottom>
-              {formatMessage(messages.rolesHeading)}
+              {formatMessage(messages.responsibleRolesHeading)}
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-              {formatMessage(messages.rolesHint)}
+              {formatMessage(messages.responsibleRolesHint)}
             </Typography>
-            <FormControl component="fieldset" variant="standard">
-              <RadioGroup value={roleMode} onChange={(e) => setRoleMode(e.target.value as StepRoleRuleMode)}>
-                <FormControlLabel
-                  value="all"
-                  control={<Radio size="small" />}
-                  label={formatMessage(messages.allRoles)}
+            {rolesError && <ApiResponseErrorState error={rolesError} />}
+            <Autocomplete<string, true, false, false>
+              multiple
+              options={roleOptions}
+              value={responsibleRoles}
+              onChange={(_, value) => setResponsibleRoles(value)}
+              isOptionEqualToValue={(option, value) => option.toLowerCase() === value.toLowerCase()}
+              renderTags={(value, getTagProps) =>
+                value.map((role, index) => <Chip {...getTagProps({ index })} key={role} label={role} size="small" />)
+              }
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  label={formatMessage(messages.responsibleRoles)}
+                  placeholder={formatMessage(messages.selectRoles)}
+                  size="small"
+                  sx={{ mt: 1 }}
                 />
-                <FormControlLabel
-                  value="include"
-                  control={<Radio size="small" />}
-                  label={formatMessage(messages.includeRoles)}
-                />
-                <FormControlLabel
-                  value="exclude"
-                  control={<Radio size="small" />}
-                  label={formatMessage(messages.excludeRoles)}
-                />
-              </RadioGroup>
-            </FormControl>
-            {roleMode !== 'all' && (
-              <Autocomplete<GroupOption, true, false, false>
-                multiple
-                options={groupOptions}
-                value={selectedGroupOptions}
-                onChange={(_, value) => setRoleSelections(value.map((entry) => entry.name))}
-                getOptionLabel={(option) => option.name}
-                isOptionEqualToValue={(a, b) => a.name === b.name}
-                renderTags={(value, getTagProps) =>
-                  value.map((option, index) => (
-                    <Chip {...getTagProps({ index })} key={option.name} label={option.name} size="small" />
-                  ))
-                }
-                renderInput={(params) => (
-                  <TextField
-                    {...params}
-                    label={formatMessage(roleMode === 'include' ? messages.allowedRoles : messages.excludedRoles)}
-                    placeholder={formatMessage(messages.selectGroups)}
-                    size="small"
-                    sx={{ mt: 1 }}
-                  />
-                )}
-              />
-            )}
+              )}
+            />
           </Box>
 
           <Box>
@@ -311,14 +282,12 @@ const WorkflowStepRulesDialog = ({
             )}
           </Box>
         </Stack>
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose}>{formatMessage(commonMessages.cancel)}</Button>
-        <Button variant="contained" onClick={handleSave}>
-          {formatMessage(messages.apply)}
-        </Button>
-      </DialogActions>
-    </Dialog>
+      </DialogBody>
+      <DialogFooter>
+        <SecondaryButton onClick={onClose}>{formatMessage(commonMessages.cancel)}</SecondaryButton>
+        <PrimaryButton onClick={handleSave}>{formatMessage(messages.apply)}</PrimaryButton>
+      </DialogFooter>
+    </>
   );
 };
 

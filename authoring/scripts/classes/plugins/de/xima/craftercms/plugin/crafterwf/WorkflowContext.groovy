@@ -68,9 +68,9 @@ class WorkflowContext {
             notificationDao, preferenceDao, emailService, packageDao
         )
         this.commentService = new CommentService(commentDao, packageDao, definitionService, notificationService, applicationContext)
-        this.stepRuleService = new StepRuleService(applicationContext, attachmentDao, db.jdbcDataSource)
+        this.stepRuleService = new StepRuleService(applicationContext, attachmentDao)
         this.boardService = new WorkflowBoardService(
-            definitionService, packageDao, attachmentDao, stepRuleService, applicationContext, db.jdbcDataSource
+            definitionService, packageDao, attachmentDao, stepRuleService, applicationContext
         )
         this.packageService = new WorkflowPackageService(
             packageDao, attachmentDao, commentService, definitionService, auditLogService, stepRuleService,

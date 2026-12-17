@@ -3,7 +3,9 @@ package plugins.de.xima.craftercms.plugin.crafterwf.service
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageAttachmentDao
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageDao
 import plugins.de.xima.craftercms.plugin.crafterwf.model.StepActionType
-import plugins.de.xima.craftercms.plugin.crafterwf.util.SiteGroupSupport
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.ApiErrorCode
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.NotFoundException
+import plugins.de.xima.craftercms.plugin.crafterwf.util.SiteRoleSupport
 import plugins.de.xima.craftercms.plugin.crafterwf.util.StepRuleJson
 import plugins.de.xima.craftercms.plugin.crafterwf.util.WorkflowDefinitionSupport
 
@@ -20,30 +22,38 @@ class WorkflowBoardService {
     private final WorkflowPackageDao packageDao
     private final WorkflowPackageAttachmentDao attachmentDao
     private final StepRuleService stepRuleService
-    private final SiteGroupSupport siteGroupSupport
+    private final SiteRoleSupport siteRoleSupport
 
     WorkflowBoardService(WorkflowDefinitionService definitionService, WorkflowPackageDao packageDao,
                          WorkflowPackageAttachmentDao attachmentDao = null, StepRuleService stepRuleService = null,
-                         def applicationContext = null, def dataSource = null) {
+                         def applicationContext = null) {
         this.definitionService = definitionService
         this.packageDao = packageDao
         this.attachmentDao = attachmentDao
         this.stepRuleService = stepRuleService
-        this.siteGroupSupport = applicationContext ? new SiteGroupSupport(applicationContext, dataSource) : null
+        this.siteRoleSupport = applicationContext ? new SiteRoleSupport(applicationContext) : null
     }
 
+    /**
+     * Builds the board of a workflow with the signed-in user's roles in the site, which the board compares with the
+     * responsible roles of each step.
+     *
+     * @param siteId the site of the workflow.
+     * @param workflowId the workflow to show, null for the site's default workflow.
+     * @param userId the acting user, not used.
+     * @param username the acting user's name, returned as `currentUser.username`.
+     * @return the workflow, `currentUser` with `username` and `roles`, and the steps with their packages in board order.
+     * @throws NotFoundException with WORKFLOW_NOT_FOUND for an unknown workflow, with NO_WORKFLOW when the site has none.
+     */
     Map getBoard(String siteId, String workflowId, Long userId, String username = null) {
         def definition = definitionService.resolveWorkflow(siteId, workflowId)
         if (!definition) {
-            throw new IllegalStateException(
-                'No workflow definitions found. Add a definition under /config/studio/workflow/definitions/ ' +
-                'or create one in Project Tools → Crafter Workflow.'
-            )
+            throw new NotFoundException(ApiErrorCode.NO_WORKFLOW, [:], 'The site has no workflow definition')
         }
         def resolvedWorkflowId = definition.id as String
         def steps = WorkflowDefinitionSupport.sortedSteps(definition)
         def packages = packageDao.findByWorkflow(siteId, resolvedWorkflowId)
-        def userGroups = username && siteGroupSupport ? siteGroupSupport.getUserGroupNames(username, siteId) : []
+        def userRoles = siteRoleSupport ? siteRoleSupport.getCurrentUserRoleNames(siteId) : []
 
         def packagesByStep = packages.groupBy { it.workflow_step_id?.toString() }
         def packageAttachmentSummary = buildPackageAttachmentSummary(siteId, packages)
@@ -52,7 +62,7 @@ class WorkflowBoardService {
             workflow      : toWorkflowDto(definition),
             currentUser   : [
                 username: username,
-                groups  : userGroups
+                roles   : userRoles
             ],
             workflowSteps : steps.collect { step ->
                 def stepKey = step.id?.toString()
@@ -110,7 +120,7 @@ class WorkflowBoardService {
             color             : step.color,
             actionType        : WorkflowDefinitionSupport.resolveActionType(step) ?: StepActionType.NONE,
             allowAddPackage   : WorkflowDefinitionSupport.allowsAddPackage(step),
-            roleRule          : StepRuleJson.toRoleRuleDto(step),
+            responsibleRoles  : StepRuleJson.parseResponsibleRoles(step),
             contentRule       : StepRuleJson.toContentRuleDto(step),
             transitionStepIds : step.transitionStepIds instanceof List
                 ? step.transitionStepIds.collect { it?.toString()?.trim() }.findAll { it }

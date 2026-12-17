@@ -22,7 +22,7 @@ import {
 const { formatMessage } = createIntl({ locale: 'en' });
 
 const TRANSITION_BLOCKED = 'Packages cannot be moved directly to that step';
-const ROLE_BLOCKED = 'Your role is not allowed to move packages into this step';
+const NOT_RESPONSIBLE = 'You are not responsible for this step and cannot move packages out of it.';
 const CONTENT_BLOCKED = 'Content associated with package not allowed in Step';
 const STEP_ACTION_FAILED = 'The step action failed. The package was moved back to the previous step.';
 
@@ -60,89 +60,116 @@ describe('isListMoveBlockedForPackage', () => {
       isListMoveBlockedForPackage(
         list('s', { moveBlocked: true, moveBlockedMessage: 'Locked by server' }),
         article,
-        [],
         formatMessage
       )
     ).toEqual({ blocked: true, message: 'Locked by server' });
   });
 
   it('does not block a step without rules', () => {
-    expect(isListMoveBlockedForPackage(list('s'), article, [], formatMessage)).toEqual({
+    expect(isListMoveBlockedForPackage(list('s'), article, formatMessage)).toEqual({
       blocked: false,
       message: undefined
     });
   });
 
-  it('blocks by the role rule with the translated reason', () => {
-    const step = list('s', { roleRule: { mode: 'include', roles: ['reviewers'] } });
-    expect(isListMoveBlockedForPackage(step, article, ['authors'], formatMessage)).toEqual({
-      blocked: true,
-      message: ROLE_BLOCKED
-    });
+  it('does not block by the responsible roles of the target step', () => {
+    expect(
+      isListMoveBlockedForPackage(list('s', { responsibleRoles: ['reviewer'] }), article, formatMessage).blocked
+    ).toBe(false);
   });
 
   it('blocks by the content rule with the translated reason', () => {
     const step = list('s', { contentRule: { mode: 'any', pathPatterns: ['/static-assets/**'], contentTypes: [] } });
-    expect(isListMoveBlockedForPackage(step, article, [], formatMessage)).toEqual({
+    expect(isListMoveBlockedForPackage(step, article, formatMessage)).toEqual({
       blocked: true,
       message: CONTENT_BLOCKED
     });
   });
 
-  it('treats an unknown role rule mode as mode all', () => {
-    const step = list('s', { roleRule: { mode: 'other' as 'all', roles: ['reviewers'] } });
-    expect(isListMoveBlockedForPackage(step, article, ['authors'], formatMessage).blocked).toBe(false);
-  });
-
   it('fills missing rule lists and package fields', () => {
     const step = list('s', { contentRule: { mode: 'any' } as BoardList['contentRule'] });
-    expect(isListMoveBlockedForPackage(step, {}, [], formatMessage).blocked).toBe(false);
+    expect(isListMoveBlockedForPackage(step, {}, formatMessage).blocked).toBe(false);
   });
 });
 
 describe('isListDropAllowedForDraggedPackage', () => {
-  const blockingTarget = list('s2', { roleRule: { mode: 'include', roles: ['reviewers'] } });
+  const contentBlockingTarget = list('s2', {
+    contentRule: { mode: 'any', pathPatterns: ['/static-assets/**'], contentTypes: [] }
+  });
+  const reviewStep = list('s1', { responsibleRoles: ['reviewer'], transitionStepIds: ['s2'] });
 
   it('allows a drop without a source step', () => {
-    expect(isListDropAllowedForDraggedPackage(undefined, blockingTarget, article, [], formatMessage)).toEqual({
+    expect(isListDropAllowedForDraggedPackage(undefined, contentBlockingTarget, article, [], formatMessage)).toEqual({
       allowed: true
     });
   });
 
-  it('allows a drop within the same step regardless of its rules', () => {
-    expect(isListDropAllowedForDraggedPackage(blockingTarget, blockingTarget, article, [], formatMessage)).toEqual({
+  it('allows a drop within the same step regardless of responsibility and rules', () => {
+    expect(isListDropAllowedForDraggedPackage(reviewStep, reviewStep, article, ['author'], formatMessage)).toEqual({
       allowed: true
     });
   });
 
-  it('checks the transition before the target rules', () => {
-    const source = list('s1', { transitionStepIds: ['s3'] });
-    expect(isListDropAllowedForDraggedPackage(source, blockingTarget, article, [], formatMessage)).toEqual({
+  it('allows a responsible user to move on into an allowed step', () => {
+    expect(isListDropAllowedForDraggedPackage(reviewStep, list('s2'), article, ['reviewer'], formatMessage)).toEqual({
+      allowed: true
+    });
+  });
+
+  it('refuses a user who is not responsible for the source step', () => {
+    expect(isListDropAllowedForDraggedPackage(reviewStep, list('s2'), article, ['author'], formatMessage)).toEqual({
+      allowed: false,
+      message: NOT_RESPONSIBLE
+    });
+  });
+
+  it('reports the missing responsibility before a transition the source step excludes', () => {
+    expect(isListDropAllowedForDraggedPackage(reviewStep, list('s3'), article, ['author'], formatMessage)).toEqual({
+      allowed: false,
+      message: NOT_RESPONSIBLE
+    });
+  });
+
+  it('refuses a responsible user a step the transitions exclude', () => {
+    expect(isListDropAllowedForDraggedPackage(reviewStep, list('s3'), article, ['reviewer'], formatMessage)).toEqual({
       allowed: false,
       message: TRANSITION_BLOCKED
     });
   });
 
-  it('refuses a drop the target rules block', () => {
-    expect(isListDropAllowedForDraggedPackage(list('s1'), blockingTarget, article, ['authors'], formatMessage)).toEqual(
-      {
-        allowed: false,
-        message: ROLE_BLOCKED
-      }
-    );
+  it('lets everybody move on out of a step without responsible roles', () => {
+    const source = list('s1', { responsibleRoles: [] });
+    expect(isListDropAllowedForDraggedPackage(source, list('s2'), article, [], formatMessage)).toEqual({
+      allowed: true
+    });
   });
 
-  it('allows a drop that transition and rules allow', () => {
-    const source = list('s1', { transitionStepIds: ['s2'] });
-    expect(isListDropAllowedForDraggedPackage(source, blockingTarget, article, ['reviewers'], formatMessage)).toEqual({
+  it('allows a drop into a step whose responsible roles the user lacks', () => {
+    const target = list('s2', { responsibleRoles: ['publisher'] });
+    expect(isListDropAllowedForDraggedPackage(list('s1'), target, article, ['author'], formatMessage)).toEqual({
       allowed: true
+    });
+  });
+
+  it('checks the transition before the content rule', () => {
+    const source = list('s1', { transitionStepIds: ['s3'] });
+    expect(isListDropAllowedForDraggedPackage(source, contentBlockingTarget, article, [], formatMessage)).toEqual({
+      allowed: false,
+      message: TRANSITION_BLOCKED
+    });
+  });
+
+  it('refuses a drop the content rule blocks', () => {
+    expect(isListDropAllowedForDraggedPackage(list('s1'), contentBlockingTarget, article, [], formatMessage)).toEqual({
+      allowed: false,
+      message: CONTENT_BLOCKED
     });
   });
 });
 
 describe('mapBoardResponse', () => {
   const response: BoardApiResponse = {
-    currentUser: { username: 'author', groups: ['authors'] },
+    currentUser: { username: 'author', roles: ['author'] },
     workflow: { id: 'wf1', name: 'Editorial' },
     workflowSteps: [
       {
@@ -152,7 +179,7 @@ describe('mapBoardResponse', () => {
         color: 'green',
         actionType: 'publish_live',
         allowAddPackage: true,
-        roleRule: { mode: 'include', roles: ['authors'] },
+        responsibleRoles: ['author'],
         contentRule: { mode: 'any', pathPatterns: ['/site/**'], contentTypes: [] },
         transitionStepIds: ['s2'],
         workflowPackages: [
@@ -185,7 +212,7 @@ describe('mapBoardResponse', () => {
   it('maps workflow and current user', () => {
     expect(board.board).toEqual({ id: 'wf1', name: 'Editorial', url: null });
     expect(board.currentUsername).toBe('author');
-    expect(board.currentUserGroups).toEqual(['authors']);
+    expect(board.currentUserRoles).toEqual(['author']);
   });
 
   it('maps a fully configured step', () => {
@@ -196,7 +223,7 @@ describe('mapBoardResponse', () => {
       color: 'green',
       actionType: 'publish_live',
       allowAddPackage: true,
-      roleRule: { mode: 'include', roles: ['authors'] },
+      responsibleRoles: ['author'],
       contentRule: { mode: 'any', pathPatterns: ['/site/**'], contentTypes: [] },
       transitionStepIds: ['s2']
     });
@@ -220,7 +247,7 @@ describe('mapBoardResponse', () => {
     const step = board.lists[1];
     expect(step.actionType).toBe('none');
     expect(step.allowAddPackage).toBe(false);
-    expect(step.roleRule).toEqual({ mode: 'all', roles: [] });
+    expect(step.responsibleRoles).toEqual([]);
     expect(step.contentRule).toEqual({ mode: 'all', pathPatterns: [], contentTypes: [] });
     expect(step.transitionStepIds).toEqual([]);
     expect(step.cards[0]).toMatchObject({
@@ -239,7 +266,7 @@ describe('mapBoardResponse', () => {
   it('works without a current user', () => {
     const anonymous = mapBoardResponse({ ...response, currentUser: undefined });
     expect(anonymous.currentUsername).toBeUndefined();
-    expect(anonymous.currentUserGroups).toEqual([]);
+    expect(anonymous.currentUserRoles).toEqual([]);
   });
 });
 

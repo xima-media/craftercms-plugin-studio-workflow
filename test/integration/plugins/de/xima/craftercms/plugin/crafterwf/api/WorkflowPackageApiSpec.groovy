@@ -20,6 +20,31 @@ class WorkflowPackageApiSpec extends ApiSpecification {
         ])
     }
 
+    @Shared
+    Map responsibilityWorkflow
+
+    /**
+     * Creates on first use a workflow whose steps `foreign` and `guarded` name a role the token user lacks, whose step
+     * `own` names one of the token user's roles, and whose steps `foreign` and `own` move on only to `target`.
+     *
+     * @return the workflow id under `id` and the step ids per key under `stepIds`.
+     */
+    Map responsibility() {
+        if (!responsibilityWorkflow) {
+            def ownRole = api.get('workflow/board', [workflowId: workflow.id]).result.currentUser.roles[0]
+            assert ownRole, 'the token user needs a role in the site'
+            def foreignRole = fixtures.prefix
+            responsibilityWorkflow = fixtures.createWorkflow([
+                [key: 'foreign', responsibleRoles: [foreignRole], transitions: ['target']],
+                [key: 'own', responsibleRoles: [ownRole], transitions: ['target']],
+                [key: 'target'],
+                [key: 'other'],
+                [key: 'guarded', responsibleRoles: [foreignRole]]
+            ])
+        }
+        return responsibilityWorkflow
+    }
+
     def 'a created package is read back on its step'() {
         given:
         def packageId = fixtures.createPackage(workflow.stepIds.draft, 'read back')
@@ -190,6 +215,89 @@ class WorkflowPackageApiSpec extends ApiSpecification {
         response.success
         response.result.removed == true
         api.get('workflow-package/get', [workflowPackageId: response.result.id]).status == 404
+    }
+
+    def 'moving out of a step with a foreign responsible role to #targetKey is answered with 403 NOT_RESPONSIBLE_FOR_STEP'() {
+        given:
+        def steps = responsibility().stepIds
+        def packageId = fixtures.createPackage(steps.foreign, 'foreign')
+
+        when:
+        def response = api.postJson('workflow-package/move',
+            [workflowPackageId: packageId, workflowStepId: steps[targetKey], index: 0])
+
+        then:
+        response.status == 403
+        response.error.code == 'NOT_RESPONSIBLE_FOR_STEP'
+        response.error.params == [workflowStepId: steps.foreign]
+        api.get('workflow-package/get', [workflowPackageId: packageId]).result.workflowPackage.workflowStepId == steps.foreign
+        !api.get('audit/list', [targetType: 'package', targetId: packageId]).result.entries*.operation
+            .contains('package_step_changed')
+
+        where:
+        targetKey << ['target', 'other']
+    }
+
+    def 'moving out of a step with an own responsible role succeeds into an allowed step'() {
+        given:
+        def steps = responsibility().stepIds
+        def packageId = fixtures.createPackage(steps.own, 'own')
+
+        when:
+        def response = api.postJson('workflow-package/move',
+            [workflowPackageId: packageId, workflowStepId: steps.target, index: 0])
+
+        then:
+        response.success
+        !response.result.moveBlocked
+        api.get('workflow-package/get', [workflowPackageId: packageId]).result.workflowPackage.workflowStepId == steps.target
+    }
+
+    def 'moving out of a step with an own responsible role into a step its transitions exclude is blocked'() {
+        given:
+        def steps = responsibility().stepIds
+        def packageId = fixtures.createPackage(steps.own, 'own blocked')
+
+        when:
+        def response = api.postJson('workflow-package/move',
+            [workflowPackageId: packageId, workflowStepId: steps.other, index: 0])
+
+        then:
+        response.success
+        response.result.moveBlocked == true
+        api.get('workflow-package/get', [workflowPackageId: packageId]).result.workflowPackage.workflowStepId == steps.own
+    }
+
+    def 'reordering within a step with a foreign responsible role succeeds'() {
+        given:
+        def steps = responsibility().stepIds
+        def packageIds = (1..2).collect { fixtures.createPackage(steps.foreign, "foreign order ${it}") }
+
+        when:
+        def response = api.postJson('workflow-package/move',
+            [workflowPackageId: packageIds[1], workflowStepId: steps.foreign, index: 0])
+        def packages = api.get('workflow/board', [workflowId: responsibility().id]).result.workflowSteps
+            .find { it.id == steps.foreign }.workflowPackages*.id
+
+        then:
+        response.success
+        packages.indexOf(packageIds[1]) < packages.indexOf(packageIds[0])
+    }
+
+    def 'moving into a step with a foreign responsible role succeeds'() {
+        given:
+        def steps = responsibility().stepIds
+        def packageId = fixtures.createPackage(steps.target, 'into guarded')
+
+        when:
+        def response = api.postJson('workflow-package/move',
+            [workflowPackageId: packageId, workflowStepId: steps.guarded, index: 0])
+
+        then:
+        response.success
+        !response.result.moveBlocked
+        api.get('workflow-package/get', [workflowPackageId: packageId]).result.workflowPackage.workflowStepId ==
+            steps.guarded
     }
 
     def 'moving #description is answered with #status #code'() {

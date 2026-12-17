@@ -5,6 +5,7 @@ import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageDao
 import plugins.de.xima.craftercms.plugin.crafterwf.model.AuditOperation
 import plugins.de.xima.craftercms.plugin.crafterwf.model.AuditTargetType
 import plugins.de.xima.craftercms.plugin.crafterwf.model.CommentTargetType
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.AccessDeniedException
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.ApiErrorCode
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.ConflictException
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.NotFoundException
@@ -177,10 +178,10 @@ class WorkflowPackageService {
      * @param username the acting user's name for the audit log
      * @param executeStepActions false to move without running the target step's action
      * @param recordAudit false to leave out the `package_step_changed` entry
-     * @param skipTransitionCheck true to bypass the transition and step rules, as a step action's follow-up move does
-     * @return the package with the step action result, a blocked result with `moveBlocked`, or only `id` and `removed`
-     *     when a step action removed the package
+     * @param skipTransitionCheck true to skip responsibility, transitions and content rule, as step actions and listeners do
+     * @return the package with the step action result, a `moveBlocked` result, or only `id` and `removed` after a removal
      * @throws NotFoundException with PACKAGE_NOT_FOUND or STEP_NOT_FOUND
+     * @throws AccessDeniedException with NOT_RESPONSIBLE_FOR_STEP when the user is not responsible for the package's current step
      */
     Map movePackage(String siteId, String workflowPackageId, String workflowStepId, int index, Long userId,
                     String username, boolean executeStepActions = true, boolean recordAudit = true,
@@ -192,6 +193,7 @@ class WorkflowPackageService {
         if (previousStepId != workflowStepId && !skipTransitionCheck) {
             def definition = definitionService.loadDefinition(siteId, workflowId)
             def fromStep = WorkflowDefinitionSupport.stepLookup(definition)[previousStepId]
+            stepRuleService?.requireResponsibleForStep(siteId, fromStep)
             def allowedTargets = fromStep?.transitionStepIds
             if (allowedTargets instanceof List && !allowedTargets.isEmpty() &&
                 !allowedTargets.contains(workflowStepId)) {
@@ -202,7 +204,7 @@ class WorkflowPackageService {
             }
         }
         if (previousStepId != workflowStepId && stepRuleService && !skipTransitionCheck) {
-            def ruleCheck = stepRuleService.validateMoveToStep(siteId, step, workflowPackageId, username)
+            def ruleCheck = stepRuleService.validateMoveToStep(siteId, step, workflowPackageId)
             if (!ruleCheck.allowed) {
                 return toMoveBlockedDto(pkg, ruleCheck)
             }
@@ -406,6 +408,20 @@ class WorkflowPackageService {
         }
     }
 
+    /**
+     * Puts a saved content item into the listener's step: finds or creates its package, attaches the item and moves the
+     * package there regardless of responsibility, transitions and content rule.
+     *
+     * @param siteId the site the content belongs to
+     * @param workflowId the workflow the listener belongs to
+     * @param listener the matching listener, `stepId` and `packageNamePrefix` are required
+     * @param contentPath the repository path of the saved item
+     * @param contentType the item's content type, not used for the enrollment itself
+     * @param userId the user who saved the item
+     * @param username that user's name for the audit log
+     * @return the package id and title with the flags `created`, `attached`, `moved` and, after a remove action, `removed`
+     * @throws IllegalArgumentException when the listener lacks `stepId` or `packageNamePrefix`
+     */
     Map enrollContentFromListener(String siteId, String workflowId, Map listener, String contentPath,
                                   String contentType, Long userId, String username) {
         def stepId = listener?.stepId?.toString()?.trim()
@@ -437,7 +453,8 @@ class WorkflowPackageService {
         def currentStepId = pkg.workflow_step_id as String
         def moved = false
         if (currentStepId != stepId) {
-            movePackage(siteId, packageId, stepId, 0, userId, username, true, !created)
+            // Edited content always returns to the listener's step, so neither responsibility nor step rules apply here.
+            movePackage(siteId, packageId, stepId, 0, userId, username, true, !created, true)
             moved = true
         }
         def updated = packageDao.findById(siteId, packageId)

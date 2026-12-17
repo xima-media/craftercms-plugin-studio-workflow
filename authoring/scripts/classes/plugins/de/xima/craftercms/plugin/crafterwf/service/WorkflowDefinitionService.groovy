@@ -6,8 +6,10 @@ import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import plugins.de.xima.craftercms.plugin.crafterwf.model.StepActionType
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.ApiErrorCode
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.InvalidInputException
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.NotFoundException
 import plugins.de.xima.craftercms.plugin.crafterwf.util.EventListenerJson
+import plugins.de.xima.craftercms.plugin.crafterwf.util.StepRuleJson
 import plugins.de.xima.craftercms.plugin.crafterwf.util.WorkflowBeanLookup
 import plugins.de.xima.craftercms.plugin.crafterwf.util.WorkflowDefinitionSupport
 
@@ -187,19 +189,19 @@ class WorkflowDefinitionService {
 
     /**
      * Rewrites a workflow definition from the editor's input, keeping only the root fields the plugin knows and
-     * dropping `isTerminal` from the steps, so that these fields of older definitions disappear on save.
+     * dropping `isTerminal` and `roleRule` from the steps, so that these fields of older definitions disappear on save.
      *
      * @param siteId the site of the workflow.
      * @param workflowId the workflow to save, must exist.
      * @param workflowFields `name`, `isDefault` and the flow layout, missing values keep the existing ones.
-     * @param stepsInput the steps in board order, each with a name, new steps get an id derived from it.
+     * @param stepsInput the steps in board order, each with a name and optionally a `responsibleRoles` list.
      * @param userId the acting user, passed on to the package reassignment.
      * @param reassignPackagesFn moves packages of a removed step to the first kept step, may be null.
      * @param createListenersInput the create listeners, null keeps the existing ones.
      * @param editListenersInput the edit listeners, null keeps the existing ones.
      * @return the written definition.
      * @throws NotFoundException with WORKFLOW_NOT_FOUND if the workflow does not exist.
-     * @throws IllegalArgumentException if a step has no name.
+     * @throws InvalidInputException with INVALID_PARAMETER for `steps` if a step has no name or `responsibleRoles` is no list.
      */
     Map saveWorkflowDefinition(String siteId, String workflowId, Map workflowFields, List stepsInput, Long userId,
                                Closure reassignPackagesFn, List createListenersInput = null,
@@ -217,7 +219,10 @@ class WorkflowDefinitionService {
             def step = rawStep instanceof Map ? new LinkedHashMap(rawStep) : [:]
             def stepName = step.name?.toString()?.trim()
             if (!stepName) {
-                throw new IllegalArgumentException('Each workflow step requires a name')
+                throw invalidSteps('Each workflow step requires a name')
+            }
+            if (step.responsibleRoles != null && !(step.responsibleRoles instanceof List)) {
+                throw invalidSteps("responsibleRoles of step ${stepName} must be a list")
             }
             def stepId = step.id?.toString()?.trim()
             if (!stepId || !existingIds.contains(stepId)) {
@@ -232,6 +237,8 @@ class WorkflowDefinitionService {
             step.color = step.color?.toString() ?: 'blue'
             // The step is copied from the input, so a sent value would otherwise be written back.
             step.remove('isTerminal')
+            step.remove('roleRule')
+            step.responsibleRoles = StepRuleJson.parseResponsibleRoles(step)
             step.allowAddPackage = WorkflowDefinitionSupport.allowsAddPackage(step)
             step.position = (idx + 1) * 1000
             step.actionType = StepActionType.normalize(step.actionType) ?: StepActionType.NONE
@@ -291,6 +298,16 @@ class WorkflowDefinitionService {
         ]
         writeDefinition(siteId, workflowId, definition, 'Update workflow definition')
         return definition
+    }
+
+    /**
+     * Builds the error for step input the definition cannot be saved with.
+     *
+     * @param detail the English detail.
+     * @return the exception with INVALID_PARAMETER and `steps` in {@code name}.
+     */
+    static InvalidInputException invalidSteps(String detail) {
+        return new InvalidInputException(ApiErrorCode.INVALID_PARAMETER, [name: 'steps'], detail)
     }
 
     void deleteWorkflow(String siteId, String workflowId) {
@@ -589,7 +606,7 @@ class WorkflowDefinitionService {
     }
 
     /**
-     * Builds the steps a new workflow starts with: Backlog, In Progress and Done, without actions or rules.
+     * Builds the steps a new workflow starts with: Backlog, In Progress and Done, without actions, responsible roles or rules.
      *
      * @return a new list of three step maps on each call.
      */
@@ -598,17 +615,17 @@ class WorkflowDefinitionService {
             [
                 id: 'backlog', name: 'Backlog', position: 1000, color: 'blue', actionType: StepActionType.NONE,
                 allowAddPackage: false, actionSuccessStepId: null,
-                roleRule: [mode: 'all', roles: []], contentRule: [mode: 'all', pathPatterns: [], contentTypes: []]
+                responsibleRoles: [], contentRule: [mode: 'all', pathPatterns: [], contentTypes: []]
             ],
             [
                 id: 'in-progress', name: 'In Progress', position: 2000, color: 'orange', actionType: StepActionType.NONE,
                 allowAddPackage: false, actionSuccessStepId: null,
-                roleRule: [mode: 'all', roles: []], contentRule: [mode: 'all', pathPatterns: [], contentTypes: []]
+                responsibleRoles: [], contentRule: [mode: 'all', pathPatterns: [], contentTypes: []]
             ],
             [
                 id: 'done', name: 'Done', position: 3000, color: 'green', actionType: StepActionType.NONE,
                 allowAddPackage: false, actionSuccessStepId: null,
-                roleRule: [mode: 'all', roles: []], contentRule: [mode: 'all', pathPatterns: [], contentTypes: []]
+                responsibleRoles: [], contentRule: [mode: 'all', pathPatterns: [], contentTypes: []]
             ]
         ]
     }

@@ -23,6 +23,10 @@ class ApiErrorCode {
     static final String STEP_NOT_FOUND = 'STEP_NOT_FOUND'
     /** The step does not allow adding packages, its ID in {@code params.workflowStepId}. */
     static final String ADD_PACKAGE_NOT_ALLOWED = 'ADD_PACKAGE_NOT_ALLOWED'
+    /** The caller has none of the roles responsible for the package's step, which is in {@code params.workflowStepId}. */
+    static final String NOT_RESPONSIBLE_FOR_STEP = 'NOT_RESPONSIBLE_FOR_STEP'
+    /** The site has no workflow definition at all. */
+    static final String NO_WORKFLOW = 'NO_WORKFLOW'
     /** The request failed for a reason the endpoint does not expect, the cause is only in the log. */
     static final String INTERNAL_ERROR = 'INTERNAL_ERROR'
 }

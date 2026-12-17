@@ -72,13 +72,14 @@ export function openWorkflowBoardForGroup(dispatch: Dispatch, group: WorkflowPac
 }
 
 /**
- * Starts a workflow for a content item: creates a package in the first step, attaches the content and opens the board.
+ * Starts a workflow for a content item: creates a package in the first step, attaches the content and opens the board,
+ * rejecting with a `PluginApiError` when a call following the endpoint contract fails.
  *
  * @param dispatch the Studio Redux dispatch
  * @param siteId the project
  * @param contentPath the content to put into the workflow
  * @param workflow the workflow to start
- * @return a promise that resolves once the board opens, also when the first step removed the new package at once.
+ * @returns a promise that resolves once the board opens, also when the first step removed the new package at once.
  */
 export function startWorkflowPackageForContent(
   dispatch: Dispatch,
@@ -88,21 +89,22 @@ export function startWorkflowPackageForContent(
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     getWorkflow(siteId, workflow.id).subscribe({
-      next(response) {
-        const steps = response.response?.result?.steps ?? [];
+      next(detail) {
+        const steps = detail.steps ?? [];
         if (!steps.length) {
           reject(new Error('This workflow has no steps.'));
           return;
         }
         const firstStep = [...steps].sort((a, b) => (a.position ?? 0) - (b.position ?? 0))[0];
-        if (!firstStep?.id) {
+        const firstStepId = firstStep?.id;
+        if (!firstStepId) {
           reject(new Error('Could not resolve the first workflow step.'));
           return;
         }
 
         resolveContentLabel(siteId, contentPath)
           .then((title) => {
-            createPackage(siteId, firstStep.id, title, '', firstStep.color || 'blue').subscribe({
+            createPackage(siteId, firstStepId, title, '', firstStep.color || 'blue').subscribe({
               next(created) {
                 const packageId = created.id;
                 if (!packageId) {

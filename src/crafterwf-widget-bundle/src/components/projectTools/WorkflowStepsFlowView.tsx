@@ -32,7 +32,7 @@ import type {
 } from '../../api/adminApi';
 import { DEFAULT_FLOW_VIEWPORT } from '../../api/adminApi';
 import { getStepActionLabel, hasPublishStepAction, isRemoveStepAction, SUCCESS_STEP_NONE } from '../../stepActions';
-import { hasConfiguredContentRule, hasConfiguredRoleRule } from '../../stepRules';
+import { hasConfiguredContentRule, hasResponsibleRoles } from '../../stepRules';
 import { commonMessages } from '../../i18n/commonMessages';
 import WorkflowStepFlowNode, {
   WORKFLOW_STEP_NODE_HEIGHT,
@@ -187,7 +187,7 @@ function resolveSuccessTarget(step: FlowEditorStep, steps: FlowEditorStep[]): Fl
  * @param step the step the node shows
  * @param selectedClientKey the client key of the selected step, `null` when none is selected
  * @param formatMessage the caller's `formatMessage`, used for the placeholder of an unnamed step
- * @return the node data
+ * @returns the node data
  */
 function buildNodeData(
   step: FlowEditorStep,
@@ -200,7 +200,7 @@ function buildNodeData(
     allowAddPackage: !!step.allowAddPackage,
     selected: selectedClientKey === step.clientKey,
     actionType: step.actionType,
-    hasRoleRules: hasConfiguredRoleRule(step.roleRule),
+    hasResponsibleRoles: hasResponsibleRoles(step.responsibleRoles),
     hasContentRules: hasConfiguredContentRule(step.contentRule)
   };
 }
@@ -519,6 +519,13 @@ function FlowViewportInitializer({ initialFlowViewport }: { initialFlowViewport?
   return null;
 }
 
+/**
+ * Canvas of the flow editor, which draws the steps as nodes and their transitions and actions as edges, rebuilding the
+ * nodes only when a step's displayed data changes so that dragging keeps its positions.
+ *
+ * @param props the steps, layout and change callbacks, see {@link WorkflowStepsFlowViewProps}.
+ * @returns the React Flow canvas with its toolbar, which must render inside a `ReactFlowProvider`.
+ */
 function FlowCanvas({
   steps,
   flowLayout,
@@ -549,9 +556,16 @@ function FlowCanvas({
   const stepLabels = useMemo(
     () =>
       steps
-        .map(
-          (step) =>
-            `${step.clientKey}:${step.name}:${step.color}:${step.actionType ?? ''}:${step.allowAddPackage}:${hasConfiguredRoleRule(step.roleRule)}:${hasConfiguredContentRule(step.contentRule)}`
+        .map((step) =>
+          [
+            step.clientKey,
+            step.name,
+            step.color,
+            step.actionType ?? '',
+            step.allowAddPackage,
+            hasResponsibleRoles(step.responsibleRoles),
+            hasConfiguredContentRule(step.contentRule)
+          ].join(':')
         )
         .join('|'),
     [steps]

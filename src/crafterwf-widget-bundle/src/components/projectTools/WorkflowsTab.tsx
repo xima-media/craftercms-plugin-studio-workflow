@@ -53,10 +53,6 @@ const messages = defineMessages({
     id: 'de.xima.craftercms.plugin.crafterwf.workflowsTab.createFailed',
     defaultMessage: 'Unable to create workflow.'
   },
-  loadFailed: {
-    id: 'de.xima.craftercms.plugin.crafterwf.workflowsTab.loadFailed',
-    defaultMessage: 'Unable to load workflow.'
-  },
   deleteBlocked: {
     id: 'de.xima.craftercms.plugin.crafterwf.workflowsTab.deleteBlocked',
     defaultMessage:
@@ -142,7 +138,7 @@ export interface WorkflowsTabProps {
  * is refused while a workflow still has packages.
  *
  * @param props whether the workflow database is installed, see {@link WorkflowsTabProps}.
- * @return the tab, showing a hint instead of the list while the database is not installed.
+ * @returns the tab, showing a hint instead of the list while the database is not installed.
  *
  * @author Russ Danner
  * @author XIMA MEDIA GmbH
@@ -209,14 +205,14 @@ const WorkflowsTab = ({ schemaReady }: WorkflowsTabProps) => {
   const handleEdit = (workflowId: string) => {
     setEditorLoading(true);
     getWorkflow(siteId, workflowId).subscribe({
-      next: (response) => {
+      next: (detail) => {
         setEditorLoading(false);
-        openEditor(response.response.result as WorkflowDetail);
+        openEditor(detail);
       },
-      error(e) {
+      error(e: PluginApiError) {
         console.error(e);
         setEditorLoading(false);
-        setError(e.response?.response ?? ({ code: '?', message: formatMessage(messages.loadFailed) } as ApiResponse));
+        setError({ code: e.code, message: formatPluginApiError(e, formatMessage) } as ApiResponse);
       }
     });
   };

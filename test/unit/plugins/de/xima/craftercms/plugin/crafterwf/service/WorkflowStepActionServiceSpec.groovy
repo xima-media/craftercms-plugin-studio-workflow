@@ -77,7 +77,7 @@ class WorkflowStepActionServiceSpec extends Specification {
         def result = service.onPackageEnteredStep(SITE, PACKAGE, USER, USERNAME, 'review')
 
         then:
-        1 * packageService.movePackage(SITE, PACKAGE, 'review', 0, USER, USERNAME, false, false)
+        1 * packageService.movePackage(SITE, PACKAGE, 'review', 0, USER, USERNAME, false, false, true)
         1 * auditLogService.record(SITE, USER, USERNAME, 'package_step_action', 'package', PACKAGE,
             { it.contains('failed') && it.contains('Database unavailable') && it.contains('moved back') })
         result == [
@@ -97,7 +97,7 @@ class WorkflowStepActionServiceSpec extends Specification {
         def result = service.onPackageEnteredStep(SITE, PACKAGE, USER, USERNAME, 'review')
 
         then:
-        1 * packageService.movePackage(SITE, PACKAGE, 'review', 0, USER, USERNAME, false, false)
+        1 * packageService.movePackage(SITE, PACKAGE, 'review', 0, USER, USERNAME, false, false, true)
         result.stepActionFailed
         result.reverted
         result.message.startsWith('Package has no content attachments. Cannot run "Publish to live".')
@@ -213,7 +213,7 @@ class WorkflowStepActionServiceSpec extends Specification {
 
         then:
         1 * auditLogService.record(*_)
-        1 * packageService.movePackage(SITE, PACKAGE, 'review', 0, USER, USERNAME, false, false)
+        1 * packageService.movePackage(SITE, PACKAGE, 'review', 0, USER, USERNAME, false, false, true)
         result.stepActionFailed
         result.message.startsWith('Step action completed but the configured success step is invalid.')
     }
@@ -228,7 +228,7 @@ class WorkflowStepActionServiceSpec extends Specification {
         def result = service.onPackageEnteredStep(SITE, PACKAGE, USER, USERNAME, 'review')
 
         then:
-        1 * packageService.movePackage(SITE, PACKAGE, 'review', 0, USER, USERNAME, false, false)
+        1 * packageService.movePackage(SITE, PACKAGE, 'review', 0, USER, USERNAME, false, false, true)
         result.message == 'Publisher is down The package was moved back to the previous step.'
     }
 

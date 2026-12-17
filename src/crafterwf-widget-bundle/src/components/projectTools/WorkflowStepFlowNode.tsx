@@ -14,7 +14,7 @@ export interface WorkflowStepFlowNodeData extends Record<string, unknown> {
   allowAddPackage: boolean;
   selected: boolean;
   actionType?: string;
-  hasRoleRules: boolean;
+  hasResponsibleRoles: boolean;
   hasContentRules: boolean;
 }
 
@@ -26,9 +26,9 @@ const messages = defineMessages({
     id: 'de.xima.craftercms.plugin.crafterwf.workflowStepFlowNode.allowAddPackage',
     defaultMessage: '+ Package'
   },
-  roleRules: {
-    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepFlowNode.roleRules',
-    defaultMessage: 'Role rules'
+  responsibleRoles: {
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowStepFlowNode.responsibleRoles',
+    defaultMessage: 'Responsible roles'
   },
   contentRules: {
     id: 'de.xima.craftercms.plugin.crafterwf.workflowStepFlowNode.contentRules',
@@ -41,7 +41,7 @@ const messages = defineMessages({
  * package creation and configured rules.
  *
  * @param props the React Flow node props, whose `data` is a {@link WorkflowStepFlowNodeData}.
- * @return the node with its connection handles, highlighted while selected on the canvas or in the editor.
+ * @returns the node with its connection handles, highlighted while selected on the canvas or in the editor.
  *
  * @author Russ Danner
  * @author XIMA MEDIA GmbH
@@ -114,9 +114,9 @@ const WorkflowStepFlowNode = ({ data, selected }: NodeProps) => {
               sx={{ height: 28, fontSize: '0.8rem' }}
             />
           ) : null}
-          {stepData.hasRoleRules ? (
+          {stepData.hasResponsibleRoles ? (
             <Chip
-              label={formatMessage(messages.roleRules)}
+              label={formatMessage(messages.responsibleRoles)}
               size="medium"
               variant="outlined"
               sx={{ height: 28, fontSize: '0.8rem' }}

@@ -10,7 +10,6 @@ import {
   isOwnPackage,
   isOwnResponsibilityStep
 } from '../src/boardFilters';
-import { StepRoleRule } from '../src/stepRules';
 
 const ME = 'author';
 
@@ -18,8 +17,8 @@ function card(id: string, createdByUsername?: string) {
   return { id, createdByUsername };
 }
 
-function step(id: string, roleRule: StepRoleRule | undefined, cards: ReturnType<typeof card>[]) {
-  return { id, roleRule, cards };
+function step(id: string, responsibleRoles: string[] | undefined, cards: ReturnType<typeof card>[]) {
+  return { id, responsibleRoles, cards };
 }
 
 const filters = (mine: boolean, myResponsibility: boolean): BoardFilterState => ({ mine, myResponsibility });
@@ -68,65 +67,57 @@ describe('isOwnPackage', () => {
 });
 
 describe('isOwnResponsibilityStep', () => {
-  it('treats a step without a rule as nobody’s responsibility', () => {
-    expect(isOwnResponsibilityStep(step('s', undefined, []), ['authors'])).toBe(false);
+  it.each([[undefined], [[]]])('treats a step without responsible roles as nobody’s responsibility (%j)', (roles) => {
+    expect(isOwnResponsibilityStep(step('s', roles, []), ['author'])).toBe(false);
   });
 
-  it('does not treat mode all as a rule', () => {
-    expect(isOwnResponsibilityStep(step('s', { mode: 'all', roles: [] }, []), ['authors'])).toBe(false);
+  it('matches a step that names one of the user’s roles', () => {
+    expect(isOwnResponsibilityStep(step('s', ['reviewer', 'author'], []), ['author', 'admin'])).toBe(true);
   });
 
-  it('matches a satisfied include rule', () => {
-    expect(isOwnResponsibilityStep(step('s', { mode: 'include', roles: ['authors'] }, []), ['authors'])).toBe(true);
+  it('does not match a step that names none of the user’s roles', () => {
+    expect(isOwnResponsibilityStep(step('s', ['reviewer'], []), ['author', 'admin'])).toBe(false);
   });
 
-  it('does not match an unsatisfied include rule', () => {
-    expect(isOwnResponsibilityStep(step('s', { mode: 'include', roles: ['reviewers'] }, []), ['authors'])).toBe(false);
-  });
-
-  it('does not match an exclude rule that hits the user', () => {
-    expect(isOwnResponsibilityStep(step('s', { mode: 'exclude', roles: ['authors'] }, []), ['authors'])).toBe(false);
-  });
-
-  it('matches an exclude rule that spares the user', () => {
-    expect(isOwnResponsibilityStep(step('s', { mode: 'exclude', roles: ['reviewers'] }, []), ['authors'])).toBe(true);
+  it('compares roles case-insensitively', () => {
+    expect(isOwnResponsibilityStep(step('s', ['Reviewer'], []), ['reviewer'])).toBe(true);
   });
 });
 
 describe('isCardVisible', () => {
-  const foreignStep = step('s', { mode: 'include', roles: ['reviewers'] }, []);
-  const ownStep = step('s', { mode: 'include', roles: ['authors'] }, []);
+  const foreignStep = step('s', ['reviewer'], []);
+  const ownStep = step('s', ['author'], []);
 
   it('shows every card without an active filter', () => {
-    expect(isCardVisible(card('1', 'someone'), foreignStep, filters(false, false), ME, ['authors'])).toBe(true);
+    expect(isCardVisible(card('1', 'someone'), foreignStep, filters(false, false), ME, ['author'])).toBe(true);
   });
 
   it('shows the own card with the mine filter', () => {
-    expect(isCardVisible(card('1', ME), foreignStep, filters(true, false), ME, ['authors'])).toBe(true);
+    expect(isCardVisible(card('1', ME), foreignStep, filters(true, false), ME, ['author'])).toBe(true);
   });
 
   it('hides a foreign card in a foreign step with the mine filter', () => {
-    expect(isCardVisible(card('1', 'someone'), foreignStep, filters(true, false), ME, ['authors'])).toBe(false);
+    expect(isCardVisible(card('1', 'someone'), foreignStep, filters(true, false), ME, ['author'])).toBe(false);
   });
 
   it('shows a foreign card in the own step with the responsibility filter', () => {
-    expect(isCardVisible(card('1', 'someone'), ownStep, filters(false, true), ME, ['authors'])).toBe(true);
+    expect(isCardVisible(card('1', 'someone'), ownStep, filters(false, true), ME, ['author'])).toBe(true);
   });
 
   it('hides the own card in a foreign step with only the responsibility filter', () => {
-    expect(isCardVisible(card('1', ME), foreignStep, filters(false, true), ME, ['authors'])).toBe(false);
+    expect(isCardVisible(card('1', ME), foreignStep, filters(false, true), ME, ['author'])).toBe(false);
   });
 });
 
 describe('filterBoardLists', () => {
   // Mine in a foreign step, foreign in my step.
   const lists = [
-    step('mine-step', { mode: 'include', roles: ['authors'] }, [card('a', ME), card('b', 'someone')]),
-    step('foreign-step', { mode: 'include', roles: ['reviewers'] }, [card('c', ME), card('d', 'someone')])
+    step('mine-step', ['author'], [card('a', ME), card('b', 'someone')]),
+    step('foreign-step', ['reviewer'], [card('c', ME), card('d', 'someone')])
   ];
 
   const visibleIds = (state: BoardFilterState) =>
-    filterBoardLists(lists, state, ME, ['authors'])
+    filterBoardLists(lists, state, ME, ['author'])
       .flatMap((list) => list.cards)
       .map((item) => item.id);
 
@@ -147,11 +138,11 @@ describe('filterBoardLists', () => {
   });
 
   it('keeps every step in the output', () => {
-    expect(filterBoardLists(lists, filters(true, false), ME, ['authors'])).toHaveLength(2);
+    expect(filterBoardLists(lists, filters(true, false), ME, ['author'])).toHaveLength(2);
   });
 
   it('returns the input itself without a filter', () => {
-    expect(filterBoardLists(lists, filters(false, false), ME, ['authors'])).toBe(lists);
+    expect(filterBoardLists(lists, filters(false, false), ME, ['author'])).toBe(lists);
   });
 });
 

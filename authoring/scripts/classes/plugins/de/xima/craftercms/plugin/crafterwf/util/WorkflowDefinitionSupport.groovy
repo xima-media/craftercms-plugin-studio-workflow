@@ -100,7 +100,7 @@ class WorkflowDefinitionSupport {
             transitionStepIds  : step.transitionStepIds instanceof List
                 ? step.transitionStepIds.collect { it?.toString()?.trim() }.findAll { it }
                 : [],
-            roleRule           : StepRuleJson.toRoleRuleDto(step),
+            responsibleRoles   : StepRuleJson.parseResponsibleRoles(step),
             contentRule        : StepRuleJson.toContentRuleDto(step)
         ]
     }

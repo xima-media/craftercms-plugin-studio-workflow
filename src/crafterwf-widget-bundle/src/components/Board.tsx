@@ -35,16 +35,12 @@ import {
   createPackage,
   movePackage,
   mapBoardResponse,
-  BoardApiResponse,
   BoardView,
   getStepActionFailureMessage,
   isListDropAllowedForDraggedPackage,
   PackageActionResult,
-  isListMoveBlockedForPackage,
-  isTransitionMoveAllowed,
   TRANSITION_BLOCKED_MESSAGE
 } from '../api/workflowApi';
-import { CONTENT_RULE_BLOCKED_MESSAGE } from '../stepRules';
 import { PluginApiError } from '../api/pluginApi';
 import { formatPluginApiError } from '../api/pluginErrorMessages';
 import {
@@ -117,9 +113,9 @@ const messages = defineMessages({
     id: 'de.xima.craftercms.plugin.crafterwf.board.refreshBoard',
     defaultMessage: 'Refresh board'
   },
-  roleSatisfiesStepRule: {
-    id: 'de.xima.craftercms.plugin.crafterwf.board.roleSatisfiesStepRule',
-    defaultMessage: 'Your role satisfies this step\u2019s role rule'
+  responsibleRoleTooltip: {
+    id: 'de.xima.craftercms.plugin.crafterwf.board.responsibleRoleTooltip',
+    defaultMessage: 'One of your roles is responsible for this step'
   },
   responsibleForStep: {
     id: 'de.xima.craftercms.plugin.crafterwf.board.responsibleForStep',
@@ -248,12 +244,12 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
     board: BoardView['board'] | null;
     lists: BoardView['lists'] | null;
     currentUsername?: string;
-    currentUserGroups: string[];
+    currentUserRoles: string[];
   }>({
     board: null,
     lists: null,
     currentUsername: undefined,
-    currentUserGroups: []
+    currentUserRoles: []
   });
 
   const [filters, setFilters] = useState<BoardFilterState>(() => readBoardFilterState(siteId, workflowId));
@@ -270,8 +266,8 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
 
   // The server truth stays in state.lists, only the rendered board is filtered.
   const visibleLists = useMemo(
-    () => (state.lists ? filterBoardLists(state.lists, filters, state.currentUsername, state.currentUserGroups) : null),
-    [state.lists, state.currentUsername, state.currentUserGroups, filters]
+    () => (state.lists ? filterBoardLists(state.lists, filters, state.currentUsername, state.currentUserRoles) : null),
+    [state.lists, state.currentUsername, state.currentUserRoles, filters]
   );
   const visibleCardCount = countBoardCards(visibleLists);
   const totalCardCount = countBoardCards(state.lists);
@@ -333,19 +329,15 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
     const sourceListIndex = sourceList?.cards.findIndex((item) => item.id === cardId) ?? -1;
 
     if (sourceListId !== targetListId && sourceList && targetList && card) {
-      const transitionBlocked = isTransitionMoveAllowed(sourceList, targetListId, formatMessage);
-      if (!transitionBlocked.allowed) {
-        notifyUserError(transitionBlocked.message || formatMessage(TRANSITION_BLOCKED_MESSAGE));
-        return;
-      }
-      const blocked = isListMoveBlockedForPackage(
+      const dropCheck = isListDropAllowedForDraggedPackage(
+        sourceList,
         targetList,
         { contentPaths: card.contentPaths, contentTypes: card.contentTypes },
-        state.currentUserGroups,
+        state.currentUserRoles,
         formatMessage
       );
-      if (blocked.blocked) {
-        notifyUserError(blocked.message || formatMessage(CONTENT_RULE_BLOCKED_MESSAGE));
+      if (!dropCheck.allowed) {
+        notifyUserError(dropCheck.message || formatMessage(TRANSITION_BLOCKED_MESSAGE));
         return;
       }
     }
@@ -499,7 +491,7 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
 
     loadBoard(siteId, workflowId).subscribe({
       next: (response) => {
-        const mapped = mapBoardResponse(response.response.result as BoardApiResponse);
+        const mapped = mapBoardResponse(response);
         let lists = mapped.lists;
         const pending = pendingStepActionMoveRef.current;
         if (pending) {
@@ -519,17 +511,15 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
           board: mapped.board,
           lists,
           currentUsername: mapped.currentUsername,
-          currentUserGroups: mapped.currentUserGroups ?? []
+          currentUserRoles: mapped.currentUserRoles ?? []
         });
         setLoading(false);
         options?.onSettled?.();
       },
-      error(e) {
+      error(e: PluginApiError) {
         console.error(e);
         setLoading(false);
-        setError(
-          e.response?.response ?? ({ code: '?', message: formatMessage(commonMessages.unknownError) } as ApiResponse)
-        );
+        setError({ code: e.code, message: formatPluginApiError(e, formatMessage) } as ApiResponse);
         options?.onSettled?.();
       }
     });
@@ -708,7 +698,7 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
                         contentPaths: draggingCard.contentPaths,
                         contentTypes: draggingCard.contentTypes
                       },
-                      state.currentUserGroups,
+                      state.currentUserRoles,
                       formatMessage
                     )
                   : { allowed: true as const };
@@ -763,12 +753,12 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
                       >
                         {list.name}
                       </Typography>
-                      {isOwnResponsibilityStep(list, state.currentUserGroups) && (
+                      {isOwnResponsibilityStep(list, state.currentUserRoles) && (
                         <Tooltip
                           arrow
                           placement="top"
                           enterDelay={200}
-                          title={formatMessage(messages.roleSatisfiesStepRule)}
+                          title={formatMessage(messages.responsibleRoleTooltip)}
                         >
                           <PersonRoundedIcon
                             aria-label={formatMessage(messages.responsibleForStep, { stepName: list.name })}

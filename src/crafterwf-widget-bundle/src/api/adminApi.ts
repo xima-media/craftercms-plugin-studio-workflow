@@ -6,9 +6,10 @@
  * @author XIMA MEDIA GmbH
  * @since 1.0.0
  */
-import { get, post } from '@craftercms/studio-ui/utils/ajax';
+import { get } from '@craftercms/studio-ui/utils/ajax';
+import type { Observable } from 'rxjs';
 import { pluginPost } from './pluginHttp';
-import { PLUGIN_SERVICE_BASE, pluginApiPost } from './pluginApi';
+import { PLUGIN_SERVICE_BASE, pluginApiGet, pluginApiPost } from './pluginApi';
 
 export interface SchemaStatus {
   installed: boolean;
@@ -29,7 +30,7 @@ export interface WorkflowSummary {
 }
 
 import { StepActionType } from '../stepActions';
-import { StepContentRule, StepRoleRule } from '../stepRules';
+import { StepContentRule } from '../stepRules';
 import { WorkflowEventListener } from '../eventListeners';
 
 export interface WorkflowFlowNodePosition {
@@ -89,7 +90,8 @@ export interface WorkflowStepDto {
   transitionStepIds?: string[];
   /** Editor-only client keys for transitionStepIds. */
   transitionStepClientKeys?: string[];
-  roleRule?: StepRoleRule;
+  /** Studio roles of the site responsible for the step, empty when the step has no responsibility of its own. */
+  responsibleRoles?: string[];
   contentRule?: StepContentRule;
 }
 
@@ -130,10 +132,25 @@ export function listWorkflows(siteId: string) {
   return get(`${PLUGIN_SERVICE_BASE}/admin/workflow/list.json?siteId=${encodeURIComponent(siteId)}`);
 }
 
-export function getWorkflow(siteId: string, workflowId: string) {
-  return get(
-    `${PLUGIN_SERVICE_BASE}/admin/workflow/get.json?siteId=${encodeURIComponent(siteId)}&workflowId=${encodeURIComponent(workflowId)}`
-  );
+/**
+ * Loads a workflow definition as the editor reads it.
+ *
+ * @param siteId the active site.
+ * @param workflowId the workflow to load.
+ * @returns the workflow with its steps, or a `PluginApiError` with `WORKFLOW_NOT_FOUND`.
+ */
+export function getWorkflow(siteId: string, workflowId: string): Observable<WorkflowDetail> {
+  return pluginApiGet<WorkflowDetail>(siteId, 'admin/workflow/get', { workflowId });
+}
+
+/**
+ * Lists the Studio roles of the site's role mapping, which a step can name as responsible roles.
+ *
+ * @param siteId the active site.
+ * @returns the role names, each once and sorted, or a `PluginApiError`.
+ */
+export function listSiteRoles(siteId: string): Observable<{ roles: string[] }> {
+  return pluginApiGet<{ roles: string[] }>(siteId, 'admin/site-roles/list');
 }
 
 /**
@@ -162,11 +179,23 @@ export function deleteWorkflow(siteId: string, workflowId: string) {
   return pluginApiPost<{ deleted: boolean; workflowId: string }>(siteId, 'admin/workflow/delete', { workflowId });
 }
 
-export function saveWorkflowDefinition(siteId: string, workflowId: string, payload: WorkflowDetail) {
+/**
+ * Saves a workflow definition, sending the listeners both at the root and inside `workflow`, and fails with a
+ * `PluginApiError` with `WORKFLOW_NOT_FOUND`, or with `INVALID_PARAMETER` for invalid steps.
+ *
+ * @param siteId the active site.
+ * @param workflowId the workflow to save.
+ * @param payload the workflow with its steps and listeners.
+ * @returns the saved workflow as {@link getWorkflow} reads it.
+ */
+export function saveWorkflowDefinition(
+  siteId: string,
+  workflowId: string,
+  payload: WorkflowDetail
+): Observable<WorkflowDetail> {
   const createListeners = payload.createListeners ?? payload.workflow.createListeners ?? [];
   const editListeners = payload.editListeners ?? payload.workflow.editListeners ?? [];
-  return post(`${PLUGIN_SERVICE_BASE}/admin/workflow/save.json?siteId=${encodeURIComponent(siteId)}`, {
-    siteId,
+  return pluginApiPost<WorkflowDetail>(siteId, 'admin/workflow/save', {
     workflowId,
     workflow: {
       ...payload.workflow,

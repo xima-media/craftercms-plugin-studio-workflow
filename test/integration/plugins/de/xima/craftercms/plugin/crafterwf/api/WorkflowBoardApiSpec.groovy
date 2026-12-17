@@ -11,7 +11,7 @@ class WorkflowBoardApiSpec extends ApiSpecification {
     String packageId
 
     def setupSpec() {
-        workflow = fixtures.createWorkflow([[key: 'draft'], [key: 'review']])
+        workflow = fixtures.createWorkflow([[key: 'draft'], [key: 'review', responsibleRoles: ['reviewer']]])
         packageId = fixtures.createPackage(workflow.stepIds.draft)
     }
 
@@ -43,5 +43,37 @@ class WorkflowBoardApiSpec extends ApiSpecification {
         then:
         response.success
         response.result.workflow.id
+    }
+
+    def 'every step carries its responsible roles and no role rule'() {
+        when:
+        def steps = api.get('workflow/board', [workflowId: workflow.id]).result.workflowSteps
+
+        then:
+        steps*.responsibleRoles == [[], ['reviewer']]
+        steps.every { !it.containsKey('roleRule') }
+    }
+
+    def 'the current user carries the roles in the site and no groups'() {
+        when:
+        def currentUser = api.get('workflow/board', [workflowId: workflow.id]).result.currentUser
+
+        then:
+        currentUser.username
+        currentUser.roles instanceof List
+        !currentUser.containsKey('groups')
+    }
+
+    def 'an unknown workflow is answered with 404 WORKFLOW_NOT_FOUND'() {
+        given:
+        def unknownId = '00000000-0000-0000-0000-000000000000'
+
+        when:
+        def response = api.get('workflow/board', [workflowId: unknownId])
+
+        then:
+        response.status == 404
+        response.error.code == 'WORKFLOW_NOT_FOUND'
+        response.error.params == [workflowId: unknownId]
     }
 }

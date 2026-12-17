@@ -40,6 +40,14 @@ const messages = defineMessages({
     id: 'de.xima.craftercms.plugin.crafterwf.apiError.ADD_PACKAGE_NOT_ALLOWED',
     defaultMessage: 'Packages cannot be added in this step.'
   },
+  NOT_RESPONSIBLE_FOR_STEP: {
+    id: 'de.xima.craftercms.plugin.crafterwf.apiError.NOT_RESPONSIBLE_FOR_STEP',
+    defaultMessage: 'You are not responsible for this step and cannot move packages out of it.'
+  },
+  NO_WORKFLOW: {
+    id: 'de.xima.craftercms.plugin.crafterwf.apiError.NO_WORKFLOW',
+    defaultMessage: 'No workflow has been set up for this project yet. Create one in Project Tools → Crafter Workflow.'
+  },
   INTERNAL_ERROR: {
     id: 'de.xima.craftercms.plugin.crafterwf.apiError.INTERNAL_ERROR',
     defaultMessage: 'The request failed unexpectedly.'
@@ -57,8 +65,13 @@ const CODE_MESSAGES: Record<string, MessageDescriptor> = {
   WORKFLOW_NOT_FOUND: messages.WORKFLOW_NOT_FOUND,
   WORKFLOW_HAS_PACKAGES: messages.WORKFLOW_HAS_PACKAGES,
   STEP_NOT_FOUND: messages.STEP_NOT_FOUND,
-  ADD_PACKAGE_NOT_ALLOWED: messages.ADD_PACKAGE_NOT_ALLOWED
+  ADD_PACKAGE_NOT_ALLOWED: messages.ADD_PACKAGE_NOT_ALLOWED,
+  NOT_RESPONSIBLE_FOR_STEP: messages.NOT_RESPONSIBLE_FOR_STEP,
+  NO_WORKFLOW: messages.NO_WORKFLOW
 };
+
+/** Message for `NOT_RESPONSIBLE_FOR_STEP`, which the board also shows while dragging, before any request. */
+export const NOT_RESPONSIBLE_FOR_STEP_MESSAGE: MessageDescriptor = messages.NOT_RESPONSIBLE_FOR_STEP;
 
 /**
  * Returns the translated message for a failed call to a plugin endpoint, for an unexpected or unknown code the general

@@ -4,6 +4,7 @@ import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageDao
 import plugins.de.xima.craftercms.plugin.crafterwf.db.WorkflowDb
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.ApiErrorCode
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.ConflictException
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.InvalidInputException
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.NotFoundException
 
 /**
@@ -93,11 +94,25 @@ class WorkflowAdminService {
         return definitionService.getWorkflowDetail(siteId, definition.id as String)
     }
 
-    Map saveWorkflowDefinition(String siteId, String workflowId, Map workflowFields, List stepsInput, Long userId,
+    /**
+     * Saves a workflow definition from the editor and moves the packages of removed steps to the first kept step.
+     *
+     * @param siteId the site of the workflow.
+     * @param workflowId the workflow to save.
+     * @param workflowFields `name`, `isDefault` and the flow layout, missing values keep the existing ones.
+     * @param stepsInput the steps in board order, must be a non-empty list.
+     * @param userId the acting user.
+     * @param createListeners the create listeners, null keeps the existing ones.
+     * @param editListeners the edit listeners, null keeps the existing ones.
+     * @return the saved workflow as the editor reads it.
+     * @throws NotFoundException with WORKFLOW_NOT_FOUND when the site has no such workflow.
+     * @throws InvalidInputException with INVALID_PARAMETER for `steps` when they are missing, empty or invalid.
+     */
+    Map saveWorkflowDefinition(String siteId, String workflowId, Map workflowFields, def stepsInput, Long userId,
                                List createListeners = null, List editListeners = null) {
         definitionService.loadDefinition(siteId, workflowId)
-        if (!stepsInput || stepsInput.isEmpty()) {
-            throw new IllegalArgumentException('At least one workflow step is required')
+        if (!(stepsInput instanceof List) || stepsInput.isEmpty()) {
+            throw WorkflowDefinitionService.invalidSteps('At least one workflow step is required')
         }
         definitionService.saveWorkflowDefinition(
             siteId, workflowId, workflowFields, stepsInput, userId,

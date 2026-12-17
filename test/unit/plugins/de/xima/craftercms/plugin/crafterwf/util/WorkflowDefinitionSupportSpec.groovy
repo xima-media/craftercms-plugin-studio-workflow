@@ -107,7 +107,7 @@ class WorkflowDefinitionSupportSpec extends Specification {
         dto.position == 0
         dto.allowAddPackage == false
         dto.transitionStepIds == ['live']
-        dto.roleRule == [mode: 'all', roles: []]
+        dto.responsibleRoles == []
         dto.contentRule == [mode: 'all', pathPatterns: [], contentTypes: []]
         !dto.containsKey('unknownField')
     }
@@ -119,6 +119,19 @@ class WorkflowDefinitionSupportSpec extends Specification {
         then:
         dto.actionType == 'publish_live'
         dto.transitionStepIds == []
+    }
+
+    def 'toStepDto carries the normalized responsible roles and drops a former role rule'() {
+        when:
+        def dto = WorkflowDefinitionSupport.toStepDto([
+            id              : 'review',
+            responsibleRoles: [' reviewer ', '', 'reviewer', 'publisher'],
+            roleRule        : [mode: 'include', roles: ['author']]
+        ])
+
+        then:
+        dto.responsibleRoles == ['reviewer', 'publisher']
+        !dto.containsKey('roleRule')
     }
 
     def 'sortedSteps orders by position, counts a missing position as 0 and replaces items that are no map'() {

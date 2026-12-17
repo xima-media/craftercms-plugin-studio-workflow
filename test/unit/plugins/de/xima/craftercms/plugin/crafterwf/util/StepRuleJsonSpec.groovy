@@ -4,18 +4,6 @@ import spock.lang.Specification
 
 class StepRuleJsonSpec extends Specification {
 
-    def 'role mode #raw becomes #expected'() {
-        expect:
-        StepRuleJson.normalizeRoleMode(raw) == expected
-
-        where:
-        raw          || expected
-        'include'    || 'include'
-        ' EXCLUDE '  || 'exclude'
-        'any'        || 'all'
-        null         || 'all'
-    }
-
     def 'content mode #raw becomes #expected'() {
         expect:
         StepRuleJson.normalizeContentMode(raw) == expected
@@ -28,27 +16,24 @@ class StepRuleJsonSpec extends Specification {
         null            || 'all'
     }
 
-    def 'a step without rules allows everything'() {
+    def 'a step without rules has no responsible roles and allows all content'() {
         expect:
-        StepRuleJson.parseRoleRule(step) == [mode: 'all', roles: []]
+        StepRuleJson.parseResponsibleRoles(step) == []
         StepRuleJson.parseContentRule(step) == [mode: 'all', pathPatterns: [], contentTypes: []]
 
         where:
-        step << [null, [:], [roleRule: 'admin', contentRule: ['/site/**']]]
+        step << [null, [:], [responsibleRoles: 'reviewer', contentRule: ['/site/**']]]
     }
 
-    def 'role rule trims and deduplicates roles and drops blanks'() {
-        given:
-        def step = [roleRule: [mode: 'include', roles: [' editor ', '', null, 'editor', 'admin']]]
-
+    def 'responsible roles are trimmed and deduplicated, blanks dropped and the spelling kept'() {
         expect:
-        StepRuleJson.parseRoleRule(step) == [mode: 'include', roles: ['editor', 'admin']]
-        StepRuleJson.toRoleRuleDto(step) == StepRuleJson.parseRoleRule(step)
+        StepRuleJson.parseResponsibleRoles([responsibleRoles: [' Reviewer ', '', null, 'Reviewer', 'publisher']]) ==
+            ['Reviewer', 'publisher']
     }
 
-    def 'role rule ignores roles that are no list'() {
+    def 'a former role rule is ignored'() {
         expect:
-        StepRuleJson.parseRoleRule([roleRule: [mode: 'exclude', roles: 'editor']]) == [mode: 'exclude', roles: []]
+        StepRuleJson.parseResponsibleRoles([roleRule: [mode: 'include', roles: ['reviewer']]]) == []
     }
 
     def 'content rule trims and deduplicates patterns and types'() {

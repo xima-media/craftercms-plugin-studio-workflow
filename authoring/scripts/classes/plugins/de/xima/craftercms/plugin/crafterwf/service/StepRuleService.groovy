@@ -1,13 +1,16 @@
 package plugins.de.xima.craftercms.plugin.crafterwf.service
 
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageAttachmentDao
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.AccessDeniedException
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.ApiErrorCode
 import plugins.de.xima.craftercms.plugin.crafterwf.util.ContentTypeSupport
 import plugins.de.xima.craftercms.plugin.crafterwf.util.PathPatternMatcher
-import plugins.de.xima.craftercms.plugin.crafterwf.util.SiteGroupSupport
+import plugins.de.xima.craftercms.plugin.crafterwf.util.SiteRoleSupport
 import plugins.de.xima.craftercms.plugin.crafterwf.util.StepRuleJson
 
 /**
- * Checks a step's role and content rules before a package may move into it.
+ * Checks the rules of a step around a move: whether the user is responsible for the step a package leaves and whether
+ * the content rule of the step it enters accepts the package.
  *
  * @author Russ Danner
  * @author XIMA MEDIA GmbH
@@ -17,56 +20,51 @@ class StepRuleService {
 
     static final String CONTENT_BLOCKED_MESSAGE =
         'Content associated with package not allowed in Step'
-    static final String ROLE_BLOCKED_MESSAGE =
-        'Your role is not allowed to move packages into this step'
 
-    private final SiteGroupSupport siteGroupSupport
+    private final SiteRoleSupport siteRoleSupport
     private final ContentTypeSupport contentTypeSupport
     private final WorkflowPackageAttachmentDao attachmentDao
 
-    StepRuleService(def applicationContext, WorkflowPackageAttachmentDao attachmentDao, def dataSource = null) {
-        this.siteGroupSupport = new SiteGroupSupport(applicationContext, dataSource)
+    StepRuleService(def applicationContext, WorkflowPackageAttachmentDao attachmentDao) {
+        this.siteRoleSupport = new SiteRoleSupport(applicationContext)
         this.contentTypeSupport = new ContentTypeSupport(applicationContext)
         this.attachmentDao = attachmentDao
     }
 
-    Map validateMoveToStep(String siteId, Map step, String workflowPackageId, String username) {
-        def roleResult = validateRoleRule(siteId, step, username)
-        if (!roleResult.allowed) {
-            return roleResult
+    /**
+     * Ensures the signed-in user may move a package out of a step, which a step with responsible roles allows only to users
+     * having one of them in the site, compared case-insensitively and without an exception for any role.
+     *
+     * @param siteId the site whose role mapping resolves the user's roles, loaded only when the step has responsible roles.
+     * @param step the step the package leaves.
+     * @throws AccessDeniedException with NOT_RESPONSIBLE_FOR_STEP and the step id when the user has none of the roles.
+     */
+    void requireResponsibleForStep(String siteId, Map step) {
+        def responsibleRoles = StepRuleJson.parseResponsibleRoles(step)
+        if (!responsibleRoles) {
+            return
         }
-        return validateContentRule(siteId, step, workflowPackageId)
+        def userRoles = siteRoleSupport.getCurrentUserRoleNames(siteId).collect { it.toLowerCase() } as Set
+        if (responsibleRoles.any { userRoles.contains(it.toLowerCase()) }) {
+            return
+        }
+        throw new AccessDeniedException(
+            ApiErrorCode.NOT_RESPONSIBLE_FOR_STEP,
+            [workflowStepId: step.id as String],
+            "Not responsible for step ${step.id}"
+        )
     }
 
-    Map validateRoleRule(String siteId, Map step, String username) {
-        def rule = StepRuleJson.parseRoleRule(step)
-        if (rule.mode == 'all') {
-            return [allowed: true]
-        }
-        def userGroups = siteGroupSupport.getUserGroupNames(username, siteId)
-        def normalizedUserGroups = userGroups.collect { it?.toLowerCase() } as Set
-        def configured = rule.roles.collect { it?.toLowerCase() } as Set
-        if (rule.mode == 'include') {
-            if (!configured) {
-                return [allowed: true]
-            }
-            def matched = configured.any { normalizedUserGroups.contains(it) }
-            if (!matched) {
-                return blocked(ROLE_BLOCKED_MESSAGE, 'role', rule)
-            }
-            return [allowed: true]
-        }
-        if (rule.mode == 'exclude') {
-            if (!configured) {
-                return [allowed: true]
-            }
-            def blockedRole = configured.find { normalizedUserGroups.contains(it) }
-            if (blockedRole) {
-                return blocked(ROLE_BLOCKED_MESSAGE, 'role', rule)
-            }
-            return [allowed: true]
-        }
-        return [allowed: true]
+    /**
+     * Checks whether a step accepts a package moving into it, which only its content rule decides.
+     *
+     * @param siteId the site of the package.
+     * @param step the target step.
+     * @param workflowPackageId the package to move.
+     * @return `allowed` true, or false with the reason and the offending content as {@link #validateContentRule} builds it.
+     */
+    Map validateMoveToStep(String siteId, Map step, String workflowPackageId) {
+        return validateContentRule(siteId, step, workflowPackageId)
     }
 
     Map validateContentRule(String siteId, Map step, String workflowPackageId) {
@@ -104,10 +102,6 @@ class StepRuleService {
             }
         }
         return [allowed: true]
-    }
-
-    boolean isStepAllowedForPackage(String siteId, Map step, String workflowPackageId, String username) {
-        return validateMoveToStep(siteId, step, workflowPackageId, username).allowed == true
     }
 
     private static Map blocked(String message, String ruleType, Map rule, String contentPath = null, String contentType = null) {

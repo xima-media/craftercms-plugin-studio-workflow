@@ -9,18 +9,18 @@
  * @since 1.0.0
  */
 import CardRecord from './types/CardRecord';
-import { evaluateRoleRule, hasConfiguredRoleRule, StepRoleRule } from './stepRules';
+import { isResponsibleForStep } from './stepRules';
 
 export interface BoardFilterState {
   /** Show packages the signed-in user created. */
   mine: boolean;
-  /** Show packages sitting in a step whose configured role rule the signed-in user satisfies. */
+  /** Show packages sitting in a step the signed-in user is responsible for through one of its responsible roles. */
   myResponsibility: boolean;
 }
 
 /** Minimal step shape the filters read, so that they apply to any board list projection. */
 export interface BoardFilterStep<C> {
-  roleRule?: StepRoleRule;
+  responsibleRoles?: string[];
   cards: C[];
 }
 
@@ -45,28 +45,27 @@ export function isOwnPackage(card: Pick<CardRecord, 'createdByUsername'>, curren
 }
 
 /**
- * Whether the step carries a configured role rule that the signed-in user satisfies.
+ * Whether the signed-in user is responsible for the step, which a step without responsible roles never is.
  *
- * A step without a configured rule is nobody's responsibility in particular, so it never matches.
+ * @param step the step with its responsible roles
+ * @param currentUserRoles the signed-in user's roles in the site
+ * @returns true when the step names one of the user's roles
  */
-export function isOwnResponsibilityStep(step: { roleRule?: StepRoleRule }, currentUserGroups: string[]): boolean {
-  if (!hasConfiguredRoleRule(step.roleRule)) {
-    return false;
-  }
-  return evaluateRoleRule(step.roleRule, currentUserGroups).allowed;
+export function isOwnResponsibilityStep(step: { responsibleRoles?: string[] }, currentUserRoles: string[]): boolean {
+  return isResponsibleForStep(step.responsibleRoles, currentUserRoles);
 }
 
 /**
  * Whether the card passes the active filters within its step.
  *
- * @return true when no filter is active, otherwise true as soon as one active filter matches.
+ * @returns true when no filter is active, otherwise true as soon as one active filter matches.
  */
 export function isCardVisible<C extends Pick<CardRecord, 'createdByUsername'>>(
   card: C,
-  step: { roleRule?: StepRoleRule },
+  step: { responsibleRoles?: string[] },
   filters: BoardFilterState,
   currentUsername: string | undefined,
-  currentUserGroups: string[]
+  currentUserRoles: string[]
 ): boolean {
   if (!isBoardFilterActive(filters)) {
     return true;
@@ -74,26 +73,26 @@ export function isCardVisible<C extends Pick<CardRecord, 'createdByUsername'>>(
   if (filters.mine && isOwnPackage(card, currentUsername)) {
     return true;
   }
-  return filters.myResponsibility && isOwnResponsibilityStep(step, currentUserGroups);
+  return filters.myResponsibility && isOwnResponsibilityStep(step, currentUserRoles);
 }
 
 /**
  * Derives the visible board from the unfiltered server truth, keeping every step in the result.
  *
- * @return the same lists in the same order, each with its cards reduced to the visible ones.
+ * @returns the same lists in the same order, each with its cards reduced to the visible ones.
  */
 export function filterBoardLists<C extends Pick<CardRecord, 'createdByUsername'>, L extends BoardFilterStep<C>>(
   lists: L[],
   filters: BoardFilterState,
   currentUsername: string | undefined,
-  currentUserGroups: string[]
+  currentUserRoles: string[]
 ): L[] {
   if (!isBoardFilterActive(filters)) {
     return lists;
   }
   return lists.map((list) => ({
     ...list,
-    cards: list.cards.filter((card) => isCardVisible(card, list, filters, currentUsername, currentUserGroups))
+    cards: list.cards.filter((card) => isCardVisible(card, list, filters, currentUsername, currentUserRoles))
   }));
 }
 
