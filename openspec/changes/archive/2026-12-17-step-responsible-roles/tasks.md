@@ -1,0 +1,57 @@
+# Tasks
+
+## 1. Rollenauflösung (Groovy)
+
+- [x] 1.1 Neue Klasse `util/SiteRoleSupport` mit `getCurrentUserRoleNames(siteId)` über den Bean `userService` und `getCurrentUserSiteRoles(siteId)` (ohne Recht `read_users`) sowie `getSiteRoleNames(siteId)` über `getRoleMappings(siteId)` des Beans `configurationService` (eindeutig, sortiert), ohne Fallback, Fehler werden durchgereicht. Doc-Blöcke nach den Kommentarregeln. Unit-Spec mit gestubbten Beans, `./gradlew test` grün
+- [x] 1.2 Gegen das laufende Studio prüfen, dass beide Beans die v2-Dienste mit diesen Signaturen sind und die Groovy-Sandbox die Aufrufe zulässt: nach Task 3.4 und `./update.sh` liefert `admin/site-roles/list` die fünf Standardrollen und `workflow/board` unter `currentUser.roles` die Rollen des Token-Users
+
+## 2. Datenmodell `responsibleRoles` und Zuständigkeitsprüfung (Groovy)
+
+- [x] 2.1 `StepRuleJson`: `parseRoleRule`, `normalizeRoleMode`, `normalizeRoleList` und `toRoleRuleDto` durch `parseResponsibleRoles(step)` ersetzen (trimmen, Leere verwerfen, deduplizieren, Schreibweise erhalten), Klassen-Doc auf Zuständigkeit angepasst. `StepRuleJsonSpec` angepasst, `./gradlew test` grün
+- [x] 2.2 `WorkflowDefinitionSupport.toStepDto` und `WorkflowBoardService.toStepDto` liefern `responsibleRoles` statt `roleRule`, `WorkflowDefinitionService.defaultSteps()` setzt `responsibleRoles: []`. `WorkflowDefinitionSupportSpec` angepasst, `./gradlew test` grün
+- [x] 2.3 `WorkflowDefinitionService.saveWorkflowDefinition` normalisiert `responsibleRoles`, entfernt `roleRule` aus jedem Schritt und wirft `InvalidInputException` `INVALID_PARAMETER` (`name: steps`) für einen Schritt ohne Namen oder mit `responsibleRoles`, das vorhanden, aber keine Liste ist. Unit-Spec dafür, `./gradlew test` grün
+- [x] 2.4 `NOT_RESPONSIBLE_FOR_STEP` in `ApiErrorCode` mit Doc zu `params.workflowStepId`, `./gradlew compileGroovy` grün
+- [x] 2.5 `StepRuleService`: `validateRoleRule`, `ROLE_BLOCKED_MESSAGE` und `SiteGroupSupport` entfernen, `requireResponsibleForStep(siteId, step)` mit `SiteRoleSupport` ergänzen (Vergleich ohne Groß- und Kleinschreibung, lädt Rollen nur bei zuständigen Rollen, wirft `AccessDeniedException`), `validateMoveToStep` prüft nur noch die Inhaltsregel, Klassen-Doc angepasst. Neue `StepRuleServiceSpec` für zuständig, nicht zuständig, nur Rolle `admin`, leere Liste und abweichende Schreibweise, `./gradlew test` grün
+- [x] 2.6 `WorkflowPackageService.movePackage` ruft die Prüfung mit dem Quell-Schritt bei Schrittwechsel und ohne `skipTransitionCheck` vor Übergangs- und Inhaltsprüfung auf, Doc um `@throws AccessDeniedException` ergänzt. `./gradlew compileGroovy` und `./gradlew test` grün
+- [x] 2.7 Content-Listener von allen Prüfungen ausnehmen: `enrollContentFromListener` ruft `movePackage` mit `skipTransitionCheck=true` auf, bearbeiteter Inhalt landet unabhängig von Zuständigkeit, Übergängen und Inhaltsregel im Schritt des Listeners, Docs beider Methoden. Neue `WorkflowPackageServiceSpec` für Ablehnung ohne Zuständigkeit und Listener-Verschiebung trotz Zuständigkeit und sperrendem Übergang, `./gradlew test` grün
+- [x] 2.8 Zurücksetzen nach gescheiterter Schritt-Aktion in `WorkflowStepActionService.failAndRevert` mit `skipTransitionCheck=true`, `WorkflowStepActionServiceSpec` angepasst, `./gradlew test` grün
+
+## 3. Endpunkte nach dem REST-Vertrag (Groovy)
+
+- [x] 3.1 `NO_WORKFLOW` in `ApiErrorCode`. `WorkflowBoardService.getBoard` wirft ohne Definition `NotFoundException` `NO_WORKFLOW` und liefert `currentUser: { username, roles }` über `SiteRoleSupport` statt `SiteGroupSupport`, `workflow/board.get.groovy` läuft in `RestEndpoint.handle`. `./gradlew compileGroovy` grün
+- [x] 3.2 `admin/workflow/get.get.groovy` läuft in `RestEndpoint.handle` und liest `workflowId` über `RestParams.requireString`. `./gradlew compileGroovy` grün
+- [x] 3.3 `admin/workflow/save.post.groovy` läuft in `RestEndpoint.handle`, `siteId` aus der Query, Body über `WorkflowContext.requireJsonBody`, `workflowId` über `RestParams.requireString`, fehlende oder leere `steps` als `InvalidInputException` `INVALID_PARAMETER` (`name: steps`), auch in `WorkflowAdminService`. `./gradlew compileGroovy` grün
+- [x] 3.4 Neues Script `admin/site-roles/list.get.groovy` in `RestEndpoint.handle`, Ergebnis `{ roles: [...] }` aus `SiteRoleSupport.getSiteRoleNames`. `./gradlew compileGroovy` grün
+- [x] 3.5 `TestFixtures.createWorkflow` ruft `admin/workflow/save` mit `siteId` in der Query auf (`StudioApi.postJson` bei Bedarf erweitert). Nach `./update.sh` bleiben die bestehenden Specs mit `./gradlew integrationTest` grün
+
+## 4. Integrationstests und API-Doku
+
+- [x] 4.1 `WorkflowPackageApiSpec`: Weiterbewegen aus einem Schritt mit einer Rolle, die der Token-User nicht hat (`cwf-it-<Zeitstempel>`), ergibt 403 `NOT_RESPONSIBLE_FOR_STEP` mit `params.workflowStepId`, Paket bleibt im Schritt, auch wenn der Ziel-Schritt per Übergang nicht erlaubt ist. Weiterbewegen aus einem Schritt mit einer Rolle aus `currentUser.roles` gelingt in einen erlaubten Schritt und ergibt `moveBlocked` für einen nicht erlaubten. Umsortieren im fremden Schritt gelingt. Verschieben in einen Schritt mit fremder Rolle gelingt. Verifiziert mit `./gradlew integrationTest --tests '*WorkflowPackageApiSpec'`
+- [x] 4.2 `WorkflowBoardApiSpec`: Schritte tragen `responsibleRoles` und kein `roleRule`, `currentUser.roles` ist eine Liste und `currentUser.groups` fehlt, unbekannte `workflowId` ergibt 404 `WORKFLOW_NOT_FOUND`. Verifiziert mit `./gradlew integrationTest --tests '*WorkflowBoardApiSpec'`
+- [x] 4.3 `AdminWorkflowApiSpec`: `responsibleRoles` wird normalisiert zurückgelesen, ein gesendetes `roleRule` verschwindet beim Speichern. `get` ohne `workflowId` 400, mit unbekannter 404. `save` ohne `workflowId` 400, mit leeren `steps`, Schritt ohne Namen und `responsibleRoles` als String je 400 `INVALID_PARAMETER` `steps`, mit unbekannter `workflowId` 404. `admin/site-roles/list` liefert eine sortierte, eindeutige Liste, die `reviewer` enthält. Verifiziert mit `./gradlew integrationTest --tests '*AdminWorkflowApiSpec'`
+- [x] 4.4 `docs/API_CONTRACT.md`: `workflow/board`, `admin/workflow/get`, `admin/workflow/save` und `admin/site-roles/list` in die Liste „Endpoints following the contract“, ihre Fehler beschrieben, Schrittfeld `responsibleRoles` statt `roleRule`, `currentUser.roles`, `workflow-package/move` mit 403 `NOT_RESPONSIBLE_FOR_STEP` vor Übergang und Inhaltsregel und `moveBlocked` nur noch für Übergangs- und Inhaltsregel. Abgleich mit den Specs dieses Changes
+
+## 5. Frontend: Regeln, API und Fehlermeldungen
+
+- [x] 5.1 `stepRules.ts`: `StepRoleRule`, `StepRoleRuleMode`, `evaluateRoleRule`, `defaultRoleRule`, `hasConfiguredRoleRule` und `ROLE_RULE_BLOCKED_MESSAGE` entfernen, `hasResponsibleRoles` und `isResponsibleForStep` ergänzen, `evaluateStepMove` nur noch mit Inhaltsregel, Datei-Header auf Zuständigkeit und Inhaltsregel angepasst. `stepRules.test.ts` angepasst, `vp test` grün
+- [x] 5.2 `pluginErrorMessages.ts`: Meldungen für `NOT_RESPONSIBLE_FOR_STEP` (Sie sind für den Schritt nicht zuständig und können Pakete daraus nicht weiterbewegen) und `NO_WORKFLOW`, Deskriptor für `NOT_RESPONSIBLE_FOR_STEP` exportiert, deutsche Texte in `de.json`. `pluginErrorMessages.test.ts` und `translations.test.ts` grün
+- [x] 5.3 `workflowApi.ts`: Schritttypen mit `responsibleRoles`, `BoardApiResponse.currentUser.roles`, `BoardView.currentUserRoles`, `normalizeRoleRule` entfernt, `isListDropAllowedForDraggedPackage` lehnt zuerst ab, wenn der Benutzer für den Quell-Schritt nicht zuständig ist (Meldung aus 5.2), danach Übergang und Inhaltsregel, `isListMoveBlockedForPackage` ohne Rollenprüfung, `loadBoard` über `pluginApiGet`. `workflowApi.test.ts` um zuständig, nicht zuständig, gleicher Schritt, leere Liste und zuständig auf nicht erlaubten Schritt ergänzt, `vp test` grün
+- [x] 5.4 `adminApi.ts`: `StepDefinition.responsibleRoles` statt `roleRule`, `listSiteRoles(siteId)` über `pluginApiGet`, `getWorkflow` über `pluginApiGet`, `saveWorkflowDefinition` über `pluginApiPost`, Docs mit den möglichen Fehlercodes. Aufrufer in `WorkflowsTab.tsx`, `activeWorkflows.ts` und `WorkflowEditorDialog.tsx` auf das ungewrappte Ergebnis und `formatPluginApiError` umgestellt. `adminApi.test.ts` und `activeWorkflows.test.ts` grün, `vp check` grün
+
+## 6. Frontend: Board und Editor
+
+- [x] 6.1 `boardFilters.ts`: `BoardFilterStep`, `isOwnResponsibilityStep`, `isCardVisible` und `filterBoardLists` mit `responsibleRoles` und `currentUserRoles` über `isResponsibleForStep`, Docs auf Zuständigkeit. `boardFilters.test.ts` prüft, dass ein Schritt ohne zuständige Rollen nicht trifft und nur eine gemeinsame Rolle trifft, `vp test` grün
+- [x] 6.2 `Board.tsx`: `currentUserGroups` → `currentUserRoles`, Ladefehler des Boards als `PluginApiError` über `formatPluginApiError`, abgelehntes Verschieben mit `NOT_RESPONSIBLE_FOR_STEP` setzt die Karte zurück und zeigt die Meldung, Tooltip `roleSatisfiesStepRule` durch `responsibleRoleTooltip` ersetzt (mit `de.json`, alte ID entfernt). `vp check` grün
+- [x] 6.3 `WorkflowStepRulesDialog.tsx`: Rollen über `listSiteRoles` statt `fetchAllGroups`, Radio-Auswahl entfernt, Mehrfachauswahl „Zuständige Rollen“ mit Hinweistext nach design.md, Optionen ergänzt um gespeicherte Rollen, die im Mapping fehlen, Dialog auf `EnhancedDialog` mit `useEnhancedDialogState`, `DialogBody`, `DialogFooter`, `SecondaryButton` und `PrimaryButton` umgestellt (keine MUI-Dialogteile mehr), Ladefehler über `ApiResponseErrorState` mit `formatPluginApiError`, Props und `onSave` mit `responsibleRoles`, Message-IDs und `de.json` nach design.md umbenannt, alte IDs entfernt, Doc-Block auf Zuständigkeit. `translations.test.ts` und `vp check` grün
+- [x] 6.4 `WorkflowEditorDialog.tsx`, `WorkflowStepsFlowView.tsx` und `WorkflowStepFlowNode.tsx`: `responsibleRoles` statt `roleRule`, `hasRoleRules` → `hasResponsibleRoles`, Chip „Zuständige Rollen“ mit neuer Message-ID. `vp check` und `vp test` grün
+- [x] 6.5 Restsuche: `grep -rnE "roleRule|RoleRule|rolesHint|allRoles|includeRoles|excludeRoles|excludedRoles|allowedRoles|selectGroups|roleSatisfiesStepRule|ROLE_BLOCKED|currentUserGroups|currentUser\??\.groups|fetchAllGroups|getUserGroupNames"` über `src/crafterwf-widget-bundle/src`, `src/crafterwf-widget-bundle/test`, `authoring/scripts`, `test/` und `docs/` findet nur noch `SiteGroupSupport` und `RecycleBinPermissionSupport`
+
+## 7. Dokumentation
+
+- [x] 7.1 `docs/WORKFLOW_DEFINITIONS.md` (Feld `responsibleRoles` mit Beispiel, Bedeutung der leeren Liste, Weiterbewegen nur durch zuständige Rollen über die konfigurierten Übergänge), `docs/FUNCTIONAL_SPEC.md` (Filter „My responsibility“, Schrittregeln, Klassendiagramm), `docs/AUTHORIZATION.md` (Zuständigkeit über Studio-Rollen des Projekts, System-Admins mit allen Rollen) und `docs/README.md` umgestellt. Abgleich mit der Spec `step-responsibility`
+
+## 8. Gesamtprüfung
+
+- [x] 8.1 `(cd src && vp check && vp test && vp run build)` und `./gradlew test` grün, danach `./update.sh` erfolgreich
+- [x] 8.2 `./gradlew integrationTest` vollständig grün gegen das laufende Crafter
+- [x] 8.3 Dem Entwickler melden, wo im Browser nachzusehen ist: Regeldialog eines Schritts mit den Rollen des Projekts, Chip im Flow-Editor, Zuständigkeitsmarkierung und Filter „Meine Zuständigkeit“ am Board, abgelehntes Ziehen aus einem fremden Schritt mit einem Benutzer ohne System-Admin
