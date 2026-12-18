@@ -15,7 +15,7 @@ Record **who** did **what**, to **which target**, **when**, with an optional hum
 | `user_id` | BIGINT | Studio user ID (nullable) |
 | `username` | VARCHAR(255) | Studio username at action time |
 | `operation` | VARCHAR(64) | Operation code (see below) |
-| `target_type` | VARCHAR(64) | `package` or `workflow` |
+| `target_type` | VARCHAR(64) | `package`, `workflow` or `content` |
 | `target_id` | VARCHAR(1024) | Target entity ID |
 | `note` | TEXT | Human-readable description |
 | `created_on` | DATETIME | Action timestamp |
@@ -29,6 +29,9 @@ Record **who** did **what**, to **which target**, **when**, with an optional hum
 | `package_modified` | `package` | Title, description, due date or attachment changes |
 | `package_removed` | `package` | Package deleted, by hand or by a remove step; the note names the title and, for a remove step, the step |
 | `package_step_action` | `package` | Automated step action ran (success or failure); a failure note says when the package was moved back, which gets no entry of its own; a successful remove step writes `package_removed` instead |
+| `recycle_bin_item_binned` | `content` | Content moved to the recycle bin |
+| `recycle_bin_item_restored` | `content` | Content restored from the recycle bin |
+| `recycle_bin_item_purged` | `content` | Content deleted from the recycle bin for good |
 
 ### Target types
 
@@ -36,24 +39,29 @@ Record **who** did **what**, to **which target**, **when**, with an optional hum
 |-------|---------|
 | `package` | `wf_workflow_package.id` |
 | `workflow` | Reserved for future workflow-admin events |
+| `content` | Content path, for recycle bin events |
 
 ## API
 
 ### `audit/list.json`
 
-Paginated, filterable search for site administrators and Project Tools.
+Paginated, filterable search for site administrators and Project Tools. GET.
 
 | Param | Description |
 |-------|-------------|
 | `siteId` | Required |
 | `username` | Exact username filter |
-| `operation` | Exact operation filter |
-| `targetType` | `package` or `workflow` |
+| `operation` | Exact operation filter, one of the [operations](#operations-current) above |
+| `targetType` | Exact target type filter, one of the [target types](#target-types) above |
 | `targetId` | Exact target ID |
-| `q` / `query` | LIKE search on note, username, target_id, operation |
+| `q` | LIKE search on note, username, target_id, operation |
 | `from`, `to` | Inclusive date range on `created_on`, formats see [API_CONTRACT.md](./API_CONTRACT.md#auditlistjson) |
-| `page` | Page number (default 1) |
-| `pageSize` | Page size (default 50, max 200) |
+| `page` | Page number, at least 1 (default 1) |
+| `pageSize` | Page size, 1 to 200 (default 50) |
+| `sortBy` | `createdOn` (default), `username`, `operation`, `note` |
+| `sortOrder` | `asc` \| `desc` (default `desc`) |
+
+Values are compared exactly, e.g. `PACKAGE_CREATED` is no valid `operation`. An invalid value is answered with 400 `INVALID_PARAMETER` and its name in `params.name`.
 
 **Response:**
 

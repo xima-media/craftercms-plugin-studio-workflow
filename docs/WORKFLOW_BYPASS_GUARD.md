@@ -35,7 +35,7 @@ If the check answers `SCHEMA_NOT_READY`, no package can be checked, so the guard
 
 | Endpoint | Method | Purpose |
 |----------|--------|---------|
-| `workflow-bypass/check.json` | GET | `contentPaths` (required, repeated or comma-separated), `action` (`publish` \| `request_publish` \| `reject`, default `publish`); returns `{ action, blocked, violations[] }`. Follows the response and error contract, see [API_CONTRACT.md](./API_CONTRACT.md#workflow-bypasscheckjson) |
+| `workflow-bypass/check.json` | GET | `contentPaths` (required, repeated or comma-separated), `action` (`publish` \| `request_publish` \| `reject`, default `publish`); returns `{ action, blocked, violations[] }`. Details in [API_CONTRACT.md](./API_CONTRACT.md#workflow-bypasscheckjson) |
 
 ## UI mounting
 

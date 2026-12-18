@@ -96,8 +96,7 @@ Die REST-Scripts werden nicht kompiliert, sie prüft der Integrationstest über 
 ## REST-Endpunkte
 
 Jeder Endpunkt folgt einem Vertrag für Antwort und Fehler. Die Einzelheiten für Aufrufer stehen in
-`docs/API_CONTRACT.md` unter „Response and error contract“, dort ist auch aufgeführt, welche Endpunkte
-schon umgebaut sind.
+`docs/API_CONTRACT.md` unter „Response and error contract“.
 
 **Script:** liest die Eingabe, ruft einen Service auf und gibt dessen Ergebnis zurück. Es läuft immer in
 `RestEndpoint.handle` aus dem Paket `rest`, Fehler fängt es nie selbst:
@@ -137,19 +136,13 @@ Codes sind flach und in Großbuchstaben, etwa `PACKAGE_NOT_FOUND`. Ein veröffen
 User-ID und Werte aus Parametern oder Body gehören aus Datenschutzgründen nie ins Log, auch nicht in
 eigene Logzeilen eines Services.
 
-**Frontend:** Endpunkte nach dem Vertrag werden über `pluginApiGet` und `pluginApiPost` aus `api/pluginApi.ts`
-aufgerufen, ein Fehler kommt dort als `PluginApiError` an. Benutzer sehen nur den Text aus
+**Frontend:** Endpunkte werden nur über `pluginApiGet` und `pluginApiPost` aus `api/pluginApi.ts` aufgerufen,
+ein Fehler kommt dort als `PluginApiError` an. Benutzer sehen nur den Text aus
 `formatPluginApiError` in `api/pluginErrorMessages.ts`, nie `detail` oder einen anderen Text vom Server.
 Jeder neue Code bekommt dort seine Meldung, mit deutschem Text in `de.json`.
 
 **Neue Endpunkte** werden immer nach diesem Muster gebaut, mit einem Integrationstest für den Erfolg und
 jeden Fehlercode samt Status.
-
-**Übergangsregel, solange nicht alle Endpunkte umgebaut sind:** berührt ein Change einen noch nicht
-umgebauten Endpunkt, sein Script, seine Antwort oder den Service dahinter, schlägt Claude dem Entwickler
-vor, ihn bei einfacher Anpassung im selben Change umzubauen oder bei umfangreichem Umbau einen eigenen
-Change dafür anzulegen. Claude entscheidet das nicht selbst. Ein umgebauter Endpunkt wird in
-`docs/API_CONTRACT.md` eingetragen. Führt die Liste dort alle Endpunkte, wird diese Regel gestrichen.
 
 ## Änderung ins laufende Crafter bringen
 
@@ -224,13 +217,12 @@ Nach `./update.sh` selbst nachsehen, ob die Änderung wirkt, bei Groovy-Änderun
 **Einzelnes REST-Script**, die Antwort ist in `{ "response": …, "result": … }` gewrappt:
 
 ```bash
-curl -s -H "Authorization: Bearer $CRAFTER_API_TOKEN" \
-  "$CRAFTER_BASE_URL/studio/api/2/plugin/script/plugins/de/xima/craftercms/plugin/crafterwf/admin/schema/status?siteId=$CRAFTER_SITE_ID"
+curl -s -G -H "Authorization: Bearer $CRAFTER_API_TOKEN" --data-urlencode "siteId=$CRAFTER_SITE_ID" \
+  "$CRAFTER_BASE_URL/studio/api/2/plugin/script/plugins/de/xima/craftercms/plugin/crafterwf/admin/schema/status"
 ```
 
-Ein Endpunkt nach dem Vertrag (siehe „REST-Endpunkte“) antwortet auf einen Fehler mit dem passenden Status
-und `result.error`, etwa 404 mit `PACKAGE_NOT_FOUND` für eine unbekannte Paket-ID. Alle anderen quittieren
-jeden Fehler noch mit HTTP 500 und der Ursache im Log.
+Ein Endpunkt antwortet auf einen Fehler mit dem passenden Status und `result.error` (siehe „REST-Endpunkte“),
+etwa 404 mit `PACKAGE_NOT_FOUND` für eine unbekannte Paket-ID.
 
 **Alle Endpunkte**, über die Spock-Specs unter `test/integration/`, eine Spec je REST-Bereich. Sie lesen
 die `.env` selbst und legen sich einen eigenen Workflow samt Paketen, Kommentaren und Benachrichtigungen
@@ -250,7 +242,7 @@ Spec läuft mit `--tests`:
 docker logs --tail 200 "$CRAFTER_CONTAINER_NAME" | grep -i -A 20 "exception"
 ```
 
-Den Logeintrag zu einem Fehler nach dem Vertrag findet die `requestId` aus `result.error`:
+Den Logeintrag zu einem Fehler findet die `requestId` aus `result.error`:
 
 ```bash
 docker logs "$CRAFTER_CONTAINER_NAME" 2>&1 | grep -A 20 "requestId=<requestId>"

@@ -10,13 +10,13 @@ All endpoints use **canonical names** only. See [CANONICAL_MODEL.md](./CANONICAL
 
 Convention: required `siteId` on every call, as query parameter also for POST. Without it Studio answers 400 with its own envelope before the script runs, an empty value gets 500, so neither call gets an error body of the plugin. Authorization: [AUTHORIZATION.md](./AUTHORIZATION.md).
 
-**HTTP methods:** Endpoints that follow the [response and error contract](#response-and-error-contract) read with **GET** and change state with **POST** and a JSON body. Studio picks the method from the script name, `{endpoint}.get.groovy` or `{endpoint}.post.groovy`. Endpoints that do not follow the contract yet still run their mutations as `*.get.groovy` called with GET (the UI's deprecated `pluginPost` does so). A body that is no JSON object is answered with 400 `INVALID_PARAMETER` and `params.name = body`. A text field holding a JSON object, list or boolean is answered with 400 `INVALID_PARAMETER` and the field in `params.name`, a number is read as its text.
+**HTTP methods:** Endpoints read with **GET** and change state with **POST** and a JSON body. Studio picks the method from the script name, `{endpoint}.get.groovy` or `{endpoint}.post.groovy`, so a GET to an endpoint that changes state runs no script. A body that is no JSON object is answered with 400 `INVALID_PARAMETER` and `params.name = body`. A text field holding a JSON object, list or boolean is answered with 400 `INVALID_PARAMETER` and the field in `params.name`, a number is read as its text.
 
 **Script layout:** Each endpoint is a Groovy file under `authoring/scripts/rest/plugins/de/xima/craftercms/plugin/crafterwf/` named `{endpoint}.get.groovy` or `{endpoint}.post.groovy`.
 
 ## Response and error contract
 
-Studio wraps every script result as `{"response": {...}, "result": ...}`. For endpoints that follow the contract, only the HTTP status and `result` count: Studio's `response.code` reads `0` even for failures.
+Every endpoint of the plugin follows this contract. Studio wraps every script result as `{"response": {...}, "result": ...}`. Only the HTTP status and `result` count: Studio's `response.code` reads `0` even for failures.
 
 **Success:** HTTP 200, the payload under `result`, without any field that signals a failure.
 
@@ -51,11 +51,9 @@ Studio wraps every script result as `{"response": {...}, "result": ...}`. For en
 | 500 | Anything unexpected; the cause is only in the log | `INTERNAL_ERROR` |
 | 503 | The plugin cannot serve the request until an administrator intervenes | `SCHEMA_NOT_READY` |
 
-**Schema guard:** every endpoint that reads or changes plugin data, except `admin/schema/status` and `admin/schema/install`, first makes sure the database schema is at the version the plugin expects. If it is missing or outdated, the endpoint answers 503 `SCHEMA_NOT_READY` without reading or changing any data, until an administrator installs or updates the schema in Project Tools → Crafter Workflow. Endpoints not following the contract yet get Studio's generic HTTP 500 in that case. A database that cannot be queried is no outdated schema and is answered with 500 `INTERNAL_ERROR`. Once the check has passed it is not repeated until Studio reloads the plugin's classes.
+**Schema guard:** every endpoint that reads or changes plugin data, except `admin/schema/status` and `admin/schema/install`, first makes sure the database schema is at the version the plugin expects. If it is missing or outdated, the endpoint answers 503 `SCHEMA_NOT_READY` without reading or changing any data, until an administrator installs or updates the schema in Project Tools → Crafter Workflow. A database that cannot be queried is no outdated schema and is answered with 500 `INTERNAL_ERROR`. Once the check has passed it is not repeated until Studio reloads the plugin's classes.
 
 Each failure writes one log line `[crafterwf] <endpoint> failed: status=… code=… site=… requestId=…`, at 500 with the stack trace. It holds no user name, user ID or request values other than the site.
-
-**Endpoints following the contract:** `workflow/board`, `workflow-package/get`, `workflow-package/create`, `workflow-package/move`, `workflow-package/remove`, `workflow-package/update-title`, `workflow-package/update-description`, `workflow-package/update-due-on`, `workflow-package/details`, `workflow-package/attach-content`, `workflow-package/remove-attachment`, `workflow-package/packages-by-content`, `comment/list`, `comment/create`, `comment/resolve`, `comment/archive`, `notification/list`, `notification/unread-count`, `notification/mark-read`, `notification/resolve`, `notification/archive`, `notification/preferences/get`, `notification/preferences/save`, `admin/workflow/get`, `admin/workflow/save`, `admin/workflow/delete`, `admin/site-roles/list`, `admin/schema/status`, `admin/schema/install`, `workflow-bypass/check`, `recycle-bin/can-access`, `recycle-bin/list`, `recycle-bin/check-restore`, `recycle-bin/bin`, `recycle-bin/restore`, `recycle-bin/purge`. Every other endpoint still answers any failure with Studio's generic HTTP 500.
 
 Workflow and step **definitions** are stored in the site repo as JSON ([WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md)). Admin and board APIs read/write definitions via `WorkflowDefinitionService`; `workflowId` and step `id` values are stable string slugs (for example `editorial`, `backlog`), not DB UUIDs.
 
@@ -63,7 +61,7 @@ Workflow and step **definitions** are stored in the site repo as JSON ([WORKFLOW
 
 ### `workflow/board.json`
 
-Follows the [response and error contract](#response-and-error-contract). GET.
+GET.
 
 Load full kanban view: one **Workflow**, ordered **WorkflowSteps**, and the **WorkflowPackages** per step, plus the caller's Studio roles in the site, which the board compares with each step's `responsibleRoles`.
 
@@ -118,7 +116,7 @@ Load full kanban view: one **Workflow**, ordered **WorkflowSteps**, and the **Wo
 
 ### `workflow-package/create.json`
 
-Follows the [response and error contract](#response-and-error-contract). POST (`create.post.groovy`) with a JSON body:
+POST (`create.post.groovy`) with a JSON body:
 
 | Field | Description |
 |-------|-------------|
@@ -135,7 +133,7 @@ Creates the package at the end of the step and runs the step's `actionType` like
 
 ### `workflow-package/move.json`
 
-Follows the [response and error contract](#response-and-error-contract). POST (`move.post.groovy`) with a JSON body:
+POST (`move.post.groovy`) with a JSON body:
 
 | Field | Description |
 |-------|-------------|
@@ -170,7 +168,7 @@ On success, returns the moved package DTO. When the target step defines an **`ac
 
 ### `workflow-package/remove.json`
 
-Follows the [response and error contract](#response-and-error-contract). POST (`remove.post.groovy`) with the JSON body `{ "workflowPackageId": "..." }`.
+POST (`remove.post.groovy`) with the JSON body `{ "workflowPackageId": "..." }`.
 
 **Requires:** site member
 
@@ -182,7 +180,7 @@ Deletes the package for good, together with its content references and the comme
 
 ### `workflow-package/get.json`
 
-Follows the [response and error contract](#response-and-error-contract).
+GET.
 
 | Param | Description |
 |-------|-------------|
@@ -210,7 +208,7 @@ Follows the [response and error contract](#response-and-error-contract).
 
 ### `workflow-package/update-title.json`
 
-Follows the [response and error contract](#response-and-error-contract). POST (`update-title.post.groovy`) with a JSON body:
+POST (`update-title.post.groovy`) with a JSON body:
 
 | Field | Description |
 |-------|-------------|
@@ -227,7 +225,7 @@ An unchanged title changes nothing, any other writes the audit entry `package_mo
 
 ### `workflow-package/update-description.json`
 
-Follows the [response and error contract](#response-and-error-contract). POST (`update-description.post.groovy`) with a JSON body:
+POST (`update-description.post.groovy`) with a JSON body:
 
 | Field | Description |
 |-------|-------------|
@@ -244,7 +242,7 @@ An unchanged description changes nothing, any other writes the audit entry `pack
 
 ### `workflow-package/update-due-on.json`
 
-Follows the [response and error contract](#response-and-error-contract). POST (`update-due-on.post.groovy`) with a JSON body:
+POST (`update-due-on.post.groovy`) with a JSON body:
 
 | Field | Description |
 |-------|-------------|
@@ -263,7 +261,7 @@ Writes the audit entry `package_modified`.
 
 ### `workflow-package/details.json`
 
-Follows the [response and error contract](#response-and-error-contract). GET.
+GET.
 
 | Param | Description |
 |-------|-------------|
@@ -278,7 +276,7 @@ Follows the [response and error contract](#response-and-error-contract). GET.
 
 ### `workflow-package/attach-content.json`
 
-Follows the [response and error contract](#response-and-error-contract). POST (`attach-content.post.groovy`) with a JSON body:
+POST (`attach-content.post.groovy`) with a JSON body:
 
 | Field | Description |
 |-------|-------------|
@@ -297,7 +295,7 @@ Writes the audit entry `package_modified`. Content that is already attached to t
 
 ### `workflow-package/remove-attachment.json`
 
-Follows the [response and error contract](#response-and-error-contract). POST (`remove-attachment.post.groovy`) with a JSON body:
+POST (`remove-attachment.post.groovy`) with a JSON body:
 
 | Field | Description |
 |-------|-------------|
@@ -316,7 +314,7 @@ Detaches the content from the package and writes the audit entry `package_modifi
 
 ### `comment/list.json`
 
-Follows the [response and error contract](#response-and-error-contract). GET.
+GET.
 
 | Param | Description |
 |-------|-------------|
@@ -333,7 +331,7 @@ Follows the [response and error contract](#response-and-error-contract). GET.
 
 ### `comment/create.json`
 
-Follows the [response and error contract](#response-and-error-contract). POST (`create.post.groovy`) with a JSON body:
+POST (`create.post.groovy`) with a JSON body:
 
 | Field | Description |
 |-------|-------------|
@@ -350,7 +348,7 @@ Sets `workflow_step_id` from the package’s current step when `targetType=workf
 
 ### `comment/resolve.json`
 
-Follows the [response and error contract](#response-and-error-contract). POST (`resolve.post.groovy`) with a JSON body:
+POST (`resolve.post.groovy`) with a JSON body:
 
 | Field | Description |
 |-------|-------------|
@@ -365,7 +363,7 @@ Follows the [response and error contract](#response-and-error-contract). POST (`
 
 ### `comment/archive.json`
 
-Follows the [response and error contract](#response-and-error-contract). POST (`archive.post.groovy`) with a JSON body:
+POST (`archive.post.groovy`) with a JSON body:
 
 | Field | Description |
 |-------|-------------|
@@ -382,7 +380,7 @@ Archived comments are hidden from default lists and board comment counts.
 
 ### `workflow-package/packages-by-content.json`
 
-Follows the [response and error contract](#response-and-error-contract). GET.
+GET.
 
 Lists the comments of a content item together with every package that holds it and the comments of those packages, for the preview toolbar and the comments panel.
 
@@ -422,7 +420,7 @@ See [NOTIFICATIONS.md](./NOTIFICATIONS.md).
 
 ### `notification/list.json`
 
-Follows the [response and error contract](#response-and-error-contract). GET. Reading the list changes nothing, unread notifications stay unread until [`notification/mark-read.json`](#notificationmark-readjson) marks them.
+GET. Reading the list changes nothing, unread notifications stay unread until [`notification/mark-read.json`](#notificationmark-readjson) marks them.
 
 | Param | Description |
 |-------|-------------|
@@ -436,7 +434,7 @@ Follows the [response and error contract](#response-and-error-contract). GET. Re
 
 ### `notification/unread-count.json`
 
-Follows the [response and error contract](#response-and-error-contract). GET.
+GET.
 
 **Requires:** site member
 
@@ -444,7 +442,7 @@ Follows the [response and error contract](#response-and-error-contract). GET.
 
 ### `notification/mark-read.json`
 
-Follows the [response and error contract](#response-and-error-contract). POST (`mark-read.post.groovy`) with a JSON body:
+POST (`mark-read.post.groovy`) with a JSON body:
 
 | Field | Description |
 |-------|-------------|
@@ -458,7 +456,7 @@ Marks all listed notifications as read or none: an ID that is no notification of
 
 ### `notification/resolve.json`
 
-Follows the [response and error contract](#response-and-error-contract). POST (`resolve.post.groovy`) with a JSON body:
+POST (`resolve.post.groovy`) with a JSON body:
 
 | Field | Description |
 |-------|-------------|
@@ -473,7 +471,7 @@ Follows the [response and error contract](#response-and-error-contract). POST (`
 
 ### `notification/archive.json`
 
-Follows the [response and error contract](#response-and-error-contract). POST (`archive.post.groovy`) with a JSON body:
+POST (`archive.post.groovy`) with a JSON body:
 
 | Field | Description |
 |-------|-------------|
@@ -490,7 +488,7 @@ Archived notifications are hidden from default lists and the unread count.
 
 ### `notification/preferences/get.json`
 
-Follows the [response and error contract](#response-and-error-contract). GET.
+GET.
 
 **Requires:** site member
 
@@ -498,7 +496,7 @@ Follows the [response and error contract](#response-and-error-contract). GET.
 
 ### `notification/preferences/save.json`
 
-Follows the [response and error contract](#response-and-error-contract). POST (`save.post.groovy`) with a JSON body:
+POST (`save.post.groovy`) with a JSON body:
 
 | Field | Description |
 |-------|-------------|
@@ -518,23 +516,32 @@ See [AUDIT_LOG.md](./AUDIT_LOG.md).
 
 ### `audit/list.json`
 
+GET.
+
 | Param | Description |
 |-------|-------------|
 | `username` | Filter by username |
-| `operation` | e.g. `package_created`, `package_step_changed` |
-| `targetType` | `package`, `workflow` |
+| `operation` | Exact operation, one of the [operations](./AUDIT_LOG.md#operations-current), e.g. `package_created` |
+| `targetType` | `package` \| `workflow` \| `content` |
 | `targetId` | Exact target ID |
-| `q` / `query` | Search note, username, target_id, operation |
+| `q` | Search note, username, target_id, operation |
 | `from`, `to` | Inclusive date range; `yyyy-MM-dd` or an ISO timestamp from minutes on, values without a zone read as UTC; a date alone means midnight UTC, so `to=2026-12-20` excludes that day |
-| `page`, `pageSize` | Pagination |
+| `page` | 1-based page, at least 1 (default: 1) |
+| `pageSize` | Entries per page, 1 to 200 (default: 50) |
+| `sortBy` | `createdOn` (default), `username`, `operation`, `note` |
+| `sortOrder` | `asc` \| `desc` (default: `desc`) |
+
+Values are compared exactly, e.g. `PACKAGE_CREATED` is no valid `operation`.
 
 **Response:** `{ entries, total, page, pageSize, totalPages, hasNextPage, hasPreviousPage }`
+
+**Errors:** 400 `INVALID_PARAMETER` (`params.name`) for a value outside the ones above or a `from` or `to` in another format, 503 `SCHEMA_NOT_READY`.
 
 ## Administration
 
 ### `admin/schema/status.json`
 
-Follows the [response and error contract](#response-and-error-contract). GET. Reports the state of the schema without changing it and works without schema.
+GET. Reports the state of the schema without changing it and works without schema.
 
 **Response:** `{ installed, upToDate, version, latestVersion, schemaName }`
 
@@ -550,7 +557,7 @@ Follows the [response and error contract](#response-and-error-contract). GET. Re
 
 ### `admin/schema/install.post.json`
 
-Follows the [response and error contract](#response-and-error-contract). POST (`install.post.groovy`) with an empty JSON body `{}`. The only call that creates or migrates the schema: it creates a missing schema, migrates an outdated one and leaves an up-to-date one unchanged.
+POST (`install.post.groovy`) with an empty JSON body `{}`. The only call that creates or migrates the schema: it creates a missing schema, migrates an outdated one and leaves an up-to-date one unchanged.
 
 **Response:** the schema status as `admin/schema/status.json` returns it.
 
@@ -558,11 +565,15 @@ Follows the [response and error contract](#response-and-error-contract). POST (`
 
 ### `admin/workflow/list.json`
 
-List workflows for site with step/package counts.
+GET.
+
+**Response:** `{ workflows }`, each `{ id, name, position, isDefault, stepCount, packageCount }`, sorted by `position`.
+
+**Errors:** 503 `SCHEMA_NOT_READY`.
 
 ### `admin/workflow/get.json`
 
-Follows the [response and error contract](#response-and-error-contract). GET.
+GET.
 
 | Param | Required | Description |
 |-------|----------|-------------|
@@ -574,14 +585,20 @@ Follows the [response and error contract](#response-and-error-contract). GET.
 
 ### `admin/workflow/create.json`
 
-| Param | Description |
+POST (`create.post.groovy`) with a JSON body:
+
+| Field | Description |
 |-------|-------------|
-| `name` | Workflow name |
-| `withDefaultSteps` | `true` to provision Backlog / In Progress / Done |
+| `name` | Workflow name, optional; a missing or blank name becomes `Workflow` |
+| `withDefaultSteps` | `true` to provision Backlog / In Progress / Done, optional JSON boolean (default: `true`) |
+
+**Response:** the new workflow as `admin/workflow/get.json` returns it.
+
+**Errors:** 400 `INVALID_PARAMETER` for a `withDefaultSteps` that is no boolean or a `name` that is no text, 503 `SCHEMA_NOT_READY`.
 
 ### `admin/workflow/save.post.json`
 
-Follows the [response and error contract](#response-and-error-contract). POST with the JSON body `{ workflowId, workflow, steps, createListeners, editListeners }`, `siteId` in the query. The listeners may also come inside `workflow`, the root fields win.
+POST with the JSON body `{ workflowId, workflow, steps, createListeners, editListeners }`, `siteId` in the query. The listeners may also come inside `workflow`, the root fields win.
 
 **`workflow` fields (root):** `id`, `name`, `position`, `isDefault`, `createListeners`, `editListeners`.
 
@@ -595,7 +612,7 @@ See [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md) for field semantics.
 
 ### `admin/site-roles/list.json`
 
-Follows the [response and error contract](#response-and-error-contract). GET.
+GET.
 
 **Response:** `{ "roles": ["admin", "author", "developer", "publisher", "reviewer"] }`, every role the site's role mapping assigns to a group, each once and sorted. The workflow editor offers them as responsible roles of a step.
 
@@ -603,11 +620,15 @@ Follows the [response and error contract](#response-and-error-contract). GET.
 
 ### `admin/publishing/targets.json`
 
-Returns `{ stagingEnabled, staging, live }` environment names for the site (used by the workflow editor and step action service).
+GET.
+
+**Response:** `{ stagingEnabled, targets, live, staging }`, the environment names for the site (used by the workflow editor). `targets` lists `live` first and `staging` when there is one.
+
+**Errors:** 503 `SCHEMA_NOT_READY`.
 
 ### `admin/workflow/delete.json`
 
-Follows the [response and error contract](#response-and-error-contract). POST (`delete.post.groovy`) with the JSON body `{ "workflowId": "..." }`.
+POST (`delete.post.groovy`) with the JSON body `{ "workflowId": "..." }`.
 
 Deletes a workflow definition that holds no packages. **Response:** `{ "deleted": true, "workflowId": "..." }`
 
@@ -615,7 +636,7 @@ Deletes a workflow definition that holds no packages. **Response:** `{ "deleted"
 
 ### `workflow-bypass/check.json`
 
-Follows the [response and error contract](#response-and-error-contract). GET.
+GET.
 
 | Param | Required | Description |
 |-------|----------|-------------|
@@ -625,15 +646,6 @@ Follows the [response and error contract](#response-and-error-contract). GET.
 Returns `{ action, blocked, violations[] }`. `blocked` is true as soon as content is in a package of a workflow with a publish step: for `request_publish` on every step, for `publish` and `reject` off a publish step. Each violation carries `contentPath`, `packageId`, `packageTitle`, `workflowName` and `currentStepName`, at most one per package.
 
 **Errors:** 400 `MISSING_PARAMETER` with `params.name = contentPaths` when no path is given, 400 `INVALID_PARAMETER` with `params.name = action` for an unknown action, 503 `SCHEMA_NOT_READY`.
-
-## Error responses
-
-| Code | Meaning |
-|------|---------|
-| 403 | Not authorized for site or operation |
-| 404 | Entity not found or wrong `site_id` |
-| 409 | Conflict (e.g. delete step with packages and `packageDisposition=block`) |
-| 422 | Validation error |
 
 ## Service layer (internal)
 
@@ -666,7 +678,7 @@ See [RECYCLE_BIN.md](./RECYCLE_BIN.md). Every endpoint except `can-access` requi
 
 ### `recycle-bin/can-access.json`
 
-Follows the [response and error contract](#response-and-error-contract). GET.
+GET.
 
 **Requires:** site member
 
@@ -674,7 +686,7 @@ Follows the [response and error contract](#response-and-error-contract). GET.
 
 ### `recycle-bin/list.json`
 
-Follows the [response and error contract](#response-and-error-contract). GET.
+GET.
 
 | Param | Description |
 |-------|-------------|
@@ -693,7 +705,7 @@ Values are compared exactly, e.g. `BINNED` is no valid `state`.
 
 ### `recycle-bin/check-restore.json`
 
-Follows the [response and error contract](#response-and-error-contract). GET.
+GET.
 
 | Param | Description |
 |-------|-------------|
@@ -705,7 +717,7 @@ Follows the [response and error contract](#response-and-error-contract). GET.
 
 ### `recycle-bin/bin.json`
 
-Follows the [response and error contract](#response-and-error-contract). POST (`bin.post.groovy`) with a JSON body:
+POST (`bin.post.groovy`) with a JSON body:
 
 | Field | Description |
 |-------|-------------|
@@ -719,7 +731,7 @@ Moves each path on its own, a failing path does not stop the others. **Requires:
 
 ### `recycle-bin/restore.json`
 
-Follows the [response and error contract](#response-and-error-contract). POST (`restore.post.groovy`) with a JSON body:
+POST (`restore.post.groovy`) with a JSON body:
 
 | Field | Description |
 |-------|-------------|
@@ -732,7 +744,7 @@ Follows the [response and error contract](#response-and-error-contract). POST (`
 
 ### `recycle-bin/purge.json`
 
-Follows the [response and error contract](#response-and-error-contract). POST (`purge.post.groovy`) with a JSON body:
+POST (`purge.post.groovy`) with a JSON body:
 
 | Field | Description |
 |-------|-------------|

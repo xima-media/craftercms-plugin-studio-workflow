@@ -91,7 +91,7 @@ Permanent delete requires confirmation. Older binned rows (before V014) may show
 
 Base: `/studio/api/2/plugin/script/plugins/de/xima/craftercms/plugin/crafterwf/recycle-bin/`
 
-All endpoints follow the response and error contract. Parameters, bodies and error codes per endpoint are in [API_CONTRACT.md](./API_CONTRACT.md#recycle-bin).
+Parameters, bodies and error codes per endpoint are in [API_CONTRACT.md](./API_CONTRACT.md#recycle-bin).
 
 | Endpoint | Method | Description |
 |----------|--------|-------------|

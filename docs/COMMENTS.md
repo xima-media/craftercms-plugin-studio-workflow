@@ -40,7 +40,7 @@ Separate from `workflow-package/*`. See [API_CONTRACT.md](./API_CONTRACT.md):
 - `comment/create.json`, `comment/resolve.json`, `comment/archive.json` — POST with a JSON body
 - `workflow-package/packages-by-content.json` — GET, the comments of a content item and of every package holding it
 
-All of them follow the response and error contract. The target is always given as `targetType` + `targetId`; `targetType` must be `workflow_package` or `content`. An unknown comment is answered with 404 `COMMENT_NOT_FOUND`.
+The target is always given as `targetType` + `targetId`; `targetType` must be `workflow_package` or `content`. An unknown comment is answered with 404 `COMMENT_NOT_FOUND`.
 
 Package detail responses may **embed** comments from `workflow-package/get.json`; the same rows are listed via `comment/list.json`.
 
