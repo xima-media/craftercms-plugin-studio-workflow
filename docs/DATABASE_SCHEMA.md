@@ -254,13 +254,19 @@ Migrations are applied in `SchemaMigrator.groovy` (embedded SQL, not separate `.
 
 ```mermaid
 flowchart TB
-    API[Plugin REST call] --> LOCK[GET_LOCK crafter_workflow_schema_migrate]
-    LOCK --> MIG[SchemaMigrator.migrateIfNeeded]
-    MIG --> V1[V001 … V020]
-    V1 --> RUN[Continue request]
+    subgraph install [admin/schema/install, POST]
+        LOCK[GET_LOCK crafter_workflow_schema_migrate] --> MIG[SchemaMigrator.migrateIfNeeded]
+        MIG --> V1[V001 … V021]
+    end
+    subgraph request [Any other plugin REST call]
+        CHECK{Schema up to date?} -->|yes, remembered| RUN[Continue request]
+        CHECK -->|no| NR[503 SCHEMA_NOT_READY]
+    end
 ```
 
-Lazy migrate on first API call. Install explicitly via **Project Tools → General** or `admin/schema/install.json` (HTTP GET).
+The schema is created and migrated **only** by `admin/schema/install.json` (HTTP POST), which **Project Tools → Crafter Workflow → General** calls for both the first installation and the update after a new plugin version. In development `update.sh` calls it after reloading the scripts when `CRAFTER_API_TOKEN` is set. A missing grant is answered with 409 `SCHEMA_PRIVILEGES_MISSING`, a migration lock still held after all attempts with 409 `SCHEMA_MIGRATION_LOCKED`.
+
+Every other endpoint and the content lifecycle bridge only check the schema. As long as it is missing or outdated they answer 503 `SCHEMA_NOT_READY` (the bridge logs a warning and creates no package) and neither read nor change data. A positive check is remembered until Studio reloads the plugin's classes. `admin/schema/status.json` reports `installed`, `upToDate`, `version` and `latestVersion` without changing anything.
 
 ## Deferred tables (future)
 

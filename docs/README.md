@@ -129,4 +129,4 @@ See [CANONICAL_MODEL.md](./CANONICAL_MODEL.md) and [ARCHITECTURE_DIAGRAM.md](./A
 
 ## Schema version
 
-Current migration target: **V019**. Check status via **Project Tools → General → Schema status**, or `admin/schema/status.json` (returns `{ installed, schemaName, version }`).
+Current migration target: **V021**. Check status via **Project Tools → Crafter Workflow → General**, or `admin/schema/status.json` (returns `{ installed, upToDate, version, latestVersion, schemaName }`). Install or update via the same tab; until the schema is up to date the plugin answers with `SCHEMA_NOT_READY`.

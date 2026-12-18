@@ -49,10 +49,13 @@ Studio wraps every script result as `{"response": {...}, "result": ...}`. For en
 | 404 | The named resource does not exist | `PACKAGE_NOT_FOUND` (`params.workflowPackageId`), `WORKFLOW_NOT_FOUND` (`params.workflowId`), `STEP_NOT_FOUND` (`params.workflowStepId`), `NO_WORKFLOW` |
 | 409 | The change fails on the current state | endpoint specific, see the endpoint |
 | 500 | Anything unexpected; the cause is only in the log | `INTERNAL_ERROR` |
+| 503 | The plugin cannot serve the request until an administrator intervenes | `SCHEMA_NOT_READY` |
+
+**Schema guard:** every endpoint that reads or changes plugin data, except `admin/schema/status` and `admin/schema/install`, first makes sure the database schema is at the version the plugin expects. If it is missing or outdated, the endpoint answers 503 `SCHEMA_NOT_READY` without reading or changing any data, until an administrator installs or updates the schema in Project Tools → Crafter Workflow. Endpoints not following the contract yet get Studio's generic HTTP 500 in that case. A database that cannot be queried is no outdated schema and is answered with 500 `INTERNAL_ERROR`. Once the check has passed it is not repeated until Studio reloads the plugin's classes.
 
 Each failure writes one log line `[crafterwf] <endpoint> failed: status=… code=… site=… requestId=…`, at 500 with the stack trace. It holds no user name, user ID or request values other than the site.
 
-**Endpoints following the contract:** `workflow/board`, `workflow-package/get`, `workflow-package/create`, `workflow-package/move`, `workflow-package/remove`, `admin/workflow/get`, `admin/workflow/save`, `admin/workflow/delete`, `admin/site-roles/list`. Every other endpoint still answers any failure with Studio's generic HTTP 500.
+**Endpoints following the contract:** `workflow/board`, `workflow-package/get`, `workflow-package/create`, `workflow-package/move`, `workflow-package/remove`, `admin/workflow/get`, `admin/workflow/save`, `admin/workflow/delete`, `admin/site-roles/list`, `admin/schema/status`, `admin/schema/install`, `workflow-bypass/check`. Every other endpoint still answers any failure with Studio's generic HTTP 500.
 
 Workflow and step **definitions** are stored in the site repo as JSON ([WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md)). Admin and board APIs read/write definitions via `WorkflowDefinitionService`; `workflowId` and step `id` values are stable string slugs (for example `editorial`, `backlog`), not DB UUIDs.
 
@@ -358,11 +361,27 @@ See [AUDIT_LOG.md](./AUDIT_LOG.md).
 
 ### `admin/schema/status.json`
 
-Returns `{ installed, schemaName, version }`.
+Follows the [response and error contract](#response-and-error-contract). GET. Reports the state of the schema without changing it and works without schema.
 
-### `admin/schema/install.json`
+**Response:** `{ installed, upToDate, version, latestVersion, schemaName }`
 
-Runs schema migration to latest version.
+| Field | Description |
+|-------|-------------|
+| `installed` | `true` once the schema and its version table exist |
+| `upToDate` | `true` when no migration is pending; only then do the other endpoints serve requests |
+| `version` | Highest applied migration, `0` without schema |
+| `latestVersion` | Migration the installed plugin expects |
+| `schemaName` | `crafter-workflow` |
+
+**Errors:** 500 `INTERNAL_ERROR` when the status cannot be read.
+
+### `admin/schema/install.post.json`
+
+Follows the [response and error contract](#response-and-error-contract). POST (`install.post.groovy`) with an empty JSON body `{}`. The only call that creates or migrates the schema: it creates a missing schema, migrates an outdated one and leaves an up-to-date one unchanged.
+
+**Response:** the schema status as `admin/schema/status.json` returns it.
+
+**Errors:** 409 `SCHEMA_PRIVILEGES_MISSING` when Studio's database user lacks the privileges on the schema (see [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md)), 409 `SCHEMA_MIGRATION_LOCKED` when another call keeps holding the migration lock.
 
 ### `admin/workflow/list.json`
 
@@ -423,12 +442,16 @@ Deletes a workflow definition that holds no packages. **Response:** `{ "deleted"
 
 ### `workflow-bypass/check.json`
 
-| Param | Description |
-|-------|-------------|
-| `contentPaths` | Comma-separated content store paths |
-| `action` | `publish` \| `request_publish` \| `reject` |
+Follows the [response and error contract](#response-and-error-contract). GET.
+
+| Param | Required | Description |
+|-------|----------|-------------|
+| `contentPaths` | Yes | Content store paths, repeated or comma-separated |
+| `action` | No | `publish` (default) \| `request_publish` \| `reject`, case insensitive |
 
 Returns `{ action, blocked, violations[] }`. `blocked` is true as soon as content is in a package of a workflow with a publish step: for `request_publish` on every step, for `publish` and `reject` off a publish step. Each violation carries `contentPath`, `packageId`, `packageTitle`, `workflowName` and `currentStepName`, at most one per package.
+
+**Errors:** 400 `MISSING_PARAMETER` with `params.name = contentPaths` when no path is given, 400 `INVALID_PARAMETER` with `params.name = action` for an unknown action, 503 `SCHEMA_NOT_READY`.
 
 ## Error responses
 

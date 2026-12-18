@@ -122,13 +122,14 @@ GET nur zum Lesen, alles, was etwas ändert, als `<name>.post.groovy` mit JSON-B
 den nötigen Werten in `params` und einem englischen `detail` für Entwickler. Der Rahmen setzt daraus Status
 und Fehler-Body `result.error` zusammen.
 
-| Exception               | HTTP | Wann                                                  |
-|-------------------------|------|-------------------------------------------------------|
-| `InvalidInputException` | 400  | Parameter fehlt oder hat ein ungültiges Format         |
-| `AccessDeniedException` | 403  | Berechtigung fehlt                                     |
-| `NotFoundException`     | 404  | die genannte Ressource existiert nicht                 |
-| `ConflictException`     | 409  | die Änderung scheitert am aktuellen Zustand            |
-| jede andere             | 500  | Unerwartetes, Code `INTERNAL_ERROR`, ohne `detail`     |
+| Exception                     | HTTP | Wann                                                                                 |
+|-------------------------------|------|--------------------------------------------------------------------------------------|
+| `InvalidInputException`       | 400  | Parameter fehlt oder hat ein ungültiges Format                                       |
+| `AccessDeniedException`       | 403  | Berechtigung fehlt                                                                   |
+| `NotFoundException`           | 404  | die genannte Ressource existiert nicht                                               |
+| `ConflictException`           | 409  | die Änderung scheitert am aktuellen Zustand                                          |
+| `ServiceUnavailableException` | 503  | der Dienst ist erst nach Eingriff eines Admins verfügbar, etwa bei veraltetem Schema |
+| jede andere                   | 500  | Unerwartetes, Code `INTERNAL_ERROR`, ohne `detail`                                   |
 
 Codes sind flach und in Großbuchstaben, etwa `PACKAGE_NOT_FOUND`. Ein veröffentlichter Code ändert sich nicht.
 
@@ -157,9 +158,13 @@ Change dafür anzulegen. Claude entscheidet das nicht selbst. Ein umgebauter End
 ./update.sh
 ```
 
-Wurde am Frontend nichts geändert, genügt `./update.sh` allein. Es transportiert nur: es kopiert die
-von Studio verarbeiteten Ordner des Tiers nach `config/studio` der Site, commitet sie im Site-Repo,
-weil Studio sie aus dem letzten Commit liest, und lädt Studios Groovy-Engine neu. Damit sind Groovy-Klassen, REST-Scripts und das Bundle abgedeckt, mehr nicht.
+Wurde am Frontend nichts geändert, genügt `./update.sh` allein. Es transportiert und migriert danach das Schema,
+mehr nicht: es kopiert die von Studio verarbeiteten Ordner des Tiers nach `config/studio` der Site, commitet sie im
+Site-Repo, weil Studio sie aus dem letzten Commit liest, und lädt Studios Groovy-Engine neu. Damit sind
+Groovy-Klassen, REST-Scripts und das Bundle abgedeckt. Ist `CRAFTER_API_TOKEN` gesetzt, legt es danach über
+`admin/schema/install` das MariaDB-Schema an oder migriert es und meldet dessen Version. Ist das Schema danach
+nicht aktuell, scheitert es. Ohne Token überspringt es den Schritt mit einem Hinweis, das Plugin antwortet dann
+bis zur Migration mit 503 `SCHEMA_NOT_READY`.
 Unterhalb der Ordner, die nach der Plugin-ID benannt sind (etwa `scripts/rest/plugins/de/xima/craftercms/plugin/crafterwf`),
 löscht es in der Site auch, was im Plugin gelöscht wurde, samt Commit. Die Ordner darüber teilen sich
 mehrere Plugins, dort wird nichts gelöscht.
@@ -169,8 +174,9 @@ Nicht abgedeckt und jeweils ein eigener Schritt:
 - Änderungen am `installation:`-Block des Descriptors. Das Plugin muss dann über den Extended Plugin
   Manager oder die Crafter-CLI neu installiert werden.
 - Die Lifecycle-Groovy und ihre Whitelist aus `default-site`, siehe Tabelle oben.
-- Das MariaDB-Schema. Installiert wird es aus Studio heraus über Project Tools → Crafter Workflow.
-  Der dafür nötige Grant für den Studio-Datenbankbenutzer steht in `docs/DATABASE_SCHEMA.md`.
+- Der Grant für den Studio-Datenbankbenutzer auf das MariaDB-Schema, beschrieben in `docs/DATABASE_SCHEMA.md`.
+  Ohne Token legt `update.sh` auch das Schema nicht an, dann geschieht das aus Studio heraus über Project Tools →
+  Crafter Workflow.
 
 Schlägt das Update fehl oder kommt eine Änderung nicht an, steht die Diagnose in
 `knowledge/INSTALLATION.md` der Site.
@@ -186,8 +192,8 @@ Aufrufe einmal in die Shell holen:
 set -a && . ./.env && set +a
 ```
 
-`update.sh` braucht nur `CRAFTER_BASE_URL` und `CRAFTER_SITE_ID`, die Integrationstests zusätzlich
-`CRAFTER_API_TOKEN` und optional `CRAFTER_API_TOKEN_AUTHOR`.
+`update.sh` braucht `CRAFTER_BASE_URL` und `CRAFTER_SITE_ID`, optional `CRAFTER_API_TOKEN` für die Migration des
+Schemas. Die Integrationstests brauchen zusätzlich `CRAFTER_API_TOKEN` und optional `CRAFTER_API_TOKEN_AUTHOR`.
 
 | Variable                   | Wofür                                                                              |
 |----------------------------|------------------------------------------------------------------------------------|

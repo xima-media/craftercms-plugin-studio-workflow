@@ -230,7 +230,7 @@ This is separate from Crafter’s built-in **asset workflow** (publish states on
 
 - MariaDB schema: `` `crafter-workflow` ``
 - Per-widget `ui.xml`: `title`, `icon.id`, `workflowId`
-- Schema migration via Project Tools or lazy on first REST call
+- Schema installation and migration only via Project Tools (`admin/schema/install`); until the schema is up to date every other endpoint refuses service with `SCHEMA_NOT_READY`
 
 ## CrafterCMS integration
 

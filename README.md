@@ -7,9 +7,8 @@
 
 ## Installation
 
-Order matters: grant database access first, then install the plugin. Otherwise the widgets send requests before
-the plugin is allowed to create its schema. The migration then fails and leaves a MariaDB lock behind that blocks
-every further request for 50 seconds until Authoring is restarted.
+Grant database access first, then install the plugin and its schema. Until the schema is installed, the plugin
+refuses its service with a hint to Project Tools.
 
 ### 1. Grant database access
 
@@ -68,8 +67,12 @@ Restart Authoring afterwards.
 
 ### 4. Install the schema
 
-Project Tools, **Crafter Workflow**, tab General, Install schema. After that the **Workflow** entry in the Tools
+Project Tools, **Crafter Workflow**, tab General, **Install**. After that the **Workflow** entry in the Tools
 panel opens the board.
+
+A plugin update that brings a new schema version needs the same step: the tab then shows **Update required** and
+offers **Update**. Until then the board, the bypass guard and the other endpoints refuse their service with a hint
+that an administrator has to install or update the schema in Project Tools.
 
 ## Development
 
@@ -99,7 +102,7 @@ cp .env.example .env
 |----------------------------|-------------------------------------------------------------------------------|
 | `CRAFTER_BASE_URL`         | Base URL of Studio, usually `http://localhost:8080` locally                   |
 | `CRAFTER_SITE_ID`          | ID of the site the plugin lives in                                            |
-| `CRAFTER_API_TOKEN`        | Studio API token of an admin, only for the integration tests                  |
+| `CRAFTER_API_TOKEN`        | Studio API token of an admin, for the integration tests and the schema update |
 | `CRAFTER_API_TOKEN_AUTHOR` | Optional Studio API token of an author without `read_users`, see below        |
 | `CRAFTER_CONTAINER_NAME`   | Optional name of the Crafter container, for reading its logs                  |
 
@@ -138,7 +141,8 @@ in the site and remove them afterwards. **Only run them against a local developm
 
 `update.sh` expects the plugin inside the site's repository at `<site>/plugins/<plugin>/`. It copies `authoring/`
 into the site, commits it there and reloads Studio's Groovy engine. That covers Groovy classes, REST scripts and a
-rebuilt bundle. It needs `rsync`, `curl` and `git`.
+rebuilt bundle. With `CRAFTER_API_TOKEN` set it then migrates the schema and reports its version, without the token
+it skips that step with a hint. It needs `rsync`, `curl` and `git`.
 
 Changes to the `installation:` block of the descriptor need a fresh install as in step 2 of the installation.
 `update.sh` does not transport the lifecycle Groovy from step 3 either.
