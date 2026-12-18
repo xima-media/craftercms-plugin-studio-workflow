@@ -1,13 +1,11 @@
 import plugins.de.xima.craftercms.plugin.crafterwf.WorkflowContext
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.RequestInput
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.RestEndpoint
 
-def siteId = RequestInput.requireSiteId(params)
-def ctx = WorkflowContext.create(applicationContext)
-
-def workflowPackageId = params.workflowPackageId ?: params.cardId
-if (!workflowPackageId) {
-    throw new IllegalArgumentException('workflowPackageId is required')
+return RestEndpoint.handle(response, params, 'workflow-package/details') {
+    def siteId = RequestInput.requireSiteId(params)
+    def workflowPackageId = RequestInput.requireString(params, 'workflowPackageId')
+    def server = RequestInput.optionalString(params, 'server', '')
+    def ctx = WorkflowContext.create(applicationContext)
+    return ctx.packageService.getAttachmentsForUi(siteId, workflowPackageId, server)
 }
-
-def server = params.server ?: ''
-return ctx.packageService.getAttachmentsForUi(siteId, workflowPackageId, server)

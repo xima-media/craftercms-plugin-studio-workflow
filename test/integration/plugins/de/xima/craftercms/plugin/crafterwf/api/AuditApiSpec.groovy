@@ -19,7 +19,7 @@ class AuditApiSpec extends ApiSpecification {
         // Audit timestamps have whole seconds, the pause puts the later entries into a later second.
         sleep(1100)
         2.times { n ->
-            TestFixtures.require(api.get('workflow-package/update-title',
+            TestFixtures.require(api.postJson('workflow-package/update-title',
                 [workflowPackageId: packageId, title: "${fixtures.prefix} audit ${n}"]), 'update title')
         }
         def entries = listForPackage([:]).result.entries

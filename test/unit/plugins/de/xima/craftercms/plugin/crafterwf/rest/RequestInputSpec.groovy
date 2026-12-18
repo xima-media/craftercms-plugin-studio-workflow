@@ -36,6 +36,65 @@ class RequestInputSpec extends Specification {
         e.params == [name: 'title']
     }
 
+    def 'requireString reads the number #value as its text'() {
+        expect:
+        RequestInput.requireString([title: value], 'title') == expected
+
+        where:
+        value || expected
+        42    || '42'
+        1.5   || '1.5'
+    }
+
+    def 'requireString rejects #value with 400 INVALID_PARAMETER'() {
+        when:
+        RequestInput.requireString([title: value], 'title')
+
+        then:
+        def e = thrown(InvalidInputException)
+        e.status == 400
+        e.code == 'INVALID_PARAMETER'
+        e.params == [name: 'title']
+
+        where:
+        value << [[text: 'x'], ['x'], true, false]
+    }
+
+    def 'optionalString rejects #value with 400 INVALID_PARAMETER'() {
+        when:
+        RequestInput.optionalString([mode: value], 'mode', 'all')
+
+        then:
+        def e = thrown(InvalidInputException)
+        e.code == 'INVALID_PARAMETER'
+        e.params == [name: 'mode']
+
+        where:
+        value << [[:], [], true]
+    }
+
+    def 'requireField accepts a field holding #value'() {
+        when:
+        RequestInput.requireField([description: value], 'description')
+
+        then:
+        noExceptionThrown()
+
+        where:
+        value << [null, '', 'text']
+    }
+
+    def 'requireField rejects a body without the field with 400 MISSING_PARAMETER'() {
+        when:
+        RequestInput.requireField([:], 'description')
+
+        then:
+        def e = thrown(InvalidInputException)
+        e.status == 400
+        e.code == 'MISSING_PARAMETER'
+        e.params == [name: 'description']
+    }
+
     def 'optionalString returns the trimmed value or the default'() {
         expect:
         RequestInput.optionalString(params, 'mode', 'all') == expected
@@ -58,22 +117,6 @@ class RequestInputSpec extends Specification {
         ' /a , /b ,, /a '                    || ['/a', '/b']
         ['/a', '/b,/c', null, '']            || ['/a', '/b', '/c']
         ['/a', ' /b'] as String[]            || ['/a', '/b']
-    }
-
-    def 'requireOneOf returns the first parameter with a value'() {
-        expect:
-        RequestInput.requireOneOf([id: ' ', itemId: ' 42 '], ['id', 'itemId']) == '42'
-    }
-
-    def 'requireOneOf names all candidates when none has a value'() {
-        when:
-        RequestInput.requireOneOf([:], ['id', 'itemId'])
-
-        then:
-        def e = thrown(InvalidInputException)
-        e.message == 'id or itemId is required'
-        e.code == 'MISSING_PARAMETER'
-        e.params == [name: 'id']
     }
 
     def 'parseLong rejects a value that is no number with the field name'() {

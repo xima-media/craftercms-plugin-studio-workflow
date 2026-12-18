@@ -6991,16 +6991,7 @@ var ef = ({ card: e, cardDetails: t, onRemoveAttachment: n, onRemoveContentItem:
 			})
 		]
 	});
-};
-// src/api/pluginHttp.ts
-function tf(e) {
-	return ut(e);
-}
-function nf(e) {
-	return ut(e);
-}
-// src/stepActions.ts
-var rf = "none", af = "remove_package", of = "__none__", sf = W({
+}, tf = "none", nf = "remove_package", rf = "__none__", af = W({
 	none: {
 		id: "de.xima.craftercms.plugin.crafterwf.stepActions.none",
 		defaultMessage: "None"
@@ -7017,68 +7008,68 @@ var rf = "none", af = "remove_package", of = "__none__", sf = W({
 		id: "de.xima.craftercms.plugin.crafterwf.stepActions.removePackage",
 		defaultMessage: "Remove package"
 	}
-}), cf = [{
+}), of = [{
 	value: "publish_staging",
-	label: sf.publishStaging,
+	label: af.publishStaging,
 	requiresStaging: !0
 }, {
 	value: "publish_live",
-	label: sf.publishLive
-}], lf = [{
+	label: af.publishLive
+}], sf = [{
 	value: "remove_package",
-	label: sf.removePackage
-}], uf = [
+	label: af.removePackage
+}], cf = [
 	{
 		value: "none",
-		label: sf.none
+		label: af.none
 	},
-	...cf,
-	...lf
-], df = new Set([...cf, ...lf].map((e) => e.value));
-function ff(e) {
+	...of,
+	...sf
+], lf = new Set([...of, ...sf].map((e) => e.value));
+function uf(e) {
 	let t = typeof e == "string" ? e.trim() : "";
-	return df.has(t) ? t : "none";
+	return lf.has(t) ? t : "none";
 }
-function pf(e) {
-	return ff(e) !== "none";
+function df(e) {
+	return uf(e) !== "none";
 }
-function mf(e) {
-	let t = ff(e);
+function ff(e) {
+	let t = uf(e);
 	return t !== "none" && t !== "remove_package";
 }
-function hf(e) {
-	return ff(e) === af;
+function pf(e) {
+	return uf(e) === nf;
 }
-function gf(e, t) {
-	let n = ff(e);
+function mf(e, t) {
+	let n = uf(e);
 	if (n === "none") return null;
-	let r = uf.find((e) => e.value === n)?.label;
+	let r = cf.find((e) => e.value === n)?.label;
 	return r ? t(r) : n;
 }
-function _f(e, t) {
-	let n = gf(e, t);
+function hf(e, t) {
+	let n = mf(e, t);
 	return n ? [n] : [];
 }
-var vf = W({ contentRuleBlocked: {
+var gf = W({ contentRuleBlocked: {
 	id: "de.xima.craftercms.plugin.crafterwf.stepRules.contentRuleBlocked",
 	defaultMessage: "Content associated with package not allowed in Step"
 } }).contentRuleBlocked;
-function yf() {
+function _f() {
 	return {
 		mode: "all",
 		pathPatterns: [],
 		contentTypes: []
 	};
 }
-function bf(e) {
+function vf(e) {
 	let t = e.trim();
 	return t.startsWith("/") ? t : `/${t}`;
 }
-function xf(e, t) {
-	let n = bf(e), r = t.trim();
+function yf(e, t) {
+	let n = vf(e), r = t.trim();
 	if (!r) return !1;
 	if (r === "*" || r === "**" || r === "/*") return !0;
-	let i = bf(r);
+	let i = vf(r);
 	if (i.endsWith("/**")) {
 		let e = i.slice(0, -3);
 		return n === e || n.startsWith(`${e}/`);
@@ -7093,42 +7084,42 @@ function xf(e, t) {
 	}
 	return n === i || n.startsWith(`${i}/`);
 }
-function Sf(e, t) {
-	return t.some((t) => xf(e, t));
+function bf(e, t) {
+	return t.some((t) => yf(e, t));
 }
-function Cf(e, t) {
+function xf(e, t) {
 	return e === t || e.endsWith(t);
 }
-function wf(e) {
+function Sf(e) {
 	return (e?.length ?? 0) > 0;
 }
-function Tf(e, t) {
-	if (!wf(e)) return !1;
+function Cf(e, t) {
+	if (!Sf(e)) return !1;
 	let n = new Set(t.map((e) => e.toLowerCase()));
 	return e.some((e) => n.has(e.toLowerCase()));
 }
-function Ef(e, t, n) {
+function wf(e, t, n) {
 	if ((e?.mode ?? "all") === "all") return { allowed: !0 };
 	let r = e?.pathPatterns ?? [], i = e?.contentTypes ?? [];
 	if (!r.length && !i.length || !t.length) return { allowed: !0 };
 	for (let e = 0; e < t.length; e += 1) {
-		let a = t[e], o = n[e] || "", s = r.length ? Sf(a, r) : !1, c = i.length && o ? i.some((e) => Cf(o, e)) : !1;
+		let a = t[e], o = n[e] || "", s = r.length ? bf(a, r) : !1, c = i.length && o ? i.some((e) => xf(o, e)) : !1;
 		if (!s && !c) return {
 			allowed: !1,
-			message: vf
+			message: gf
 		};
 	}
 	return { allowed: !0 };
 }
-function Df(e, t, n) {
-	return Ef(e, t, n);
+function Tf(e, t, n) {
+	return wf(e, t, n);
 }
-function Of(e) {
-	let t = e ?? yf();
+function Ef(e) {
+	let t = e ?? _f();
 	return t.mode === "any" && (t.pathPatterns.length > 0 || t.contentTypes.length > 0);
 }
 // src/api/pluginErrorMessages.ts
-var kf = W({
+var Df = W({
 	MISSING_PARAMETER: {
 		id: "de.xima.craftercms.plugin.crafterwf.apiError.MISSING_PARAMETER",
 		defaultMessage: "The request is missing the value {name}."
@@ -7140,6 +7131,10 @@ var kf = W({
 	PACKAGE_NOT_FOUND: {
 		id: "de.xima.craftercms.plugin.crafterwf.apiError.PACKAGE_NOT_FOUND",
 		defaultMessage: "The package no longer exists."
+	},
+	ATTACHMENT_NOT_FOUND: {
+		id: "de.xima.craftercms.plugin.crafterwf.apiError.ATTACHMENT_NOT_FOUND",
+		defaultMessage: "The attachment no longer exists in this package."
 	},
 	COMMENT_NOT_FOUND: {
 		id: "de.xima.craftercms.plugin.crafterwf.apiError.COMMENT_NOT_FOUND",
@@ -7193,28 +7188,29 @@ var kf = W({
 		id: "de.xima.craftercms.plugin.crafterwf.apiError.unknown",
 		defaultMessage: "The request failed. Reference: {requestId}"
 	}
-}), Af = {
-	MISSING_PARAMETER: kf.MISSING_PARAMETER,
-	INVALID_PARAMETER: kf.INVALID_PARAMETER,
-	PACKAGE_NOT_FOUND: kf.PACKAGE_NOT_FOUND,
-	COMMENT_NOT_FOUND: kf.COMMENT_NOT_FOUND,
-	NOTIFICATION_NOT_FOUND: kf.NOTIFICATION_NOT_FOUND,
-	WORKFLOW_NOT_FOUND: kf.WORKFLOW_NOT_FOUND,
-	WORKFLOW_HAS_PACKAGES: kf.WORKFLOW_HAS_PACKAGES,
-	STEP_NOT_FOUND: kf.STEP_NOT_FOUND,
-	ADD_PACKAGE_NOT_ALLOWED: kf.ADD_PACKAGE_NOT_ALLOWED,
-	NOT_RESPONSIBLE_FOR_STEP: kf.NOT_RESPONSIBLE_FOR_STEP,
-	NO_WORKFLOW: kf.NO_WORKFLOW,
-	SCHEMA_NOT_READY: kf.SCHEMA_NOT_READY,
-	SCHEMA_PRIVILEGES_MISSING: kf.SCHEMA_PRIVILEGES_MISSING,
-	SCHEMA_MIGRATION_LOCKED: kf.SCHEMA_MIGRATION_LOCKED
-}, jf = kf.NOT_RESPONSIBLE_FOR_STEP;
-function Mf(e, t) {
-	let n = Af[e.code];
-	return n ? t(n, e.params) : e.requestId ? t(kf.unknown, { requestId: e.requestId }) : t(kf[Dd]);
+}), Of = {
+	MISSING_PARAMETER: Df.MISSING_PARAMETER,
+	INVALID_PARAMETER: Df.INVALID_PARAMETER,
+	PACKAGE_NOT_FOUND: Df.PACKAGE_NOT_FOUND,
+	ATTACHMENT_NOT_FOUND: Df.ATTACHMENT_NOT_FOUND,
+	COMMENT_NOT_FOUND: Df.COMMENT_NOT_FOUND,
+	NOTIFICATION_NOT_FOUND: Df.NOTIFICATION_NOT_FOUND,
+	WORKFLOW_NOT_FOUND: Df.WORKFLOW_NOT_FOUND,
+	WORKFLOW_HAS_PACKAGES: Df.WORKFLOW_HAS_PACKAGES,
+	STEP_NOT_FOUND: Df.STEP_NOT_FOUND,
+	ADD_PACKAGE_NOT_ALLOWED: Df.ADD_PACKAGE_NOT_ALLOWED,
+	NOT_RESPONSIBLE_FOR_STEP: Df.NOT_RESPONSIBLE_FOR_STEP,
+	NO_WORKFLOW: Df.NO_WORKFLOW,
+	SCHEMA_NOT_READY: Df.SCHEMA_NOT_READY,
+	SCHEMA_PRIVILEGES_MISSING: Df.SCHEMA_PRIVILEGES_MISSING,
+	SCHEMA_MIGRATION_LOCKED: Df.SCHEMA_MIGRATION_LOCKED
+}, kf = Df.NOT_RESPONSIBLE_FOR_STEP;
+function Af(e, t) {
+	let n = Of[e.code];
+	return n ? t(n, e.params) : e.requestId ? t(Df.unknown, { requestId: e.requestId }) : t(Df[Dd]);
 }
 // src/api/workflowApi.ts
-var Nf = W({
+var jf = W({
 	transitionBlocked: {
 		id: "de.xima.craftercms.plugin.crafterwf.workflowApi.transitionBlocked",
 		defaultMessage: "Packages cannot be moved directly to that step"
@@ -7224,47 +7220,47 @@ var Nf = W({
 		defaultMessage: "The step action failed. The package was moved back to the previous step."
 	}
 });
-function Pf(e) {
+function Mf(e) {
 	return e ? {
 		mode: e.mode === "any" ? "any" : "all",
 		pathPatterns: e.pathPatterns ?? [],
 		contentTypes: e.contentTypes ?? []
-	} : yf();
+	} : _f();
 }
-var Ff = Nf.transitionBlocked;
-function If(e, t, n) {
+var Nf = jf.transitionBlocked;
+function Pf(e, t, n) {
 	let r = e.transitionStepIds ?? [];
 	return r.length ? r.includes(t) ? { allowed: !0 } : {
 		allowed: !1,
-		message: n(Ff)
+		message: n(Nf)
 	} : { allowed: !0 };
 }
-function Lf(e, t, n, r, i) {
+function Ff(e, t, n, r, i) {
 	if (!e || e.id === t.id) return { allowed: !0 };
-	if (wf(e.responsibleRoles) && !Tf(e.responsibleRoles, r)) return {
+	if (Sf(e.responsibleRoles) && !Cf(e.responsibleRoles, r)) return {
 		allowed: !1,
-		message: i(jf)
+		message: i(kf)
 	};
-	let a = If(e, t.id, i);
+	let a = Pf(e, t.id, i);
 	if (!a.allowed) return a;
-	let o = Rf(t, n, i);
+	let o = If(t, n, i);
 	return o.blocked ? {
 		allowed: !1,
 		message: o.message
 	} : { allowed: !0 };
 }
-function Rf(e, t, n) {
+function If(e, t, n) {
 	if (e.moveBlocked) return {
 		blocked: !0,
 		message: e.moveBlockedMessage
 	};
-	let r = Df(Pf(e.contentRule), t.contentPaths ?? [], t.contentTypes ?? []);
+	let r = Tf(Mf(e.contentRule), t.contentPaths ?? [], t.contentTypes ?? []);
 	return {
 		blocked: !r.allowed,
 		message: r.message ? n(r.message) : void 0
 	};
 }
-function zf(e) {
+function Lf(e) {
 	return {
 		board: {
 			id: e.workflow.id,
@@ -7274,12 +7270,12 @@ function zf(e) {
 		currentUsername: e.currentUser?.username,
 		currentUserRoles: e.currentUser?.roles ?? [],
 		lists: e.workflowSteps.map((e) => {
-			let t = Pf(e.contentRule);
+			let t = Mf(e.contentRule);
 			return {
 				id: e.id,
 				name: e.name,
 				color: e.color,
-				actionType: ff(e.actionType),
+				actionType: uf(e.actionType),
 				allowAddPackage: e.allowAddPackage === !0,
 				responsibleRoles: e.responsibleRoles ?? [],
 				contentRule: t,
@@ -7303,10 +7299,10 @@ function zf(e) {
 		})
 	};
 }
-function Bf(e, t) {
+function Rf(e, t) {
 	return kd(e, "workflow/board", { workflowId: t });
 }
-function Vf(e, t, n, r, i) {
+function zf(e, t, n, r, i) {
 	return Ad(e, "workflow-package/create", {
 		workflowStepId: t,
 		title: n,
@@ -7314,53 +7310,69 @@ function Vf(e, t, n, r, i) {
 		coverColor: i
 	});
 }
-function Hf(e, t, n, r) {
+function Bf(e, t, n, r) {
 	return Ad(e, "workflow-package/move", {
 		workflowPackageId: t,
 		workflowStepId: n,
 		index: r
 	});
 }
-function Uf(e) {
+function Vf(e) {
 	if (!e) return !1;
 	if (e.stepActionStatus === "failed" || e.step_action_status === "failed" || (e.userMessage || e.user_message || "").trim().length > 0) return !0;
 	let t = e.stepActionFailed ?? e.step_action_failed;
 	return t === !0 || t === 1 || t === "true" || e.reverted === !0 && (e.stepActionMessage || e.step_action_message || e.message || "").trim().length > 0;
 }
-function Wf(e, t) {
-	return Uf(e) ? (e?.stepActionMessage || e?.step_action_message || e?.userMessage || e?.user_message || e?.moveBlockedReason || e?.message || "").trim() || t(Nf.stepActionFailed) : null;
+function Hf(e, t) {
+	return Vf(e) ? (e?.stepActionMessage || e?.step_action_message || e?.userMessage || e?.user_message || e?.moveBlockedReason || e?.message || "").trim() || t(jf.stepActionFailed) : null;
 }
-function Gf(e, t, n) {
-	return nf(`${Ed}/workflow-package/update-title.json?siteId=${encodeURIComponent(e)}&workflowPackageId=${encodeURIComponent(t)}&title=${encodeURIComponent(n)}`);
+function Uf(e, t, n) {
+	return Ad(e, "workflow-package/update-title", {
+		workflowPackageId: t,
+		title: n
+	});
 }
-function Kf(e, t, n) {
-	return nf(`${Ed}/workflow-package/update-description.json?siteId=${encodeURIComponent(e)}&workflowPackageId=${encodeURIComponent(t)}&description=${encodeURIComponent(n)}`);
+function Wf(e, t, n) {
+	return Ad(e, "workflow-package/update-description", {
+		workflowPackageId: t,
+		description: n
+	});
 }
-function qf(e, t) {
+function Gf(e, t) {
 	return kd(e, "workflow-package/get", { workflowPackageId: t });
 }
+function Kf(e, t, n) {
+	return kd(e, "workflow-package/details", {
+		workflowPackageId: t,
+		server: n
+	});
+}
+function qf(e, t, n, r, i) {
+	return Ad(e, "workflow-package/attach-content", {
+		workflowPackageId: t,
+		contentPath: n,
+		displayName: r,
+		server: i
+	});
+}
 function Jf(e, t, n) {
-	return tf(`${Ed}/workflow-package/details.json?siteId=${encodeURIComponent(e)}&workflowPackageId=${encodeURIComponent(t)}&server=${encodeURIComponent(n)}`);
+	return Ad(e, "workflow-package/remove-attachment", {
+		workflowPackageId: t,
+		attachmentId: n
+	});
 }
-function Yf(e, t, n, r, i) {
-	let a = r?.trim() && r !== "undefined" && r !== "null" ? r.trim() : n.split("/").filter(Boolean).pop() || n;
-	return nf(`${Ed}/workflow-package/attach-content.json?siteId=${encodeURIComponent(e)}&workflowPackageId=${encodeURIComponent(t)}&contentPath=${encodeURIComponent(n)}&displayName=${encodeURIComponent(a)}&server=${encodeURIComponent(i)}`);
-}
-function Xf(e, t, n) {
-	return nf(`${Ed}/workflow-package/remove-attachment.json?siteId=${encodeURIComponent(e)}&workflowPackageId=${encodeURIComponent(t)}&attachmentId=${encodeURIComponent(n)}`);
-}
-var Zf = {
+var Yf = {
 	WORKFLOW_PACKAGE: "workflow_package",
 	CONTENT: "content"
 };
-function Qf(e, t, n = !0, r = !1) {
+function Xf(e, t, n = !0, r = !1) {
 	return kd(e, "workflow-package/packages-by-content", {
 		contentPath: t,
 		includeResolved: n,
 		includeArchived: r
 	});
 }
-function $f(e, t, n, r = !0, i = !1) {
+function Zf(e, t, n, r = !0, i = !1) {
 	return kd(e, "comment/list", {
 		targetType: t,
 		targetId: n,
@@ -7368,10 +7380,10 @@ function $f(e, t, n, r = !0, i = !1) {
 		includeArchived: i
 	});
 }
-function ep(e, t, n = !0, r = !1) {
-	return $f(e, Zf.WORKFLOW_PACKAGE, t, n, r);
+function Qf(e, t, n = !0, r = !1) {
+	return Zf(e, Yf.WORKFLOW_PACKAGE, t, n, r);
 }
-function tp(e, t, n, r, i = []) {
+function $f(e, t, n, r, i = []) {
 	return Ad(e, "comment/create", {
 		targetType: t,
 		targetId: n,
@@ -7379,37 +7391,37 @@ function tp(e, t, n, r, i = []) {
 		mentionedUserIds: i
 	});
 }
-function np(e, t, n, r) {
-	return tp(e, Zf.WORKFLOW_PACKAGE, t, n, r);
+function ep(e, t, n, r) {
+	return $f(e, Yf.WORKFLOW_PACKAGE, t, n, r);
 }
-function rp(e, t, n, r) {
-	return tp(e, Zf.CONTENT, t, n, r);
+function tp(e, t, n, r) {
+	return $f(e, Yf.CONTENT, t, n, r);
 }
-function ip(e, t, n) {
+function np(e, t, n) {
 	return Ad(e, "comment/resolve", {
 		commentId: t,
 		resolved: n
 	});
 }
-function ap(e, t, n) {
+function rp(e, t, n) {
 	return Ad(e, "comment/archive", {
 		commentId: t,
 		archived: n
 	});
 }
 // src/utils/showStudioErrorSnack.ts
-var op = "SHOW_SYSTEM_NOTIFICATION";
-function sp(e) {
-	lp(e, "error", 8e3);
+var ip = "SHOW_SYSTEM_NOTIFICATION";
+function ap(e) {
+	sp(e, "error", 8e3);
 }
-function cp(e) {
-	lp(e, "success", 5e3);
+function op(e) {
+	sp(e, "success", 5e3);
 }
-function lp(e, t, n) {
+function sp(e, t, n) {
 	let r = e?.trim();
 	if (!r) return;
 	let i = window.craftercms, a = {
-		type: op,
+		type: ip,
 		payload: {
 			message: r,
 			options: {
@@ -7424,6 +7436,13 @@ function lp(e, t, n) {
 	}
 	let s = typeof i?.getStore == "function" ? i.getStore() : null;
 	s?.dispatch ? s.dispatch(a) : window.alert(r);
+}
+// src/api/pluginHttp.ts
+function cp(e) {
+	return ut(e);
+}
+function lp(e) {
+	return ut(e);
 }
 // src/api/adminApi.ts
 var up = {
@@ -7456,7 +7475,7 @@ function gp(e) {
 	return kd(e, "admin/site-roles/list");
 }
 function _p(e, t) {
-	return nf(`${Ed}/admin/workflow/create.json?siteId=${encodeURIComponent(e)}&name=${encodeURIComponent(t)}&withDefaultSteps=true`);
+	return lp(`${Ed}/admin/workflow/create.json?siteId=${encodeURIComponent(e)}&name=${encodeURIComponent(t)}&withDefaultSteps=true`);
 }
 function vp(e, t) {
 	return Ad(e, "admin/workflow/delete", { workflowId: t });
@@ -7561,10 +7580,10 @@ function Lp(e, t, n, r) {
 				}
 				let c = [...s].sort((e, t) => (e.position ?? 0) - (t.position ?? 0))[0], l = c?.id;
 				l ? Rp(t, n).then((o) => {
-					Vf(t, l, o, "", c.color || "blue").subscribe({
+					zf(t, l, o, "", c.color || "blue").subscribe({
 						next(s) {
 							let c = s.id;
-							c ? s.removed ? (Ap(e, r.name, { workflowId: r.id }), Np(), i()) : Yf(t, c, n, o, Fp()).subscribe({
+							c ? s.removed ? (Ap(e, r.name, { workflowId: r.id }), Np(), i()) : qf(t, c, n, o, Fp()).subscribe({
 								next() {
 									Ap(e, r.name, {
 										workflowId: r.id,
@@ -8190,10 +8209,6 @@ var hm = !1, gm = {
 		id: "de.xima.craftercms.plugin.crafterwf.boardCard.attachments",
 		defaultMessage: "attachments"
 	},
-	detailsLoadFailed: {
-		id: "de.xima.craftercms.plugin.crafterwf.boardCard.detailsLoadFailed",
-		defaultMessage: "The package details could not be loaded."
-	},
 	packageTitle: {
 		id: "de.xima.craftercms.plugin.crafterwf.boardCard.packageTitle",
 		defaultMessage: "Package title"
@@ -8212,9 +8227,9 @@ var hm = !1, gm = {
 	}
 }), vm = ({ card: e, detailsOpen: t = !1, onDetailsOpen: n, onDetailsClose: r, onPackageChanged: i, dialogOnly: a = !1 }) => {
 	let o = cu(), { formatMessage: c } = G(), [l, u] = f(gm), [p, h] = f(!1), [g, _] = f(e.name), [v, y] = f(e.desc), [b, x] = f(e.dueOn), [S, C] = f(!1), [w, j] = f(!1), [M, N] = f(!1), [te, I] = f(!1), [L, R] = f(0), re = d(!1), ie = d(void 0), ae = typeof window < "u" ? `${window.location.protocol}//${window.location.hostname}:${window.location.port}` : "", oe = (e) => {
-		sp(Mf(e, c));
+		ap(Af(e, c));
 	}, se = (t = p) => {
-		ep(o, e.id, !0, t).subscribe({
+		Qf(o, e.id, !0, t).subscribe({
 			next: (e) => {
 				u((t) => ({
 					...t,
@@ -8224,37 +8239,37 @@ var hm = !1, gm = {
 			error: oe
 		});
 	}, ce = () => {
-		Jf(o, e.id, ae).subscribe({
+		Kf(o, e.id, ae).subscribe({
 			next: (e) => {
-				let t = e.response.result, n = [], r = [], i = /* @__PURE__ */ new Set();
-				t.attachments?.forEach((e) => {
-					let t = wu(e.url || "") || (bu(e.url) ? e.url : null), a = Tu(e);
-					t && bu(t) ? (r.push({
+				let t = [], n = [], r = /* @__PURE__ */ new Set();
+				e.attachments?.forEach((e) => {
+					let i = wu(e.url || "") || (bu(e.url) ? e.url : null), a = Tu(e);
+					i && bu(i) ? (n.push({
 						id: e.id,
 						name: Eu(e, c),
 						url: a,
-						path: t
-					}), i.add(t)) : t && xu(t) && e.url?.includes("contentId") ? (n.push(t), i.add(t)) : t && xu(t) && (r.push({
+						path: i
+					}), r.add(i)) : i && xu(i) && e.url?.includes("contentId") ? (t.push(i), r.add(i)) : i && xu(i) && (n.push({
 						id: e.id,
 						name: Eu(e, c),
 						url: a,
-						path: t
-					}), i.add(t));
-				}), u((e) => ({
-					...e,
-					attachments: t.attachments,
-					attachedDocuments: r,
-					attachedContentItems: (i.size, [])
+						path: i
+					}), r.add(i));
+				}), u((t) => ({
+					...t,
+					attachments: e.attachments,
+					attachedDocuments: n,
+					attachedContentItems: (r.size, [])
 				}));
-				let a = Cu(Array.from(i));
-				a.length > 0 && He(o, a, { castAsDetailedItem: !0 }).subscribe({ next(e) {
-					let t = {};
+				let i = Cu(Array.from(r));
+				i.length > 0 && He(o, i, { castAsDetailedItem: !0 }).subscribe({ next(e) {
+					let r = {};
 					e.forEach((e) => {
-						e?.path && (t[e.path] = e);
+						e?.path && (r[e.path] = e);
 					});
-					let i = n.map((e) => t[e]).filter((e) => !!e), a = r.map((e) => ({
+					let i = t.map((e) => r[e]).filter((e) => !!e), a = n.map((e) => ({
 						...e,
-						sandboxItem: e.path ? t[e.path] : void 0
+						sandboxItem: e.path ? r[e.path] : void 0
 					}));
 					u((e) => ({
 						...e,
@@ -8263,9 +8278,7 @@ var hm = !1, gm = {
 					}));
 				} });
 			},
-			error(e) {
-				console.error(e), sp(c(_m.detailsLoadFailed));
-			}
+			error: oe
 		}), se();
 	}, le = () => {
 		ie.current && window.clearTimeout(ie.current), ie.current = window.setTimeout(() => {
@@ -8294,12 +8307,12 @@ var hm = !1, gm = {
 	]);
 	let me = (t) => {
 		let n = g.trim();
-		n ? n === e.name || w ? t?.() : (j(!0), Gf(o, e.id, n).subscribe({
+		n ? n === e.name || w ? t?.() : (j(!0), Uf(o, e.id, n).subscribe({
 			next: () => {
 				j(!1), _(n), le(), Np(), ue(), t?.();
 			},
 			error(n) {
-				console.error(n), j(!1), _(e.name), t?.();
+				oe(n), j(!1), _(e.name), t?.();
 			}
 		})) : (_(e.name), t?.());
 	}, he = () => {
@@ -8498,12 +8511,12 @@ var hm = !1, gm = {
 					description: v,
 					onSaveDescription: (t) => {
 						let n = t.trim();
-						n === (v.trim() || "") || M || (N(!0), Kf(o, e.id, n).subscribe({
+						n === (v.trim() || "") || M || (N(!0), Wf(o, e.id, n).subscribe({
 							next: () => {
 								N(!1), y(n), le(), Np(), ue();
 							},
 							error(t) {
-								console.error(t), N(!1), y(e.desc);
+								oe(t), N(!1), y(e.desc);
 							}
 						}));
 					},
@@ -8514,24 +8527,20 @@ var hm = !1, gm = {
 					auditRefreshKey: L,
 					onRemoveAttachment: (t) => {
 						let n = l.attachments?.find((e) => e.id === t);
-						n && Xf(o, e.id, n.id).subscribe({
+						n && Jf(o, e.id, n.id).subscribe({
 							next: () => de(),
-							error(e) {
-								console.error(e);
-							}
+							error: oe
 						});
 					},
 					onRemoveContentItem: (t) => {
 						let n = l.attachments?.find((e) => wu(e.url || "") === t);
-						n && Xf(o, e.id, n.id).subscribe({
+						n && Jf(o, e.id, n.id).subscribe({
 							next: () => de(),
-							error(e) {
-								console.error(e);
-							}
+							error: oe
 						});
 					},
 					onAddComment: (t, n) => {
-						np(o, e.id, t, n).subscribe({
+						ep(o, e.id, t, n).subscribe({
 							next: () => {
 								se(), le(), am();
 							},
@@ -8539,7 +8548,7 @@ var hm = !1, gm = {
 						});
 					},
 					onResolveComment: (e, t) => {
-						ip(o, e, t).subscribe({
+						np(o, e, t).subscribe({
 							next: () => {
 								se(), le(), am();
 							},
@@ -8547,7 +8556,7 @@ var hm = !1, gm = {
 						});
 					},
 					onArchiveComment: (e, t) => {
-						ap(o, e, t).subscribe({
+						rp(o, e, t).subscribe({
 							next: () => {
 								se(), le(), am();
 							},
@@ -8556,7 +8565,7 @@ var hm = !1, gm = {
 					},
 					showArchivedComments: p,
 					onShowArchivedCommentsChange: (t) => {
-						h(t), ep(o, e.id, !0, t).subscribe({
+						h(t), Qf(o, e.id, !0, t).subscribe({
 							next: (e) => {
 								u((t) => ({
 									...t,
@@ -8599,7 +8608,7 @@ function xm(e, t) {
 	return !t || !e.createdByUsername ? !1 : e.createdByUsername === t;
 }
 function Sm(e, t) {
-	return Tf(e.responsibleRoles, t);
+	return Cf(e.responsibleRoles, t);
 }
 function Cm(e, t, n, r, i) {
 	return !bm(n) || n.mine && xm(e, r) ? !0 : n.myResponsibility && Sm(t, i);
@@ -8809,17 +8818,17 @@ var Fm = ({ boardId: t, workflowId: n, openPackageId: r }) => {
 		if (r === n && e.source.index === e.destination.index) return;
 		let c = Mm(a?.cards.map((e) => e.id) ?? [], ve?.find((e) => e.id === n)?.cards.map((e) => e.id) ?? [], e.destination.index, t), l = i?.cards.findIndex((e) => e.id === t) ?? -1;
 		if (r !== n && i && a && s) {
-			let e = Lf(i, a, {
+			let e = Ff(i, a, {
 				contentPaths: s.contentPaths,
 				contentTypes: s.contentTypes
 			}, B.currentUserRoles, o);
 			if (!e.allowed) {
-				Me(e.message || o(Ff));
+				Me(e.message || o(Nf));
 				return;
 			}
 		}
-		if (r !== n && a && s && pf(a.actionType)) {
-			let e = gf(a.actionType, o);
+		if (r !== n && a && s && df(a.actionType)) {
+			let e = mf(a.actionType, o);
 			if (e && B.lists) {
 				let i = Pm(B.lists, t, r, n, c);
 				i && xe(i), R({
@@ -8831,7 +8840,7 @@ var Fm = ({ boardId: t, workflowId: n, openPackageId: r }) => {
 					cardName: s.name,
 					stepName: a.name,
 					actionLabel: e,
-					isRemoveAction: hf(a.actionType)
+					isRemoveAction: pf(a.actionType)
 				});
 				return;
 			}
@@ -8859,19 +8868,19 @@ var Fm = ({ boardId: t, workflowId: n, openPackageId: r }) => {
 	}, je = () => {
 		S(!1);
 	}, Me = a((e) => {
-		sp(e);
+		ap(e);
 	}, []), Ne = (e) => {
-		let t = Wf(e, o);
+		let t = Hf(e, o);
 		t && Me(t);
 	}, Pe = (e, t, n, r) => {
-		i ? (b(!0), Vf(i, e, t, n, r).subscribe({
+		i ? (b(!0), zf(i, e, t, n, r).subscribe({
 			next: (e) => {
 				b(!1), d(void 0), S(!1), w(""), O(""), Ne(e), Np(), W();
 			},
 			error(e) {
 				b(!1), d({
 					code: e.code,
-					message: Mf(e, o)
+					message: Af(e, o)
 				});
 			}
 		})) : d({
@@ -8883,13 +8892,13 @@ var Fm = ({ boardId: t, workflowId: n, openPackageId: r }) => {
 			let i = Pm(B.lists, e, t, n, r);
 			i && xe(i);
 		}
-		ae(!0), pe.current = !0, Hf(i, e, n, r).subscribe({
+		ae(!0), pe.current = !0, Bf(i, e, n, r).subscribe({
 			next: (e) => {
 				ae(!1), pe.current = !1, Ne(e), W();
 			},
 			error(e) {
 				ae(!1), pe.current = !1;
-				let t = Mf(e, o);
+				let t = Af(e, o);
 				Me(t), d({
 					code: e.code,
 					message: t
@@ -8897,9 +8906,9 @@ var Fm = ({ boardId: t, workflowId: n, openPackageId: r }) => {
 			}
 		});
 	}, W = (e) => {
-		i ? Bf(i, c).subscribe({
+		i ? Rf(i, c).subscribe({
 			next: (t) => {
-				let n = zf(t), r = n.lists, i = re.current;
+				let n = Lf(t), r = n.lists, i = re.current;
 				if (i) {
 					let e = Pm(r, i.cardId, i.sourceListId, i.targetListId, i.targetIndex);
 					e && (r = e);
@@ -8914,7 +8923,7 @@ var Fm = ({ boardId: t, workflowId: n, openPackageId: r }) => {
 			error(t) {
 				console.error(t), v(!1), d({
 					code: t.code,
-					message: Mf(t, o)
+					message: Af(t, o)
 				}), e?.onSettled?.();
 			}
 		}) : e?.onSettled?.();
@@ -9056,10 +9065,10 @@ var Fm = ({ boardId: t, workflowId: n, openPackageId: r }) => {
 								}
 							},
 							children: ve && ve.map((e) => {
-								let t = ce ? B.lists?.flatMap((e) => e.cards).find((e) => e.id === ce) : void 0, n = ue ? B.lists?.find((e) => e.id === ue) : void 0, r = t ? Lf(n, e, {
+								let t = ce ? B.lists?.flatMap((e) => e.cards).find((e) => e.id === ce) : void 0, n = ue ? B.lists?.find((e) => e.id === ue) : void 0, r = t ? Ff(n, e, {
 									contentPaths: t.contentPaths,
 									contentTypes: t.contentTypes
-								}, B.currentUserRoles, o) : { allowed: !0 }, i = !r.allowed, a = r.message || o(Ff);
+								}, B.currentUserRoles, o) : { allowed: !0 }, i = !r.allowed, a = r.message || o(Nf);
 								return /* @__PURE__ */ q(de, {
 									elevation: 0,
 									sx: (t) => ({
@@ -9120,7 +9129,7 @@ var Fm = ({ boardId: t, workflowId: n, openPackageId: r }) => {
 														})
 													})
 												}),
-												pf(e.actionType) && /* @__PURE__ */ K(Oe, {
+												df(e.actionType) && /* @__PURE__ */ K(Oe, {
 													arrow: !0,
 													placement: "top",
 													enterDelay: 200,
@@ -9136,7 +9145,7 @@ var Fm = ({ boardId: t, workflowId: n, openPackageId: r }) => {
 																display: "block"
 															},
 															children: o(Nm.automaticActions)
-														}), _f(e.actionType, o).map((e) => /* @__PURE__ */ q(U, {
+														}), hf(e.actionType, o).map((e) => /* @__PURE__ */ q(U, {
 															component: "span",
 															variant: "caption",
 															sx: { display: "block" },
@@ -9434,16 +9443,16 @@ function qm(e) {
 }
 var Jm = () => {
 	let e = cu(), t = Hm(), { formatMessage: n } = G(), [r, i] = f([]), [o, c] = f([]), [l, u] = f(!1), [d, p] = f(null), [m, h] = f(!1), [g, _] = f(!1), x = (e) => {
-		sp(Mf(e, n));
+		ap(Af(e, n));
 	}, S = a(() => {
-		!e || !t ? (i([]), c([])) : (u(!0), p(null), Qf(e, t, !0, g).subscribe({
+		!e || !t ? (i([]), c([])) : (u(!0), p(null), Xf(e, t, !0, g).subscribe({
 			next(n) {
 				i(n.contentComments ?? []);
 				let r = n.packages ?? [];
 				c(r), r.length === 1 && h(r[0].workflowPackageId), u(!1), sm(e, t), am();
 			},
 			error(e) {
-				p(Mf(e, n)), i([]), c([]), u(!1);
+				p(Af(e, n)), i([]), c([]), u(!1);
 			}
 		}));
 	}, [
@@ -9456,14 +9465,14 @@ var Jm = () => {
 		S();
 	}, [S]);
 	let C = () => {
-		e && t && $f(e, Zf.CONTENT, t, !0, g).subscribe({
+		e && t && Zf(e, Yf.CONTENT, t, !0, g).subscribe({
 			next(e) {
 				i(e.comments ?? []);
 			},
 			error: x
 		});
 	}, w = (t) => {
-		ep(e, t, !0, g).subscribe({
+		Qf(e, t, !0, g).subscribe({
 			next(e) {
 				let n = e.comments ?? [];
 				c((e) => e.map((e) => e.workflowPackageId === t ? {
@@ -9474,28 +9483,28 @@ var Jm = () => {
 			error: x
 		});
 	}, T = (n, r) => {
-		t && rp(e, t, n, r).subscribe({
+		t && tp(e, t, n, r).subscribe({
 			next() {
 				C(), am();
 			},
 			error: x
 		});
 	}, D = (t, n, r) => {
-		np(e, t, n, r).subscribe({
+		ep(e, t, n, r).subscribe({
 			next() {
 				w(t), am();
 			},
 			error: x
 		});
 	}, O = (t, n) => {
-		ip(e, t, n).subscribe({
+		np(e, t, n).subscribe({
 			next() {
 				C(), o.forEach((e) => w(e.workflowPackageId)), am();
 			},
 			error: x
 		});
 	}, k = (t, n) => {
-		ap(e, t, n).subscribe({
+		rp(e, t, n).subscribe({
 			next() {
 				C(), o.forEach((e) => w(e.workflowPackageId)), am();
 			},
@@ -9710,7 +9719,7 @@ function th(e) {
 		return () => e.unsubscribe();
 	}, []);
 	let y = a(() => {
-		!n || !r ? (l(0), d(0)) : Qf(n, r, !0, !1).subscribe({
+		!n || !r ? (l(0), d(0)) : Xf(n, r, !0, !1).subscribe({
 			next(e) {
 				let t = dm(fm(e.contentComments ?? [], e.packages ?? []), p, h, n, r);
 				l(t.unreadCount), d(t.mentionCount);
@@ -9808,8 +9817,8 @@ var dh = W({
 		defaultMessage: "Open"
 	}
 }), fh = {
-	CONTENT: Zf.CONTENT,
-	WORKFLOW_PACKAGE: Zf.WORKFLOW_PACKAGE
+	CONTENT: Yf.CONTENT,
+	WORKFLOW_PACKAGE: Yf.WORKFLOW_PACKAGE
 };
 function ph(e, t) {
 	switch (e) {
@@ -9830,13 +9839,13 @@ function gh(e, t, n, r, i, a) {
 		case fh.CONTENT:
 			a ? a(s, n.targetTitle || s) : i(s, n.targetTitle || s);
 			break;
-		case fh.WORKFLOW_PACKAGE: c ? jp(e, c, s) : qf(t, s).subscribe({
+		case fh.WORKFLOW_PACKAGE: c ? jp(e, c, s) : Gf(t, s).subscribe({
 			next(t) {
 				let n = t?.workflowPackage?.workflowId;
 				n && jp(e, n, s);
 			},
 			error(e) {
-				sp(Mf(e, r));
+				ap(Af(e, r));
 			}
 		});
 	}
@@ -9899,14 +9908,14 @@ function vh(e, t) {
 }
 var yh = () => {
 	let e = cu(), t = Ne(), { previewPath: n, inspectPath: r } = Uu(), { formatMessage: i, locale: o } = G(), [c, l] = f([]), [u, d] = f(!1), [p, m] = f(null), [h, g] = f(!1), [_, v] = f(null), [y, b] = f(!1), [x, S] = f(!1), [C, w] = f(null), T = (e) => {
-		sp(Mf(e, i));
+		ap(Af(e, i));
 	}, O = a(() => {
 		e ? (b(!0), w(null), lh(e).subscribe({
 			next(e) {
 				v(e ?? null), b(!1);
 			},
 			error(e) {
-				v(null), b(!1), w(Mf(e, i));
+				v(null), b(!1), w(Af(e, i));
 			}
 		})) : v(null);
 	}, [i, e]), k = a(() => {
@@ -9923,12 +9932,12 @@ var yh = () => {
 						} : e)), rh();
 					},
 					error(e) {
-						sp(Mf(e, i));
+						ap(Af(e, i));
 					}
 				});
 			},
 			error(e) {
-				m(Mf(e, i)), l([]), d(!1);
+				m(Af(e, i)), l([]), d(!1);
 			}
 		})) : l([]);
 	}, [
@@ -9951,7 +9960,7 @@ var yh = () => {
 				v(e ?? _), S(!1);
 			},
 			error(e) {
-				S(!1), w(Mf(e, i));
+				S(!1), w(Af(e, i));
 			}
 		}));
 	}, j = (a) => {
@@ -10328,7 +10337,7 @@ function wh(e) {
 		let t = Ud(e.dueOn);
 		return !!(t && t.getTime() < Date.now());
 	}).length, [u]), k = a(() => {
-		!n || !r ? d([]) : (m(!0), Qf(n, r, !0, !1).subscribe({
+		!n || !r ? d([]) : (m(!0), Xf(n, r, !0, !1).subscribe({
 			next(e) {
 				d(e.packages ?? []), m(!1);
 			},
@@ -10361,7 +10370,7 @@ function wh(e) {
 			try {
 				await Lp(t, n, r, e);
 			} catch (e) {
-				console.error(e), sp(Od(e) ? Mf(e, i) : i(Ch.startWorkflowFailed));
+				console.error(e), ap(Od(e) ? Af(e, i) : i(Ch.startWorkflowFailed));
 			} finally {
 				g(!1);
 			}
@@ -10370,7 +10379,7 @@ function wh(e) {
 		if (r) try {
 			let e = x.length ? x : await A();
 			if (!e.length) {
-				sp(i(Ch.noWorkflowsConfigured));
+				ap(i(Ch.noWorkflowsConfigured));
 				return;
 			}
 			if (e.length === 1) {
@@ -10463,24 +10472,24 @@ function wh(e) {
 // src/api/recycleBinApi.ts
 var Th = "crafterwf-recycle-bin-updated";
 function Eh(e) {
-	return tf(`${Ed}/recycle-bin/can-access.json?siteId=${encodeURIComponent(e)}`);
+	return cp(`${Ed}/recycle-bin/can-access.json?siteId=${encodeURIComponent(e)}`);
 }
 function Dh(e, t = {}) {
 	let { state: n = "binned", page: r = 1, pageSize: i = 10, sortBy: a = "binnedOn", sortOrder: o = "desc", q: s = "" } = t, c = `${Ed}/recycle-bin/list.json?siteId=${encodeURIComponent(e)}&state=${encodeURIComponent(n)}&page=${r}&pageSize=${i}&sortBy=${encodeURIComponent(a)}&sortOrder=${encodeURIComponent(o)}`, l = s.trim();
-	return tf(l ? `${c}&q=${encodeURIComponent(l)}` : c);
+	return cp(l ? `${c}&q=${encodeURIComponent(l)}` : c);
 }
 function Oh(e, t) {
 	let n = t.map((e) => encodeURIComponent(e)).join(",");
-	return nf(`${Ed}/recycle-bin/bin.json?siteId=${encodeURIComponent(e)}&paths=${n}`);
+	return lp(`${Ed}/recycle-bin/bin.json?siteId=${encodeURIComponent(e)}&paths=${n}`);
 }
 function kh(e, t) {
-	return tf(`${Ed}/recycle-bin/check-restore.json?siteId=${encodeURIComponent(e)}&id=${encodeURIComponent(t)}`);
+	return cp(`${Ed}/recycle-bin/check-restore.json?siteId=${encodeURIComponent(e)}&id=${encodeURIComponent(t)}`);
 }
 function Ah(e, t, n = !1) {
-	return nf(`${Ed}/recycle-bin/restore.json?siteId=${encodeURIComponent(e)}&id=${encodeURIComponent(t)}&confirmCollision=${n ? "true" : "false"}`);
+	return lp(`${Ed}/recycle-bin/restore.json?siteId=${encodeURIComponent(e)}&id=${encodeURIComponent(t)}&confirmCollision=${n ? "true" : "false"}`);
 }
 function jh(e, t) {
-	return nf(`${Ed}/recycle-bin/purge.json?siteId=${encodeURIComponent(e)}&id=${encodeURIComponent(t)}`);
+	return lp(`${Ed}/recycle-bin/purge.json?siteId=${encodeURIComponent(e)}&id=${encodeURIComponent(t)}`);
 }
 function Mh() {
 	typeof window < "u" && window.dispatchEvent(new CustomEvent(Th));
@@ -10822,7 +10831,7 @@ var Gh = () => {
 					});
 				}), Mh();
 			} catch (e) {
-				console.error(e), sp(r(Q.restoreFailed));
+				console.error(e), ap(r(Q.restoreFailed));
 			} finally {
 				A(null), R(null), oe(null);
 			}
@@ -10842,7 +10851,7 @@ var Gh = () => {
 					});
 				}), Mh();
 			} catch (e) {
-				console.error(e), sp(r(Q.purgeFailed));
+				console.error(e), ap(r(Q.purgeFailed));
 			} finally {
 				A(null), R(null), ce(null);
 			}
@@ -10857,7 +10866,7 @@ var Gh = () => {
 				}) : fe(e, !1);
 			},
 			error(e) {
-				console.error(e), sp(r(Q.checkRestoreFailed));
+				console.error(e), ap(r(Q.checkRestoreFailed));
 			}
 		});
 	}, me = (e) => {
@@ -11598,7 +11607,7 @@ function $h(e) {
 					Oh(n, e).subscribe({
 						next(e) {
 							let n = e.response?.result, r = n?.errors;
-							r?.length && sp(r.map((e) => e.message).join(" ")), t(n?.items ?? []);
+							r?.length && ap(r.map((e) => e.message).join(" ")), t(n?.items ?? []);
 						},
 						error(e) {
 							r(e);
@@ -11607,13 +11616,13 @@ function $h(e) {
 				});
 				E(t), Mh();
 			} catch (t) {
-				console.error(t), sp(i(Qh.binFailed, { count: e.length }));
+				console.error(t), ap(i(Qh.binFailed, { count: e.length }));
 			} finally {
 				x(!1), _(!1), y(!1), C(null);
 			}
 		}
 	}, k = () => {
-		h(null), r ? _(!0) : sp(i(Qh.noPreviewPage));
+		h(null), r ? _(!0) : ap(i(Qh.noPreviewPage));
 	}, A = () => {
 		h(null), y(!0);
 	}, j = () => {
@@ -11881,7 +11890,7 @@ var sg = () => {
 			},
 			error(e) {
 				if (_.current = !1, o(!1), Od(e) && e.code === "SCHEMA_NOT_READY") {
-					g.current = null, h(a), p(Mf(e, t));
+					g.current = null, h(a), p(Af(e, t));
 					return;
 				}
 				r(!1), console.error("[crafterwf] Workflow bypass check failed", e);
@@ -11992,7 +12001,7 @@ var dg = W({
 			error(e) {
 				console.error(e), o("error"), p({
 					code: e.code,
-					message: Mf(e, i)
+					message: Af(e, i)
 				});
 			}
 		});
@@ -12098,7 +12107,7 @@ var dg = W({
 			error(e) {
 				console.error(e), i(!1), c(null), u({
 					code: e.code,
-					message: Mf(e, n)
+					message: Af(e, n)
 				});
 			}
 		}));
@@ -12706,7 +12715,7 @@ var kg = ({ steps: e, createListeners: t, editListeners: r, onCreateListenersCha
 			error(e) {
 				x({
 					code: e.code,
-					message: Mf(e, a)
+					message: Af(e, a)
 				});
 			}
 		});
@@ -20546,7 +20555,7 @@ var r7 = W({
 		defaultMessage: "Content rules"
 	}
 }), i7 = i(({ data: e, selected: t }) => {
-	let n = Ae(), { formatMessage: r } = G(), i = e, a = nm(i.color), o = t || i.selected ? n.palette.primary.main : n.palette.divider, s = pf(i.actionType) ? gf(i.actionType, r) : null, c = {
+	let n = Ae(), { formatMessage: r } = G(), i = e, a = nm(i.color), o = t || i.selected ? n.palette.primary.main : n.palette.divider, s = df(i.actionType) ? mf(i.actionType, r) : null, c = {
 		width: 20,
 		height: 20,
 		border: `3px solid ${n.palette.background.paper}`,
@@ -21034,7 +21043,7 @@ function L7(e, t) {
 	};
 }
 function R7(e, t) {
-	if (!mf(e.actionType)) return null;
+	if (!ff(e.actionType)) return null;
 	let n = e.actionSuccessStepClientKey || e.actionSuccessStepId;
 	return !n || n === "__none__" ? null : t.find((e) => e.clientKey === n || e.id === n) ?? null;
 }
@@ -21045,8 +21054,8 @@ function z7(e, t, n) {
 		allowAddPackage: !!e.allowAddPackage,
 		selected: t === e.clientKey,
 		actionType: e.actionType,
-		hasResponsibleRoles: wf(e.responsibleRoles),
-		hasContentRules: Of(e.contentRule)
+		hasResponsibleRoles: Sf(e.responsibleRoles),
+		hasContentRules: Ef(e.contentRule)
 	};
 }
 function B7(e, t, n, r) {
@@ -21119,8 +21128,8 @@ function U7(e, t, n, r, i, a, o, s) {
 				zIndex: d ? 8 : 10
 			});
 		});
-		let d = R7(u, e), f = gf(u.actionType, s);
-		d && f && !hf(u.actionType) && c.push({
+		let d = R7(u, e), f = mf(u.actionType, s);
+		d && f && !pf(u.actionType) && c.push({
 			id: `action-${u.clientKey}-${d.clientKey}`,
 			source: u.clientKey,
 			target: d.clientKey,
@@ -21297,8 +21306,8 @@ function J7({ steps: t, flowLayout: n, flowEdgeLayout: r, initialFlowViewport: i
 		e.color,
 		e.actionType ?? "",
 		e.allowAddPackage,
-		wf(e.responsibleRoles),
-		Of(e.contentRule)
+		Sf(e.responsibleRoles),
+		Ef(e.contentRule)
 	].join(":")).join("|"), [t]), [j, M] = e.useState(() => B7(t, n, o, _)), N = l(() => U7(t, r, v, y, b, w, x, _), [
 		t,
 		r,
@@ -21639,7 +21648,7 @@ function e9(e) {
 		clientKey: e.id || `existing-${t}`,
 		color: rm(e.color),
 		allowAddPackage: e.allowAddPackage === !0,
-		actionType: ff(e.actionType)
+		actionType: uf(e.actionType)
 	}));
 	return t.forEach((e) => {
 		if (e.actionSuccessStepId) {
@@ -21709,7 +21718,7 @@ var t9 = ({ open: e, detail: t, onClose: n, onSaved: r }) => {
 			name: a(Z7.newStepName),
 			color: Qp[0].id,
 			allowAddPackage: !1,
-			actionType: rf
+			actionType: tf
 		}]), ve(e);
 	}, Ce = (e) => {
 		if (u.length <= 1) {
@@ -21775,7 +21784,7 @@ var t9 = ({ open: e, detail: t, onClose: n, onSaved: r }) => {
 				name: e.name.trim(),
 				color: rm(e.color),
 				allowAddPackage: !!e.allowAddPackage,
-				actionType: !e.actionType || e.actionType === "none" ? rf : e.actionType,
+				actionType: !e.actionType || e.actionType === "none" ? tf : e.actionType,
 				actionSuccessStepId: e.actionSuccessStepId,
 				actionSuccessStepClientKey: e.actionSuccessStepClientKey,
 				transitionStepClientKeys: e.transitionStepClientKeys ?? [],
@@ -21790,7 +21799,7 @@ var t9 = ({ open: e, detail: t, onClose: n, onSaved: r }) => {
 			error(e) {
 				console.error(e), F(!1), ne({
 					code: e.code,
-					message: Mf(e, a)
+					message: Af(e, a)
 				});
 			}
 		})) : ie(a(Z7.noActiveSite)) : ie(a(Z7.workflowNameRequired));
@@ -22001,7 +22010,7 @@ var t9 = ({ open: e, detail: t, onClose: n, onSaved: r }) => {
 												onChange: (e) => Te(_e, e.target.value),
 												children: [
 													/* @__PURE__ */ K(R, {
-														value: rf,
+														value: tf,
 														control: /* @__PURE__ */ K(B, { size: "small" }),
 														label: a(Z7.noAction)
 													}),
@@ -22024,7 +22033,7 @@ var t9 = ({ open: e, detail: t, onClose: n, onSaved: r }) => {
 																pl: .5,
 																pt: .25
 															},
-															children: cf.map((e) => /* @__PURE__ */ K(R, {
+															children: of.map((e) => /* @__PURE__ */ K(R, {
 																value: e.value,
 																control: /* @__PURE__ */ K(B, { size: "small" }),
 																label: a(e.label),
@@ -22052,7 +22061,7 @@ var t9 = ({ open: e, detail: t, onClose: n, onSaved: r }) => {
 																pl: .5,
 																pt: .25
 															},
-															children: lf.map((e) => /* @__PURE__ */ K(R, {
+															children: sf.map((e) => /* @__PURE__ */ K(R, {
 																value: e.value,
 																control: /* @__PURE__ */ K(B, { size: "small" }),
 																label: a(e.label),
@@ -22062,7 +22071,7 @@ var t9 = ({ open: e, detail: t, onClose: n, onSaved: r }) => {
 													})
 												]
 											}),
-											hf(ke.actionType) ? /* @__PURE__ */ K(U, {
+											pf(ke.actionType) ? /* @__PURE__ */ K(U, {
 												variant: "body2",
 												color: "text.secondary",
 												sx: { maxWidth: 420 },
@@ -22089,7 +22098,7 @@ var t9 = ({ open: e, detail: t, onClose: n, onSaved: r }) => {
 														});
 													},
 													children: [/* @__PURE__ */ K(ue, {
-														value: of,
+														value: rf,
 														children: a(Z7.noSuccessStep)
 													}), u.filter((e) => e.clientKey !== ke.clientKey).map((e) => /* @__PURE__ */ K(ue, {
 														value: e.clientKey,
@@ -22136,7 +22145,7 @@ var t9 = ({ open: e, detail: t, onClose: n, onSaved: r }) => {
 				open: ce.open,
 				stepName: u[oe].name?.trim() || a(Z.step),
 				responsibleRoles: u[oe].responsibleRoles ?? [],
-				contentRule: u[oe].contentRule ?? yf(),
+				contentRule: u[oe].contentRule ?? _f(),
 				onClose: ce.onClose,
 				onClosed: () => se(null),
 				onSave: (e, t) => we(oe, {
@@ -22274,7 +22283,7 @@ var t9 = ({ open: e, detail: t, onClose: n, onSaved: r }) => {
 			error(e) {
 				console.error(e), h(!1), u({
 					code: e.code,
-					message: Mf(e, n)
+					message: Af(e, n)
 				});
 			}
 		});
@@ -22407,7 +22416,7 @@ var t9 = ({ open: e, detail: t, onClose: n, onSaved: r }) => {
 					b(null), e && vp(t, e.id).subscribe({
 						next: () => C(),
 						error(e) {
-							S(Mf(e, n)), C();
+							S(Af(e, n)), C();
 						}
 					});
 				},
@@ -22427,7 +22436,7 @@ var t9 = ({ open: e, detail: t, onClose: n, onSaved: r }) => {
 					p(!1), v(null);
 				},
 				onSaved: () => {
-					p(!1), v(null), C(), cp(n(n9.saved));
+					p(!1), v(null), C(), op(n(n9.saved));
 				}
 			})
 		]
@@ -22807,7 +22816,7 @@ function p9() {
 			error(e) {
 				console.error(e), l({
 					code: e.code,
-					message: Mf(e, t)
+					message: Af(e, t)
 				});
 			}
 		});
@@ -22898,6 +22907,7 @@ var h9 = {
 	"de.xima.craftercms.plugin.crafterwf.activeWorkflowsToolbarButton.title": "Seitenpakete",
 	"de.xima.craftercms.plugin.crafterwf.activeWorkflowsToolbarButton.tooltipWithPackages": "{title}: {count, plural, =0 {Workflow für diese Seite starten} one {# aktives Paket auf dieser Seite} other {# aktive Pakete auf dieser Seite}}",
 	"de.xima.craftercms.plugin.crafterwf.apiError.ADD_PACKAGE_NOT_ALLOWED": "In diesem Schritt können keine Pakete angelegt werden.",
+	"de.xima.craftercms.plugin.crafterwf.apiError.ATTACHMENT_NOT_FOUND": "Der Anhang existiert in diesem Paket nicht mehr.",
 	"de.xima.craftercms.plugin.crafterwf.apiError.COMMENT_NOT_FOUND": "Der Kommentar existiert nicht mehr.",
 	"de.xima.craftercms.plugin.crafterwf.apiError.INTERNAL_ERROR": "Bei der Anfrage ist ein unerwarteter Fehler aufgetreten.",
 	"de.xima.craftercms.plugin.crafterwf.apiError.INVALID_PARAMETER": "Der Wert {name} hat ein ungültiges Format.",
@@ -22966,7 +22976,6 @@ var h9 = {
 	"de.xima.craftercms.plugin.crafterwf.board.siteNotAvailable": "Projekt ist nicht verfügbar",
 	"de.xima.craftercms.plugin.crafterwf.boardCard.attachments": "Anhänge",
 	"de.xima.craftercms.plugin.crafterwf.boardCard.cancelTitleEdit": "Titelbearbeitung abbrechen",
-	"de.xima.craftercms.plugin.crafterwf.boardCard.detailsLoadFailed": "Die Paketdetails konnten nicht geladen werden.",
 	"de.xima.craftercms.plugin.crafterwf.boardCard.packageTitle": "Paketname",
 	"de.xima.craftercms.plugin.crafterwf.boardCard.renamePackage": "Paket umbenennen",
 	"de.xima.craftercms.plugin.crafterwf.boardCard.saveTitle": "Titel speichern",

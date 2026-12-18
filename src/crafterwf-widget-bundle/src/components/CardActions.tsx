@@ -135,8 +135,8 @@ const CardActions = ({
         notifyWorkflowsUpdated();
         onDetailsChanged?.();
       },
-      error(e) {
-        console.error(e);
+      error(e: PluginApiError) {
+        showStudioErrorSnack(formatPluginApiError(e, formatMessage));
       }
     });
   };

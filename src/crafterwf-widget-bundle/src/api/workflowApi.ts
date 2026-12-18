@@ -9,8 +9,7 @@
 import { defineMessages, IntlShape, MessageDescriptor } from 'react-intl';
 import type { Observable } from 'rxjs';
 
-import { pluginGet, pluginPost } from './pluginHttp';
-import { PLUGIN_SERVICE_BASE, pluginApiGet, pluginApiPost } from './pluginApi';
+import { pluginApiGet, pluginApiPost } from './pluginApi';
 import CardRecord from '../types/CardRecord';
 import { normalizeStepActionType, StepActionType } from '../stepActions';
 import {
@@ -382,28 +381,70 @@ export function getStepActionFailureMessage(
   return text || formatMessage(messages.stepActionFailed);
 }
 
-export function updatePackageTitle(siteId: string, workflowPackageId: string, title: string) {
-  const url =
-    `${PLUGIN_SERVICE_BASE}/workflow-package/update-title.json?siteId=${encodeURIComponent(siteId)}` +
-    `&workflowPackageId=${encodeURIComponent(workflowPackageId)}` +
-    `&title=${encodeURIComponent(title)}`;
-  return pluginPost(url);
+/** A package as the field updates return it. */
+export interface PackageFields {
+  id: string;
+  workflowId: string;
+  workflowStepId: string;
+  title: string;
+  description?: string | null;
+  coverColor?: string | null;
+  /** ISO timestamp in UTC, `null` when the package has no due date. */
+  dueOn?: string | null;
 }
 
-export function updatePackageDescription(siteId: string, workflowPackageId: string, description: string) {
-  const url =
-    `${PLUGIN_SERVICE_BASE}/workflow-package/update-description.json?siteId=${encodeURIComponent(siteId)}` +
-    `&workflowPackageId=${encodeURIComponent(workflowPackageId)}` +
-    `&description=${encodeURIComponent(description)}`;
-  return pluginPost(url);
+/**
+ * Renames a package, failing with a `PluginApiError` with `MISSING_PARAMETER`, `INVALID_PARAMETER` for a too long title
+ * or `PACKAGE_NOT_FOUND`.
+ *
+ * @param siteId the active site
+ * @param workflowPackageId the package to rename
+ * @param title the new title, not blank, at most 512 characters after trimming
+ * @returns the package after the change
+ */
+export function updatePackageTitle(
+  siteId: string,
+  workflowPackageId: string,
+  title: string
+): Observable<PackageFields> {
+  return pluginApiPost<PackageFields>(siteId, 'workflow-package/update-title', { workflowPackageId, title });
 }
 
-export function updatePackageDueOn(siteId: string, workflowPackageId: string, dueOn: string | null) {
-  let url =
-    `${PLUGIN_SERVICE_BASE}/workflow-package/update-due-on.json?siteId=${encodeURIComponent(siteId)}` +
-    `&workflowPackageId=${encodeURIComponent(workflowPackageId)}`;
-  url += dueOn ? `&dueOn=${encodeURIComponent(dueOn)}` : '&dueOn=';
-  return pluginPost(url);
+/**
+ * Sets or clears the description of a package, failing with a `PluginApiError` with `INVALID_PARAMETER` for a too long
+ * description or `PACKAGE_NOT_FOUND`.
+ *
+ * @param siteId the active site
+ * @param workflowPackageId the package to change
+ * @param description the new description, an empty text clears it, at most 10,000 characters after trimming
+ * @returns the package after the change
+ */
+export function updatePackageDescription(
+  siteId: string,
+  workflowPackageId: string,
+  description: string
+): Observable<PackageFields> {
+  return pluginApiPost<PackageFields>(siteId, 'workflow-package/update-description', {
+    workflowPackageId,
+    description
+  });
+}
+
+/**
+ * Sets or clears the due date of a package, failing with a `PluginApiError` with `INVALID_PARAMETER` for a value that is
+ * no date or `PACKAGE_NOT_FOUND`.
+ *
+ * @param siteId the active site
+ * @param workflowPackageId the package to change
+ * @param dueOn the new due date as ISO timestamp, `null` clears it
+ * @returns the package after the change
+ */
+export function updatePackageDueOn(
+  siteId: string,
+  workflowPackageId: string,
+  dueOn: string | null
+): Observable<PackageFields> {
+  return pluginApiPost<PackageFields>(siteId, 'workflow-package/update-due-on', { workflowPackageId, dueOn });
 }
 
 /** Result of `workflow-package/get`, reduced to the fields the frontend reads. */
@@ -422,49 +463,76 @@ export function getWorkflowPackage(siteId: string, workflowPackageId: string): O
   return pluginApiGet<WorkflowPackageResult>(siteId, 'workflow-package/get', { workflowPackageId });
 }
 
-export function loadPackageDetails(siteId: string, workflowPackageId: string, server: string) {
-  const url =
-    `${PLUGIN_SERVICE_BASE}/workflow-package/details.json?siteId=${encodeURIComponent(siteId)}` +
-    `&workflowPackageId=${encodeURIComponent(workflowPackageId)}` +
-    `&server=${encodeURIComponent(server)}`;
-  return pluginGet(url);
+/** An attachment of a package as `workflow-package/details` and `workflow-package/attach-content` return it. */
+export interface PackageAttachment {
+  /** The content reference, used to remove the attachment. */
+  id: string;
+  name: string;
+  /** Preview link of the content, the plain content path without a `server`. */
+  url: string;
 }
 
+/**
+ * Lists the attachments of a package.
+ *
+ * @param siteId the active site
+ * @param workflowPackageId the package
+ * @param server base URL of Studio for the preview links, empty for plain content paths
+ * @returns the attachments, or a `PluginApiError` with `PACKAGE_NOT_FOUND`
+ */
+export function loadPackageDetails(
+  siteId: string,
+  workflowPackageId: string,
+  server: string
+): Observable<{ attachments: PackageAttachment[] }> {
+  return pluginApiGet<{ attachments: PackageAttachment[] }>(siteId, 'workflow-package/details', {
+    workflowPackageId,
+    server
+  });
+}
+
+/**
+ * Attaches a content item to a package, the existing attachment is returned unchanged when the item is already attached.
+ *
+ * @param siteId the active site
+ * @param workflowPackageId the package
+ * @param contentPath the repository path of the content item
+ * @param displayName the name to show, the server derives one from the path when it is blank
+ * @param server base URL of Studio for the preview link, empty for the plain content path
+ * @returns the attachment, or a `PluginApiError` with `MISSING_PARAMETER` or `PACKAGE_NOT_FOUND`
+ */
 export function attachContent(
   siteId: string,
   workflowPackageId: string,
   contentPath: string,
   displayName: string,
   server: string
-) {
-  const resolvedName =
-    displayName?.trim() && displayName !== 'undefined' && displayName !== 'null'
-      ? displayName.trim()
-      : contentPath.split('/').filter(Boolean).pop() || contentPath;
-
-  const url =
-    `${PLUGIN_SERVICE_BASE}/workflow-package/attach-content.json?siteId=${encodeURIComponent(siteId)}` +
-    `&workflowPackageId=${encodeURIComponent(workflowPackageId)}` +
-    `&contentPath=${encodeURIComponent(contentPath)}` +
-    `&displayName=${encodeURIComponent(resolvedName)}` +
-    `&server=${encodeURIComponent(server)}`;
-  return pluginPost(url);
+): Observable<PackageAttachment> {
+  return pluginApiPost<PackageAttachment>(siteId, 'workflow-package/attach-content', {
+    workflowPackageId,
+    contentPath,
+    displayName,
+    server
+  });
 }
 
 /**
- * Detaches a content reference from a package.
+ * Detaches a content reference from its package.
  *
- * @param siteId the site the package belongs to
+ * @param siteId the active site
  * @param workflowPackageId the package to detach from
  * @param attachmentId the content reference as the package details list it
- * @return an rxjs `Observable` of Studio's `AjaxResponse`, emitting once the backend has removed the reference
+ * @returns the removed reference's ID, or a `PluginApiError` with `PACKAGE_NOT_FOUND` or `ATTACHMENT_NOT_FOUND`
  */
-export function removeAttachment(siteId: string, workflowPackageId: string, attachmentId: string) {
-  const url =
-    `${PLUGIN_SERVICE_BASE}/workflow-package/remove-attachment.json?siteId=${encodeURIComponent(siteId)}` +
-    `&workflowPackageId=${encodeURIComponent(workflowPackageId)}` +
-    `&attachmentId=${encodeURIComponent(attachmentId)}`;
-  return pluginPost(url);
+export function removeAttachment(
+  siteId: string,
+  workflowPackageId: string,
+  attachmentId: string
+): Observable<{ removed: boolean; attachmentId: string }> {
+  return pluginApiPost<{ removed: boolean; attachmentId: string }>(siteId, 'workflow-package/remove-attachment', {
+    workflowPackageId,
+    attachmentId
+  });
 }
 
 export const COMMENT_TARGET = {

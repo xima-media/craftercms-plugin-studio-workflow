@@ -8,6 +8,7 @@ vi.mock('@craftercms/studio-ui/utils/ajax', () => ajax);
 import { PLUGIN_SERVICE_BASE } from '../../src/api/pluginApi';
 import {
   archiveComment,
+  attachContent,
   BoardApiResponse,
   BoardView,
   createContentComment,
@@ -20,10 +21,15 @@ import {
   isTransitionMoveAllowed,
   listComments,
   listPackageComments,
+  loadPackageDetails,
   mapBoardResponse,
   movePackage,
+  removeAttachment,
   removePackage,
-  resolveComment
+  resolveComment,
+  updatePackageDescription,
+  updatePackageDueOn,
+  updatePackageTitle
 } from '../../src/api/workflowApi';
 
 const { formatMessage } = createIntl({ locale: 'en' });
@@ -352,6 +358,77 @@ describe('package calls', () => {
 
     expect(result).toEqual({ removed: true, workflowPackageId: 'p1' });
     expect(ajax.postJSON).toHaveBeenCalledWith(url('workflow-package/remove'), { workflowPackageId: 'p1' });
+  });
+
+  it('renames a package with a JSON body and returns the plain result', async () => {
+    ajax.postJSON.mockReturnValue(envelope({ id: 'p1', title: 'Renamed' }));
+
+    const result = await firstValueFrom(updatePackageTitle('site', 'p1', 'Renamed'));
+
+    expect(result).toEqual({ id: 'p1', title: 'Renamed' });
+    expect(ajax.postJSON).toHaveBeenCalledWith(url('workflow-package/update-title'), {
+      workflowPackageId: 'p1',
+      title: 'Renamed'
+    });
+  });
+
+  it('sends an empty description to clear it', async () => {
+    ajax.postJSON.mockReturnValue(envelope({ id: 'p1', description: '' }));
+
+    await firstValueFrom(updatePackageDescription('site', 'p1', ''));
+
+    expect(ajax.postJSON).toHaveBeenCalledWith(url('workflow-package/update-description'), {
+      workflowPackageId: 'p1',
+      description: ''
+    });
+  });
+
+  it.each([['2026-12-20T09:30:00.000Z'], [null]])('sends the due date %j in the JSON body', async (dueOn) => {
+    ajax.postJSON.mockReturnValue(envelope({ id: 'p1', dueOn }));
+
+    await firstValueFrom(updatePackageDueOn('site', 'p1', dueOn));
+
+    expect(ajax.postJSON).toHaveBeenCalledWith(url('workflow-package/update-due-on'), {
+      workflowPackageId: 'p1',
+      dueOn
+    });
+  });
+
+  it('loads the attachments of a package with GET', async () => {
+    ajax.get.mockReturnValue(envelope({ attachments: [{ id: 'a1', name: 'Home', url: '/site/website/index.xml' }] }));
+
+    const result = await firstValueFrom(loadPackageDetails('site', 'p1', 'http://localhost:8080'));
+
+    expect(result.attachments.map((attachment) => attachment.id)).toEqual(['a1']);
+    expect(ajax.get).toHaveBeenCalledWith(
+      `${url('workflow-package/details')}&workflowPackageId=p1&server=http%3A%2F%2Flocalhost%3A8080`
+    );
+  });
+
+  it('attaches content with a JSON body', async () => {
+    ajax.postJSON.mockReturnValue(envelope({ id: 'a1', name: 'Home', url: '/site/website/index.xml' }));
+
+    const result = await firstValueFrom(attachContent('site', 'p1', '/site/website/index.xml', 'Home', ''));
+
+    expect(result.id).toBe('a1');
+    expect(ajax.postJSON).toHaveBeenCalledWith(url('workflow-package/attach-content'), {
+      workflowPackageId: 'p1',
+      contentPath: '/site/website/index.xml',
+      displayName: 'Home',
+      server: ''
+    });
+  });
+
+  it('removes an attachment with a JSON body', async () => {
+    ajax.postJSON.mockReturnValue(envelope({ removed: true, attachmentId: 'a1' }));
+
+    const result = await firstValueFrom(removeAttachment('site', 'p1', 'a1'));
+
+    expect(result).toEqual({ removed: true, attachmentId: 'a1' });
+    expect(ajax.postJSON).toHaveBeenCalledWith(url('workflow-package/remove-attachment'), {
+      workflowPackageId: 'p1',
+      attachmentId: 'a1'
+    });
   });
 });
 

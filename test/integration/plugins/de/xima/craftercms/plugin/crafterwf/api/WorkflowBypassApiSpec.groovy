@@ -11,7 +11,7 @@ class WorkflowBypassApiSpec extends ApiSpecification {
         def workflow = fixtures.createWorkflow([[key: 'publish', name: 'Guard publish', actionType: 'publish_live']])
         // Creating the package runs the publish action, which fails for lack of content and leaves the package in place.
         packageId = fixtures.createPackage(workflow.stepIds.publish, 'guard')
-        TestFixtures.require(api.get('workflow-package/attach-content',
+        TestFixtures.require(api.postJson('workflow-package/attach-content',
             [workflowPackageId: packageId, contentPath: TestFixtures.CONTENT_PATH]), 'attach content')
     }
 

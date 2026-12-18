@@ -53,23 +53,62 @@ class RequestInput {
      * @param params the request parameters.
      * @param name the parameter name.
      * @param message the English detail of the failure, null for a generic one naming the parameter.
-     * @return the trimmed value.
-     * @throws InvalidInputException with {@link ApiErrorCode#MISSING_PARAMETER} when the value is absent or blank.
+     * @return the trimmed value, a number as its text.
+     * @throws InvalidInputException with MISSING_PARAMETER if absent or blank, INVALID_PARAMETER for an object, list or boolean.
      */
     static String requireString(Map params, String name, String message = null) {
-        def value = params[name]
-        if (value == null || value.toString().trim().isEmpty()) {
+        def value = textValue(params, name)
+        if (value == null || value.trim().isEmpty()) {
             throw missing(name, message ?: "${name} is required")
         }
-        return value.toString().trim()
+        return value.trim()
     }
 
+    /**
+     * Checks that a JSON body names a field whose value may be null or empty, for fields where that clears a value, so a
+     * forgotten field does not clear it by accident.
+     *
+     * @param body the JSON body.
+     * @param name the field name.
+     * @throws InvalidInputException with {@link ApiErrorCode#MISSING_PARAMETER} when the body lacks the field.
+     */
+    static void requireField(Map body, String name) {
+        if (!body.containsKey(name)) {
+            throw missing(name, "${name} is required")
+        }
+    }
+
+    /**
+     * Reads a parameter that may be absent or blank.
+     *
+     * @param params the request parameters or the JSON body.
+     * @param name the parameter name.
+     * @param defaultValue the result for an absent, null or blank value.
+     * @return the trimmed value, a number as its text, or the default.
+     * @throws InvalidInputException with {@link ApiErrorCode#INVALID_PARAMETER} for a JSON object, list or boolean.
+     */
     static String optionalString(Map params, String name, String defaultValue = null) {
-        def value = params[name]
-        if (value == null || value.toString().trim().isEmpty()) {
+        def value = textValue(params, name)
+        if (value == null || value.trim().isEmpty()) {
             return defaultValue
         }
-        return value.toString().trim()
+        return value.trim()
+    }
+
+    /**
+     * Reads a value as text, refusing the JSON types that have no meaningful text form.
+     *
+     * @param params the request parameters or the JSON body.
+     * @param name the parameter name.
+     * @return the value as text, null when it is absent or null.
+     * @throws InvalidInputException with {@link ApiErrorCode#INVALID_PARAMETER} for a JSON object, list or boolean.
+     */
+    private static String textValue(Map params, String name) {
+        def value = params[name]
+        if (value instanceof Map || value instanceof List || value instanceof Boolean) {
+            throw invalid(name, "Invalid ${name}: must be a text")
+        }
+        return value?.toString()
     }
 
     /**
@@ -89,25 +128,6 @@ class RequestInput {
                      .collect { it.trim() }
                      .findAll { it }
                      .unique()
-    }
-
-    /**
-     * Reads the first of several alternative parameters that has a non-blank value.
-     *
-     * @param params the request parameters.
-     * @param names the parameter names in order of preference.
-     * @param message the English detail of the failure, null for a generic one naming all parameters.
-     * @return the trimmed value.
-     * @throws InvalidInputException with {@link ApiErrorCode#MISSING_PARAMETER} and the first name when none has a value.
-     */
-    static String requireOneOf(Map params, List<String> names, String message = null) {
-        for (String name : names) {
-            def value = params[name]
-            if (value != null && value.toString().trim()) {
-                return value.toString().trim()
-            }
-        }
-        throw missing(names.first(), message ?: "${names.join(' or ')} is required")
     }
 
     /**

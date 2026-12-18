@@ -97,10 +97,6 @@ const messages = defineMessages({
     id: 'de.xima.craftercms.plugin.crafterwf.boardCard.attachments',
     defaultMessage: 'attachments'
   },
-  detailsLoadFailed: {
-    id: 'de.xima.craftercms.plugin.crafterwf.boardCard.detailsLoadFailed',
-    defaultMessage: 'The package details could not be loaded.'
-  },
   packageTitle: {
     id: 'de.xima.craftercms.plugin.crafterwf.boardCard.packageTitle',
     defaultMessage: 'Package title'
@@ -158,7 +154,7 @@ const BoardCard = ({
       ? `${window.location.protocol}//${window.location.hostname}:${window.location.port}`
       : '';
 
-  const showCommentError = (error: PluginApiError) => {
+  const showApiError = (error: PluginApiError) => {
     showStudioErrorSnack(formatPluginApiError(error, formatMessage));
   };
 
@@ -167,15 +163,13 @@ const BoardCard = ({
       next: (result) => {
         setCardDetailsData((prev) => ({ ...prev, comments: result.comments ?? [] }));
       },
-      error: showCommentError
+      error: showApiError
     });
   };
 
   const loadCardDetailsData = () => {
     loadPackageDetails(siteId, card.id, serverAddress).subscribe({
-      next: (response) => {
-        const details: Pick<CardDetailsRecord, 'attachments'> = response.response.result;
-
+      next: (details) => {
         const contentItemPaths: string[] = [];
         const documentItems: Array<{ id: string; name: string; url: string; path: string }> = [];
         const pathsToFetch = new Set<string>();
@@ -241,10 +235,7 @@ const BoardCard = ({
           });
         }
       },
-      error(e) {
-        console.error(e);
-        showStudioErrorSnack(formatMessage(messages.detailsLoadFailed));
-      }
+      error: showApiError
     });
 
     loadCommentsOnly();
@@ -340,8 +331,8 @@ const BoardCard = ({
         bumpAuditRefresh();
         onComplete?.();
       },
-      error(e) {
-        console.error(e);
+      error(e: PluginApiError) {
+        showApiError(e);
         setSavingTitle(false);
         setPackageTitle(card.name);
         onComplete?.();
@@ -388,8 +379,8 @@ const BoardCard = ({
         notifyWorkflowsUpdated();
         bumpAuditRefresh();
       },
-      error(e) {
-        console.error(e);
+      error(e: PluginApiError) {
+        showApiError(e);
         setSavingDescription(false);
         setPackageDescription(card.desc);
       }
@@ -410,8 +401,8 @@ const BoardCard = ({
         scheduleBoardRefresh();
         bumpAuditRefresh();
       },
-      error(e) {
-        console.error(e);
+      error(e: PluginApiError) {
+        showApiError(e);
         setSavingDueOn(false);
         setPackageDueOn(card.dueOn);
       }
@@ -440,9 +431,7 @@ const BoardCard = ({
 
     removeAttachment(siteId, card.id, attachment.id).subscribe({
       next: () => handleDetailsChanged(),
-      error(e) {
-        console.error(e);
-      }
+      error: showApiError
     });
   };
 
@@ -458,9 +447,7 @@ const BoardCard = ({
 
     removeAttachment(siteId, card.id, attachment.id).subscribe({
       next: () => handleDetailsChanged(),
-      error(e) {
-        console.error(e);
-      }
+      error: showApiError
     });
   };
 
@@ -471,7 +458,7 @@ const BoardCard = ({
         scheduleBoardRefresh();
         notifyCommentsUpdated();
       },
-      error: showCommentError
+      error: showApiError
     });
   };
 
@@ -482,7 +469,7 @@ const BoardCard = ({
         scheduleBoardRefresh();
         notifyCommentsUpdated();
       },
-      error: showCommentError
+      error: showApiError
     });
   };
 
@@ -493,7 +480,7 @@ const BoardCard = ({
         scheduleBoardRefresh();
         notifyCommentsUpdated();
       },
-      error: showCommentError
+      error: showApiError
     });
   };
 
@@ -503,7 +490,7 @@ const BoardCard = ({
       next: (result) => {
         setCardDetailsData((prev) => ({ ...prev, comments: result.comments ?? [] }));
       },
-      error: showCommentError
+      error: showApiError
     });
   };
 

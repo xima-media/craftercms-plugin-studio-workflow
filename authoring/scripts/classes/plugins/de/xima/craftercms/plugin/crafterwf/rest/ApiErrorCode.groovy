@@ -15,6 +15,8 @@ class ApiErrorCode {
     static final String INVALID_PARAMETER = 'INVALID_PARAMETER'
     /** No package with the given ID exists in the site, the ID in {@code params.workflowPackageId}. */
     static final String PACKAGE_NOT_FOUND = 'PACKAGE_NOT_FOUND'
+    /** The package has no attachment with the given ID, the ID in {@code params.attachmentId}. */
+    static final String ATTACHMENT_NOT_FOUND = 'ATTACHMENT_NOT_FOUND'
     /** No comment with the given ID exists in the site, the ID in {@code params.commentId}. */
     static final String COMMENT_NOT_FOUND = 'COMMENT_NOT_FOUND'
     /** The signed-in user has no notification with the given ID in the site, the ID in {@code params.notificationId}. */

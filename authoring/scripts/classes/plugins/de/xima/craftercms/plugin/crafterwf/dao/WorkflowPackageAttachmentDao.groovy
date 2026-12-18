@@ -106,12 +106,41 @@ class WorkflowPackageAttachmentDao {
         }
     }
 
-    void deleteContentRef(String siteId, String refId) {
+    /**
+     * Loads a content reference only when it belongs to the given package.
+     *
+     * @param siteId the site the package belongs to
+     * @param packageId the package the reference must belong to
+     * @param refId the content reference
+     * @return the reference, null when the package has no reference with this ID
+     */
+    Map findContentRefInPackage(String siteId, String packageId, String refId) {
         db.withSql { sql ->
-            sql.executeUpdate(
-                'DELETE FROM ' + db.table('wf_workflow_package_content_ref') + ' WHERE site_id = ? AND id = ?',
-                [siteId, refId]
+            def row = sql.firstRow(
+                'SELECT id, workflow_package_id, site_id, content_path, content_type, display_name, sort_order, ' +
+                'created_by, created_on FROM ' + db.table('wf_workflow_package_content_ref') +
+                ' WHERE site_id = ? AND workflow_package_id = ? AND id = ?',
+                [siteId, packageId, refId]
             )
+            return row ? toContentRef(row) : null
+        }
+    }
+
+    /**
+     * Deletes a content reference only when it belongs to the given package.
+     *
+     * @param siteId the site the package belongs to
+     * @param packageId the package the reference must belong to
+     * @param refId the content reference
+     * @return true when a reference was deleted, false when the package had none with this ID
+     */
+    boolean deleteContentRefInPackage(String siteId, String packageId, String refId) {
+        db.withSql { sql ->
+            return sql.executeUpdate(
+                'DELETE FROM ' + db.table('wf_workflow_package_content_ref') +
+                ' WHERE site_id = ? AND workflow_package_id = ? AND id = ?',
+                [siteId, packageId, refId]
+            ) > 0
         }
     }
 

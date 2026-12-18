@@ -6,6 +6,8 @@ import spock.lang.Shared
 class WorkflowPackageApiSpec extends ApiSpecification {
 
     static final String UNKNOWN_ID = '00000000-0000-0000-0000-000000000000'
+    /** Marks a body field the request leaves out, as opposed to sending it as null. */
+    static final Object MISSING = new Object()
 
     @Shared
     Map workflow
@@ -67,13 +69,16 @@ class WorkflowPackageApiSpec extends ApiSpecification {
         def packageId = fixtures.createPackage(workflow.stepIds.draft)
 
         when:
-        def title = api.get('workflow-package/update-title', [workflowPackageId: packageId, title: "${fixtures.prefix} renamed"])
-        def description = api.get('workflow-package/update-description',
+        def title = api.postJson('workflow-package/update-title',
+            [workflowPackageId: packageId, title: "${fixtures.prefix} renamed"])
+        def description = api.postJson('workflow-package/update-description',
             [workflowPackageId: packageId, description: 'updated by integration tests'])
 
         then:
         title.success
+        title.result.title == "${fixtures.prefix} renamed"
         description.success
+        description.result.description == 'updated by integration tests'
 
         when:
         def stored = api.get('workflow-package/get', [workflowPackageId: packageId]).result.workflowPackage
@@ -83,31 +88,130 @@ class WorkflowPackageApiSpec extends ApiSpecification {
         stored.description == 'updated by integration tests'
     }
 
+    def 'a description is cleared with #value'() {
+        given:
+        def packageId = fixtures.createPackage(workflow.stepIds.draft)
+        TestFixtures.require(api.postJson('workflow-package/update-description',
+            [workflowPackageId: packageId, description: 'to be cleared']), 'set description')
+
+        when:
+        def response = api.postJson('workflow-package/update-description', [workflowPackageId: packageId, description: value])
+
+        then:
+        response.success
+        !api.get('workflow-package/get', [workflowPackageId: packageId]).result.workflowPackage.description
+
+        where:
+        value << [null, '']
+    }
+
     def 'a due date with offset is stored as the same instant and read back in UTC'() {
         given:
         def packageId = fixtures.createPackage(workflow.stepIds.draft)
 
         when:
-        def response = api.get('workflow-package/update-due-on',
+        def response = api.postJson('workflow-package/update-due-on',
             [workflowPackageId: packageId, dueOn: '2026-12-20T10:30:00+01:00'])
 
         then:
         response.success
+        response.result.dueOn == '2026-12-20T09:30:00Z'
         dueOn(packageId) == '2026-12-20T09:30:00Z'
     }
 
-    def 'an invalid due date is rejected and leaves the stored one unchanged'() {
+    def 'a due date is cleared with #value'() {
         given:
         def packageId = fixtures.createPackage(workflow.stepIds.draft)
-        TestFixtures.require(api.get('workflow-package/update-due-on', [workflowPackageId: packageId, dueOn: '2026-12-20']),
+        TestFixtures.require(api.postJson('workflow-package/update-due-on', [workflowPackageId: packageId, dueOn: '2026-12-20']),
             'set due date')
 
         when:
-        def response = api.get('workflow-package/update-due-on', [workflowPackageId: packageId, dueOn: 'tomorrow'])
+        def response = api.postJson('workflow-package/update-due-on', [workflowPackageId: packageId, dueOn: value])
 
         then:
-        !response.success
+        response.success
+        dueOn(packageId) == null
+
+        where:
+        value << [null, '']
+    }
+
+    def 'an invalid due date is answered with 400 INVALID_PARAMETER and leaves the stored one unchanged'() {
+        given:
+        def packageId = fixtures.createPackage(workflow.stepIds.draft)
+        TestFixtures.require(api.postJson('workflow-package/update-due-on', [workflowPackageId: packageId, dueOn: '2026-12-20']),
+            'set due date')
+
+        when:
+        def response = api.postJson('workflow-package/update-due-on', [workflowPackageId: packageId, dueOn: 'tomorrow'])
+
+        then:
+        response.status == 400
+        response.error.code == 'INVALID_PARAMETER'
+        response.error.params == [name: 'dueOn']
         dueOn(packageId) == '2026-12-20T00:00:00Z'
+    }
+
+    def 'update-title #description is answered with #status #code and changes nothing'() {
+        given:
+        def packageId = createUnchangedPackage()
+
+        when:
+        def response = api.postJson('workflow-package/update-title', body(packageId, values))
+
+        then:
+        response.status == status
+        response.error.code == code
+        response.error.params == (name ? [name: name] : [workflowPackageId: UNKNOWN_ID])
+        unchanged(packageId)
+
+        where:
+        description             | values                                      | status | code                | name
+        'without a title'       | [title: MISSING]                            | 400    | 'MISSING_PARAMETER' | 'title'
+        'with a blank title'    | [title: '  ']                               | 400    | 'MISSING_PARAMETER' | 'title'
+        'with 513 characters'   | [title: 'x' * 513]                          | 400    | 'INVALID_PARAMETER' | 'title'
+        'with an object title'  | [title: [text: 'x']]                        | 400    | 'INVALID_PARAMETER' | 'title'
+        'without a package id'  | [workflowPackageId: MISSING, title: 'x']    | 400    | 'MISSING_PARAMETER' | 'workflowPackageId'
+        'of an unknown package' | [workflowPackageId: UNKNOWN_ID, title: 'x'] | 404    | 'PACKAGE_NOT_FOUND' | null
+    }
+
+    def 'update-description #description is answered with #status #code and changes nothing'() {
+        given:
+        def packageId = createUnchangedPackage()
+
+        when:
+        def response = api.postJson('workflow-package/update-description', body(packageId, values))
+
+        then:
+        response.status == status
+        response.error.code == code
+        response.error.params == (name ? [name: name] : [workflowPackageId: UNKNOWN_ID])
+        unchanged(packageId)
+
+        where:
+        description             | values                                           | status | code                | name
+        'without a description' | [:]                                              | 400    | 'MISSING_PARAMETER' | 'description'
+        'with 10001 characters' | [description: 'x' * 10001]                       | 400    | 'INVALID_PARAMETER' | 'description'
+        'of an unknown package' | [workflowPackageId: UNKNOWN_ID, description: ''] | 404    | 'PACKAGE_NOT_FOUND' | null
+    }
+
+    def 'update-due-on #description is answered with #status #code and changes nothing'() {
+        given:
+        def packageId = createUnchangedPackage()
+
+        when:
+        def response = api.postJson('workflow-package/update-due-on', body(packageId, values))
+
+        then:
+        response.status == status
+        response.error.code == code
+        response.error.params == (name ? [name: name] : [workflowPackageId: UNKNOWN_ID])
+        unchanged(packageId)
+
+        where:
+        description             | values                                       | status | code                | name
+        'without a due date'    | [:]                                          | 400    | 'MISSING_PARAMETER' | 'dueOn'
+        'of an unknown package' | [workflowPackageId: UNKNOWN_ID, dueOn: null] | 404    | 'PACKAGE_NOT_FOUND' | null
     }
 
     def 'attached content is listed on the package and finds the package, and can be removed again'() {
@@ -115,26 +219,111 @@ class WorkflowPackageApiSpec extends ApiSpecification {
         def packageId = fixtures.createPackage(workflow.stepIds.draft, 'attachment')
 
         when:
-        def attach = api.get('workflow-package/attach-content',
+        def attach = api.postJson('workflow-package/attach-content',
             [workflowPackageId: packageId, contentPath: TestFixtures.CONTENT_PATH, displayName: 'Integration test content'])
         def refs = api.get('workflow-package/get', [workflowPackageId: packageId]).result.contentRefs
 
         then:
         attach.success
+        attach.result.id == refs[0].id
+        attach.result.name == 'Integration test content'
         refs*.contentPath == [TestFixtures.CONTENT_PATH]
         refs[0].displayName == 'Integration test content'
 
         and:
-        api.get('workflow-package/details', [workflowPackageId: packageId]).result.attachments.size() == 1
+        api.get('workflow-package/details', [workflowPackageId: packageId]).result.attachments*.id == [refs[0].id]
         api.get('workflow-package/packages-by-content', [contentPath: TestFixtures.CONTENT_PATH])
             .result.packages*.workflowPackageId.contains(packageId)
 
         when:
-        def remove = api.get('workflow-package/remove-attachment', [workflowPackageId: packageId, attachmentId: refs[0].id])
+        def again = api.postJson('workflow-package/attach-content',
+            [workflowPackageId: packageId, contentPath: TestFixtures.CONTENT_PATH, displayName: 'Other name'])
+
+        then:
+        again.success
+        again.result.id == refs[0].id
+        again.result.name == 'Integration test content'
+
+        when:
+        def remove = api.postJson('workflow-package/remove-attachment', [workflowPackageId: packageId, attachmentId: refs[0].id])
 
         then:
         remove.success
+        remove.result == [removed: true, attachmentId: refs[0].id]
         api.get('workflow-package/get', [workflowPackageId: packageId]).result.contentRefs == []
+        api.get('audit/list', [targetType: 'package', targetId: packageId]).result.entries*.note
+            .contains("Removed content \"Integration test content\" from package \"${fixtures.prefix} attachment\"" as String)
+    }
+
+    def 'removing the attachment of another package is answered with 404 ATTACHMENT_NOT_FOUND and changes nothing'() {
+        given:
+        def packageA = fixtures.createPackage(workflow.stepIds.draft, 'package A')
+        def packageB = fixtures.createPackage(workflow.stepIds.draft, 'package B')
+        def attachmentId = TestFixtures.require(api.postJson('workflow-package/attach-content',
+            [workflowPackageId: packageB, contentPath: TestFixtures.CONTENT_PATH]), 'attach content').result.id
+        def auditBefore = [packageA, packageB].collect { auditTotal(it) }
+
+        when:
+        def response = api.postJson('workflow-package/remove-attachment',
+            [workflowPackageId: packageA, attachmentId: attachmentId])
+
+        then:
+        response.status == 404
+        response.error.code == 'ATTACHMENT_NOT_FOUND'
+        response.error.params == [attachmentId: attachmentId]
+        api.get('workflow-package/get', [workflowPackageId: packageB]).result.contentRefs*.id == [attachmentId]
+        [packageA, packageB].collect { auditTotal(it) } == auditBefore
+    }
+
+    def 'removing an attachment #description is answered with #status #code'() {
+        given:
+        def packageId = fixtures.createPackage(workflow.stepIds.draft)
+        when:
+        def response = api.postJson('workflow-package/remove-attachment', body(packageId, [attachmentId: UNKNOWN_ID] + values))
+
+        then:
+        response.status == status
+        response.error.code == code
+        response.error.params == expectedParams
+
+        where:
+        description         | values                          | status | code                   | expectedParams
+        'that is unknown'   | [:]                             | 404    | 'ATTACHMENT_NOT_FOUND' | [attachmentId: UNKNOWN_ID]
+        'of a lost package' | [workflowPackageId: UNKNOWN_ID] | 404    | 'PACKAGE_NOT_FOUND'    | [workflowPackageId: UNKNOWN_ID]
+        'without its id'    | [attachmentId: MISSING]         | 400    | 'MISSING_PARAMETER'    | [name: 'attachmentId']
+    }
+
+    def 'attaching content #description is answered with #status #code'() {
+        given:
+        def packageId = fixtures.createPackage(workflow.stepIds.draft)
+        when:
+        def response = api.postJson('workflow-package/attach-content',
+            body(packageId, [contentPath: TestFixtures.CONTENT_PATH] + values))
+
+        then:
+        response.status == status
+        response.error.code == code
+        response.error.params == expectedParams
+
+        where:
+        description             | values                          | status | code                | expectedParams
+        'without a path'        | [contentPath: MISSING]          | 400    | 'MISSING_PARAMETER' | [name: 'contentPath']
+        'to an unknown package' | [workflowPackageId: UNKNOWN_ID] | 404    | 'PACKAGE_NOT_FOUND' | [workflowPackageId: UNKNOWN_ID]
+    }
+
+    def 'reading the attachments #description is answered with #status #code'() {
+        when:
+        def response = api.get('workflow-package/details', query)
+
+        then:
+        response.status == status
+        response.error.code == code
+        response.error.params == expectedParams
+
+        where:
+        description             | query                           | status | code                | expectedParams
+        'of an unknown package' | [workflowPackageId: UNKNOWN_ID] | 404    | 'PACKAGE_NOT_FOUND' | [workflowPackageId: UNKNOWN_ID]
+        'without a package id'  | [:]                             | 400    | 'MISSING_PARAMETER' | [name: 'workflowPackageId']
     }
 
     def 'a package moves to another step'() {
@@ -155,7 +344,7 @@ class WorkflowPackageApiSpec extends ApiSpecification {
     def 'a move into a step whose content rule excludes the attached content is blocked'() {
         given:
         def packageId = fixtures.createPackage(workflow.stepIds.draft, 'blocked')
-        TestFixtures.require(api.get('workflow-package/attach-content',
+        TestFixtures.require(api.postJson('workflow-package/attach-content',
             [workflowPackageId: packageId, contentPath: TestFixtures.CONTENT_PATH]), 'attach content')
 
         when:
@@ -345,7 +534,7 @@ class WorkflowPackageApiSpec extends ApiSpecification {
     def 'a removed package is gone with its comments, a comment on its content stays'() {
         given:
         def packageId = fixtures.createPackage(workflow.stepIds.draft, 'removed')
-        TestFixtures.require(api.get('workflow-package/attach-content',
+        TestFixtures.require(api.postJson('workflow-package/attach-content',
             [workflowPackageId: packageId, contentPath: TestFixtures.CONTENT_PATH]), 'attach content')
         // Not created as fixture, removing the package deletes it and cleanup could not archive it afterwards.
         def packageComment = TestFixtures.require(api.postJson('comment/create',
@@ -430,5 +619,44 @@ class WorkflowPackageApiSpec extends ApiSpecification {
 
     private String dueOn(String packageId) {
         return api.get('workflow-package/get', [workflowPackageId: packageId]).result.workflowPackage.dueOn
+    }
+
+    /**
+     * Builds a request body from the package and the fields of a data row, leaving out every field set to {@link #MISSING}.
+     *
+     * @param packageId the package the body names unless the row overrides it.
+     * @param values the fields of the row.
+     * @return the body.
+     */
+    private static Map body(String packageId, Map values) {
+        return ([workflowPackageId: packageId] + values).findAll { it.value != MISSING }
+    }
+
+    /**
+     * Creates a package titled `unchanged` with a due date, so that {@link #unchanged} also notices a cleared due date.
+     *
+     * @return the package id.
+     */
+    private String createUnchangedPackage() {
+        def packageId = fixtures.createPackage(workflow.stepIds.draft, 'unchanged')
+        TestFixtures.require(api.postJson('workflow-package/update-due-on', [workflowPackageId: packageId, dueOn: '2026-12-20']),
+            'set due date')
+        return packageId
+    }
+
+    /**
+     * Tells whether a package from {@link #createUnchangedPackage} still has the title, description and due date it got there.
+     *
+     * @param packageId the package.
+     * @return true when nothing was changed.
+     */
+    private boolean unchanged(String packageId) {
+        def pkg = api.get('workflow-package/get', [workflowPackageId: packageId]).result.workflowPackage
+        return pkg.title == "${fixtures.prefix} unchanged" && pkg.description == 'created by integration tests' &&
+            pkg.dueOn == '2026-12-20T00:00:00Z'
+    }
+
+    private int auditTotal(String packageId) {
+        return api.get('audit/list', [targetType: 'package', targetId: packageId]).result.total as int
     }
 }

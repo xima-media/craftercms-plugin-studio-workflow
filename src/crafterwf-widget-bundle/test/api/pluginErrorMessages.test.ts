@@ -21,6 +21,7 @@ describe('formatPluginApiError', () => {
   });
 
   it.each([
+    ['ATTACHMENT_NOT_FOUND', { attachmentId: 'a1' }, 'Der Anhang existiert in diesem Paket nicht mehr.'],
     ['COMMENT_NOT_FOUND', { commentId: 'c1' }, 'Der Kommentar existiert nicht mehr.'],
     ['NOTIFICATION_NOT_FOUND', { notificationId: 'n1' }, 'Die Benachrichtigung existiert nicht mehr.'],
     ['WORKFLOW_NOT_FOUND', { workflowId: 'w1' }, 'Der Workflow existiert nicht mehr.'],

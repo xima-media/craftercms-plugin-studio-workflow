@@ -5,6 +5,8 @@ import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageDao
 import plugins.de.xima.craftercms.plugin.crafterwf.model.CurrentUser
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.AccessDeniedException
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.ApiErrorCode
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.InvalidInputException
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.NotFoundException
 import spock.lang.Specification
 
 class WorkflowPackageServiceSpec extends Specification {
@@ -92,6 +94,81 @@ class WorkflowPackageServiceSpec extends Specification {
         0 * stepRuleService.validateMoveToStep(*_)
         1 * packageDao.moveIntoStepOrder(SITE, PACKAGE, 'backlog', 0, USER)
         result.moved
+    }
+
+    def 'renaming to #description is rejected with #code and changes nothing'() {
+        given:
+        packageDao.findById(SITE, PACKAGE) >> packageIn('review')
+
+        when:
+        service.updatePackageTitle(SITE, PACKAGE, title, CURRENT_USER)
+
+        then:
+        def e = thrown(InvalidInputException)
+        e.code == code
+        e.params == [name: 'title']
+        0 * packageDao.updateTitle(*_)
+        0 * auditLogService.record(*_)
+
+        where:
+        description         | title       | code
+        'a blank title'     | '   '       | ApiErrorCode.MISSING_PARAMETER
+        'a too long title'  | 'x' * 513   | ApiErrorCode.INVALID_PARAMETER
+    }
+
+    def 'a too long description is rejected with INVALID_PARAMETER and changes nothing'() {
+        given:
+        packageDao.findById(SITE, PACKAGE) >> packageIn('review')
+
+        when:
+        service.updatePackageDescription(SITE, PACKAGE, 'x' * 10001, CURRENT_USER)
+
+        then:
+        def e = thrown(InvalidInputException)
+        e.code == ApiErrorCode.INVALID_PARAMETER
+        e.params == [name: 'description']
+        0 * packageDao.updateDescription(*_)
+        0 * auditLogService.record(*_)
+    }
+
+    def 'removing an attachment the package does not have deletes and records nothing'() {
+        given:
+        packageDao.findById(SITE, PACKAGE) >> packageIn('review')
+        attachmentDao.findContentRefInPackage(SITE, PACKAGE, 'ref-of-other') >> null
+
+        when:
+        service.removeAttachment(SITE, PACKAGE, 'ref-of-other', CURRENT_USER)
+
+        then:
+        def e = thrown(NotFoundException)
+        e.code == ApiErrorCode.ATTACHMENT_NOT_FOUND
+        e.params == [attachmentId: 'ref-of-other']
+        0 * attachmentDao.deleteContentRefInPackage(*_)
+        0 * auditLogService.record(*_)
+    }
+
+    def 'removing an attachment of the package deletes it within the package and records its name'() {
+        given:
+        packageDao.findById(SITE, PACKAGE) >> packageIn('review')
+        attachmentDao.findContentRefInPackage(SITE, PACKAGE, 'ref-1') >>
+            [id: 'ref-1', display_name: 'Home', content_path: CONTENT_PATH]
+
+        when:
+        service.removeAttachment(SITE, PACKAGE, 'ref-1', CURRENT_USER)
+
+        then:
+        1 * attachmentDao.deleteContentRefInPackage(SITE, PACKAGE, 'ref-1') >> true
+        1 * auditLogService.record(SITE, CURRENT_USER, _, _, PACKAGE, 'Removed content "Home" from package "Page: Home"')
+    }
+
+    def 'listing the attachments of an unknown package is rejected with PACKAGE_NOT_FOUND'() {
+        when:
+        service.getAttachmentsForUi(SITE, 'unknown', '')
+
+        then:
+        def e = thrown(NotFoundException)
+        e.code == ApiErrorCode.PACKAGE_NOT_FOUND
+        0 * attachmentDao.findContentRefs(*_)
     }
 
     private static Map packageIn(String stepId) {

@@ -23,6 +23,10 @@ const messages = defineMessages({
     id: 'de.xima.craftercms.plugin.crafterwf.apiError.PACKAGE_NOT_FOUND',
     defaultMessage: 'The package no longer exists.'
   },
+  ATTACHMENT_NOT_FOUND: {
+    id: 'de.xima.craftercms.plugin.crafterwf.apiError.ATTACHMENT_NOT_FOUND',
+    defaultMessage: 'The attachment no longer exists in this package.'
+  },
   COMMENT_NOT_FOUND: {
     id: 'de.xima.craftercms.plugin.crafterwf.apiError.COMMENT_NOT_FOUND',
     defaultMessage: 'The comment no longer exists.'
@@ -85,6 +89,7 @@ const CODE_MESSAGES: Record<string, MessageDescriptor> = {
   MISSING_PARAMETER: messages.MISSING_PARAMETER,
   INVALID_PARAMETER: messages.INVALID_PARAMETER,
   PACKAGE_NOT_FOUND: messages.PACKAGE_NOT_FOUND,
+  ATTACHMENT_NOT_FOUND: messages.ATTACHMENT_NOT_FOUND,
   COMMENT_NOT_FOUND: messages.COMMENT_NOT_FOUND,
   NOTIFICATION_NOT_FOUND: messages.NOTIFICATION_NOT_FOUND,
   WORKFLOW_NOT_FOUND: messages.WORKFLOW_NOT_FOUND,

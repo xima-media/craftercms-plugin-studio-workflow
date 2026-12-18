@@ -9,6 +9,7 @@ import plugins.de.xima.craftercms.plugin.crafterwf.model.CurrentUser
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.AccessDeniedException
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.ApiErrorCode
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.ConflictException
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.InvalidInputException
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.NotFoundException
 import plugins.de.xima.craftercms.plugin.crafterwf.service.AuditLogService
 import plugins.de.xima.craftercms.plugin.crafterwf.util.AttachmentDisplayName
@@ -25,6 +26,9 @@ import plugins.de.xima.craftercms.plugin.crafterwf.util.WorkflowDefinitionSuppor
  * @since 1.0.0
  */
 class WorkflowPackageService {
+
+    static final int TITLE_MAX_LENGTH = 512
+    static final int DESCRIPTION_MAX_LENGTH = 10000
 
     private final WorkflowPackageDao packageDao
     private final WorkflowPackageAttachmentDao attachmentDao
@@ -94,11 +98,13 @@ class WorkflowPackageService {
      * Lists the content references of a package in the shape the board shows them, with display name and preview link.
      *
      * @param siteId the site the package belongs to
-     * @param workflowPackageId the package whose attachments are listed, an unknown package yields an empty list
+     * @param workflowPackageId the package whose attachments are listed
      * @param previewServer base URL of Studio for the preview links, an empty value leaves the plain content path
      * @return a map with the list under {@code attachments}, each entry with {@code id}, {@code name} and {@code url}
+     * @throws NotFoundException with PACKAGE_NOT_FOUND when the package does not exist
      */
     Map getAttachmentsForUi(String siteId, String workflowPackageId, String previewServer) {
+        requirePackage(siteId, workflowPackageId)
         def contentRefs = attachmentDao.findContentRefs(siteId, workflowPackageId)
         def attachments = []
 
@@ -309,32 +315,27 @@ class WorkflowPackageService {
      *
      * @param siteId the site the package belongs to
      * @param workflowPackageId the package to rename
-     * @param title the new title, trimmed, at most 512 characters
+     * @param title the new title, trimmed, at most {@link #TITLE_MAX_LENGTH} characters
      * @param currentUser the user who renames the package, required
      * @return the package fields after the change
-     * @throws IllegalArgumentException when currentUser is null or the title is blank or too long
+     * @throws IllegalArgumentException when currentUser is null
+     * @throws InvalidInputException with MISSING_PARAMETER for a blank title, INVALID_PARAMETER for a too long one
      * @throws NotFoundException with PACKAGE_NOT_FOUND when the package does not exist
      */
     Map updatePackageTitle(String siteId, String workflowPackageId, String title, CurrentUser currentUser) {
         requireCurrentUser(currentUser)
-        def pkg = requirePackage(siteId, workflowPackageId)
         def trimmed = title?.trim()
         if (!trimmed) {
-            throw new IllegalArgumentException('Package title is required')
+            throw new InvalidInputException(ApiErrorCode.MISSING_PARAMETER, [name: 'title'], 'Package title is required')
         }
-        if (trimmed.length() > 512) {
-            throw new IllegalArgumentException('Package title must be 512 characters or fewer')
+        if (trimmed.length() > TITLE_MAX_LENGTH) {
+            throw new InvalidInputException(
+                ApiErrorCode.INVALID_PARAMETER, [name: 'title'], "Package title must be ${TITLE_MAX_LENGTH} characters or fewer"
+            )
         }
+        def pkg = requirePackage(siteId, workflowPackageId)
         if (trimmed == pkg.title) {
-            return [
-                id             : pkg.id,
-                workflowId     : pkg.workflow_id,
-                workflowStepId : pkg.workflow_step_id,
-                title          : pkg.title,
-                description    : pkg.description,
-                coverColor     : pkg.cover_color,
-                dueOn          : pkg.due_on
-            ]
+            return toPackageDto(pkg)
         }
         def previousTitle = pkg.title
         packageDao.updateTitle(siteId, workflowPackageId, trimmed, currentUser.id)
@@ -346,16 +347,7 @@ class WorkflowPackageService {
             workflowPackageId,
             "Renamed package from \"${previousTitle}\" to \"${trimmed}\""
         )
-        def updated = packageDao.findById(siteId, workflowPackageId)
-        return [
-            id             : updated.id,
-            workflowId     : updated.workflow_id,
-            workflowStepId : updated.workflow_step_id,
-            title          : updated.title,
-            description    : updated.description,
-            coverColor     : updated.cover_color,
-            dueOn          : updated.due_on
-        ]
+        return toPackageDto(packageDao.findById(siteId, workflowPackageId))
     }
 
     /**
@@ -381,16 +373,7 @@ class WorkflowPackageService {
             workflowPackageId,
             dueOn ? "Set package due date to ${dueOn}" : 'Cleared package due date'
         )
-        def updated = packageDao.findById(siteId, workflowPackageId)
-        return [
-            id             : updated.id,
-            workflowId     : updated.workflow_id,
-            workflowStepId : updated.workflow_step_id,
-            title          : updated.title,
-            description    : updated.description,
-            coverColor     : updated.cover_color,
-            dueOn          : updated.due_on
-        ]
+        return toPackageDto(packageDao.findById(siteId, workflowPackageId))
     }
 
     /**
@@ -399,30 +382,26 @@ class WorkflowPackageService {
      *
      * @param siteId the site the package belongs to
      * @param workflowPackageId the package to change
-     * @param description the new description, trimmed, blank or null clears it, at most 10,000 characters
+     * @param description the new description, null or blank clears it, at most {@link #DESCRIPTION_MAX_LENGTH} characters trimmed
      * @param currentUser the user who changes the description, required
      * @return the package fields after the change
-     * @throws IllegalArgumentException when currentUser is null or the description is too long
+     * @throws IllegalArgumentException when currentUser is null
+     * @throws InvalidInputException with INVALID_PARAMETER when the description is too long
      * @throws NotFoundException with PACKAGE_NOT_FOUND when the package does not exist
      */
     Map updatePackageDescription(String siteId, String workflowPackageId, String description, CurrentUser currentUser) {
         requireCurrentUser(currentUser)
-        def pkg = requirePackage(siteId, workflowPackageId)
         def normalized = description?.trim() ?: ''
-        if (normalized.length() > 10000) {
-            throw new IllegalArgumentException('Package description must be 10,000 characters or fewer')
+        if (normalized.length() > DESCRIPTION_MAX_LENGTH) {
+            throw new InvalidInputException(
+                ApiErrorCode.INVALID_PARAMETER, [name: 'description'],
+                "Package description must be ${DESCRIPTION_MAX_LENGTH} characters or fewer"
+            )
         }
+        def pkg = requirePackage(siteId, workflowPackageId)
         def previous = pkg.description?.trim() ?: ''
         if (normalized == previous) {
-            return [
-                id             : pkg.id,
-                workflowId     : pkg.workflow_id,
-                workflowStepId : pkg.workflow_step_id,
-                title          : pkg.title,
-                description    : pkg.description,
-                coverColor     : pkg.cover_color,
-                dueOn          : pkg.due_on
-            ]
+            return toPackageDto(pkg)
         }
         packageDao.updateDescription(siteId, workflowPackageId, normalized, currentUser.id)
         auditLogService.record(
@@ -433,16 +412,7 @@ class WorkflowPackageService {
             workflowPackageId,
             describePackageDescriptionChange(previous, normalized)
         )
-        def updated = packageDao.findById(siteId, workflowPackageId)
-        return [
-            id             : updated.id,
-            workflowId     : updated.workflow_id,
-            workflowStepId : updated.workflow_step_id,
-            title          : updated.title,
-            description    : updated.description,
-            coverColor     : updated.cover_color,
-            dueOn          : updated.due_on
-        ]
+        return toPackageDto(packageDao.findById(siteId, workflowPackageId))
     }
 
     List<Map> findPackagesWithCommentsByContentPath(String siteId, String contentPath,
@@ -580,20 +550,31 @@ class WorkflowPackageService {
     }
 
     /**
-     * Detaches a content reference from a package and records it in the audit log.
+     * Detaches a content reference from its package and records it in the audit log under its display name.
      *
      * @param siteId the site the package belongs to
      * @param workflowPackageId the package to detach from
-     * @param attachmentId the content reference, an unknown id deletes nothing but is still recorded under its id
+     * @param attachmentId the content reference, it must belong to this package
      * @param currentUser the user who detaches the content, required
      * @throws IllegalArgumentException when currentUser is null
-     * @throws NotFoundException with PACKAGE_NOT_FOUND when the package does not exist
+     * @throws NotFoundException with PACKAGE_NOT_FOUND, or ATTACHMENT_NOT_FOUND before anything is deleted or recorded
      */
     void removeAttachment(String siteId, String workflowPackageId, String attachmentId, CurrentUser currentUser) {
         requireCurrentUser(currentUser)
         def pkg = requirePackage(siteId, workflowPackageId)
-        def attachmentLabel = resolveAttachmentLabel(siteId, attachmentId)
-        attachmentDao.deleteContentRef(siteId, attachmentId)
+        def ref = attachmentDao.findContentRefInPackage(siteId, workflowPackageId, attachmentId)
+        if (!ref) {
+            throw new NotFoundException(
+                ApiErrorCode.ATTACHMENT_NOT_FOUND,
+                [attachmentId: attachmentId],
+                "Attachment ${attachmentId} not found in package ${workflowPackageId}"
+            )
+        }
+        if (!attachmentDao.deleteContentRefInPackage(siteId, workflowPackageId, attachmentId)) {
+            // A concurrent removal deleted it first and has recorded the entry.
+            return
+        }
+        def attachmentLabel = AttachmentDisplayName.normalize(ref.display_name as String, ref.content_path as String)
         auditLogService.record(
             siteId,
             currentUser,
@@ -682,18 +663,6 @@ class WorkflowPackageService {
     private static String buildListenerPackageTitle(String prefix, String displayName, String contentPath) {
         def safeName = AttachmentDisplayName.normalize(displayName, contentPath)
         return "${prefix}${safeName}"
-    }
-
-    /**
-     * Resolves the name a content reference is recorded under in the audit log.
-     *
-     * @param siteId the site the reference belongs to
-     * @param attachmentId the content reference
-     * @return its display name, else a name derived from its path, else the id itself when the reference is unknown
-     */
-    private String resolveAttachmentLabel(String siteId, String attachmentId) {
-        def ref = attachmentDao.findContentRefById(siteId, attachmentId)
-        return AttachmentDisplayName.normalize(ref?.display_name as String, ref?.content_path as String) ?: attachmentId
     }
 
     private static String describePackageDescriptionChange(String previous, String next) {
