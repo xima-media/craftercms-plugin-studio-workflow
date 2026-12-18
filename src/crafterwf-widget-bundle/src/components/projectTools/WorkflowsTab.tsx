@@ -41,17 +41,9 @@ import { PluginApiError } from '../../api/pluginApi';
 import { formatPluginApiError } from '../../api/pluginErrorMessages';
 
 const messages = defineMessages({
-  loadFailedList: {
-    id: 'de.xima.craftercms.plugin.crafterwf.workflowsTab.loadFailedList',
-    defaultMessage: 'Unable to load workflows.'
-  },
   newWorkflowName: {
     id: 'de.xima.craftercms.plugin.crafterwf.workflowsTab.newWorkflowName',
     defaultMessage: 'New Workflow'
-  },
-  createFailed: {
-    id: 'de.xima.craftercms.plugin.crafterwf.workflowsTab.createFailed',
-    defaultMessage: 'Unable to create workflow.'
   },
   deleteBlocked: {
     id: 'de.xima.craftercms.plugin.crafterwf.workflowsTab.deleteBlocked',
@@ -163,15 +155,13 @@ const WorkflowsTab = ({ schemaReady }: WorkflowsTabProps) => {
     setLoading(true);
     setError(undefined);
     listWorkflows(siteId).subscribe({
-      next: (response) => {
-        setWorkflows(response.response.result.workflows || []);
+      next: (result) => {
+        setWorkflows(result.workflows);
         setLoading(false);
       },
-      error(e) {
+      error(e: PluginApiError) {
         console.error(e);
-        setError(
-          e.response?.response ?? ({ code: '?', message: formatMessage(messages.loadFailedList) } as ApiResponse)
-        );
+        setError({ code: e.code, message: formatPluginApiError(e, formatMessage) } as ApiResponse);
         setLoading(false);
       }
     });
@@ -189,15 +179,15 @@ const WorkflowsTab = ({ schemaReady }: WorkflowsTabProps) => {
   const handleAdd = () => {
     setEditorLoading(true);
     createWorkflow(siteId, formatMessage(messages.newWorkflowName)).subscribe({
-      next: (response) => {
+      next: (detail) => {
         setEditorLoading(false);
-        openEditor(response.response.result as WorkflowDetail);
+        openEditor(detail);
         loadWorkflows();
       },
-      error(e) {
+      error(e: PluginApiError) {
         console.error(e);
         setEditorLoading(false);
-        setError(e.response?.response ?? ({ code: '?', message: formatMessage(messages.createFailed) } as ApiResponse));
+        setError({ code: e.code, message: formatPluginApiError(e, formatMessage) } as ApiResponse);
       }
     });
   };

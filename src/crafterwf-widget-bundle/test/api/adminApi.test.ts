@@ -5,11 +5,14 @@ const ajax = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), postJSON: vi.fn() 
 vi.mock('@craftercms/studio-ui/utils/ajax', () => ajax);
 
 import {
+  createWorkflow,
   deleteWorkflow,
+  getPublishingTargets,
   getSchemaStatus,
   getWorkflow,
   installSchema,
   listSiteRoles,
+  listWorkflows,
   normalizeFlowViewport,
   saveWorkflowDefinition
 } from '../../src/api/adminApi';
@@ -41,6 +44,39 @@ describe('installSchema', () => {
   });
 });
 
+describe('listWorkflows', () => {
+  it('reads the workflows with GET and returns the unwrapped result', async () => {
+    const result = { workflows: [{ id: 'w1', name: 'Editorial', stepCount: 2, packageCount: 0 }] };
+    ajax.get.mockReturnValue(of({ response: { result } }));
+
+    expect(await firstValueFrom(listWorkflows('site'))).toEqual(result);
+    expect(ajax.get).toHaveBeenCalledWith(`${PLUGIN_SERVICE_BASE}/admin/workflow/list.json?siteId=site`);
+  });
+});
+
+describe('createWorkflow', () => {
+  it('posts the name with the default steps as JSON and returns the new workflow', async () => {
+    const detail = { workflow: { id: 'new-workflow', name: 'New Workflow' }, steps: [] };
+    ajax.postJSON.mockReturnValue(of({ response: { result: detail } }));
+
+    expect(await firstValueFrom(createWorkflow('site', 'New Workflow'))).toEqual(detail);
+    expect(ajax.postJSON).toHaveBeenCalledWith(`${PLUGIN_SERVICE_BASE}/admin/workflow/create.json?siteId=site`, {
+      name: 'New Workflow',
+      withDefaultSteps: true
+    });
+  });
+});
+
+describe('getPublishingTargets', () => {
+  it('reads the targets with GET and returns the unwrapped result', async () => {
+    const targets = { stagingEnabled: false, targets: ['live'], live: 'live', staging: null };
+    ajax.get.mockReturnValue(of({ response: { result: targets } }));
+
+    expect(await firstValueFrom(getPublishingTargets('site'))).toEqual(targets);
+    expect(ajax.get).toHaveBeenCalledWith(`${PLUGIN_SERVICE_BASE}/admin/publishing/targets.json?siteId=site`);
+  });
+});
+
 describe('deleteWorkflow', () => {
   it('posts the workflow ID as JSON with the site in the query', async () => {
     ajax.postJSON.mockReturnValue(of({ response: { result: { deleted: true, workflowId: 'w1' } } }));
@@ -55,7 +91,7 @@ describe('deleteWorkflow', () => {
 });
 
 describe('getWorkflow', () => {
-  it('reads the workflow through the contract and returns the unwrapped result', async () => {
+  it('reads the workflow with GET and returns the unwrapped result', async () => {
     const detail = { workflow: { id: 'w1', name: 'Editorial' }, steps: [] };
     ajax.get.mockReturnValue(of({ response: { result: detail } }));
 

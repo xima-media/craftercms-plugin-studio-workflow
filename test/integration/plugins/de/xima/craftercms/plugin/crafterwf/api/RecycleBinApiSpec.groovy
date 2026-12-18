@@ -49,6 +49,16 @@ class RecycleBinApiSpec extends ApiSpecification {
         response.result.items.every { it.state == 'binned' }
     }
 
+    def 'listing the largest page answers with an empty page'() {
+        when:
+        def response = api.get('recycle-bin/list', [page: String.valueOf(Integer.MAX_VALUE)])
+
+        then:
+        response.status == 200
+        response.result.page == Integer.MAX_VALUE
+        response.result.items == []
+    }
+
     def 'listing with #name #value is answered with 400 INVALID_PARAMETER'() {
         when:
         def response = api.get('recycle-bin/list', [(name): value])

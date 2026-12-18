@@ -1,8 +1,7 @@
 /**
- * Client for the plugin's REST endpoints that follow the endpoint contract: it hands out `result` on success and turns
- * every failure into a {@link PluginApiError}, so callers never read Studio's response envelope themselves. Endpoints
- * that do not follow the contract yet are still called through `pluginHttp.ts`. The file also holds the base URL of
- * the plugin's scripts, which every API module builds its URLs from.
+ * Client for the plugin's REST endpoints, the only way the frontend calls them: it hands out `result` on success and
+ * turns every failure into a {@link PluginApiError}, so callers never read Studio's response envelope themselves. The
+ * file also holds the base URL of the plugin's scripts.
  *
  * @author XIMA MEDIA GmbH
  * @since 1.0.0

@@ -23,6 +23,8 @@ import { defineMessages, IntlShape, useIntl } from 'react-intl';
 
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
 import { AuditLogEntry, AuditLogSearchParams, listPackageAuditLog } from '../api/auditApi';
+import { PluginApiError } from '../api/pluginApi';
+import { formatPluginApiError } from '../api/pluginErrorMessages';
 import { UserAvatarFromUsername } from './users/studioUserDisplay';
 import { commonMessages } from '../i18n/commonMessages';
 
@@ -34,10 +36,6 @@ const messages = defineMessages({
   rowsPerPage: {
     id: 'de.xima.craftercms.plugin.crafterwf.packageAuditTrailSection.rowsPerPage',
     defaultMessage: 'Rows:'
-  },
-  loadFailed: {
-    id: 'de.xima.craftercms.plugin.crafterwf.packageAuditTrailSection.loadFailed',
-    defaultMessage: 'Unable to load audit trail.'
   },
   auditTrail: {
     id: 'de.xima.craftercms.plugin.crafterwf.packageAuditTrailSection.auditTrail',
@@ -133,18 +131,17 @@ const PackageAuditTrailSection = ({ packageId, refreshKey = 0 }: PackageAuditTra
     setLoading(true);
     setError(undefined);
     listPackageAuditLog(siteId, packageId, page + 1, pageSize, sortBy, sortOrder).subscribe({
-      next: (response) => {
-        const result = response.response?.result;
-        setEntries(result?.entries ?? []);
-        setTotal(result?.total ?? 0);
+      next: (result) => {
+        setEntries(result.entries);
+        setTotal(result.total);
         setLoading(false);
       },
-      error(e) {
+      error(e: PluginApiError) {
         console.error(e);
         setEntries([]);
         setTotal(0);
         setLoading(false);
-        setError(e.response?.response?.message || formatMessage(messages.loadFailed));
+        setError(formatPluginApiError(e, formatMessage));
       }
     });
   }, [siteId, packageId, page, pageSize, sortBy, sortOrder, refreshKey, formatMessage]);

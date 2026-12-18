@@ -73,7 +73,7 @@ export function openWorkflowBoardForGroup(dispatch: Dispatch, group: WorkflowPac
 
 /**
  * Starts a workflow for a content item: creates a package in the first step, attaches the content and opens the board,
- * rejecting with a `PluginApiError` when a call following the endpoint contract fails.
+ * rejecting with a `PluginApiError` when a plugin call fails and with a plain `Error` when the workflow has no steps.
  *
  * @param dispatch the Studio Redux dispatch
  * @param siteId the project

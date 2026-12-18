@@ -170,7 +170,7 @@ class WorkflowDefinitionService {
      * Writes a new workflow definition with an id derived from its name, placed after the existing workflows.
      *
      * @param siteId the site the workflow is created in.
-     * @param name the workflow name, `Workflow` when blank.
+     * @param name the workflow name, `Workflow` when null or blank.
      * @param withDefaultSteps true for the steps of {@link #defaultSteps}, false for none.
      * @return the written definition, the default workflow if it is the first one of the site.
      */

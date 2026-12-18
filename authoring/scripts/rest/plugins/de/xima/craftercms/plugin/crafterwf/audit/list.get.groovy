@@ -1,25 +1,22 @@
 import plugins.de.xima.craftercms.plugin.crafterwf.WorkflowContext
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.RequestInput
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.RestEndpoint
 
-def siteId = RequestInput.requireSiteId(params)
-def ctx = WorkflowContext.create(applicationContext)
-
-def page = RequestInput.parseInt(params.page, 'page', 1)
-def pageSize = RequestInput.parseInt(params.pageSize, 'pageSize', 50)
-
-def filters = [
-    page      : page,
-    pageSize  : pageSize,
-    username  : params.username,
-    operation : params.operation,
-    targetType: params.targetType,
-    targetId  : params.targetId,
-    q         : params.q ?: params.query,
-    sortBy    : params.sortBy,
-    sortOrder : params.sortOrder
-]
-
-filters.fromDate = RequestInput.optionalDateTime(params, 'from')
-filters.toDate = RequestInput.optionalDateTime(params, 'to')
-
-return ctx.auditLogService.search(siteId, filters)
+return RestEndpoint.handle(response, params, 'audit/list') {
+    def siteId = RequestInput.requireSiteId(params)
+    def filters = [
+        page      : RequestInput.parseInt(params.page, 'page', 1),
+        pageSize  : RequestInput.parseInt(params.pageSize, 'pageSize', 50),
+        sortBy    : RequestInput.optionalString(params, 'sortBy', 'createdOn'),
+        sortOrder : RequestInput.optionalString(params, 'sortOrder', 'desc'),
+        username  : RequestInput.optionalString(params, 'username'),
+        operation : RequestInput.optionalString(params, 'operation'),
+        targetType: RequestInput.optionalString(params, 'targetType'),
+        targetId  : RequestInput.optionalString(params, 'targetId'),
+        q         : RequestInput.optionalString(params, 'q'),
+        fromDate  : RequestInput.optionalDateTime(params, 'from'),
+        toDate    : RequestInput.optionalDateTime(params, 'to')
+    ]
+    def ctx = WorkflowContext.create(applicationContext)
+    return ctx.auditLogService.search(siteId, filters)
+}

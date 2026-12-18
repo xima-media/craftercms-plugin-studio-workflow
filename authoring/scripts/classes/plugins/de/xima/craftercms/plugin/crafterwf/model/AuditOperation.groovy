@@ -25,4 +25,10 @@ class AuditOperation {
     static final String RECYCLE_BIN_ITEM_RESTORED = 'recycle_bin_item_restored'
     /** Content was deleted from the recycle bin for good. */
     static final String RECYCLE_BIN_ITEM_PURGED = 'recycle_bin_item_purged'
+
+    /** Every operation, in the spelling stored and accepted as filter by the API. */
+    static final List<String> VALUES = [
+        PACKAGE_CREATED, PACKAGE_STEP_CHANGED, PACKAGE_STEP_ACTION, PACKAGE_MODIFIED, PACKAGE_REMOVED,
+        RECYCLE_BIN_ITEM_BINNED, RECYCLE_BIN_ITEM_RESTORED, RECYCLE_BIN_ITEM_PURGED
+    ].asImmutable()
 }

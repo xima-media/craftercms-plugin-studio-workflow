@@ -29,6 +29,8 @@ import { defineMessages, IntlShape, MessageDescriptor, useIntl } from 'react-int
 import { ApiResponse } from '@craftercms/studio-ui';
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
 import { AuditLogEntry, AuditLogSearchParams, searchAuditLog } from '../../api/auditApi';
+import { PluginApiError } from '../../api/pluginApi';
+import { formatPluginApiError } from '../../api/pluginErrorMessages';
 import { commonMessages } from '../../i18n/commonMessages';
 
 export interface AuditLogTabProps {
@@ -63,10 +65,6 @@ const messages = defineMessages({
   operationPackageModified: {
     id: 'de.xima.craftercms.plugin.crafterwf.auditLogTab.operationPackageModified',
     defaultMessage: 'Package modified'
-  },
-  loadFailed: {
-    id: 'de.xima.craftercms.plugin.crafterwf.auditLogTab.loadFailed',
-    defaultMessage: 'Unable to load audit log.'
   },
   heading: {
     id: 'de.xima.craftercms.plugin.crafterwf.auditLogTab.heading',
@@ -210,15 +208,14 @@ const AuditLogTab = ({ schemaReady }: AuditLogTabProps) => {
       page: page + 1,
       pageSize
     }).subscribe({
-      next: (response) => {
-        const result = response.response.result;
-        setEntries(result.entries || []);
-        setTotal(result.total || 0);
+      next: (result) => {
+        setEntries(result.entries);
+        setTotal(result.total);
         setLoading(false);
       },
-      error(e) {
+      error(e: PluginApiError) {
         console.error(e);
-        setError(e.response?.response ?? ({ code: '?', message: formatMessage(messages.loadFailed) } as ApiResponse));
+        setError({ code: e.code, message: formatPluginApiError(e, formatMessage) } as ApiResponse);
         setLoading(false);
       }
     });

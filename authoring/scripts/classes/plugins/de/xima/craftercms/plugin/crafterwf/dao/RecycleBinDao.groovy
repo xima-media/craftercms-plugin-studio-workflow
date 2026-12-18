@@ -30,6 +30,8 @@ class RecycleBinDao {
         binnedByUsername     : 'binned_by_username'
     ].asImmutable()
 
+    private static final Map<String, String> SORT_ORDERS = [asc: 'ASC', desc: 'DESC'].asImmutable()
+
     private final WorkflowDb db
 
     RecycleBinDao(WorkflowDb db) {
@@ -70,7 +72,7 @@ class RecycleBinDao {
      * @param sortOrder {@code asc} or {@code desc}.
      * @param q the search term, null or blank for no filter.
      * @return the entries under {@code items} with {@code total}, {@code page}, {@code pageSize} and {@code totalPages}.
-     * @throws IllegalArgumentException when sortBy is no key of {@link #SORT_COLUMNS}.
+     * @throws IllegalArgumentException when sortBy is no key of {@link #SORT_COLUMNS} or sortOrder neither asc nor desc.
      */
     Map listPaged(String siteId, String state, int page, int pageSize, String sortBy, String sortOrder, String q = null) {
         def orderColumn = SORT_COLUMNS[sortBy]
@@ -78,7 +80,10 @@ class RecycleBinDao {
             // Guards the ORDER BY clause, which cannot take the column as a bound parameter.
             throw new IllegalArgumentException("Unknown sort field: ${sortBy}")
         }
-        def orderDir = sortOrder == 'asc' ? 'ASC' : 'DESC'
+        def orderDir = SORT_ORDERS[sortOrder]
+        if (!orderDir) {
+            throw new IllegalArgumentException("Unknown sort order: ${sortOrder}")
+        }
         db.withSql { sql ->
             def where = ' WHERE site_id = ? AND state = ?'
             def args = [siteId, state]
@@ -99,7 +104,8 @@ class RecycleBinDao {
                 args
             )?.c ?: 0) as int
 
-            def offset = (page - 1) * pageSize
+            // As long, so a page beyond the last one reads nothing instead of overflowing.
+            def offset = (page - 1L) * pageSize
             def query = 'SELECT ' + COLUMNS + ' FROM ' + db.table('wf_recycle_bin_item') +
                 where + " ORDER BY ${orderColumn} ${orderDir} LIMIT ? OFFSET ?"
             def rows = sql.rows(query, args + [pageSize, offset]).collect { toMap(it) }

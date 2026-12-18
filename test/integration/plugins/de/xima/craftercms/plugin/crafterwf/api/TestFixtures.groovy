@@ -54,7 +54,7 @@ class TestFixtures {
      * @return the workflow id under `id` and the generated step id per key under `stepIds`.
      */
     Map createWorkflow(List<Map> steps) {
-        def created = require(api.get('admin/workflow/create', [name: uniqueId('workflow'), withDefaultSteps: 'false']),
+        def created = require(api.postJson('admin/workflow/create', [name: uniqueId('workflow'), withDefaultSteps: false]),
             'create workflow')
         def workflowId = created.result.workflow.id as String
         workflowIds << workflowId

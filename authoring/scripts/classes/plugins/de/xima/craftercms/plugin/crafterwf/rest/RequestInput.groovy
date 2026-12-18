@@ -24,7 +24,7 @@ class RequestInput {
     }
 
     /**
-     * Reads the JSON body of a request for an endpoint following the REST contract.
+     * Reads the JSON body of a request.
      *
      * @param request the servlet request.
      * @return the body, an empty map for an empty body.
@@ -128,29 +128,6 @@ class RequestInput {
                      .collect { it.trim() }
                      .findAll { it }
                      .unique()
-    }
-
-    /**
-     * Parses a parameter value as a long.
-     *
-     * @param value the raw value.
-     * @param fieldName the parameter name for the failure.
-     * @return the parsed number.
-     * @throws InvalidInputException with {@link ApiErrorCode#INVALID_PARAMETER} when the value is no whole number.
-     */
-    static Long parseLong(def value, String fieldName = 'value') {
-        try {
-            return Long.parseLong(value as String)
-        } catch (NumberFormatException e) {
-            throw invalid(fieldName, "Invalid ${fieldName}: must be a number")
-        }
-    }
-
-    static Long optionalLong(Map params, String name) {
-        if (!params.containsKey(name) || params[name] == null || params[name].toString().trim().isEmpty()) {
-            return null
-        }
-        return parseLong(params[name], name)
     }
 
     /**

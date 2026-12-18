@@ -453,7 +453,7 @@ export interface WorkflowPackageResult {
 }
 
 /**
- * Loads a package through the endpoint contract.
+ * Loads a package with the IDs of its workflow and step.
  *
  * @param siteId the active project
  * @param workflowPackageId the package to load

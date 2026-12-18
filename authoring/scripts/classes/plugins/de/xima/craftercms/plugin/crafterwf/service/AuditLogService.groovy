@@ -1,8 +1,11 @@
 package plugins.de.xima.craftercms.plugin.crafterwf.service
 
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.AuditLogDao
+import plugins.de.xima.craftercms.plugin.crafterwf.model.AuditOperation
 import plugins.de.xima.craftercms.plugin.crafterwf.model.AuditTargetType
 import plugins.de.xima.craftercms.plugin.crafterwf.model.CurrentUser
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.ApiErrorCode
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.InvalidInputException
 
 /**
  * Records plugin actions in the audit log and searches it with filters and paging.
@@ -12,6 +15,11 @@ import plugins.de.xima.craftercms.plugin.crafterwf.model.CurrentUser
  * @since 1.0.0
  */
 class AuditLogService {
+
+    /** Upper bound of {@code pageSize} in {@link #search}, so a search cannot read the whole table. */
+    static final int MAX_PAGE_SIZE = 200
+
+    private static final List<String> SORT_ORDERS = ['asc', 'desc'].asImmutable()
 
     private final AuditLogDao auditLogDao
 
@@ -57,8 +65,35 @@ class AuditLogService {
         return toDto(entry)
     }
 
+    /**
+     * Searches the audit log of a site by the exact {@code username}, {@code operation}, {@code targetType} and
+     * {@code targetId}, by {@code q} in note, username, target ID and operation and by the inclusive bounds
+     * {@code fromDate} and {@code toDate}, sorted by {@code sortBy} and {@code sortOrder} and cut to {@code page}. The
+     * values are compared exactly: a page from 1, a pageSize up to {@link #MAX_PAGE_SIZE}, a key of
+     * {@link AuditLogDao#SORT_COLUMNS}, asc or desc and a value of {@link AuditOperation#VALUES} or
+     * {@link AuditTargetType#VALUES}.
+     *
+     * @param siteId the site whose entries are searched.
+     * @param filters the values named above under their names, a null filter left out.
+     * @return the page under {@code entries} with total, page, pageSize, totalPages, hasNextPage and hasPreviousPage.
+     * @throws InvalidInputException with INVALID_PARAMETER naming the first value outside its allowed range.
+     */
     Map search(String siteId, Map filters) {
-        def result = auditLogDao.search(siteId, filters ?: [:])
+        if (!(filters.page instanceof Integer) || filters.page < 1) {
+            throw invalid('page', 'page must be at least 1')
+        }
+        if (!(filters.pageSize instanceof Integer) || filters.pageSize < 1 || filters.pageSize > MAX_PAGE_SIZE) {
+            throw invalid('pageSize', "pageSize must be from 1 to ${MAX_PAGE_SIZE}".toString())
+        }
+        requireAllowed('sortBy', filters.sortBy, AuditLogDao.SORT_COLUMNS.keySet())
+        requireAllowed('sortOrder', filters.sortOrder, SORT_ORDERS)
+        if (filters.operation != null) {
+            requireAllowed('operation', filters.operation, AuditOperation.VALUES)
+        }
+        if (filters.targetType != null) {
+            requireAllowed('targetType', filters.targetType, AuditTargetType.VALUES)
+        }
+        def result = auditLogDao.search(siteId, filters)
         return [
             entries          : result.entries.collect { toDto(it) },
             total            : result.total,
@@ -68,6 +103,31 @@ class AuditLogService {
             hasNextPage      : result.hasNextPage,
             hasPreviousPage  : result.hasPreviousPage
         ]
+    }
+
+    /**
+     * Checks that a search value is one of the allowed ones, compared exactly.
+     *
+     * @param name the parameter name, returned in {@code params.name}.
+     * @param value the value to check.
+     * @param allowed the allowed values.
+     * @throws InvalidInputException with {@link ApiErrorCode#INVALID_PARAMETER} for any other value.
+     */
+    private static void requireAllowed(String name, def value, Collection<String> allowed) {
+        if (!(value in allowed)) {
+            throw invalid(name, "${name} must be one of ${allowed.join(', ')}".toString())
+        }
+    }
+
+    /**
+     * Builds the failure for a search value outside its allowed range.
+     *
+     * @param name the parameter name, returned in {@code params.name}.
+     * @param detail the English detail.
+     * @return the exception to throw.
+     */
+    private static InvalidInputException invalid(String name, String detail) {
+        return new InvalidInputException(ApiErrorCode.INVALID_PARAMETER, [name: name], detail)
     }
 
     private static Map toDto(Map row) {

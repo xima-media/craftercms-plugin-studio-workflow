@@ -61,6 +61,26 @@ class WorkflowDefinitionServiceSpec extends Specification {
         ]
     }
 
+    def 'a workflow created with the name #name is named #expected'() {
+        given:
+        service.listWorkflowIds(SITE) >> ['editorial']
+        service.nextWorkflowPosition(SITE) >> 1
+        service.writeDefinition(SITE, _, _, _) >> { args -> written = args[2] }
+
+        when:
+        service.createWorkflow(SITE, name, false)
+
+        then:
+        written.name == expected
+        written.steps == []
+
+        where:
+        name        | expected
+        null        | 'Workflow'
+        '  '        | 'Workflow'
+        ' Review '  | 'Review'
+    }
+
     def 'default steps have no responsible roles and no role rule'() {
         expect:
         WorkflowDefinitionService.defaultSteps().every { it.responsibleRoles == [] && !it.containsKey('roleRule') }

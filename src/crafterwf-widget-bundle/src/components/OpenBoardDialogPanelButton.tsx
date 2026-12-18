@@ -53,8 +53,8 @@ export function OpenBoardDialogPanelButton(props: Record<string, unknown>) {
     }
     setLoading(true);
     listWorkflows(siteId).subscribe({
-      next(response) {
-        setWorkflows(response.response?.result?.workflows ?? []);
+      next(result) {
+        setWorkflows(result.workflows);
         setLoading(false);
       },
       error(e) {

@@ -77,6 +77,12 @@ class WorkflowAdminService {
         return false
     }
 
+    /**
+     * Lists the workflow definitions of a site with the number of packages each one holds.
+     *
+     * @param siteId the site whose workflows are listed.
+     * @return the summaries as {@link WorkflowDefinitionService#listDefinitionSummaries} builds them, empty without workflow.
+     */
     List<Map> listWorkflows(String siteId) {
         return definitionService.listDefinitionSummaries(siteId) { workflowId ->
             packageDao.countByWorkflow(siteId, workflowId)
@@ -91,7 +97,7 @@ class WorkflowAdminService {
      * Creates a workflow definition and returns it as the editor reads it.
      *
      * @param siteId the site the workflow is created in.
-     * @param name the workflow name, `Workflow` when blank.
+     * @param name the workflow name, null or blank for the default name of {@link WorkflowDefinitionService#createWorkflow}.
      * @param withDefaultSteps true for the default steps, false for none.
      * @return the workflow detail of the new workflow.
      */
@@ -159,6 +165,12 @@ class WorkflowAdminService {
         definitionService.deleteWorkflow(siteId, workflowId)
     }
 
+    /**
+     * Names the publishing targets of a site that a step action can publish to.
+     *
+     * @param siteId the site whose targets are read.
+     * @return live, staging (may be null), stagingEnabled and {@code targets} with live first and staging when there is one.
+     */
     Map getPublishingTargets(String siteId) {
         def environments = PublishingEnvironmentSupport.resolvePublishingEnvironments(applicationContext, siteId)
         def targets = [environments.live]

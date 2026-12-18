@@ -119,32 +119,6 @@ class RequestInputSpec extends Specification {
         ['/a', ' /b'] as String[]            || ['/a', '/b']
     }
 
-    def 'parseLong rejects a value that is no number with the field name'() {
-        when:
-        RequestInput.parseLong(value, 'page')
-
-        then:
-        def e = thrown(InvalidInputException)
-        e.message == 'Invalid page: must be a number'
-        e.code == 'INVALID_PARAMETER'
-        e.params == [name: 'page']
-
-        where:
-        value << ['abc', null, '1.5']
-    }
-
-    def 'optionalLong is null for a missing or blank value and parses otherwise'() {
-        expect:
-        RequestInput.optionalLong(params, 'userId') == expected
-
-        where:
-        params            || expected
-        [:]               || null
-        [userId: null]    || null
-        [userId: ' ']     || null
-        [userId: '42']    || 42L
-    }
-
     def 'parseInt falls back to the default for a missing value and rejects garbage'() {
         expect:
         RequestInput.parseInt(null, 'index', 7) == 7

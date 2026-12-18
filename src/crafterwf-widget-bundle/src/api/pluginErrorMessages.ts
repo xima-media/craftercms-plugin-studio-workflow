@@ -1,6 +1,6 @@
 /**
  * Translated messages for the error codes of the plugin's REST endpoints. Users only ever see these texts, never what
- * the server sends, so each code an endpoint can return gets its message here when that endpoint follows the contract.
+ * the server sends, so each code an endpoint can return gets its message here.
  *
  * @author XIMA MEDIA GmbH
  * @since 1.0.0

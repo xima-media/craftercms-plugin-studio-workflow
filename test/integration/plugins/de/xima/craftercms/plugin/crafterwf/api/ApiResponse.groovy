@@ -32,7 +32,7 @@ class ApiResponse {
     }
 
     /**
-     * Returns the error body of an endpoint that follows the endpoint contract, which Studio wraps under `result`.
+     * Returns the error body of a failed call, which Studio wraps under `result`.
      *
      * @return the map under `result.error`, null for a successful response or one without error body.
      */

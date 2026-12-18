@@ -77,7 +77,7 @@ class StudioApi {
     }
 
     /**
-     * Calls a plugin script with GET, which is also how the mutations not yet on the endpoint contract are invoked.
+     * Calls a plugin script with GET, for the scripts that exist as `*.get.groovy`.
      *
      * @param endpoint the script path below the plugin, without `.json`, e.g. `workflow/board`.
      * @param params the query parameters, null values are left out.

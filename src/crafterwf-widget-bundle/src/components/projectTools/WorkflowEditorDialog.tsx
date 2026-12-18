@@ -330,14 +330,15 @@ const WorkflowEditorDialog = ({ open, detail, onClose, onSaved }: WorkflowEditor
       return;
     }
     getPublishingTargets(siteId).subscribe({
-      next(response) {
-        setStagingEnabled(!!response.response?.result?.stagingEnabled);
+      next(targets) {
+        setStagingEnabled(targets.stagingEnabled);
       },
-      error() {
+      error(e: PluginApiError) {
         setStagingEnabled(false);
+        setError({ code: e.code, message: formatPluginApiError(e, formatMessage) } as ApiResponse);
       }
     });
-  }, [open, siteId]);
+  }, [open, siteId, formatMessage]);
 
   const handleSelectStep = (clientKey: string) => {
     setSelectedClientKey(clientKey);

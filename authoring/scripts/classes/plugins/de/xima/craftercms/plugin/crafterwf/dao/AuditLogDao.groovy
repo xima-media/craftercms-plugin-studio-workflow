@@ -11,6 +11,16 @@ import plugins.de.xima.craftercms.plugin.crafterwf.db.WorkflowDb
  */
 class AuditLogDao {
 
+    /** Columns the entries can be sorted by, keyed by the field name the API accepts as {@code sortBy}. */
+    static final Map<String, String> SORT_COLUMNS = [
+        createdOn: 'created_on',
+        username : 'username',
+        operation: 'operation',
+        note     : 'note'
+    ].asImmutable()
+
+    private static final Map<String, String> SORT_ORDERS = [asc: 'ASC', desc: 'DESC'].asImmutable()
+
     private final WorkflowDb db
 
     AuditLogDao(WorkflowDb db) {
@@ -43,10 +53,28 @@ class AuditLogDao {
         }
     }
 
+    /**
+     * Searches the entries of a site, filtered, sorted and paged with values the caller has already checked.
+     *
+     * @param siteId the site whose entries are searched.
+     * @param filters the values {@link plugins.de.xima.craftercms.plugin.crafterwf.service.AuditLogService#search} takes.
+     * @return the entries of the page under {@code entries} with {@code total}, the paging values and {@code totalPages}.
+     * @throws IllegalArgumentException when {@code sortBy} is no key of {@link #SORT_COLUMNS} or sortOrder neither asc nor desc.
+     */
     Map search(String siteId, Map filters) {
-        def page = Math.max((filters.page ?: 1) as int, 1)
-        def pageSize = Math.min(Math.max((filters.pageSize ?: 50) as int, 1), 200)
-        def offset = (page - 1) * pageSize
+        def sortColumn = SORT_COLUMNS[filters.sortBy as String]
+        if (!sortColumn) {
+            // Guards the ORDER BY clause, which cannot take the column as a bound parameter.
+            throw new IllegalArgumentException("Unknown sort field: ${filters.sortBy}")
+        }
+        def sortOrder = SORT_ORDERS[filters.sortOrder as String]
+        if (!sortOrder) {
+            throw new IllegalArgumentException("Unknown sort order: ${filters.sortOrder}")
+        }
+        def page = filters.page as int
+        def pageSize = filters.pageSize as int
+        // As long, so a page beyond the last one reads nothing instead of overflowing.
+        def offset = (page - 1L) * pageSize
 
         def where = ['site_id = ?']
         def args = [siteId]
@@ -83,8 +111,6 @@ class AuditLogDao {
 
         def whereClause = where.join(' AND ')
         def table = db.table('wf_audit_log')
-        def sortColumn = resolveSortColumn(filters.sortBy)
-        def sortOrder = resolveSortOrder(filters.sortOrder)
 
         return db.withSql { sql ->
             def total = (sql.firstRow(
@@ -109,24 +135,6 @@ class AuditLogDao {
                 hasPreviousPage: page > 1
             ]
         }
-    }
-
-    private static String resolveSortColumn(value) {
-        switch ((value ?: 'createdOn') as String) {
-            case 'username':
-                return 'username'
-            case 'operation':
-                return 'operation'
-            case 'note':
-                return 'note'
-            case 'createdOn':
-            default:
-                return 'created_on'
-        }
-    }
-
-    private static String resolveSortOrder(value) {
-        return 'asc'.equalsIgnoreCase(value as String) ? 'ASC' : 'DESC'
     }
 
     private static Map toMap(row) {

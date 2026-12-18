@@ -167,10 +167,9 @@ export function ActiveWorkflowsToolbarButton(props: Record<string, unknown>) {
         return;
       }
       listWorkflows(siteId).subscribe({
-        next(response) {
-          const list = response.response?.result?.workflows ?? [];
-          setWorkflows(list);
-          resolve(list);
+        next(result) {
+          setWorkflows(result.workflows);
+          resolve(result.workflows);
         },
         error(err) {
           console.error(err);
@@ -214,6 +213,9 @@ export function ActiveWorkflowsToolbarButton(props: Record<string, unknown>) {
       setStartDialogOpen(true);
     } catch (e) {
       console.error(e);
+      showStudioErrorSnack(
+        isPluginApiError(e) ? formatPluginApiError(e, formatMessage) : formatMessage(messages.startWorkflowFailed)
+      );
     }
   };
 

@@ -6,10 +6,8 @@
  * @author XIMA MEDIA GmbH
  * @since 1.0.0
  */
-import { get } from '@craftercms/studio-ui/utils/ajax';
 import type { Observable } from 'rxjs';
-import { pluginPost } from './pluginHttp';
-import { PLUGIN_SERVICE_BASE, pluginApiGet, pluginApiPost } from './pluginApi';
+import { pluginApiGet, pluginApiPost } from './pluginApi';
 
 /** State of the plugin's database schema as the schema endpoints report it. */
 export interface SchemaStatus {
@@ -99,9 +97,16 @@ export interface WorkflowStepDto {
   contentRule?: StepContentRule;
 }
 
+/** Publishing targets of the site that a step action can publish to. */
 export interface PublishingTargetsInfo {
+  /** True when the site publishes to a staging target besides live. */
   stagingEnabled: boolean;
-  targets?: string[];
+  /** Names of the targets, live first. */
+  targets: string[];
+  /** Name of the live target. */
+  live: string;
+  /** Name of the staging target, null when the site has none. */
+  staging: string | null;
 }
 
 export interface WorkflowDetail {
@@ -145,8 +150,14 @@ export function installSchema(siteId: string): Observable<SchemaStatus> {
   return pluginApiPost<SchemaStatus>(siteId, 'admin/schema/install', {});
 }
 
-export function listWorkflows(siteId: string) {
-  return get(`${PLUGIN_SERVICE_BASE}/admin/workflow/list.json?siteId=${encodeURIComponent(siteId)}`);
+/**
+ * Lists the workflow definitions of the site with their step and package counts.
+ *
+ * @param siteId the active site.
+ * @returns the workflows under `workflows`, or a `PluginApiError` with `SCHEMA_NOT_READY`.
+ */
+export function listWorkflows(siteId: string): Observable<{ workflows: WorkflowSummary[] }> {
+  return pluginApiGet<{ workflows: WorkflowSummary[] }>(siteId, 'admin/workflow/list');
 }
 
 /**
@@ -171,18 +182,15 @@ export function listSiteRoles(siteId: string): Observable<{ roles: string[] }> {
 }
 
 /**
- * Creates a workflow with the default steps.
+ * Creates a workflow with the default steps, failing with a `PluginApiError` with `INVALID_PARAMETER` or
+ * `SCHEMA_NOT_READY`.
  *
  * @param siteId the active site.
  * @param name the workflow name, the server falls back to `Workflow` when it is blank.
- * @returns the plugin response with the {@link WorkflowDetail} of the new workflow.
+ * @returns the new workflow as {@link getWorkflow} reads it.
  */
-export function createWorkflow(siteId: string, name: string) {
-  const url =
-    `${PLUGIN_SERVICE_BASE}/admin/workflow/create.json?siteId=${encodeURIComponent(siteId)}` +
-    `&name=${encodeURIComponent(name)}` +
-    '&withDefaultSteps=true';
-  return pluginPost(url);
+export function createWorkflow(siteId: string, name: string): Observable<WorkflowDetail> {
+  return pluginApiPost<WorkflowDetail>(siteId, 'admin/workflow/create', { name, withDefaultSteps: true });
 }
 
 /**
@@ -225,6 +233,12 @@ export function saveWorkflowDefinition(
   });
 }
 
-export function getPublishingTargets(siteId: string) {
-  return get(`${PLUGIN_SERVICE_BASE}/admin/publishing/targets.json?siteId=${encodeURIComponent(siteId)}`);
+/**
+ * Reads the publishing targets of the site, which decide whether the workflow editor offers publishing to staging.
+ *
+ * @param siteId the active site.
+ * @returns the targets, or a `PluginApiError` with `SCHEMA_NOT_READY`.
+ */
+export function getPublishingTargets(siteId: string): Observable<PublishingTargetsInfo> {
+  return pluginApiGet<PublishingTargetsInfo>(siteId, 'admin/publishing/targets');
 }

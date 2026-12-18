@@ -1,5 +1,6 @@
 package plugins.de.xima.craftercms.plugin.crafterwf.api
 
+import groovy.json.JsonOutput
 import spock.lang.Shared
 
 class AdminWorkflowApiSpec extends ApiSpecification {
@@ -13,13 +14,75 @@ class AdminWorkflowApiSpec extends ApiSpecification {
         workflow = fixtures.createWorkflow([[key: 'draft'], [key: 'live', actionType: 'publish_live']])
     }
 
-    def 'the workflow list contains the created workflow'() {
+    def 'the workflow list contains the created workflow with its counts'() {
         when:
         def response = api.get('admin/workflow/list')
 
         then:
         response.success
-        response.result.workflows*.id.contains(workflow.id)
+        def listed = response.result.workflows.find { it.id == workflow.id }
+        listed.stepCount == 2
+        listed.packageCount == 0
+    }
+
+    def 'a workflow created with a name gets the default steps'() {
+        given:
+        def name = fixtures.uniqueId('defaults')
+
+        when:
+        def response = api.postJson('admin/workflow/create', [name: name])
+        def workflowId = response.result?.workflow?.id
+
+        then:
+        response.success
+        response.result.workflow.name == name
+        response.result.steps*.name == ['Backlog', 'In Progress', 'Done']
+        listedWorkflowIds().contains(workflowId)
+
+        cleanup:
+        deleteIfListed(workflowId)
+    }
+
+    def 'a workflow created without default steps gets no steps'() {
+        given:
+        def name = fixtures.uniqueId('no-steps')
+
+        when:
+        def response = api.postJson('admin/workflow/create', [name: name, withDefaultSteps: false])
+        def workflowId = response.result?.workflow?.id
+
+        then:
+        response.success
+        response.result.workflow.name == name
+        response.result.steps == []
+
+        cleanup:
+        deleteIfListed(workflowId)
+    }
+
+    def 'creating a workflow #description is answered with 400 INVALID_PARAMETER and creates nothing'() {
+        given:
+        def before = listedWorkflowIds()
+        def name = fixtures.uniqueId('invalid')
+
+        when:
+        def response = api.postRaw('admin/workflow/create', JsonOutput.toJson(body(name)))
+
+        then:
+        response.status == 400
+        response.error.code == 'INVALID_PARAMETER'
+        response.error.params == [name: invalidName]
+        listedWorkflowIds() == before
+
+        cleanup:
+        (listedWorkflowIds() - before).each { deleteIfListed(it) }
+
+        where:
+        description                       | body                                                      | invalidName
+        'with withDefaultSteps as text'   | { String title -> [name: title, withDefaultSteps: 'ja'] } | 'withDefaultSteps'
+        'with withDefaultSteps as number' | { String title -> [name: title, withDefaultSteps: 1] }    | 'withDefaultSteps'
+        'with name as list'               | { String title -> [name: [title]] }                       | 'name'
+        'with a body that is no object'   | { String title -> [title] }                               | 'body'
     }
 
     def 'a workflow is read back with its steps and their action types'() {
@@ -146,7 +209,8 @@ class AdminWorkflowApiSpec extends ApiSpecification {
 
     def 'a workflow without packages can be deleted'() {
         given:
-        def created = TestFixtures.require(api.get('admin/workflow/create', [name: fixtures.uniqueId('deletable')]),
+        def created = TestFixtures.require(
+            api.postJson('admin/workflow/create', [name: fixtures.uniqueId('deletable'), withDefaultSteps: false]),
             'create workflow')
         def workflowId = created.result.workflow.id
 
@@ -156,13 +220,11 @@ class AdminWorkflowApiSpec extends ApiSpecification {
         then:
         response.success
         response.result == [deleted: true, workflowId: workflowId]
-        !api.get('admin/workflow/list').result.workflows*.id.contains(workflowId)
+        !listedWorkflowIds().contains(workflowId)
 
         cleanup:
         // The workflow is not a fixture, because cleanup would fail to delete it a second time.
-        if (workflowId && api.get('admin/workflow/list').result.workflows*.id.contains(workflowId)) {
-            api.postJson('admin/workflow/delete', [workflowId: workflowId])
-        }
+        deleteIfListed(workflowId)
     }
 
     def 'a workflow that holds a package is answered with 409 WORKFLOW_HAS_PACKAGES'() {
@@ -210,6 +272,17 @@ class AdminWorkflowApiSpec extends ApiSpecification {
         then:
         response.success
         response.result.live
+        response.result.targets.contains(response.result.live)
         response.result.stagingEnabled instanceof Boolean
+    }
+
+    private List listedWorkflowIds() {
+        return TestFixtures.require(api.get('admin/workflow/list'), 'list workflows').result.workflows*.id
+    }
+
+    private void deleteIfListed(def workflowId) {
+        if (workflowId && listedWorkflowIds().contains(workflowId)) {
+            api.postJson('admin/workflow/delete', [workflowId: workflowId])
+        }
     }
 }

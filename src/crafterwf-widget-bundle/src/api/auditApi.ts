@@ -6,8 +6,8 @@
  * @author XIMA MEDIA GmbH
  * @since 1.0.0
  */
-import { get } from '@craftercms/studio-ui/utils/ajax';
-import { PLUGIN_SERVICE_BASE } from './pluginApi';
+import type { Observable } from 'rxjs';
+import { pluginApiGet } from './pluginApi';
 
 /**
  * Known kinds of object an audit entry refers to; the server may send others, which {@link AuditLogEntry} keeps as plain
@@ -45,57 +45,56 @@ export interface AuditLogSearchResult {
 }
 
 export interface AuditLogSearchParams {
+  /** Exact user name of the acting user. */
   username?: string;
+  /** Exact operation as stored, the server rejects one it does not know. */
   operation?: string;
+  /** Exact target type as stored, the server rejects one it does not know. */
   targetType?: string;
+  /** Exact ID or path of the target. */
   targetId?: string;
+  /** Text searched in note, user name, target ID and operation. */
   q?: string;
+  /** Inclusive lower bound, `yyyy-MM-dd` or an ISO timestamp, without zone read as UTC. */
   from?: string;
+  /** Inclusive upper bound in the format of {@link AuditLogSearchParams.from}. */
   to?: string;
+  /** 1-based page, at least 1, the server defaults to 1. */
   page?: number;
+  /** Entries per page, 1 to 200, the server defaults to 50. */
   pageSize?: number;
+  /** Field to sort by, the server defaults to `createdOn`. */
   sortBy?: 'createdOn' | 'username' | 'operation' | 'note';
+  /** Sort direction, the server defaults to `desc`. */
   sortOrder?: 'asc' | 'desc';
 }
 
-export function searchAuditLog(siteId: string, params: AuditLogSearchParams = {}) {
-  const query = new URLSearchParams({ siteId });
-  if (params.username) {
-    query.set('username', params.username);
-  }
-  if (params.operation) {
-    query.set('operation', params.operation);
-  }
-  if (params.targetType) {
-    query.set('targetType', params.targetType);
-  }
-  if (params.targetId) {
-    query.set('targetId', params.targetId);
-  }
-  if (params.q) {
-    query.set('q', params.q);
-  }
-  if (params.from) {
-    query.set('from', params.from);
-  }
-  if (params.to) {
-    query.set('to', params.to);
-  }
-  if (params.page != null) {
-    query.set('page', String(params.page));
-  }
-  if (params.pageSize != null) {
-    query.set('pageSize', String(params.pageSize));
-  }
-  if (params.sortBy) {
-    query.set('sortBy', params.sortBy);
-  }
-  if (params.sortOrder) {
-    query.set('sortOrder', params.sortOrder);
-  }
-  return get(`${PLUGIN_SERVICE_BASE}/audit/list.json?${query.toString()}`);
+/**
+ * Searches the audit log of the site, filtered, sorted and paged on the server, failing with a `PluginApiError` with
+ * `INVALID_PARAMETER` for a value the server rejects or with `SCHEMA_NOT_READY`.
+ *
+ * @param siteId the active site.
+ * @param params the filters and paging, see {@link AuditLogSearchParams}, empty texts are left out.
+ * @returns one page of entries.
+ */
+export function searchAuditLog(siteId: string, params: AuditLogSearchParams = {}): Observable<AuditLogSearchResult> {
+  const query = Object.fromEntries(
+    Object.entries(params).map(([key, value]) => [key, value === '' ? undefined : value])
+  );
+  return pluginApiGet<AuditLogSearchResult>(siteId, 'audit/list', query);
 }
 
+/**
+ * Lists the audit entries of one package.
+ *
+ * @param siteId the active site.
+ * @param packageId the package whose entries are listed.
+ * @param page the 1-based page.
+ * @param pageSize the entries per page, 1 to 200.
+ * @param sortBy the field to sort by.
+ * @param sortOrder the sort direction.
+ * @returns one page of entries, or a `PluginApiError` as {@link searchAuditLog} fails.
+ */
 export function listPackageAuditLog(
   siteId: string,
   packageId: string,
@@ -103,7 +102,7 @@ export function listPackageAuditLog(
   pageSize = 10,
   sortBy: AuditLogSearchParams['sortBy'] = 'createdOn',
   sortOrder: AuditLogSearchParams['sortOrder'] = 'desc'
-) {
+): Observable<AuditLogSearchResult> {
   return searchAuditLog(siteId, {
     targetType: 'package',
     targetId: packageId,
