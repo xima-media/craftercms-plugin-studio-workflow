@@ -1,12 +1,11 @@
 import plugins.de.xima.craftercms.plugin.crafterwf.WorkflowContext
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.RequestInput
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.RestEndpoint
 
-def siteId = RequestInput.requireSiteId(params)
-def ctx = WorkflowContext.create(applicationContext)
-def currentUser = ctx.studioUserSupport.getCurrentUser()
-def id = params.id ?: params.itemId
-if (!id?.trim()) {
-    throw new IllegalArgumentException('id is required')
+return RestEndpoint.handle(response, params, 'recycle-bin/check-restore') {
+    def siteId = RequestInput.requireSiteId(params)
+    def id = RequestInput.requireString(params, 'id')
+    def ctx = WorkflowContext.create(applicationContext)
+    def currentUser = ctx.studioUserSupport.getCurrentUser()
+    return ctx.recycleBinService.checkRestore(siteId, id, currentUser)
 }
-
-return ctx.recycleBinService.checkRestore(siteId, id.trim(), currentUser)

@@ -219,6 +219,33 @@ class RequestInputSpec extends Specification {
         value << ['true', 1, '', [true]]
     }
 
+    def 'optionalBoolean reads #params as #expected with default #defaultValue'() {
+        expect:
+        RequestInput.optionalBoolean(params, 'confirmCollision', defaultValue) == expected
+
+        where:
+        params                    | defaultValue || expected
+        [:]                       | false        || false
+        [:]                       | true         || true
+        [confirmCollision: null]  | true         || true
+        [confirmCollision: true]  | false        || true
+        [confirmCollision: false] | true         || false
+    }
+
+    def 'optionalBoolean rejects #value with 400 INVALID_PARAMETER'() {
+        when:
+        RequestInput.optionalBoolean([confirmCollision: value], 'confirmCollision', false)
+
+        then:
+        def e = thrown(InvalidInputException)
+        e.status == 400
+        e.code == 'INVALID_PARAMETER'
+        e.params == [name: 'confirmCollision']
+
+        where:
+        value << ['true', 1, '', [true]]
+    }
+
     def 'optionalPositiveLongList reads #value as #expected'() {
         expect:
         RequestInput.optionalPositiveLongList([ids: value], 'ids') == expected

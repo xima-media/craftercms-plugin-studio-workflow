@@ -8,6 +8,12 @@ import plugins.de.xima.craftercms.plugin.crafterwf.model.AuditOperation
 import plugins.de.xima.craftercms.plugin.crafterwf.model.AuditTargetType
 import plugins.de.xima.craftercms.plugin.crafterwf.model.CurrentUser
 import plugins.de.xima.craftercms.plugin.crafterwf.model.RecycleBinState
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.AccessDeniedException
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.ApiErrorCode
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.ApiException
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.ConflictException
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.InvalidInputException
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.NotFoundException
 import plugins.de.xima.craftercms.plugin.crafterwf.util.RecycleBinPermissionSupport
 import plugins.de.xima.craftercms.plugin.crafterwf.util.WorkflowBeanLookup
 
@@ -20,6 +26,11 @@ import plugins.de.xima.craftercms.plugin.crafterwf.util.WorkflowBeanLookup
  * @since 1.0.0
  */
 class RecycleBinService {
+
+    /** Upper bound of {@code pageSize} in {@link #listItems}, so a list request cannot read the whole table. */
+    static final int MAX_PAGE_SIZE = 100
+
+    private static final List<String> SORT_ORDERS = ['asc', 'desc'].asImmutable()
 
     private static final Logger logger = LoggerFactory.getLogger(RecycleBinService)
 
@@ -56,30 +67,32 @@ class RecycleBinService {
      *
      * @param siteId the site of the recycle bin.
      * @param currentUser the user who opens the recycle bin, required.
-     * @param state the state of the listed entries, one of {@link RecycleBinState}.
-     * @param page the 1-based page, defaults to 1.
-     * @param pageSize the entries per page, defaults to 10.
-     * @param sortBy the field to sort by, defaults to {@code binnedOn}.
-     * @param sortOrder {@code asc} or {@code desc}, defaults to {@code desc}.
-     * @param q a search term, may be null.
+     * @param state the state of the listed entries, one of {@link RecycleBinState#VALUES}.
+     * @param page the 1-based page, at least 1.
+     * @param pageSize the entries per page, from 1 to {@link #MAX_PAGE_SIZE}.
+     * @param sortBy the field to sort by, a key of {@link RecycleBinDao#SORT_COLUMNS}.
+     * @param sortOrder {@code asc} or {@code desc}.
+     * @param q a search term, null or blank for no filter.
      * @return the entries under {@code items} with {@code total}, {@code page}, {@code pageSize} and {@code totalPages}.
      * @throws IllegalArgumentException when currentUser is null.
-     * @throws SecurityException when the user may not open the recycle bin.
+     * @throws AccessDeniedException with RECYCLE_BIN_ACCESS_DENIED when the user may not open the recycle bin.
+     * @throws InvalidInputException with INVALID_PARAMETER naming the first value outside its allowed range.
      */
     Map listItems(String siteId, CurrentUser currentUser, String state = RecycleBinState.BINNED,
-                  Integer page = 1, Integer pageSize = 10, String sortBy = 'binnedOn',
+                  int page = 1, int pageSize = 10, String sortBy = 'binnedOn',
                   String sortOrder = 'desc', String q = null) {
         requireCurrentUser(currentUser)
         permissionSupport.requireRecycleBinAccess(siteId, currentUser)
-        def result = recycleBinDao.listPaged(
-            siteId,
-            state,
-            page ?: 1,
-            pageSize ?: 10,
-            sortBy ?: 'binnedOn',
-            sortOrder ?: 'desc',
-            q
-        )
+        requireAllowed('state', state, RecycleBinState.VALUES)
+        if (page < 1) {
+            throw invalid('page', 'page must be at least 1')
+        }
+        if (pageSize < 1 || pageSize > MAX_PAGE_SIZE) {
+            throw invalid('pageSize', "pageSize must be from 1 to ${MAX_PAGE_SIZE}".toString())
+        }
+        requireAllowed('sortBy', sortBy, RecycleBinDao.SORT_COLUMNS.keySet())
+        requireAllowed('sortOrder', sortOrder, SORT_ORDERS)
+        def result = recycleBinDao.listPaged(siteId, state, page, pageSize, sortBy, sortOrder, q)
         return [
             items      : result.items.collect { toDto(it) },
             total      : result.total,
@@ -93,33 +106,38 @@ class RecycleBinService {
      * Moves content items into the recycle bin one by one, so a failing item does not stop the others.
      *
      * @param siteId the site the content belongs to.
-     * @param paths the content paths, blank entries ignored.
+     * @param paths the content paths, normalized to a leading slash, blank entries ignored and duplicates binned once.
      * @param currentUser the user who bins the items, required.
-     * @return the binned items under {@code items} and the failed paths with their reason under {@code errors}.
-     * @throws IllegalArgumentException when currentUser is null or no path is given.
-     * @throws SecurityException when the user may not open the recycle bin.
-     * @throws IllegalStateException when no item could be binned, with the reason of the first failure.
+     * @return the binned items under {@code items}, the failed paths under {@code errors} with their code and params.
+     * @throws IllegalArgumentException when currentUser is null.
+     * @throws AccessDeniedException with RECYCLE_BIN_ACCESS_DENIED when the user may not open the recycle bin.
+     * @throws InvalidInputException with MISSING_PARAMETER for {@code paths} when no path is given.
+     * @throws ApiException the failure of the first path when no path could be binned, any other exception unchanged.
      */
     Map binPaths(String siteId, List<String> paths, CurrentUser currentUser) {
         requireCurrentUser(currentUser)
         permissionSupport.requireRecycleBinAccess(siteId, currentUser)
         def normalized = normalizePaths(paths)
         if (!normalized) {
-            throw new IllegalArgumentException('At least one content path is required')
+            throw new InvalidInputException(ApiErrorCode.MISSING_PARAMETER, [name: 'paths'], 'paths is required')
         }
-        ensureRecycleBinRoot(siteId)
         def results = []
         def errors = []
+        Exception firstFailure = null
         normalized.each { originalPath ->
             try {
                 results << binSinglePath(siteId, originalPath, currentUser)
+            } catch (ApiException e) {
+                firstFailure = firstFailure ?: e
+                errors << [path: originalPath, code: e.code, params: e.params]
             } catch (Exception e) {
+                firstFailure = firstFailure ?: e
                 logger.warn('[crafterwf] Failed to recycle an item site={}: {}', siteId, e.class.simpleName)
-                errors << [path: originalPath, message: e.message ?: 'Unable to recycle item']
+                errors << [path: originalPath, code: ApiErrorCode.INTERNAL_ERROR, params: [:]]
             }
         }
-        if (!results && errors) {
-            throw new IllegalStateException(errors[0].message)
+        if (!results && firstFailure) {
+            throw firstFailure
         }
         return [items: results, errors: errors]
     }
@@ -131,9 +149,10 @@ class RecycleBinService {
      * @param id the recycle bin entry.
      * @param currentUser the user who wants to restore the entry, required.
      * @return {@code collision}, {@code originalPath} and, on a collision, {@code existingPath}.
-     * @throws IllegalArgumentException when currentUser is null or the entry does not exist.
-     * @throws SecurityException when the user may not open the recycle bin.
-     * @throws IllegalStateException when the entry is not binned.
+     * @throws IllegalArgumentException when currentUser is null.
+     * @throws AccessDeniedException with RECYCLE_BIN_ACCESS_DENIED when the user may not open the recycle bin.
+     * @throws NotFoundException with RECYCLE_BIN_ITEM_NOT_FOUND when the entry does not exist in the site.
+     * @throws ConflictException with RECYCLE_BIN_ITEM_NOT_BINNED when the entry was already restored or purged.
      */
     Map checkRestore(String siteId, String id, CurrentUser currentUser) {
         requireCurrentUser(currentUser)
@@ -156,20 +175,21 @@ class RecycleBinService {
      * @param confirmCollision true to restore over content that now exists at the original path.
      * @return the updated entry under {@code item}.
      * @throws IllegalArgumentException when currentUser is null, before anything moves.
-     * @throws SecurityException when the user may not open the recycle bin.
-     * @throws IllegalStateException when the original path is taken without confirmation or the binned content is gone.
+     * @throws AccessDeniedException with RECYCLE_BIN_ACCESS_DENIED when the user may not open the recycle bin.
+     * @throws NotFoundException with RECYCLE_BIN_ITEM_NOT_FOUND when the entry does not exist in the site.
+     * @throws ConflictException with RECYCLE_BIN_ITEM_NOT_BINNED, RESTORE_PATH_TAKEN or BINNED_CONTENT_MISSING.
      */
     Map restoreItem(String siteId, String id, CurrentUser currentUser, boolean confirmCollision = false) {
         requireCurrentUser(currentUser)
         permissionSupport.requireRecycleBinAccess(siteId, currentUser)
         def row = requireBinnedItem(siteId, id)
         if (contentExists(siteId, row.originalPath) && !confirmCollision) {
-            throw new IllegalStateException(
-                "Path already exists: ${row.originalPath}. Confirm collision to restore."
-            )
+            throw new ConflictException(ApiErrorCode.RESTORE_PATH_TAKEN, [originalPath: row.originalPath],
+                'Content exists at the original path, restoring needs confirmCollision')
         }
         if (!contentExists(siteId, row.binPath)) {
-            throw new IllegalStateException("Binned content no longer exists at ${row.binPath}")
+            throw new ConflictException(ApiErrorCode.BINNED_CONTENT_MISSING, [id: row.id],
+                'The binned content no longer exists')
         }
         moveContent(siteId, row.binPath, row.originalPath)
         recycleBinDao.markRestored(siteId, id, currentUser.id, currentUser.username)
@@ -189,7 +209,9 @@ class RecycleBinService {
      * @param currentUser the user who purges the entry, required.
      * @return the updated entry under {@code item}.
      * @throws IllegalArgumentException when currentUser is null, before anything is deleted.
-     * @throws SecurityException when the user may not open the recycle bin or delete the binned content.
+     * @throws AccessDeniedException with RECYCLE_BIN_ACCESS_DENIED or, for the binned content, RECYCLE_BIN_CONTENT_DENIED.
+     * @throws NotFoundException with RECYCLE_BIN_ITEM_NOT_FOUND when the entry does not exist in the site.
+     * @throws ConflictException with RECYCLE_BIN_ITEM_NOT_BINNED when the entry was already restored or purged.
      */
     Map purgeItem(String siteId, String id, CurrentUser currentUser) {
         requireCurrentUser(currentUser)
@@ -229,20 +251,20 @@ class RecycleBinService {
      * @param originalPath the normalized content path.
      * @param currentUser the user who bins the item.
      * @return the stored entry.
-     * @throws IllegalArgumentException when the path lies in the recycle bin or the content does not exist.
-     * @throws IllegalStateException when the item is already binned.
-     * @throws SecurityException when the user may not bin the item.
+     * @throws ConflictException with RECYCLE_BIN_ALREADY_BINNED when the path lies in the recycle bin or is binned.
+     * @throws AccessDeniedException with RECYCLE_BIN_CONTENT_DENIED when the user may not delete the item.
+     * @throws NotFoundException with CONTENT_NOT_FOUND when no content exists at the path.
      */
     private Map binSinglePath(String siteId, String originalPath, CurrentUser currentUser) {
-        if (originalPath.startsWith(RecycleBinPermissionSupport.RECYCLE_BIN_ROOT + '/')) {
-            throw new IllegalArgumentException('Item is already in the recycle bin')
-        }
-        if (recycleBinDao.findActiveByOriginalPath(siteId, originalPath)) {
-            throw new IllegalStateException("Item is already in the recycle bin: ${originalPath}")
+        def root = RecycleBinPermissionSupport.RECYCLE_BIN_ROOT
+        if (originalPath == root || originalPath.startsWith(root + '/')
+            || recycleBinDao.findActiveByOriginalPath(siteId, originalPath)) {
+            throw new ConflictException(ApiErrorCode.RECYCLE_BIN_ALREADY_BINNED, [path: originalPath],
+                'The content lies in the recycle bin already')
         }
         permissionSupport.requireBinContent(siteId, currentUser, originalPath)
         if (!contentExists(siteId, originalPath)) {
-            throw new IllegalArgumentException("Content not found: ${originalPath}")
+            throw new NotFoundException(ApiErrorCode.CONTENT_NOT_FOUND, [path: originalPath], 'No content exists at the path')
         }
         def metadata = readContentMetadata(siteId, originalPath)
         def binId = UUID.randomUUID().toString()
@@ -273,29 +295,67 @@ class RecycleBinService {
         return toDto(row)
     }
 
+    /**
+     * Loads an entry that still lies in the recycle bin.
+     *
+     * @param siteId the site of the entry.
+     * @param id the entry's ID, returned as it is in {@code params.id}.
+     * @return the entry.
+     * @throws NotFoundException with RECYCLE_BIN_ITEM_NOT_FOUND when the entry does not exist in the site.
+     * @throws ConflictException with RECYCLE_BIN_ITEM_NOT_BINNED when the entry was already restored or purged.
+     */
     private Map requireBinnedItem(String siteId, String id) {
-        def row = recycleBinDao.findById(siteId, id?.trim())
+        def row = recycleBinDao.findById(siteId, id)
         if (!row) {
-            throw new IllegalArgumentException('Recycle bin item not found')
+            throw new NotFoundException(ApiErrorCode.RECYCLE_BIN_ITEM_NOT_FOUND, [id: id], 'No recycle bin entry with this ID')
         }
         if (row.state != RecycleBinState.BINNED) {
-            throw new IllegalStateException("Item is not in binned state (state=${row.state})")
+            throw new ConflictException(ApiErrorCode.RECYCLE_BIN_ITEM_NOT_BINNED, [id: id, state: row.state],
+                'The entry is no longer in the recycle bin')
         }
         return row
     }
 
+    /**
+     * Normalizes content paths to a leading slash, keeping paths inside the recycle bin so they fail individually.
+     *
+     * @param paths the paths as given, may be null.
+     * @return the non-blank paths in the order given, each once.
+     */
     private static List<String> normalizePaths(List<String> paths) {
-        if (!paths) {
-            return []
-        }
-        def seen = [] as LinkedHashSet
-        paths.each { raw ->
+        def seen = [] as LinkedHashSet<String>
+        paths?.each { raw ->
             def path = RecycleBinPermissionSupport.normalizePath(raw?.toString())
-            if (path && !path.startsWith(RecycleBinPermissionSupport.RECYCLE_BIN_ROOT)) {
+            if (path) {
                 seen << path
             }
         }
         return seen.toList()
+    }
+
+    /**
+     * Rejects a list parameter whose value is not one of its allowed values, compared exactly.
+     *
+     * @param name the parameter name, returned in {@code params.name}.
+     * @param value the value given.
+     * @param allowed the allowed values.
+     * @throws InvalidInputException with INVALID_PARAMETER when the value is not allowed.
+     */
+    private static void requireAllowed(String name, String value, Collection<String> allowed) {
+        if (!(value in allowed)) {
+            throw invalid(name, "${name} must be one of ${allowed.join(', ')}".toString())
+        }
+    }
+
+    /**
+     * Builds the failure for a list parameter outside its allowed range.
+     *
+     * @param name the parameter name, returned in {@code params.name}.
+     * @param detail the English detail.
+     * @return the exception to throw.
+     */
+    private static InvalidInputException invalid(String name, String detail) {
+        return new InvalidInputException(ApiErrorCode.INVALID_PARAMETER, [name: name], detail)
     }
 
     private void ensureRecycleBinRoot(String siteId) {

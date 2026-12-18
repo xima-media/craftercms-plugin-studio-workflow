@@ -11,17 +11,6 @@
 import { get } from '@craftercms/studio-ui/utils/ajax';
 
 /**
- * Reads an endpoint that does not follow the endpoint contract yet.
- *
- * @param url the full URL with `siteId` and every parameter in the query
- * @returns Studio's response envelope
- * @deprecated use `pluginApiGet` from `pluginApi.ts`, which every endpoint gets once it follows the contract
- */
-export function pluginGet(url: string) {
-  return get(url);
-}
-
-/**
  * Changes something through an endpoint that does not follow the endpoint contract yet, sent as GET because that
  * endpoint is a `*.get.groovy` script.
  *

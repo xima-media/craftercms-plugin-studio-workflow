@@ -56,6 +56,38 @@ const messages = defineMessages({
     id: 'de.xima.craftercms.plugin.crafterwf.apiError.NOT_RESPONSIBLE_FOR_STEP',
     defaultMessage: 'You are not responsible for this step and cannot move packages out of it.'
   },
+  RECYCLE_BIN_ACCESS_DENIED: {
+    id: 'de.xima.craftercms.plugin.crafterwf.apiError.RECYCLE_BIN_ACCESS_DENIED',
+    defaultMessage: 'You have no access to the recycle bin.'
+  },
+  RECYCLE_BIN_CONTENT_DENIED: {
+    id: 'de.xima.craftercms.plugin.crafterwf.apiError.RECYCLE_BIN_CONTENT_DENIED',
+    defaultMessage: 'You are not allowed to delete {path}.'
+  },
+  RECYCLE_BIN_ITEM_NOT_FOUND: {
+    id: 'de.xima.craftercms.plugin.crafterwf.apiError.RECYCLE_BIN_ITEM_NOT_FOUND',
+    defaultMessage: 'The recycle bin entry no longer exists.'
+  },
+  CONTENT_NOT_FOUND: {
+    id: 'de.xima.craftercms.plugin.crafterwf.apiError.CONTENT_NOT_FOUND',
+    defaultMessage: 'There is no content at {path}.'
+  },
+  RECYCLE_BIN_ITEM_NOT_BINNED: {
+    id: 'de.xima.craftercms.plugin.crafterwf.apiError.RECYCLE_BIN_ITEM_NOT_BINNED',
+    defaultMessage: 'The entry is no longer in the recycle bin.'
+  },
+  RECYCLE_BIN_ALREADY_BINNED: {
+    id: 'de.xima.craftercms.plugin.crafterwf.apiError.RECYCLE_BIN_ALREADY_BINNED',
+    defaultMessage: '{path} is already in the recycle bin.'
+  },
+  RESTORE_PATH_TAKEN: {
+    id: 'de.xima.craftercms.plugin.crafterwf.apiError.RESTORE_PATH_TAKEN',
+    defaultMessage: 'Content now exists at {originalPath}. Confirm to restore anyway.'
+  },
+  BINNED_CONTENT_MISSING: {
+    id: 'de.xima.craftercms.plugin.crafterwf.apiError.BINNED_CONTENT_MISSING',
+    defaultMessage: 'The content of this entry is no longer in the recycle bin.'
+  },
   NO_WORKFLOW: {
     id: 'de.xima.craftercms.plugin.crafterwf.apiError.NO_WORKFLOW',
     defaultMessage: 'No workflow has been set up for this project yet. Create one in Project Tools → Crafter Workflow.'
@@ -97,6 +129,14 @@ const CODE_MESSAGES: Record<string, MessageDescriptor> = {
   STEP_NOT_FOUND: messages.STEP_NOT_FOUND,
   ADD_PACKAGE_NOT_ALLOWED: messages.ADD_PACKAGE_NOT_ALLOWED,
   NOT_RESPONSIBLE_FOR_STEP: messages.NOT_RESPONSIBLE_FOR_STEP,
+  RECYCLE_BIN_ACCESS_DENIED: messages.RECYCLE_BIN_ACCESS_DENIED,
+  RECYCLE_BIN_CONTENT_DENIED: messages.RECYCLE_BIN_CONTENT_DENIED,
+  RECYCLE_BIN_ITEM_NOT_FOUND: messages.RECYCLE_BIN_ITEM_NOT_FOUND,
+  CONTENT_NOT_FOUND: messages.CONTENT_NOT_FOUND,
+  RECYCLE_BIN_ITEM_NOT_BINNED: messages.RECYCLE_BIN_ITEM_NOT_BINNED,
+  RECYCLE_BIN_ALREADY_BINNED: messages.RECYCLE_BIN_ALREADY_BINNED,
+  RESTORE_PATH_TAKEN: messages.RESTORE_PATH_TAKEN,
+  BINNED_CONTENT_MISSING: messages.BINNED_CONTENT_MISSING,
   NO_WORKFLOW: messages.NO_WORKFLOW,
   SCHEMA_NOT_READY: messages.SCHEMA_NOT_READY,
   SCHEMA_PRIVILEGES_MISSING: messages.SCHEMA_PRIVILEGES_MISSING,
@@ -115,12 +155,29 @@ export const NOT_RESPONSIBLE_FOR_STEP_MESSAGE: MessageDescriptor = messages.NOT_
  * @returns the message for the code with its params filled in
  */
 export function formatPluginApiError(error: PluginApiError, formatMessage: IntlShape['formatMessage']): string {
-  const descriptor = CODE_MESSAGES[error.code];
-  if (descriptor) {
-    return formatMessage(descriptor, error.params as Record<string, string | number>);
-  }
-  if (error.requestId) {
+  if (!CODE_MESSAGES[error.code] && error.requestId) {
     return formatMessage(messages.unknown, { requestId: error.requestId });
+  }
+  return formatPluginErrorCode(error.code, error.params, formatMessage);
+}
+
+/**
+ * Returns the translated message for an error code reported without a failed request, e.g. for one path of several
+ * that `recycle-bin/bin` could not move.
+ *
+ * @param code the error code
+ * @param params the values the message needs
+ * @param formatMessage the caller's `formatMessage`, which decides the language
+ * @returns the message for the code with its params filled in, the unexpected-error message for an unknown code
+ */
+export function formatPluginErrorCode(
+  code: string,
+  params: Record<string, unknown>,
+  formatMessage: IntlShape['formatMessage']
+): string {
+  const descriptor = CODE_MESSAGES[code];
+  if (descriptor) {
+    return formatMessage(descriptor, params as Record<string, string | number>);
   }
   return formatMessage(messages[INTERNAL_ERROR]);
 }

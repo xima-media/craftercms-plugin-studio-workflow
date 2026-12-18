@@ -200,6 +200,26 @@ class RequestInput {
     }
 
     /**
+     * Reads a JSON body field that may hold a boolean.
+     *
+     * @param params the JSON body.
+     * @param name the field name.
+     * @param defaultValue the result for an absent or null field.
+     * @return the value or the default.
+     * @throws InvalidInputException with {@link ApiErrorCode#INVALID_PARAMETER} for a value that is no boolean.
+     */
+    static boolean optionalBoolean(Map params, String name, boolean defaultValue) {
+        def value = params[name]
+        if (value == null) {
+            return defaultValue
+        }
+        if (!(value instanceof Boolean)) {
+            throw invalid(name, "Invalid ${name}: must be true or false")
+        }
+        return value as boolean
+    }
+
+    /**
      * Reads a JSON body field that may hold a list of IDs, each a positive whole number.
      *
      * @param params the JSON body.

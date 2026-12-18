@@ -3,6 +3,8 @@ package plugins.de.xima.craftercms.plugin.crafterwf.util
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import plugins.de.xima.craftercms.plugin.crafterwf.model.CurrentUser
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.AccessDeniedException
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.ApiErrorCode
 
 /**
  * Decides whether a user may open the recycle bin, move content into it or restore content from it.
@@ -123,26 +125,28 @@ class RecycleBinPermissionSupport {
      * Rejects a signed-in user who may not open the recycle bin.
      *
      * @param siteId the site of the recycle bin.
-     * @param currentUser the user to check.
-     * @throws SecurityException when the user may not open the recycle bin.
+     * @param currentUser the user to check, null is never allowed.
+     * @throws AccessDeniedException with {@link ApiErrorCode#RECYCLE_BIN_ACCESS_DENIED} when the user may not open it.
      */
     void requireRecycleBinAccess(String siteId, CurrentUser currentUser) {
         if (!canAccessRecycleBin(siteId, currentUser)) {
-            throw new SecurityException('content_write permission on /recyclebin is required')
+            throw new AccessDeniedException(ApiErrorCode.RECYCLE_BIN_ACCESS_DENIED, null,
+                "Write permission on ${RECYCLE_BIN_ROOT} is required".toString())
         }
     }
 
     /**
-     * Rejects a signed-in user who may not move a content item into the recycle bin.
+     * Rejects a signed-in user who may not delete a content item, which binning it and purging its binned copy both take.
      *
      * @param siteId the site of the content.
-     * @param currentUser the user to check.
-     * @param contentPath the content path.
-     * @throws SecurityException when the user may not bin the item.
+     * @param currentUser the user to check, null is never allowed.
+     * @param contentPath the content path, returned as it is in {@code params.path}.
+     * @throws AccessDeniedException with {@link ApiErrorCode#RECYCLE_BIN_CONTENT_DENIED} when the user may not delete it.
      */
     void requireBinContent(String siteId, CurrentUser currentUser, String contentPath) {
         if (!canBinContent(siteId, currentUser, contentPath)) {
-            throw new SecurityException("Insufficient permission to recycle ${contentPath}")
+            throw new AccessDeniedException(ApiErrorCode.RECYCLE_BIN_CONTENT_DENIED, [path: contentPath],
+                'Delete permission on the content is required')
         }
     }
 

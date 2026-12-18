@@ -22,10 +22,19 @@ import { defineMessages, useIntl } from 'react-intl';
 
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
 
-import { binContentPaths, canAccessRecycleBin, notifyRecycleBinUpdated, RecycleBinItem } from '../../api/recycleBinApi';
+import { PluginApiError } from '../../api/pluginApi';
+import { formatPluginApiError } from '../../api/pluginErrorMessages';
+import {
+  binContentPaths,
+  canAccessRecycleBin,
+  notifyRecycleBinUpdated,
+  RecycleBinBinResult,
+  RecycleBinItem
+} from '../../api/recycleBinApi';
 import { commonMessages } from '../../i18n/commonMessages';
 import { useWidgetTitle } from '../../i18n/useWidgetTitle';
 import { openRecycleBinDialog } from '../../utils/openRecycleBinDialog';
+import { formatRecycleBinFailure } from '../../utils/recycleBinDisplay';
 import { usePreviewContentPath } from '../../utils/studioPreview';
 import { emitStudioMoveContentEvent } from '../../utils/studioContentEvents';
 import { showStudioErrorSnack } from '../../utils/showStudioErrorSnack';
@@ -35,10 +44,6 @@ const messages = defineMessages({
   title: {
     id: 'de.xima.craftercms.plugin.crafterwf.recycleBinToolbarButton.title',
     defaultMessage: 'Recycle bin'
-  },
-  binFailed: {
-    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinToolbarButton.binFailed',
-    defaultMessage: 'Unable to move {count, plural, one {item} other {items}} to recycle bin.'
   },
   noPreviewPage: {
     id: 'de.xima.craftercms.plugin.crafterwf.recycleBinToolbarButton.noPreviewPage',
@@ -119,8 +124,8 @@ export function RecycleBinToolbarButton(props: Record<string, unknown>) {
     }
     setCheckingAccess(true);
     accessSubscriptionRef.current = canAccessRecycleBin(siteId).subscribe({
-      next(response) {
-        setAllowed(Boolean(response.response?.result?.allowed));
+      next(result) {
+        setAllowed(result.allowed);
         setCheckingAccess(false);
       },
       error(e) {
@@ -153,26 +158,16 @@ export function RecycleBinToolbarButton(props: Record<string, unknown>) {
     }
     setBinning(true);
     try {
-      const binnedItems = await new Promise<RecycleBinItem[]>((resolve, reject) => {
-        binContentPaths(siteId, paths).subscribe({
-          next(response) {
-            const result = response.response?.result;
-            const errors = result?.errors as Array<{ path: string; message: string }> | undefined;
-            if (errors?.length) {
-              showStudioErrorSnack(errors.map((entry) => entry.message).join(' '));
-            }
-            resolve((result?.items as RecycleBinItem[] | undefined) ?? []);
-          },
-          error(err) {
-            reject(err);
-          }
-        });
+      const result = await new Promise<RecycleBinBinResult>((resolve, reject) => {
+        binContentPaths(siteId, paths).subscribe({ next: resolve, error: reject });
       });
-      notifyContentTreeMoves(binnedItems);
+      if (result.errors.length) {
+        showStudioErrorSnack(result.errors.map((failure) => formatRecycleBinFailure(failure, formatMessage)).join(' '));
+      }
+      notifyContentTreeMoves(result.items);
       notifyRecycleBinUpdated();
     } catch (e) {
-      console.error(e);
-      showStudioErrorSnack(formatMessage(messages.binFailed, { count: paths.length }));
+      showStudioErrorSnack(formatPluginApiError(e as PluginApiError, formatMessage));
     } finally {
       setBinning(false);
       setConfirmCurrentOpen(false);

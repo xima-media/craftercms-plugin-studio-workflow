@@ -9,22 +9,13 @@ package plugins.de.xima.craftercms.plugin.crafterwf.model
  */
 class RecycleBinState {
 
+    /** The content lies in the recycle bin and can be restored or purged. */
     static final String BINNED = 'binned'
+    /** The content was moved back to its original path, the entry only remains as record. */
     static final String RESTORED = 'restored'
+    /** The binned content was deleted for good, the entry only remains as record. */
     static final String PURGED = 'purged'
 
-    static String normalize(String value) {
-        def trimmed = value?.trim()?.toLowerCase()
-        if (!trimmed) {
-            return BINNED
-        }
-        switch (trimmed) {
-            case BINNED:
-            case RESTORED:
-            case PURGED:
-                return trimmed
-            default:
-                throw new IllegalArgumentException("Invalid recycle bin state: ${value}")
-        }
-    }
+    /** Every state, in the spelling stored and accepted by the API. */
+    static final List<String> VALUES = [BINNED, RESTORED, PURGED].asImmutable()
 }

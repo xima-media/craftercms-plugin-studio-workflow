@@ -1,14 +1,16 @@
 import plugins.de.xima.craftercms.plugin.crafterwf.WorkflowContext
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.RequestInput
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.RestEndpoint
 
-def siteId = RequestInput.requireSiteId(params)
-def ctx = WorkflowContext.create(applicationContext)
-def currentUser = ctx.studioUserSupport.getCurrentUser()
-def state = params.state ?: 'binned'
-def page = params.page ? params.page as int : 1
-def pageSize = params.pageSize ? params.pageSize as int : 10
-def sortBy = params.sortBy ?: 'binnedOn'
-def sortOrder = params.sortOrder ?: 'desc'
-def q = params.q ?: params.keyword
-
-return ctx.recycleBinService.listItems(siteId, currentUser, state, page, pageSize, sortBy, sortOrder, q)
+return RestEndpoint.handle(response, params, 'recycle-bin/list') {
+    def siteId = RequestInput.requireSiteId(params)
+    def state = RequestInput.optionalString(params, 'state', 'binned')
+    def page = RequestInput.parseInt(params.page, 'page', 1)
+    def pageSize = RequestInput.parseInt(params.pageSize, 'pageSize', 10)
+    def sortBy = RequestInput.optionalString(params, 'sortBy', 'binnedOn')
+    def sortOrder = RequestInput.optionalString(params, 'sortOrder', 'desc')
+    def q = RequestInput.optionalString(params, 'q')
+    def ctx = WorkflowContext.create(applicationContext)
+    def currentUser = ctx.studioUserSupport.getCurrentUser()
+    return ctx.recycleBinService.listItems(siteId, currentUser, state, page, pageSize, sortBy, sortOrder, q)
+}

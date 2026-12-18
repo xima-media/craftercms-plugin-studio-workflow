@@ -2,7 +2,7 @@ import { createIntl } from 'react-intl';
 import { describe, expect, it } from 'vite-plus/test';
 
 import de from '../../src/i18n/translations/de.json';
-import { formatPluginApiError } from '../../src/api/pluginErrorMessages';
+import { formatPluginApiError, formatPluginErrorCode } from '../../src/api/pluginErrorMessages';
 
 const { formatMessage } = createIntl({ locale: 'en' });
 
@@ -55,7 +55,23 @@ describe('formatPluginApiError', () => {
       'Der Datenbankbenutzer von Studio hat keine Rechte auf die Workflow-Datenbank. ' +
         'Ein Systemadministrator muss sie einrichten.'
     ],
-    ['SCHEMA_MIGRATION_LOCKED', {}, 'Die Workflow-Datenbank wird bereits aktualisiert. Versuchen Sie es später erneut.']
+    [
+      'SCHEMA_MIGRATION_LOCKED',
+      {},
+      'Die Workflow-Datenbank wird bereits aktualisiert. Versuchen Sie es später erneut.'
+    ],
+    ['RECYCLE_BIN_ACCESS_DENIED', {}, 'Sie haben keinen Zugriff auf den Papierkorb.'],
+    ['RECYCLE_BIN_CONTENT_DENIED', { path: '/a' }, 'Sie dürfen /a nicht löschen.'],
+    ['RECYCLE_BIN_ITEM_NOT_FOUND', { id: 'r1' }, 'Der Eintrag im Papierkorb existiert nicht mehr.'],
+    ['CONTENT_NOT_FOUND', { path: '/a' }, 'Unter /a gibt es keinen Inhalt.'],
+    ['RECYCLE_BIN_ITEM_NOT_BINNED', { id: 'r1', state: 'purged' }, 'Der Eintrag liegt nicht mehr im Papierkorb.'],
+    ['RECYCLE_BIN_ALREADY_BINNED', { path: '/a' }, '/a liegt bereits im Papierkorb.'],
+    [
+      'RESTORE_PATH_TAKEN',
+      { originalPath: '/a' },
+      'Unter /a liegt inzwischen anderer Inhalt. Bestätigen Sie, um trotzdem wiederherzustellen.'
+    ],
+    ['BINNED_CONTENT_MISSING', { id: 'r1' }, 'Der Inhalt dieses Eintrags liegt nicht mehr im Papierkorb.']
   ])('shows the German message for %s', (code, params, expected) => {
     const german = createIntl({ locale: 'de', messages: de });
     const error = { status: 404, code, params, requestId: 'r1' };
@@ -82,5 +98,17 @@ describe('formatPluginApiError', () => {
     const error = { status: 500, code: 'INTERNAL_ERROR', params: {}, requestId: null };
 
     expect(formatPluginApiError(error, formatMessage)).toBe('The request failed unexpectedly.');
+  });
+});
+
+describe('formatPluginErrorCode', () => {
+  it('shows the message of a known code with its params filled in', () => {
+    expect(formatPluginErrorCode('CONTENT_NOT_FOUND', { path: '/a' }, formatMessage)).toBe(
+      'There is no content at /a.'
+    );
+  });
+
+  it.each([['INTERNAL_ERROR'], ['SOMETHING_NEW']])('shows the unexpected-error message for %s', (code) => {
+    expect(formatPluginErrorCode(code, {}, formatMessage)).toBe('The request failed unexpectedly.');
   });
 });

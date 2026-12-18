@@ -1,5 +1,6 @@
 /**
- * Formatting of recycle bin entries for display: dates, user and date pairs, sandbox state labels and item names.
+ * Formatting of recycle bin entries for display: dates, user and date pairs, sandbox state labels, item names and paths
+ * that could not be binned.
  *
  * @author Russ Danner
  * @author XIMA MEDIA GmbH
@@ -8,9 +9,15 @@
 
 import { defineMessages, IntlShape, MessageDescriptor } from 'react-intl';
 
+import type { RecycleBinBinError } from '../api/recycleBinApi';
+import { formatPluginErrorCode } from '../api/pluginErrorMessages';
 import { getStudioLocale } from '../i18n/studioLocale';
 
 const messages = defineMessages({
+  pathNotBinned: {
+    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDisplay.pathNotBinned',
+    defaultMessage: '{path} was not moved to the recycle bin: {reason}'
+  },
   stateNew: {
     id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDisplay.stateNew',
     defaultMessage: 'New'
@@ -129,4 +136,22 @@ export function formatSandboxStateLabel(
 
 export function displayRecycleBinName(item: { internalName?: string | null; originalPath: string }): string {
   return item.internalName?.trim() || item.originalPath.split('/').filter(Boolean).pop() || item.originalPath;
+}
+
+/**
+ * Describes a path that `recycle-bin/bin` could not move, naming the path only when the code's message does not.
+ *
+ * @param failure the failed path with its error code and params
+ * @param formatMessage the caller's `formatMessage` from `useIntl()`
+ * @returns the message of the code, prefixed with the path when the failure has no `params.path`
+ */
+export function formatRecycleBinFailure(
+  failure: RecycleBinBinError,
+  formatMessage: IntlShape['formatMessage']
+): string {
+  const reason = formatPluginErrorCode(failure.code, failure.params, formatMessage);
+  if (typeof failure.params.path === 'string') {
+    return reason;
+  }
+  return formatMessage(messages.pathNotBinned, { path: failure.path, reason });
 }

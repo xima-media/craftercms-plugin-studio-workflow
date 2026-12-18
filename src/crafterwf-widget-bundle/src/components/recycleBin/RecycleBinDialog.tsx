@@ -43,6 +43,8 @@ import { defineMessages, MessageDescriptor, useIntl } from 'react-intl';
 
 import useStudioItemPreview from '../../hooks/useStudioItemPreview';
 import { commonMessages } from '../../i18n/commonMessages';
+import { PluginApiError } from '../../api/pluginApi';
+import { formatPluginApiError } from '../../api/pluginErrorMessages';
 import {
   checkRecycleBinRestore,
   listRecycleBinItems,
@@ -50,7 +52,6 @@ import {
   purgeRecycleBinItem,
   RECYCLE_BIN_UPDATED_EVENT,
   RecycleBinItem,
-  RecycleBinListResult,
   RecycleBinSortField,
   RecycleBinSortOrder,
   restoreRecycleBinItem
@@ -90,22 +91,6 @@ const messages = defineMessages({
   columnActions: {
     id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDialog.columnActions',
     defaultMessage: 'Actions'
-  },
-  loadFailed: {
-    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDialog.loadFailed',
-    defaultMessage: 'Unable to load recycle bin.'
-  },
-  restoreFailed: {
-    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDialog.restoreFailed',
-    defaultMessage: 'Unable to restore item. Check permissions and try again.'
-  },
-  purgeFailed: {
-    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDialog.purgeFailed',
-    defaultMessage: 'Unable to permanently delete item. Check permissions and try again.'
-  },
-  checkRestoreFailed: {
-    id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDialog.checkRestoreFailed',
-    defaultMessage: 'Unable to check restore path.'
   },
   heading: {
     id: 'de.xima.craftercms.plugin.crafterwf.recycleBinDialog.heading',
@@ -272,15 +257,13 @@ const RecycleBinDialog = () => {
       sortOrder,
       q: filterQuery
     }).subscribe({
-      next(response) {
-        const result = response.response?.result as RecycleBinListResult | undefined;
-        setItems(result?.items ?? []);
-        setTotal(result?.total ?? 0);
+      next(result) {
+        setItems(result.items);
+        setTotal(result.total);
         setLoading(false);
       },
-      error(e) {
-        console.error(e);
-        setError(formatMessage(messages.loadFailed));
+      error(e: PluginApiError) {
+        setError(formatPluginApiError(e, formatMessage));
         setItems([]);
         setTotal(0);
         setLoading(false);
@@ -317,30 +300,25 @@ const RecycleBinDialog = () => {
     setBusyId(item.id);
     setBusyAction('restore');
     try {
-      await new Promise<void>((resolve, reject) => {
-        restoreRecycleBinItem(siteId, item.id, confirmCollision).subscribe({
-          next(response) {
-            const restored = response.response?.result?.item as RecycleBinItem | undefined;
-            if (restored?.binPath && restored?.originalPath) {
-              emitStudioMoveContentEvent(dispatch, siteId, restored.binPath, restored.originalPath);
-            } else if (item.binPath && item.originalPath) {
-              emitStudioMoveContentEvent(dispatch, siteId, item.binPath, item.originalPath);
-            }
-            resolve();
-          },
-          error(err) {
-            reject(err);
-          }
-        });
+      const { item: restored } = await new Promise<{ item: RecycleBinItem }>((resolve, reject) => {
+        restoreRecycleBinItem(siteId, item.id, confirmCollision).subscribe({ next: resolve, error: reject });
       });
+      emitStudioMoveContentEvent(dispatch, siteId, restored.binPath, restored.originalPath);
       notifyRecycleBinUpdated();
+      setCollisionDialog(null);
     } catch (e) {
-      console.error(e);
-      showStudioErrorSnack(formatMessage(messages.restoreFailed));
+      const failure = e as PluginApiError;
+      if (failure.code === 'RESTORE_PATH_TAKEN') {
+        // Content appeared at the original path after the check, so ask again instead of failing.
+        const originalPath = failure.params.originalPath;
+        setCollisionDialog({ item, originalPath: typeof originalPath === 'string' ? originalPath : item.originalPath });
+      } else {
+        setCollisionDialog(null);
+        showStudioErrorSnack(formatPluginApiError(failure, formatMessage));
+      }
     } finally {
       setBusyId(null);
       setBusyAction(null);
-      setCollisionDialog(null);
     }
   };
 
@@ -351,21 +329,13 @@ const RecycleBinDialog = () => {
     setBusyId(item.id);
     setBusyAction('purge');
     try {
-      await new Promise<void>((resolve, reject) => {
-        purgeRecycleBinItem(siteId, item.id).subscribe({
-          next() {
-            emitStudioDeleteContentEvent(dispatch, siteId, item.binPath);
-            resolve();
-          },
-          error(err) {
-            reject(err);
-          }
-        });
+      await new Promise<{ item: RecycleBinItem }>((resolve, reject) => {
+        purgeRecycleBinItem(siteId, item.id).subscribe({ next: resolve, error: reject });
       });
+      emitStudioDeleteContentEvent(dispatch, siteId, item.binPath);
       notifyRecycleBinUpdated();
     } catch (e) {
-      console.error(e);
-      showStudioErrorSnack(formatMessage(messages.purgeFailed));
+      showStudioErrorSnack(formatPluginApiError(e as PluginApiError, formatMessage));
     } finally {
       setBusyId(null);
       setBusyAction(null);
@@ -378,20 +348,15 @@ const RecycleBinDialog = () => {
       return;
     }
     checkRecycleBinRestore(siteId, item.id).subscribe({
-      next(response) {
-        const result = response.response?.result;
-        if (result?.collision) {
-          setCollisionDialog({
-            item,
-            originalPath: result.originalPath ?? item.originalPath
-          });
+      next(result) {
+        if (result.collision) {
+          setCollisionDialog({ item, originalPath: result.originalPath });
           return;
         }
         void performRestore(item, false);
       },
-      error(e) {
-        console.error(e);
-        showStudioErrorSnack(formatMessage(messages.checkRestoreFailed));
+      error(e: PluginApiError) {
+        showStudioErrorSnack(formatPluginApiError(e, formatMessage));
       }
     });
   };

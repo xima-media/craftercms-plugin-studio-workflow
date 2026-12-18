@@ -31,6 +31,22 @@ class ApiErrorCode {
     static final String ADD_PACKAGE_NOT_ALLOWED = 'ADD_PACKAGE_NOT_ALLOWED'
     /** The caller has none of the roles responsible for the package's step, which is in {@code params.workflowStepId}. */
     static final String NOT_RESPONSIBLE_FOR_STEP = 'NOT_RESPONSIBLE_FOR_STEP'
+    /** The signed-in user lacks write permission on the recycle bin root and may not use the recycle bin. */
+    static final String RECYCLE_BIN_ACCESS_DENIED = 'RECYCLE_BIN_ACCESS_DENIED'
+    /** The signed-in user may not delete the content at the path in {@code params.path}, so may not bin or purge it. */
+    static final String RECYCLE_BIN_CONTENT_DENIED = 'RECYCLE_BIN_CONTENT_DENIED'
+    /** No recycle bin entry with the given ID exists in the site, the ID in {@code params.id}. */
+    static final String RECYCLE_BIN_ITEM_NOT_FOUND = 'RECYCLE_BIN_ITEM_NOT_FOUND'
+    /** No content exists at the path in {@code params.path}. */
+    static final String CONTENT_NOT_FOUND = 'CONTENT_NOT_FOUND'
+    /** The recycle bin entry in {@code params.id} was already restored or purged, its state in {@code params.state}. */
+    static final String RECYCLE_BIN_ITEM_NOT_BINNED = 'RECYCLE_BIN_ITEM_NOT_BINNED'
+    /** The path in {@code params.path} lies in the recycle bin or its content is already binned. */
+    static final String RECYCLE_BIN_ALREADY_BINNED = 'RECYCLE_BIN_ALREADY_BINNED'
+    /** Content now exists at the entry's original path in {@code params.originalPath}, restoring needs confirmation. */
+    static final String RESTORE_PATH_TAKEN = 'RESTORE_PATH_TAKEN'
+    /** The binned content of the entry in {@code params.id} no longer exists in the recycle bin. */
+    static final String BINNED_CONTENT_MISSING = 'BINNED_CONTENT_MISSING'
     /** The site has no workflow definition at all. */
     static final String NO_WORKFLOW = 'NO_WORKFLOW'
     /** The plugin's database schema is missing or outdated, an administrator has to install or update it. */

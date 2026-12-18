@@ -19,7 +19,8 @@ class RecycleBinDao {
         'restored_on, restored_by_user_id, restored_by_username, ' +
         'purged_on, purged_by_user_id, purged_by_username'
 
-    private static final Map SORT_COLUMNS = [
+    /** Columns the entries can be sorted by, keyed by the field name the API accepts as {@code sortBy}. */
+    static final Map<String, String> SORT_COLUMNS = [
         binnedOn             : 'binned_on',
         internalName         : 'internal_name',
         originalPath         : 'original_path',
@@ -27,7 +28,7 @@ class RecycleBinDao {
         originalCreatedOn    : 'original_created_on',
         originalLastModifier : 'original_last_modifier',
         binnedByUsername     : 'binned_by_username'
-    ]
+    ].asImmutable()
 
     private final WorkflowDb db
 
@@ -57,18 +58,30 @@ class RecycleBinDao {
         }
     }
 
-    List<Map> listBySite(String siteId, String state = RecycleBinState.BINNED) {
-        return listPaged(siteId, state, 1, Integer.MAX_VALUE, 'binnedOn', 'desc').items
-    }
-
+    /**
+     * Reads one page of the site's entries in one state, optionally filtered by a search term over names, paths, users,
+     * sandbox state and dates, taking every value as it is because the caller validates them.
+     *
+     * @param siteId the site of the entries.
+     * @param state the state of the entries, one of {@link RecycleBinState#VALUES}.
+     * @param page the 1-based page, at least 1.
+     * @param pageSize the entries per page, at least 1.
+     * @param sortBy the field to sort by, a key of {@link #SORT_COLUMNS}.
+     * @param sortOrder {@code asc} or {@code desc}.
+     * @param q the search term, null or blank for no filter.
+     * @return the entries under {@code items} with {@code total}, {@code page}, {@code pageSize} and {@code totalPages}.
+     * @throws IllegalArgumentException when sortBy is no key of {@link #SORT_COLUMNS}.
+     */
     Map listPaged(String siteId, String state, int page, int pageSize, String sortBy, String sortOrder, String q = null) {
+        def orderColumn = SORT_COLUMNS[sortBy]
+        if (!orderColumn) {
+            // Guards the ORDER BY clause, which cannot take the column as a bound parameter.
+            throw new IllegalArgumentException("Unknown sort field: ${sortBy}")
+        }
+        def orderDir = sortOrder == 'asc' ? 'ASC' : 'DESC'
         db.withSql { sql ->
-            def where = ' WHERE site_id = ?'
-            def args = [siteId]
-            if (state?.trim()) {
-                where += ' AND state = ?'
-                args << RecycleBinState.normalize(state)
-            }
+            def where = ' WHERE site_id = ? AND state = ?'
+            def args = [siteId, state]
             if (q?.trim()) {
                 def like = '%' + q.trim() + '%'
                 where += ' AND (' +
@@ -86,21 +99,16 @@ class RecycleBinDao {
                 args
             )?.c ?: 0) as int
 
-            def safePage = Math.max(page, 1)
-            def safePageSize = Math.min(Math.max(pageSize, 1), 100)
-            def offset = (safePage - 1) * safePageSize
-            def orderColumn = SORT_COLUMNS.get(sortBy, 'binned_on')
-            def orderDir = sortOrder?.toLowerCase() == 'asc' ? 'ASC' : 'DESC'
+            def offset = (page - 1) * pageSize
             def query = 'SELECT ' + COLUMNS + ' FROM ' + db.table('wf_recycle_bin_item') +
                 where + " ORDER BY ${orderColumn} ${orderDir} LIMIT ? OFFSET ?"
-            def rows = sql.rows(query, args + [safePageSize, offset]).collect { toMap(it) }
-            def totalPages = safePageSize > 0 ? (int) Math.ceil(total / safePageSize) : 0
+            def rows = sql.rows(query, args + [pageSize, offset]).collect { toMap(it) }
             return [
                 items      : rows,
                 total      : total,
-                page       : safePage,
-                pageSize   : safePageSize,
-                totalPages : totalPages
+                page       : page,
+                pageSize   : pageSize,
+                totalPages : (int) Math.ceil(total / pageSize)
             ]
         }
     }
