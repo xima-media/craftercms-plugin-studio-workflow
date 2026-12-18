@@ -46,7 +46,7 @@ Studio wraps every script result as `{"response": {...}, "result": ...}`. For en
 |------|------|-------|
 | 400 | A parameter is missing or has an invalid value | `MISSING_PARAMETER`, `INVALID_PARAMETER` (`params.name`) |
 | 403 | The caller lacks the permission | endpoint specific, e.g. `NOT_RESPONSIBLE_FOR_STEP` (`params.workflowStepId`) |
-| 404 | The named resource does not exist | `PACKAGE_NOT_FOUND` (`params.workflowPackageId`), `ATTACHMENT_NOT_FOUND` (`params.attachmentId`), `COMMENT_NOT_FOUND` (`params.commentId`), `NOTIFICATION_NOT_FOUND` (`params.notificationId`), `WORKFLOW_NOT_FOUND` (`params.workflowId`), `STEP_NOT_FOUND` (`params.workflowStepId`), `NO_WORKFLOW` |
+| 404 | The named resource does not exist | `PACKAGE_NOT_FOUND` (`params.workflowPackageId`), `ATTACHMENT_NOT_FOUND` (`params.attachmentId`), `COMMENT_NOT_FOUND` (`params.commentId`), `NOTIFICATION_NOT_FOUND` (`params.notificationId`), `WORKFLOW_NOT_FOUND` (`params.workflowId`), `STEP_NOT_FOUND` (`params.workflowStepId`), `RECYCLE_BIN_ITEM_NOT_FOUND` (`params.id`), `CONTENT_NOT_FOUND` (`params.path`), `NO_WORKFLOW` |
 | 409 | The change fails on the current state | endpoint specific, see the endpoint |
 | 500 | Anything unexpected; the cause is only in the log | `INTERNAL_ERROR` |
 | 503 | The plugin cannot serve the request until an administrator intervenes | `SCHEMA_NOT_READY` |
@@ -55,7 +55,7 @@ Studio wraps every script result as `{"response": {...}, "result": ...}`. For en
 
 Each failure writes one log line `[crafterwf] <endpoint> failed: status=… code=… site=… requestId=…`, at 500 with the stack trace. It holds no user name, user ID or request values other than the site.
 
-**Endpoints following the contract:** `workflow/board`, `workflow-package/get`, `workflow-package/create`, `workflow-package/move`, `workflow-package/remove`, `workflow-package/update-title`, `workflow-package/update-description`, `workflow-package/update-due-on`, `workflow-package/details`, `workflow-package/attach-content`, `workflow-package/remove-attachment`, `workflow-package/packages-by-content`, `comment/list`, `comment/create`, `comment/resolve`, `comment/archive`, `notification/list`, `notification/unread-count`, `notification/mark-read`, `notification/resolve`, `notification/archive`, `notification/preferences/get`, `notification/preferences/save`, `admin/workflow/get`, `admin/workflow/save`, `admin/workflow/delete`, `admin/site-roles/list`, `admin/schema/status`, `admin/schema/install`, `workflow-bypass/check`. Every other endpoint still answers any failure with Studio's generic HTTP 500.
+**Endpoints following the contract:** `workflow/board`, `workflow-package/get`, `workflow-package/create`, `workflow-package/move`, `workflow-package/remove`, `workflow-package/update-title`, `workflow-package/update-description`, `workflow-package/update-due-on`, `workflow-package/details`, `workflow-package/attach-content`, `workflow-package/remove-attachment`, `workflow-package/packages-by-content`, `comment/list`, `comment/create`, `comment/resolve`, `comment/archive`, `notification/list`, `notification/unread-count`, `notification/mark-read`, `notification/resolve`, `notification/archive`, `notification/preferences/get`, `notification/preferences/save`, `admin/workflow/get`, `admin/workflow/save`, `admin/workflow/delete`, `admin/site-roles/list`, `admin/schema/status`, `admin/schema/install`, `workflow-bypass/check`, `recycle-bin/can-access`, `recycle-bin/list`, `recycle-bin/check-restore`, `recycle-bin/bin`, `recycle-bin/restore`, `recycle-bin/purge`. Every other endpoint still answers any failure with Studio's generic HTTP 500.
 
 Workflow and step **definitions** are stored in the site repo as JSON ([WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md)). Admin and board APIs read/write definitions via `WorkflowDefinitionService`; `workflowId` and step `id` values are stable string slugs (for example `editorial`, `backlog`), not DB UUIDs.
 
@@ -662,55 +662,87 @@ See [ARCHITECTURE_DIAGRAM.md](./ARCHITECTURE_DIAGRAM.md) for the full implementa
 
 ## Recycle bin
 
-See [RECYCLE_BIN.md](./RECYCLE_BIN.md). Requires **Write** on `/recyclebin` (site admins always allowed).
+See [RECYCLE_BIN.md](./RECYCLE_BIN.md). Every endpoint except `can-access` requires **Write** on `/recyclebin` (site admins always allowed) and answers a user without it with 403 `RECYCLE_BIN_ACCESS_DENIED`. A recycle bin entry is called item below, its fields are `id`, `siteId`, `binPath`, `internalName`, `originalPath`, `originalLastModifier`, `originalModifiedOn`, `originalCreatedOn`, `originalCreatedBy`, `originalSandboxState`, `state` (`binned` \| `restored` \| `purged`), `binnedOn`, `binnedByUserId`, `binnedByUsername`, `restoredOn`, `restoredByUserId`, `restoredByUsername`, `purgedOn`, `purgedByUserId` and `purgedByUsername`.
 
 ### `recycle-bin/can-access.json`
 
-**Response:** `{ allowed: boolean }`
+Follows the [response and error contract](#response-and-error-contract). GET.
+
+**Requires:** site member
+
+**Response:** `{ "allowed": true }`, whether the current user may use the recycle bin. Answered as result rather than 403, because the UI decides with it whether to offer the recycle bin.
 
 ### `recycle-bin/list.json`
 
+Follows the [response and error contract](#response-and-error-contract). GET.
+
 | Param | Description |
 |-------|-------------|
-| `state` | Default `binned`; also `restored` or `purged` |
-| `page` | 1-based page number (default `1`) |
-| `pageSize` | Rows per page (default `10`) |
-| `sortBy` | `binnedOn`, `internalName`, `originalPath`, `originalModifiedOn`, `originalCreatedOn`, `originalLastModifier`, `binnedByUsername` |
-| `sortOrder` | `asc` or `desc` (default `desc`) |
+| `state` | `binned` \| `restored` \| `purged` (default: `binned`) |
+| `page` | 1-based page, at least 1 (default: 1) |
+| `pageSize` | Items per page, 1 to 100 (default: 10) |
+| `sortBy` | `binnedOn` (default), `internalName`, `originalPath`, `originalModifiedOn`, `originalCreatedOn`, `originalLastModifier`, `binnedByUsername` |
+| `sortOrder` | `asc` \| `desc` (default: `desc`) |
 | `q` | Optional keyword; matches name, paths, users, sandbox state, and date strings |
 
-**Response:** `{ items: RecycleBinItem[], total, page, pageSize, totalPages }`
+Values are compared exactly, e.g. `BINNED` is no valid `state`.
 
-### `recycle-bin/bin.json`
+**Response:** `{ items, total, page, pageSize, totalPages }`
 
-| Param | Description |
-|-------|-------------|
-| `paths` | Comma-separated sandbox paths to move |
-
-**Response:** `{ items: RecycleBinItem[], errors?: [{ path, message }] }`
+**Errors:** 400 `INVALID_PARAMETER` (`params.name`) for a value outside the ones above, 403 `RECYCLE_BIN_ACCESS_DENIED`.
 
 ### `recycle-bin/check-restore.json`
 
-| Param | `id` — recycle bin row id |
-
-**Response:** `{ collision: boolean, originalPath: string, existingPath?: string }`
-
-### `recycle-bin/restore.json`
+Follows the [response and error contract](#response-and-error-contract). GET.
 
 | Param | Description |
 |-------|-------------|
-| `id` | Recycle bin row id |
-| `confirmCollision` | `true` when original path already exists |
+| `id` | Item id, required |
 
-**Response:** `{ item: RecycleBinItem }`
+**Response:** `{ collision, originalPath, existingPath }`; `collision` is true when content now exists at `originalPath`, `existingPath` is then that path, otherwise `null`.
+
+**Errors:** 400 `MISSING_PARAMETER` without `id`, 403 `RECYCLE_BIN_ACCESS_DENIED`, 404 `RECYCLE_BIN_ITEM_NOT_FOUND` (`params.id`), 409 `RECYCLE_BIN_ITEM_NOT_BINNED` (`params.id`, `params.state`) for an item already restored or purged.
+
+### `recycle-bin/bin.json`
+
+Follows the [response and error contract](#response-and-error-contract). POST (`bin.post.groovy`) with a JSON body:
+
+| Field | Description |
+|-------|-------------|
+| `paths` | List of sandbox paths, required, not empty, each a non-blank text; a missing leading slash is added, duplicates are binned once |
+
+Moves each path on its own, a failing path does not stop the others. **Requires:** Write on `/recyclebin` and Delete (or Write) on each path
+
+**Response:** `{ items, errors }`, the binned items and one entry `{ path, code, params }` per path that failed while others were binned, with the codes listed below or `INTERNAL_ERROR`. `errors` is empty when every path was binned.
+
+**Errors:** 400 `MISSING_PARAMETER` (`params.name = paths`) without the list or for an empty one, 400 `INVALID_PARAMETER` when it is no list or an entry is blank or no text, 403 `RECYCLE_BIN_ACCESS_DENIED`. When every path fails, the endpoint answers with the failure of the first path: 403 `RECYCLE_BIN_CONTENT_DENIED` (`params.path`) without Delete on it, 404 `CONTENT_NOT_FOUND` (`params.path`) when no content exists there, 409 `RECYCLE_BIN_ALREADY_BINNED` (`params.path`) for a path inside `/recyclebin` or one that is already binned, 500 `INTERNAL_ERROR` when Studio fails to move it.
+
+### `recycle-bin/restore.json`
+
+Follows the [response and error contract](#response-and-error-contract). POST (`restore.post.groovy`) with a JSON body:
+
+| Field | Description |
+|-------|-------------|
+| `id` | Item id, required |
+| `confirmCollision` | `true` to restore although content now exists at the original path, optional JSON boolean (default: `false`) |
+
+**Response:** `{ item }` with `state: 'restored'`.
+
+**Errors:** 400 `MISSING_PARAMETER` without `id`, 400 `INVALID_PARAMETER` for a `confirmCollision` that is no boolean, 403 `RECYCLE_BIN_ACCESS_DENIED`, 404 `RECYCLE_BIN_ITEM_NOT_FOUND` (`params.id`), 409 `RECYCLE_BIN_ITEM_NOT_BINNED` (`params.id`, `params.state`), 409 `RESTORE_PATH_TAKEN` (`params.originalPath`) when content exists at the original path and `confirmCollision` is not true, 409 `BINNED_CONTENT_MISSING` (`params.id`) when the binned content no longer exists.
 
 ### `recycle-bin/purge.json`
 
-| Param | `id` — recycle bin row id |
+Follows the [response and error contract](#response-and-error-contract). POST (`purge.post.groovy`) with a JSON body:
 
-**Response:** `{ item: RecycleBinItem }` with `state: 'purged'`
+| Field | Description |
+|-------|-------------|
+| `id` | Item id, required |
 
-Permanently deletes sandbox content at `bin_path` and records `purged_on` / `purged_by_*`.
+Permanently deletes sandbox content at `binPath` and records `purgedOn` / `purgedBy*`. **Requires:** Write on `/recyclebin` and Delete on `binPath`
+
+**Response:** `{ item }` with `state: 'purged'`.
+
+**Errors:** 400 `MISSING_PARAMETER` without `id`, 403 `RECYCLE_BIN_ACCESS_DENIED`, 403 `RECYCLE_BIN_CONTENT_DENIED` (`params.path` = `binPath`), 404 `RECYCLE_BIN_ITEM_NOT_FOUND` (`params.id`), 409 `RECYCLE_BIN_ITEM_NOT_BINNED` (`params.id`, `params.state`).
 
 ## Deferred endpoints
 

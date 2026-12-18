@@ -91,18 +91,20 @@ Permanent delete requires confirmation. Older binned rows (before V014) may show
 
 Base: `/studio/api/2/plugin/script/plugins/de/xima/craftercms/plugin/crafterwf/recycle-bin/`
 
-| Endpoint | Description |
-|----------|-------------|
-| `can-access.json?siteId=` | `{ allowed: boolean }` — for hiding toolbar |
-| `list.json?siteId=&state=binned&page=1&pageSize=10&sortBy=binnedOn&sortOrder=desc&q=` | Paginated list: `{ items, total, page, pageSize, totalPages }`; `q` filters name, paths, users, state, dates |
-| `bin.json?siteId=&paths=/a,/b` | Move one or more paths to recycle bin |
-| `check-restore.json?siteId=&id=` | `{ collision: boolean, existingPath?: string }` |
-| `restore.json?siteId=&id=&confirmCollision=true` | Restore item to `original_path` |
-| `purge.json?siteId=&id=` | Permanently delete binned sandbox content; row `state=purged` |
+All endpoints follow the response and error contract. Parameters, bodies and error codes per endpoint are in [API_CONTRACT.md](./API_CONTRACT.md#recycle-bin).
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `can-access.json?siteId=` | GET | `{ allowed }`, for hiding the toolbar |
+| `list.json?siteId=&state=binned&page=1&pageSize=10&sortBy=binnedOn&sortOrder=desc&q=` | GET | Paginated list: `{ items, total, page, pageSize, totalPages }`; `pageSize` at most 100, `q` filters name, paths, users, state, dates |
+| `check-restore.json?siteId=&id=` | GET | `{ collision, originalPath, existingPath }` |
+| `bin.json?siteId=` | POST `{ paths: [...] }` | Move one or more paths to the recycle bin: `{ items, errors }`, each error `{ path, code, params }` |
+| `restore.json?siteId=` | POST `{ id, confirmCollision }` | Restore item to `original_path` |
+| `purge.json?siteId=` | POST `{ id }` | Permanently delete binned sandbox content; row `state=purged` |
 
 **`sortBy` values:** `binnedOn`, `internalName`, `originalPath`, `originalModifiedOn`, `originalCreatedOn`, `originalLastModifier`, `binnedByUsername`
 
-All endpoints require authenticated Studio session and recycle-bin write access.
+All endpoints except `can-access` require recycle-bin write access and answer 403 `RECYCLE_BIN_ACCESS_DENIED` without it. When some paths of a `bin` call fail, the others are still binned and the failed ones are listed with their error code; when all fail, the call fails with the error of the first path.
 
 ## Side effects
 
@@ -138,14 +140,14 @@ When purged:
 | T2 | `can-access` as user **with** write or site admin | `{ allowed: true }` |
 | T3 | `list` on empty site | `{ items: [] }` |
 | T4 | `bin` test page path | `{ items: [{ id, binPath, originalPath, state: 'binned' }] }`; sandbox file under `/recyclebin/{uuid}/…` |
-| T5 | `bin` same path again (already binned) | Error or skip |
-| T6 | `bin` without source permission | 403 / error message |
+| T5 | `bin` same path again (already binned) | 409 `RECYCLE_BIN_ALREADY_BINNED` |
+| T6 | `bin` without source permission | 403 `RECYCLE_BIN_CONTENT_DENIED` |
 | T7 | `list` after bin | Item appears with metadata |
 | T8 | `check-restore` when original missing | `{ collision: false }` |
 | T9 | `restore` to empty original path | Item at original path; row `state=restored` |
 | T10 | `check-restore` when original exists | `{ collision: true }` |
-| T11 | `restore` without `confirmCollision` when collision | Error |
-| T12 | `restore` with `confirmCollision=true` | Overwrites/moves; success |
+| T11 | `restore` without `confirmCollision` when collision | 409 `RESTORE_PATH_TAKEN` |
+| T12 | `restore` with `confirmCollision: true` | Overwrites/moves; success |
 | T13 | Package had content ref → after bin, ref removed | `workflow-package/get` or board |
 | T14 | `list` with `page`, `pageSize`, `sortBy`, `sortOrder` | Correct slice and ordering |
 | T15 | `purge` binned item | Sandbox file gone; row `state=purged` |
