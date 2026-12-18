@@ -1,6 +1,7 @@
 package plugins.de.xima.craftercms.plugin.crafterwf.service
 
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageDao
+import plugins.de.xima.craftercms.plugin.crafterwf.model.CurrentUser
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.ApiErrorCode
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.NotFoundException
 import spock.lang.Specification
@@ -16,7 +17,7 @@ class WorkflowBoardServiceSpec extends Specification {
         definitionService.resolveWorkflow('site', null) >> null
 
         when:
-        service.getBoard('site', null, 7L, 'alice')
+        service.getBoard('site', null, new CurrentUser(7L, 'alice'))
 
         then:
         def e = thrown(NotFoundException)

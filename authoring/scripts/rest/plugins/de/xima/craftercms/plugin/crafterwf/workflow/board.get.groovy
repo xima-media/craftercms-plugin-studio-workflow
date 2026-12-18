@@ -8,5 +8,5 @@ return RestEndpoint.handle(response, params, 'workflow/board') {
     def workflowId = RequestInput.optionalString(params, 'workflowId') ?: RequestInput.optionalString(params, 'boardId')
     def ctx = WorkflowContext.create(applicationContext)
     def currentUser = ctx.studioUserSupport.getCurrentUser()
-    return ctx.boardService.getBoard(siteId, workflowId, currentUser.id, currentUser.username)
+    return ctx.boardService.getBoard(siteId, workflowId, currentUser)
 }

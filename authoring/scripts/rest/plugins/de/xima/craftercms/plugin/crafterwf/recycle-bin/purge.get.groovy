@@ -9,4 +9,4 @@ if (!id) {
     throw new IllegalArgumentException('id is required')
 }
 
-return ctx.recycleBinService.purgeItem(siteId, id, currentUser.id, currentUser.username)
+return ctx.recycleBinService.purgeItem(siteId, id, currentUser)

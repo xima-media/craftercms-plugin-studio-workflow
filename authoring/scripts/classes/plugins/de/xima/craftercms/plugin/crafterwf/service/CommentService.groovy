@@ -4,6 +4,7 @@ import org.slf4j.LoggerFactory
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.CommentDao
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageDao
 import plugins.de.xima.craftercms.plugin.crafterwf.model.CommentTargetType
+import plugins.de.xima.craftercms.plugin.crafterwf.model.CurrentUser
 import plugins.de.xima.craftercms.plugin.crafterwf.util.MentionParser
 import plugins.de.xima.craftercms.plugin.crafterwf.util.StudioUserSupport
 
@@ -50,16 +51,15 @@ class CommentService {
      * @param targetType the kind of target, one of {@link CommentTargetType}.
      * @param targetId the package ID or content path.
      * @param body the comment text, required.
-     * @param userId the Studio user ID of the author, required.
-     * @param authorUsername the author's name, required.
+     * @param currentUser the user who writes the comment, required.
      * @param mentionedUserIds the Studio user IDs the client mentions, may be null.
      * @return the stored comment.
-     * @throws IllegalArgumentException when target, body or author is missing.
+     * @throws IllegalArgumentException when target, body or currentUser is missing.
      */
     Map createComment(String siteId, String targetType, String targetId, String body,
-                      Long userId, String authorUsername, List<Long> mentionedUserIds = null) {
-        if (userId == null || userId <= 0L || !authorUsername?.trim()) {
-            throw new IllegalArgumentException('userId and authorUsername are required')
+                      CurrentUser currentUser, List<Long> mentionedUserIds = null) {
+        if (currentUser == null) {
+            throw new IllegalArgumentException('currentUser is required')
         }
         requireTarget(targetType, targetId)
         def trimmed = body?.trim()
@@ -76,32 +76,54 @@ class CommentService {
         }
 
         def comment = commentDao.insert(
-            siteId, targetType, targetId, trimmed, userId, authorUsername, workflowId, workflowStepId
+            siteId, targetType, targetId, trimmed, currentUser.id, currentUser.username, workflowId, workflowStepId
         )
-        notifyMentionedUsers(siteId, targetType, targetId, trimmed, userId, authorUsername, mentionedUserIds)
+        notifyMentionedUsers(siteId, targetType, targetId, trimmed, currentUser, mentionedUserIds)
         return toCommentDto(siteId, comment)
     }
 
-    Map resolveComment(String siteId, String commentId, boolean resolved, Long userId) {
+    /**
+     * Marks a comment as resolved or reopens it.
+     *
+     * @param siteId the site of the comment.
+     * @param commentId the comment to change.
+     * @param resolved true to resolve, false to reopen.
+     * @param currentUser the user who resolves or reopens the comment, required.
+     * @return the updated comment.
+     * @throws IllegalArgumentException when currentUser is null or the comment does not exist.
+     */
+    Map resolveComment(String siteId, String commentId, boolean resolved, CurrentUser currentUser) {
+        if (currentUser == null) {
+            throw new IllegalArgumentException('currentUser is required')
+        }
         def existing = commentDao.findById(siteId, commentId)
         if (!existing) {
             throw new IllegalArgumentException("Comment not found: ${commentId}")
         }
-        commentDao.setResolved(siteId, commentId, resolved, userId)
+        commentDao.setResolved(siteId, commentId, resolved, currentUser.id)
         return toCommentDto(siteId, commentDao.findById(siteId, commentId))
     }
 
-    Map archiveComment(String siteId, String commentId, boolean archived, Long userId) {
+    /**
+     * Archives a comment or restores it from the archive.
+     *
+     * @param siteId the site of the comment.
+     * @param commentId the comment to change.
+     * @param archived true to archive, false to restore.
+     * @param currentUser the user who archives or restores the comment, required.
+     * @return the updated comment.
+     * @throws IllegalArgumentException when currentUser is null or the comment does not exist.
+     */
+    Map archiveComment(String siteId, String commentId, boolean archived, CurrentUser currentUser) {
+        if (currentUser == null) {
+            throw new IllegalArgumentException('currentUser is required')
+        }
         def existing = commentDao.findById(siteId, commentId)
         if (!existing) {
             throw new IllegalArgumentException("Comment not found: ${commentId}")
         }
-        commentDao.setArchived(siteId, commentId, archived, userId)
+        commentDao.setArchived(siteId, commentId, archived, currentUser.id)
         return toCommentDto(siteId, commentDao.findById(siteId, commentId))
-    }
-
-    int countComments(String siteId, String targetType, String targetId) {
-        return commentDao.countByTarget(siteId, targetType, targetId)
     }
 
     /** Backward-compatible resolution for legacy API params. */
@@ -128,12 +150,11 @@ class CommentService {
      * @param targetType the type of the commented target, one of {@link CommentTargetType}.
      * @param targetId the ID of the commented target, the notification's target.
      * @param body the trimmed comment body, scanned for {@code @username} and quoted in the notification.
-     * @param authorId the Studio user ID of the author, who is never notified.
-     * @param authorUsername the author's username shown in the notification.
+     * @param currentUser the user who wrote the comment, never notified and named in the notification.
      * @param mentionedUserIds the Studio user IDs the client mentioned, may be null.
      */
     private void notifyMentionedUsers(String siteId, String targetType, String targetId, String body,
-                                     Long authorId, String authorUsername, List<Long> mentionedUserIds = null) {
+                                     CurrentUser currentUser, List<Long> mentionedUserIds = null) {
         def recipientIds = [] as LinkedHashSet<Long>
         if (mentionedUserIds) {
             mentionedUserIds.each { id ->
@@ -153,13 +174,13 @@ class CommentService {
             return
         }
         def targetLabel = resolveTargetLabel(siteId, targetType, targetId)
-        def actor = authorUsername.trim()
+        def actor = currentUser.username
         def snippet = body.length() > 120 ? body.substring(0, 117) + '...' : body
 
         LOGGER.info('[crafterwf] Comment @mention notifying {} user(s) site={}', recipientIds.size(), siteId)
 
         recipientIds.each { mentionedUserId ->
-            if (mentionedUserId == authorId) {
+            if (mentionedUserId == currentUser.id) {
                 LOGGER.info('[crafterwf] Comment @mention skipped self-notification site={}', siteId)
                 return
             }

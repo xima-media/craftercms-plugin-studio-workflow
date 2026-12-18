@@ -9,4 +9,4 @@ if (!id?.trim()) {
     throw new IllegalArgumentException('id is required')
 }
 
-return ctx.recycleBinService.checkRestore(siteId, id.trim(), currentUser.username)
+return ctx.recycleBinService.checkRestore(siteId, id.trim(), currentUser)

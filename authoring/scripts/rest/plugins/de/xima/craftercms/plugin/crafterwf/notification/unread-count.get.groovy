@@ -6,5 +6,5 @@ def ctx = WorkflowContext.create(applicationContext)
 def currentUser = ctx.studioUserSupport.getCurrentUser()
 
 return [
-    unreadCount: ctx.notificationService.countUnread(siteId, currentUser.id)
+    unreadCount: ctx.notificationService.countUnread(siteId, currentUser)
 ]

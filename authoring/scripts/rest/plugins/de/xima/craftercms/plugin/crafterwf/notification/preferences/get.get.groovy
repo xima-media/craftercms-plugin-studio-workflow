@@ -5,4 +5,4 @@ def siteId = RequestInput.requireSiteId(params)
 def ctx = WorkflowContext.create(applicationContext)
 def currentUser = ctx.studioUserSupport.getCurrentUser()
 
-return ctx.notificationService.getPreferences(siteId, currentUser.id)
+return ctx.notificationService.getPreferences(siteId, currentUser)

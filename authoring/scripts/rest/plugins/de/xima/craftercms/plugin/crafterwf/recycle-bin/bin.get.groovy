@@ -11,4 +11,4 @@ if (!pathsParam?.trim()) {
 }
 def paths = pathsParam.split(',').collect { it?.trim() }.findAll { it }
 
-return ctx.recycleBinService.binPaths(siteId, paths, currentUser.id, currentUser.username)
+return ctx.recycleBinService.binPaths(siteId, paths, currentUser)

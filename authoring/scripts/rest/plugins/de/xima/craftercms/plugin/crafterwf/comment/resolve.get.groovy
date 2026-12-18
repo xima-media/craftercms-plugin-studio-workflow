@@ -8,4 +8,4 @@ def currentUser = ctx.studioUserSupport.getCurrentUser()
 def commentId = RequestInput.requireString(params, 'commentId')
 def resolved = RequestInput.parseBoolean(params.resolved)
 
-return ctx.commentService.resolveComment(siteId, commentId, resolved, currentUser.id)
+return ctx.commentService.resolveComment(siteId, commentId, resolved, currentUser)

@@ -12,5 +12,5 @@ if (!workflowPackageId || !attachmentId) {
     throw new IllegalArgumentException('workflowPackageId and attachmentId are required')
 }
 
-ctx.packageService.removeAttachment(siteId, workflowPackageId, attachmentId, currentUser.id, currentUser.username)
+ctx.packageService.removeAttachment(siteId, workflowPackageId, attachmentId, currentUser)
 return [removed: true, attachmentId: attachmentId]

@@ -2,8 +2,7 @@ package plugins.de.xima.craftercms.plugin.crafterwf.service
 
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
-import plugins.de.xima.craftercms.plugin.crafterwf.model.AuditOperation
-import plugins.de.xima.craftercms.plugin.crafterwf.model.AuditTargetType
+import plugins.de.xima.craftercms.plugin.crafterwf.model.CurrentUser
 import plugins.de.xima.craftercms.plugin.crafterwf.util.ContentTypeSupport
 import plugins.de.xima.craftercms.plugin.crafterwf.util.EventListenerJson
 import plugins.de.xima.craftercms.plugin.crafterwf.util.WorkflowDefinitionSupport
@@ -38,12 +37,15 @@ class WorkflowContentEventService {
      * @param eventType the lifecycle event, only create and edit are processed.
      * @param contentPath the content path, only paths below the site's pages and components are processed.
      * @param contentType the content type Studio reports, re-read from the item when Studio only guesses it.
-     * @param userId the Studio user ID of the user who saved the content.
-     * @param username the name of the user who saved the content.
+     * @param currentUser the user who saved the content, required.
      * @return one result per listener that acted or failed, empty when none matched.
+     * @throws IllegalArgumentException when currentUser is null.
      */
     List<Map> processContentEvent(String siteId, String eventType, String contentPath, String contentType,
-                                  Long userId, String username) {
+                                  CurrentUser currentUser) {
+        if (currentUser == null) {
+            throw new IllegalArgumentException('currentUser is required')
+        }
         if (!siteId?.trim() || !contentPath?.trim()) {
             return []
         }
@@ -92,8 +94,7 @@ class WorkflowContentEventService {
                         listener,
                         contentPath.trim(),
                         resolvedType,
-                        userId,
-                        username
+                        currentUser
                     )
                     if (outcome) {
                         results << outcome + [workflowId: workflowId, listenerId: listener.id, eventType: normalizedEvent]

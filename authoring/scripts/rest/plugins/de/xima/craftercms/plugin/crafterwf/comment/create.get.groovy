@@ -24,5 +24,5 @@ if (params.mentionedUserIds) {
 }
 
 return ctx.commentService.createComment(
-    siteId, target.targetType, target.targetId, body, currentUser.id, currentUser.username, mentionedUserIds ?: null
+    siteId, target.targetType, target.targetId, body, currentUser, mentionedUserIds ?: null
 )

@@ -21,6 +21,6 @@ return RestEndpoint.handle(response, params, 'admin/workflow/save') {
     }
 
     return ctx.adminService.saveWorkflowDefinition(
-        siteId, workflowId, workflowFields, body.steps, currentUser.id, createListeners, editListeners
+        siteId, workflowId, workflowFields, body.steps, currentUser, createListeners, editListeners
     )
 }

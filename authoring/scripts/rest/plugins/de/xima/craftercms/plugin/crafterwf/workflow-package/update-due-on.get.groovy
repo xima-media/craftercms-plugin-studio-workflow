@@ -13,5 +13,5 @@ if (params.containsKey('dueOn')) {
 }
 
 return ctx.packageService.updatePackageDueOn(
-    siteId, workflowPackageId, dueOn, currentUser.id, currentUser.username
+    siteId, workflowPackageId, dueOn, currentUser
 )

@@ -12,6 +12,6 @@ def markDisplayedAsRead = params.markDisplayedAsRead != 'false'
 
 return [
     notifications: ctx.notificationService.listNotifications(
-        siteId, currentUser.id, unreadOnly, includeResolved, includeArchived, markDisplayedAsRead
+        siteId, currentUser, unreadOnly, includeResolved, includeArchived, markDisplayedAsRead
     )
 ]

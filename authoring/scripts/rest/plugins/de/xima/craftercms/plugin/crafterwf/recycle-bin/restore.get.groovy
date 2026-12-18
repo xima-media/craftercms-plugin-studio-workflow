@@ -10,4 +10,4 @@ if (!id?.trim()) {
 }
 def confirmCollision = params.confirmCollision == 'true' || params.confirmCollision == true
 
-return ctx.recycleBinService.restoreItem(siteId, id.trim(), currentUser.id, currentUser.username, confirmCollision)
+return ctx.recycleBinService.restoreItem(siteId, id.trim(), currentUser, confirmCollision)

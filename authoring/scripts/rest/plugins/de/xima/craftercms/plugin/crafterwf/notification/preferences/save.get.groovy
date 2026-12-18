@@ -13,4 +13,4 @@ if (emailEnabledRaw == null) {
 }
 def emailEnabled = RequestInput.parseBoolean(emailEnabledRaw)
 
-return ctx.notificationService.savePreferences(siteId, currentUser.id, deliveryMode, summaryTime, emailEnabled)
+return ctx.notificationService.savePreferences(siteId, currentUser, deliveryMode, summaryTime, emailEnabled)

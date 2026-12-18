@@ -12,6 +12,6 @@ return RestEndpoint.handle(response, params, 'workflow-package/create') {
     def ctx = WorkflowContext.create(applicationContext)
     def currentUser = ctx.studioUserSupport.getCurrentUser()
     return ctx.packageService.createPackage(
-        siteId, workflowStepId, title, description, coverColor, currentUser.id, currentUser.username
+        siteId, workflowStepId, title, description, coverColor, currentUser
     )
 }

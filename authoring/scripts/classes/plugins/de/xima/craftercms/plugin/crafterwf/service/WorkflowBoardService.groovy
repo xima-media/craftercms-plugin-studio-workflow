@@ -2,6 +2,7 @@ package plugins.de.xima.craftercms.plugin.crafterwf.service
 
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageAttachmentDao
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageDao
+import plugins.de.xima.craftercms.plugin.crafterwf.model.CurrentUser
 import plugins.de.xima.craftercms.plugin.crafterwf.model.StepActionType
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.ApiErrorCode
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.NotFoundException
@@ -40,12 +41,15 @@ class WorkflowBoardService {
      *
      * @param siteId the site of the workflow.
      * @param workflowId the workflow to show, null for the site's default workflow.
-     * @param userId the acting user, not used.
-     * @param username the acting user's name, returned as `currentUser.username`.
+     * @param currentUser the user who opens the board, whose name is returned as `currentUser.username`, required.
      * @return the workflow, `currentUser` with `username` and `roles`, and the steps with their packages in board order.
+     * @throws IllegalArgumentException when currentUser is null.
      * @throws NotFoundException with WORKFLOW_NOT_FOUND for an unknown workflow, with NO_WORKFLOW when the site has none.
      */
-    Map getBoard(String siteId, String workflowId, Long userId, String username = null) {
+    Map getBoard(String siteId, String workflowId, CurrentUser currentUser) {
+        if (currentUser == null) {
+            throw new IllegalArgumentException('currentUser is required')
+        }
         def definition = definitionService.resolveWorkflow(siteId, workflowId)
         if (!definition) {
             throw new NotFoundException(ApiErrorCode.NO_WORKFLOW, [:], 'The site has no workflow definition')
@@ -61,7 +65,7 @@ class WorkflowBoardService {
         return [
             workflow      : toWorkflowDto(definition),
             currentUser   : [
-                username: username,
+                username: currentUser.username,
                 roles   : userRoles
             ],
             workflowSteps : steps.collect { step ->

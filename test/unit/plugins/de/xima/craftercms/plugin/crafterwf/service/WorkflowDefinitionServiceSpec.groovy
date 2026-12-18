@@ -1,5 +1,6 @@
 package plugins.de.xima.craftercms.plugin.crafterwf.service
 
+import plugins.de.xima.craftercms.plugin.crafterwf.model.CurrentUser
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.ApiErrorCode
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.InvalidInputException
 import spock.lang.Specification
@@ -8,6 +9,7 @@ class WorkflowDefinitionServiceSpec extends Specification {
 
     static final String SITE = 'site'
     static final String WORKFLOW = 'wf'
+    static final CurrentUser CURRENT_USER = new CurrentUser(1L, 'admin')
 
     WorkflowDefinitionService service = Spy(WorkflowDefinitionService, constructorArgs: [null]) {
         loadDefinition(SITE, WORKFLOW) >> [id: WORKFLOW, name: 'Editorial', steps: [[id: 'review', name: 'Review']]]
@@ -25,7 +27,7 @@ class WorkflowDefinitionServiceSpec extends Specification {
             name            : 'Review',
             responsibleRoles: [' reviewer ', '', 'reviewer', 'publisher'],
             roleRule        : [mode: 'include', roles: ['author']]
-        ]], 1L, null)
+        ]], CURRENT_USER, null)
 
         then:
         written.steps[0].responsibleRoles == ['reviewer', 'publisher']
@@ -34,7 +36,7 @@ class WorkflowDefinitionServiceSpec extends Specification {
 
     def 'a step without responsible roles is saved with an empty list'() {
         when:
-        service.saveWorkflowDefinition(SITE, WORKFLOW, [:], [[id: 'review', name: 'Review']], 1L, null)
+        service.saveWorkflowDefinition(SITE, WORKFLOW, [:], [[id: 'review', name: 'Review']], CURRENT_USER, null)
 
         then:
         written.steps[0].responsibleRoles == []
@@ -42,7 +44,7 @@ class WorkflowDefinitionServiceSpec extends Specification {
 
     def 'step #step is rejected as invalid steps without writing'() {
         when:
-        service.saveWorkflowDefinition(SITE, WORKFLOW, [:], [step], 1L, null)
+        service.saveWorkflowDefinition(SITE, WORKFLOW, [:], [step], CURRENT_USER, null)
 
         then:
         def e = thrown(InvalidInputException)

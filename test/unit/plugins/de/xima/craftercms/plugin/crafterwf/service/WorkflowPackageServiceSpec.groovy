@@ -2,6 +2,7 @@ package plugins.de.xima.craftercms.plugin.crafterwf.service
 
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageAttachmentDao
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageDao
+import plugins.de.xima.craftercms.plugin.crafterwf.model.CurrentUser
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.AccessDeniedException
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.ApiErrorCode
 import spock.lang.Specification
@@ -13,7 +14,7 @@ class WorkflowPackageServiceSpec extends Specification {
     static final String PACKAGE = 'pkg-1'
     static final String CONTENT_PATH = '/site/website/index.xml'
     static final Long USER = 7L
-    static final String USERNAME = 'alice'
+    static final CurrentUser CURRENT_USER = new CurrentUser(USER, 'alice')
 
     def packageDao = Mock(WorkflowPackageDao)
     def attachmentDao = Mock(WorkflowPackageAttachmentDao)
@@ -40,15 +41,23 @@ class WorkflowPackageServiceSpec extends Specification {
         packageDao.findById(SITE, PACKAGE) >> packageIn('review')
 
         when:
-        service.removePackage(SITE, PACKAGE, USER, username)
+        service.removePackage(SITE, PACKAGE, null)
 
         then:
         thrown(IllegalArgumentException)
         0 * packageDao.delete(*_)
         0 * auditLogService.record(*_)
+    }
 
-        where:
-        username << [null, '  ']
+    def 'creating a package without the acting user reads and writes nothing'() {
+        when:
+        service.createPackage(SITE, 'backlog', 'Title', '', null, null)
+
+        then:
+        thrown(IllegalArgumentException)
+        0 * definitionService._
+        0 * packageDao._
+        0 * auditLogService._
     }
 
     def 'a user move out of a step requires responsibility for that step'() {
@@ -59,7 +68,7 @@ class WorkflowPackageServiceSpec extends Specification {
         }
 
         when:
-        service.movePackage(SITE, PACKAGE, 'backlog', 0, USER, USERNAME)
+        service.movePackage(SITE, PACKAGE, 'backlog', 0, CURRENT_USER)
 
         then:
         thrown(AccessDeniedException)
@@ -75,7 +84,7 @@ class WorkflowPackageServiceSpec extends Specification {
 
         when:
         def result = service.enrollContentFromListener(
-            SITE, WORKFLOW, [stepId: 'backlog', packageNamePrefix: 'Page: '], CONTENT_PATH, '/page/home', USER, USERNAME
+            SITE, WORKFLOW, [stepId: 'backlog', packageNamePrefix: 'Page: '], CONTENT_PATH, '/page/home', CURRENT_USER
         )
 
         then:

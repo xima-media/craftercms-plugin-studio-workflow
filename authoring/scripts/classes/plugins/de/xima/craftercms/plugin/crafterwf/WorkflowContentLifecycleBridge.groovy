@@ -52,7 +52,7 @@ class WorkflowContentLifecycleBridge {
             def ctx = WorkflowContext.create(applicationContext)
             def currentUser = ctx.studioUserSupport.getCurrentUser()
             def results = ctx.contentEventService.processContentEvent(
-                site, eventType, path, contentType, currentUser.id, currentUser.username
+                site, eventType, path, contentType, currentUser
             )
             logger.info(
                 "Workflow lifecycle processed on {}: {} listener result(s)",

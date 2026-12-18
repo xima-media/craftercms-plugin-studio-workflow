@@ -11,6 +11,6 @@ return RestEndpoint.handle(response, params, 'workflow-package/move') {
     def ctx = WorkflowContext.create(applicationContext)
     def currentUser = ctx.studioUserSupport.getCurrentUser()
     return ctx.packageService.movePackage(
-        siteId, workflowPackageId, workflowStepId, index, currentUser.id, currentUser.username
+        siteId, workflowPackageId, workflowStepId, index, currentUser
     )
 }

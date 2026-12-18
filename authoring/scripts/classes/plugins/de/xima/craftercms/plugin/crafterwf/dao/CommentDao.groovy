@@ -35,16 +35,6 @@ class CommentDao {
         }
     }
 
-    int countByTarget(String siteId, String targetType, String targetId) {
-        db.withSql { sql ->
-            return (sql.firstRow(
-                'SELECT COUNT(*) AS c FROM ' + db.table('wf_comment') +
-                ' WHERE site_id = ? AND target_type = ? AND target_id = ? AND archived_on IS NULL',
-                [siteId, targetType, targetId]
-            )?.c ?: 0) as int
-        }
-    }
-
     Map insert(String siteId, String targetType, String targetId, String body,
                Long authorId, String authorUsername, String workflowId = null, String workflowStepId = null) {
         def id = WorkflowDb.uuid()

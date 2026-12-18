@@ -12,4 +12,4 @@ if (!notificationId) {
     throw new IllegalArgumentException('notificationId is required')
 }
 
-return ctx.notificationService.archiveNotification(siteId, currentUser.id, notificationId, archived)
+return ctx.notificationService.archiveNotification(siteId, currentUser, notificationId, archived)

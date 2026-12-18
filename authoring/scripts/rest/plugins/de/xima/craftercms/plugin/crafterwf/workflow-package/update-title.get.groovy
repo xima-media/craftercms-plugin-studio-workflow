@@ -15,5 +15,5 @@ if (title == null) {
 }
 
 return ctx.packageService.updatePackageTitle(
-    siteId, workflowPackageId as String, title as String, currentUser.id, currentUser.username
+    siteId, workflowPackageId as String, title as String, currentUser
 )

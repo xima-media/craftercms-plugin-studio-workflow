@@ -2,6 +2,7 @@ package plugins.de.xima.craftercms.plugin.crafterwf.service
 
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageDao
 import plugins.de.xima.craftercms.plugin.crafterwf.db.WorkflowDb
+import plugins.de.xima.craftercms.plugin.crafterwf.model.CurrentUser
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.ApiErrorCode
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.ApiException
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.ConflictException
@@ -92,10 +93,9 @@ class WorkflowAdminService {
      * @param siteId the site the workflow is created in.
      * @param name the workflow name, `Workflow` when blank.
      * @param withDefaultSteps true for the default steps, false for none.
-     * @param userId the acting user, not used yet.
      * @return the workflow detail of the new workflow.
      */
-    Map createWorkflow(String siteId, String name, boolean withDefaultSteps, Long userId) {
+    Map createWorkflow(String siteId, String name, boolean withDefaultSteps) {
         def definition = definitionService.createWorkflow(siteId, name, withDefaultSteps)
         return definitionService.getWorkflowDetail(siteId, definition.id as String)
     }
@@ -107,24 +107,28 @@ class WorkflowAdminService {
      * @param workflowId the workflow to save.
      * @param workflowFields `name`, `isDefault` and the flow layout, missing values keep the existing ones.
      * @param stepsInput the steps in board order, must be a non-empty list.
-     * @param userId the acting user.
+     * @param currentUser the user who saves the workflow, recorded on moved packages, required.
      * @param createListeners the create listeners, null keeps the existing ones.
      * @param editListeners the edit listeners, null keeps the existing ones.
      * @return the saved workflow as the editor reads it.
+     * @throws IllegalArgumentException when currentUser is null.
      * @throws NotFoundException with WORKFLOW_NOT_FOUND when the site has no such workflow.
      * @throws InvalidInputException with INVALID_PARAMETER for `steps` when they are missing, empty or invalid.
      */
-    Map saveWorkflowDefinition(String siteId, String workflowId, Map workflowFields, def stepsInput, Long userId,
-                               List createListeners = null, List editListeners = null) {
+    Map saveWorkflowDefinition(String siteId, String workflowId, Map workflowFields, def stepsInput,
+                               CurrentUser currentUser, List createListeners = null, List editListeners = null) {
+        if (currentUser == null) {
+            throw new IllegalArgumentException('currentUser is required')
+        }
         definitionService.loadDefinition(siteId, workflowId)
         if (!(stepsInput instanceof List) || stepsInput.isEmpty()) {
             throw WorkflowDefinitionService.invalidSteps('At least one workflow step is required')
         }
         definitionService.saveWorkflowDefinition(
-            siteId, workflowId, workflowFields, stepsInput, userId,
-            { removedId, firstKeptStepId, uid ->
+            siteId, workflowId, workflowFields, stepsInput, currentUser,
+            { removedId, firstKeptStepId, CurrentUser movingUser ->
                 if (packageDao.countByStep(siteId, removedId) > 0) {
-                    packageDao.reassignPackagesStep(siteId, removedId, firstKeptStepId, uid)
+                    packageDao.reassignPackagesStep(siteId, removedId, firstKeptStepId, movingUser.id)
                     packageDao.renumberStep(siteId, firstKeptStepId)
                 }
             },

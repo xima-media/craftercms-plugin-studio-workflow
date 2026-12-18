@@ -2,6 +2,7 @@ package plugins.de.xima.craftercms.plugin.crafterwf.util
 
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
+import plugins.de.xima.craftercms.plugin.crafterwf.model.CurrentUser
 
 /**
  * Decides whether a user may open the recycle bin, move content into it or restore content from it.
@@ -34,27 +35,55 @@ class RecycleBinPermissionSupport {
         this.applicationContext = applicationContext
     }
 
-    boolean canAccessRecycleBin(String siteId, String username) {
-        return hasContentWritePermission(siteId, username, RECYCLE_BIN_ROOT)
+    /**
+     * Checks whether the signed-in user may open the recycle bin, which takes write permission on its root folder.
+     *
+     * @param siteId the site of the recycle bin.
+     * @param currentUser the user to check, null is never allowed.
+     * @return true when the user may open the recycle bin.
+     */
+    boolean canAccessRecycleBin(String siteId, CurrentUser currentUser) {
+        return hasContentWritePermission(siteId, currentUser, RECYCLE_BIN_ROOT)
     }
 
-    boolean canBinContent(String siteId, String username, String contentPath) {
-        if (!canAccessRecycleBin(siteId, username)) {
+    /**
+     * Checks whether the signed-in user may move a content item into the recycle bin, which takes access to the
+     * recycle bin and delete permission on the item.
+     *
+     * @param siteId the site of the content.
+     * @param currentUser the user to check, null is never allowed.
+     * @param contentPath the content path, normalized here.
+     * @return true when the user may bin the item.
+     */
+    boolean canBinContent(String siteId, CurrentUser currentUser, String contentPath) {
+        if (!canAccessRecycleBin(siteId, currentUser)) {
             return false
         }
-        return hasContentDeletePermission(siteId, username, normalizePath(contentPath))
+        return hasContentDeletePermission(siteId, currentUser, normalizePath(contentPath))
     }
 
-    boolean canRestore(String siteId, String username) {
-        return canAccessRecycleBin(siteId, username)
+    /**
+     * Checks whether the signed-in user may write a path.
+     *
+     * @param siteId the site of the path.
+     * @param currentUser the user to check, null is never allowed.
+     * @param path the content path, normalized here.
+     * @return true when the user holds a write permission on the path.
+     */
+    boolean hasContentWritePermission(String siteId, CurrentUser currentUser, String path) {
+        return hasAnyPermission(siteId, currentUser, normalizePath(path), WRITE_PERMISSION_NAMES)
     }
 
-    boolean hasContentWritePermission(String siteId, String username, String path) {
-        return hasAnyPermission(siteId, username, normalizePath(path), WRITE_PERMISSION_NAMES)
-    }
-
-    boolean hasContentDeletePermission(String siteId, String username, String path) {
-        return hasAnyPermission(siteId, username, normalizePath(path), DELETE_PERMISSION_NAMES)
+    /**
+     * Checks whether the signed-in user may delete a path.
+     *
+     * @param siteId the site of the path.
+     * @param currentUser the user to check, null is never allowed.
+     * @param path the content path, normalized here.
+     * @return true when the user holds a delete or write permission on the path.
+     */
+    boolean hasContentDeletePermission(String siteId, CurrentUser currentUser, String path) {
+        return hasAnyPermission(siteId, currentUser, normalizePath(path), DELETE_PERMISSION_NAMES)
     }
 
     /**
@@ -62,27 +91,27 @@ class RecycleBinPermissionSupport {
      * permission services in turn until one answers.
      *
      * @param siteId the site of the path.
-     * @param username the user to check.
+     * @param currentUser the user to check.
      * @param path the normalized content path.
      * @param permissionNames the permissions of which one suffices.
-     * @return true when a service grants one of them, false when none answers or any input is blank.
+     * @return true when a service grants one of them, false when none answers, the user is null or any input is blank.
      */
-    private boolean hasAnyPermission(String siteId, String username, String path, List<String> permissionNames) {
-        if (!siteId?.trim() || !username?.trim() || !path?.trim()) {
+    private boolean hasAnyPermission(String siteId, CurrentUser currentUser, String path, List<String> permissionNames) {
+        if (!siteId?.trim() || currentUser == null || !path?.trim()) {
             return false
         }
-        if (isSiteOrSystemAdmin(username, siteId)) {
+        if (isSiteOrSystemAdmin(currentUser, siteId)) {
             return true
         }
-        def fromHasPermission = resolveFromHasPermission(siteId, username, path, permissionNames)
+        def fromHasPermission = resolveFromHasPermission(siteId, currentUser, path, permissionNames)
         if (fromHasPermission != null) {
             return fromHasPermission
         }
-        def fromSecurity = resolveFromSecurityServicePermissions(siteId, username, path, permissionNames)
+        def fromSecurity = resolveFromSecurityServicePermissions(siteId, currentUser, path, permissionNames)
         if (fromSecurity != null) {
             return fromSecurity
         }
-        def fromLegacy = resolveFromLegacyPermissions(siteId, username, path, permissionNames)
+        def fromLegacy = resolveFromLegacyPermissions(siteId, currentUser, path, permissionNames)
         if (fromLegacy != null) {
             return fromLegacy
         }
@@ -90,14 +119,29 @@ class RecycleBinPermissionSupport {
         return false
     }
 
-    void requireRecycleBinAccess(String siteId, String username) {
-        if (!canAccessRecycleBin(siteId, username)) {
+    /**
+     * Rejects a signed-in user who may not open the recycle bin.
+     *
+     * @param siteId the site of the recycle bin.
+     * @param currentUser the user to check.
+     * @throws SecurityException when the user may not open the recycle bin.
+     */
+    void requireRecycleBinAccess(String siteId, CurrentUser currentUser) {
+        if (!canAccessRecycleBin(siteId, currentUser)) {
             throw new SecurityException('content_write permission on /recyclebin is required')
         }
     }
 
-    void requireBinContent(String siteId, String username, String contentPath) {
-        if (!canBinContent(siteId, username, contentPath)) {
+    /**
+     * Rejects a signed-in user who may not move a content item into the recycle bin.
+     *
+     * @param siteId the site of the content.
+     * @param currentUser the user to check.
+     * @param contentPath the content path.
+     * @throws SecurityException when the user may not bin the item.
+     */
+    void requireBinContent(String siteId, CurrentUser currentUser, String contentPath) {
+        if (!canBinContent(siteId, currentUser, contentPath)) {
             throw new SecurityException("Insufficient permission to recycle ${contentPath}")
         }
     }
@@ -105,23 +149,23 @@ class RecycleBinPermissionSupport {
     /**
      * Checks whether a user is system admin or admin of the site, through Studio's security service.
      *
-     * @param username the user to check.
+     * @param currentUser the user to check.
      * @param siteId the site.
      * @return true for an admin, false otherwise and when the check fails.
      */
-    private boolean isSiteOrSystemAdmin(String username, String siteId) {
+    private boolean isSiteOrSystemAdmin(CurrentUser currentUser, String siteId) {
         def securityService = WorkflowBeanLookup.resolve(applicationContext, 'securityService')
         if (!securityService) {
             return false
         }
         try {
             if (securityService.metaClass.respondsTo(securityService, 'isSystemAdmin', String)) {
-                if (securityService.isSystemAdmin(username)) {
+                if (securityService.isSystemAdmin(currentUser.username)) {
                     return true
                 }
             }
             if (securityService.metaClass.respondsTo(securityService, 'isSiteAdmin', String, String)) {
-                return securityService.isSiteAdmin(username, siteId) as boolean
+                return securityService.isSiteAdmin(currentUser.username, siteId) as boolean
             }
         } catch (Exception e) {
             logger.debug('Admin check failed: {}', e.message)
@@ -133,12 +177,12 @@ class RecycleBinPermissionSupport {
      * Asks Studio's security services for the user's permissions on a path.
      *
      * @param siteId the site of the path.
-     * @param username the user to check.
+     * @param currentUser the user to check.
      * @param path the normalized content path.
      * @param permissionNames the permissions of which one suffices.
      * @return whether one of them is granted, null when no service could answer.
      */
-    private Boolean resolveFromSecurityServicePermissions(String siteId, String username, String path,
+    private Boolean resolveFromSecurityServicePermissions(String siteId, CurrentUser currentUser, String path,
                                                           List<String> permissionNames) {
         for (def beanName in ['cstudioSecurityService', 'securityService']) {
             def service = WorkflowBeanLookup.resolve(applicationContext, beanName)
@@ -147,7 +191,7 @@ class RecycleBinPermissionSupport {
             }
             try {
                 if (service.metaClass.respondsTo(service, 'getUserPermissions', String, String, String)) {
-                    def perms = service.getUserPermissions(siteId, path, username)
+                    def perms = service.getUserPermissions(siteId, path, currentUser.username)
                     def allowed = permissionGrantAllows(perms, permissionNames)
                     logger.debug('{} getUserPermissions => {}', beanName, allowed)
                     return allowed
@@ -159,7 +203,16 @@ class RecycleBinPermissionSupport {
         return null
     }
 
-    private Boolean resolveFromHasPermission(String siteId, String username, String path,
+    /**
+     * Asks Studio's security and permission services whether the user holds one of the permissions on a path.
+     *
+     * @param siteId the site of the path.
+     * @param currentUser the user to check.
+     * @param path the normalized content path.
+     * @param permissionNames the permissions of which one suffices.
+     * @return true when a service grants one of them, null when none does or none could answer.
+     */
+    private Boolean resolveFromHasPermission(String siteId, CurrentUser currentUser, String path,
                                              List<String> permissionNames) {
         for (def beanName in ['cstudioSecurityService', 'securityService', 'permissionService', 'cstudioPermissionsService']) {
             def service = WorkflowBeanLookup.resolve(applicationContext, beanName)
@@ -169,7 +222,7 @@ class RecycleBinPermissionSupport {
             for (def permName in permissionNames) {
                 try {
                     if (service.metaClass.respondsTo(service, 'hasPermission', String, String, String, String)) {
-                        if (service.hasPermission(siteId, path, username, permName) as boolean) {
+                        if (service.hasPermission(siteId, path, currentUser.username, permName) as boolean) {
                             return true
                         }
                     }
@@ -181,7 +234,16 @@ class RecycleBinPermissionSupport {
         return null
     }
 
-    private Boolean resolveFromLegacyPermissions(String siteId, String username, String path,
+    /**
+     * Asks Studio's legacy permissions service for the user's permissions on a path, based on the user's site groups.
+     *
+     * @param siteId the site of the path.
+     * @param currentUser the user to check.
+     * @param path the normalized content path.
+     * @param permissionNames the permissions of which one suffices.
+     * @return whether one of them is granted, null when the service is missing or could not answer.
+     */
+    private Boolean resolveFromLegacyPermissions(String siteId, CurrentUser currentUser, String path,
                                                  List<String> permissionNames) {
         def service = WorkflowBeanLookup.resolve(applicationContext, 'cstudioPermissionsService')
         if (!service) {
@@ -189,9 +251,9 @@ class RecycleBinPermissionSupport {
         }
         try {
             def groupSupport = new SiteGroupSupport(applicationContext)
-            def groups = groupSupport.getUserGroupNames(username, siteId)
+            def groups = groupSupport.getUserGroupNames(currentUser.username, siteId)
             if (service.metaClass.respondsTo(service, 'getPermissions', String, List, List, String)) {
-                def perms = service.getPermissions(siteId, [path], groups ?: [], username)
+                def perms = service.getPermissions(siteId, [path], groups ?: [], currentUser.username)
                 def allowed = permissionGrantAllows(perms, permissionNames)
                 return allowed
             }

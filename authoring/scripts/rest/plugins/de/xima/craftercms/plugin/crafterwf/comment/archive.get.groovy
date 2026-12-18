@@ -12,4 +12,4 @@ if (!commentId) {
     throw new IllegalArgumentException('commentId is required')
 }
 
-return ctx.commentService.archiveComment(siteId, commentId, archived, currentUser.id)
+return ctx.commentService.archiveComment(siteId, commentId, archived, currentUser)

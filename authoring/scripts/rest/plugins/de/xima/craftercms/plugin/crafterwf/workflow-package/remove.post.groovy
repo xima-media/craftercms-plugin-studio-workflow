@@ -8,6 +8,6 @@ return RestEndpoint.handle(response, params, 'workflow-package/remove') {
     def workflowPackageId = RequestInput.requireString(body, 'workflowPackageId')
     def ctx = WorkflowContext.create(applicationContext)
     def currentUser = ctx.studioUserSupport.getCurrentUser()
-    ctx.packageService.removePackage(siteId, workflowPackageId, currentUser.id, currentUser.username)
+    ctx.packageService.removePackage(siteId, workflowPackageId, currentUser)
     return [removed: true, workflowPackageId: workflowPackageId]
 }

@@ -2,6 +2,7 @@ package plugins.de.xima.craftercms.plugin.crafterwf.service
 
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.AuditLogDao
 import plugins.de.xima.craftercms.plugin.crafterwf.model.AuditTargetType
+import plugins.de.xima.craftercms.plugin.crafterwf.model.CurrentUser
 
 /**
  * Records plugin actions in the audit log and searches it with filters and paging.
@@ -22,20 +23,18 @@ class AuditLogService {
      * Records one action of a user in the audit log.
      *
      * @param siteId the site the action belongs to.
-     * @param userId the Studio user ID of the acting user, may be null.
-     * @param username the acting user's name, required.
+     * @param currentUser the user who performs the action, required.
      * @param operation the action, one of {@link plugins.de.xima.craftercms.plugin.crafterwf.model.AuditOperation}.
      * @param targetType the kind of target, normalized by {@link AuditTargetType#normalize}.
      * @param targetId the ID or path of the target, required.
      * @param note a readable description of the action, may be null.
      * @return the stored entry.
-     * @throws IllegalArgumentException when username, operation or targetId is blank.
+     * @throws IllegalArgumentException when currentUser is null or operation or targetId is blank.
      */
-    Map record(String siteId, Long userId, String username, String operation,
+    Map record(String siteId, CurrentUser currentUser, String operation,
                String targetType, String targetId, String note) {
-        def safeUsername = username?.trim()
-        if (!safeUsername) {
-            throw new IllegalArgumentException('username is required')
+        if (currentUser == null) {
+            throw new IllegalArgumentException('currentUser is required')
         }
         def safeOperation = operation?.trim()
         if (!safeOperation) {
@@ -48,8 +47,8 @@ class AuditLogService {
         }
         def entry = auditLogDao.insert(
             siteId,
-            userId,
-            safeUsername,
+            currentUser.id,
+            currentUser.username,
             safeOperation,
             safeTargetType,
             safeTargetId,

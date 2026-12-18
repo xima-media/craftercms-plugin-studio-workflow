@@ -7,6 +7,7 @@ import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageDao
 import plugins.de.xima.craftercms.plugin.crafterwf.util.WorkflowDefinitionSupport
 import plugins.de.xima.craftercms.plugin.crafterwf.model.AuditOperation
 import plugins.de.xima.craftercms.plugin.crafterwf.model.AuditTargetType
+import plugins.de.xima.craftercms.plugin.crafterwf.model.CurrentUser
 import plugins.de.xima.craftercms.plugin.crafterwf.model.StepActionType
 
 import java.time.ZonedDateTime
@@ -48,13 +49,16 @@ class WorkflowStepActionService {
      *
      * @param siteId the site the package belongs to.
      * @param workflowPackageId the package that entered the step.
-     * @param userId the acting user.
-     * @param username the acting user's name for the audit log.
+     * @param currentUser the user whose action moved the package into the step, recorded in the audit log, required.
      * @param previousStepId the step to revert to on failure, may be null.
      * @return `stepActionFailed` with message and revert details, `stepActionSucceeded` and `removed` where they apply.
+     * @throws IllegalArgumentException when currentUser is null.
      */
-    Map onPackageEnteredStep(String siteId, String workflowPackageId, Long userId, String username,
+    Map onPackageEnteredStep(String siteId, String workflowPackageId, CurrentUser currentUser,
                              String previousStepId = null) {
+        if (currentUser == null) {
+            throw new IllegalArgumentException('currentUser is required')
+        }
         def pkg = packageDao.findById(siteId, workflowPackageId)
         if (!pkg) {
             return [stepActionFailed: false]
@@ -77,13 +81,13 @@ class WorkflowStepActionService {
         def actionLabel = StepActionType.displayLabel(actionType)
 
         if (StepActionType.isRemoveAction(actionType)) {
-            return executeRemoveAction(siteId, workflowPackageId, userId, username, pkg, step, previousStepId, actionLabel)
+            return executeRemoveAction(siteId, workflowPackageId, currentUser, pkg, step, previousStepId, actionLabel)
         }
 
         def environments = PublishingEnvironmentSupport.resolvePublishingEnvironments(applicationContext, siteId)
         if (StepActionType.requiresStaging(actionType) && !environments.stagingEnabled) {
             return failAndRevert(
-                siteId, workflowPackageId, userId, username, previousStepId, pkg, step, actionLabel,
+                siteId, workflowPackageId, currentUser, previousStepId, pkg, step, actionLabel,
                 "Staging is not enabled. Cannot run \"${actionLabel}\"."
             )
         }
@@ -91,7 +95,7 @@ class WorkflowStepActionService {
         def paths = contentPaths(siteId, workflowPackageId)
         if (paths.isEmpty()) {
             return failAndRevert(
-                siteId, workflowPackageId, userId, username, previousStepId, pkg, step, actionLabel,
+                siteId, workflowPackageId, currentUser, previousStepId, pkg, step, actionLabel,
                 "Package has no content attachments. Cannot run \"${actionLabel}\"."
             )
         }
@@ -103,13 +107,13 @@ class WorkflowStepActionService {
                 actionType, step.name, siteId
             )
             return failAndRevert(
-                siteId, workflowPackageId, userId, username, previousStepId, pkg, step, actionLabel,
+                siteId, workflowPackageId, currentUser, previousStepId, pkg, step, actionLabel,
                 actionResult.errorMessage ?: "Step action \"${actionLabel}\" failed."
             )
         }
 
         recordStepActionAudit(
-            siteId, userId, username, workflowPackageId, pkg.title as String, step.name as String,
+            siteId, currentUser, workflowPackageId, pkg.title as String, step.name as String,
             actionLabel, paths.size(), true, null
         )
 
@@ -145,14 +149,14 @@ class WorkflowStepActionService {
         if (!successStep) {
             logger.warn('Invalid success step {} configured for step {}', successStepId, step.id)
             return failAndRevert(
-                siteId, workflowPackageId, userId, username, previousStepId, pkg, step, actionLabel,
+                siteId, workflowPackageId, currentUser, previousStepId, pkg, step, actionLabel,
                 "Step action completed but the configured success step is invalid.",
                 false
             )
         }
 
         def moveResult = packageService.movePackage(
-            siteId, workflowPackageId, successStepId, 0, userId, username, true, true, true
+            siteId, workflowPackageId, successStepId, 0, currentUser, true, true, true
         )
         if (moveResult.stepActionFailed || moveResult.moveBlocked) {
             return [
@@ -172,24 +176,23 @@ class WorkflowStepActionService {
      *
      * @param siteId the site the package belongs to.
      * @param workflowPackageId the package to remove.
-     * @param userId the acting user.
-     * @param username the acting user's name for the audit log.
+     * @param currentUser the user whose action moved the package into the step.
      * @param pkg the package row as it entered the step.
      * @param step the entered step, its name goes into the audit note.
      * @param previousStepId the step to revert to on failure, may be null.
      * @param actionLabel the label of the action for failure messages.
      * @return `removed` true on success, otherwise the result of the revert with `stepActionFailed`.
      */
-    private Map executeRemoveAction(String siteId, String workflowPackageId, Long userId, String username,
+    private Map executeRemoveAction(String siteId, String workflowPackageId, CurrentUser currentUser,
                                     Map pkg, Map step, String previousStepId, String actionLabel) {
         try {
-            packageService.removePackage(siteId, workflowPackageId, userId, username, step.name as String)
+            packageService.removePackage(siteId, workflowPackageId, currentUser, step.name as String)
             logger.info('[crafterwf] Removed a package automatically in step "{}" (site={})', step.name, siteId)
             return [stepActionFailed: false, stepActionSucceeded: true, removed: true]
         } catch (Exception e) {
             logger.warn('[crafterwf] Remove step action failed on step "{}" (site={})', step.name, siteId, e)
             return failAndRevert(
-                siteId, workflowPackageId, userId, username, previousStepId, pkg, step, actionLabel,
+                siteId, workflowPackageId, currentUser, previousStepId, pkg, step, actionLabel,
                 e.message ?: 'Removing the package failed unexpectedly.'
             )
         }
@@ -200,8 +203,7 @@ class WorkflowStepActionService {
      *
      * @param siteId the site the package belongs to.
      * @param workflowPackageId the package whose action failed.
-     * @param userId the acting user.
-     * @param username the acting user's name for the audit log.
+     * @param currentUser the user whose action moved the package into the step.
      * @param previousStepId the step to move back to, null or the current step to leave the package where it is.
      * @param pkg the package row as it entered the step.
      * @param step the step whose action failed.
@@ -210,7 +212,7 @@ class WorkflowStepActionService {
      * @param recordFailureAudit false to skip the failure entry when the caller has written one already.
      * @return `stepActionFailed` true with the message, whether the package was reverted and its resulting step.
      */
-    private Map failAndRevert(String siteId, String workflowPackageId, Long userId, String username,
+    private Map failAndRevert(String siteId, String workflowPackageId, CurrentUser currentUser,
                               String previousStepId, Map pkg, Map step, String actionLabel, String reason,
                               boolean recordFailureAudit = true) {
         def currentStepId = pkg.workflow_step_id as String
@@ -223,14 +225,14 @@ class WorkflowStepActionService {
         // The revert gets no audit entry of its own, the failure entry names it.
         if (recordFailureAudit) {
             recordStepActionAudit(
-                siteId, userId, username, workflowPackageId, pkg.title as String, step.name as String,
+                siteId, currentUser, workflowPackageId, pkg.title as String, step.name as String,
                 actionLabel, 0, false, message as String
             )
         }
 
         if (reverted) {
             // A revert is no move by the user, so neither responsibility nor transitions may keep it from happening.
-            packageService.movePackage(siteId, workflowPackageId, previousStepId, 0, userId, username, false, false, true)
+            packageService.movePackage(siteId, workflowPackageId, previousStepId, 0, currentUser, false, false, true)
         }
 
         return [
@@ -241,7 +243,21 @@ class WorkflowStepActionService {
         ]
     }
 
-    private void recordStepActionAudit(String siteId, Long userId, String username, String workflowPackageId,
+    /**
+     * Records the outcome of a step action in the audit log, the note naming the action, the step and either the number
+     * of published items or the failure reason.
+     *
+     * @param siteId the site the package belongs to.
+     * @param currentUser the user whose action moved the package into the step.
+     * @param workflowPackageId the package the action ran on.
+     * @param packageTitle the package title, not part of the note.
+     * @param stepName the step whose action ran.
+     * @param actionLabel the label of the action.
+     * @param itemCount the number of content items the action handled, used on success only.
+     * @param succeeded true for a success entry, false for a failure entry.
+     * @param failureReason the failure text, used on failure only.
+     */
+    private void recordStepActionAudit(String siteId, CurrentUser currentUser, String workflowPackageId,
                                        String packageTitle, String stepName, String actionLabel, int itemCount,
                                        boolean succeeded, String failureReason) {
         def note = succeeded
@@ -249,8 +265,7 @@ class WorkflowStepActionService {
             : "Automatic step action \"${actionLabel}\" failed in step \"${stepName}\": ${failureReason}"
         auditLogService.record(
             siteId,
-            userId,
-            username,
+            currentUser,
             AuditOperation.PACKAGE_STEP_ACTION,
             AuditTargetType.PACKAGE,
             workflowPackageId,

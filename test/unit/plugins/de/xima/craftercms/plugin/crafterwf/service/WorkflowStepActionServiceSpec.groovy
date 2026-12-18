@@ -2,6 +2,7 @@ package plugins.de.xima.craftercms.plugin.crafterwf.service
 
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageAttachmentDao
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageDao
+import plugins.de.xima.craftercms.plugin.crafterwf.model.CurrentUser
 import spock.lang.Specification
 
 import java.time.ZonedDateTime
@@ -10,8 +11,7 @@ class WorkflowStepActionServiceSpec extends Specification {
 
     static final String SITE = 'site'
     static final String PACKAGE = 'pkg-1'
-    static final Long USER = 7L
-    static final String USERNAME = 'alice'
+    static final CurrentUser CURRENT_USER = new CurrentUser(7L, 'alice')
 
     def definitionService = Mock(WorkflowDefinitionService)
     def packageDao = Mock(WorkflowPackageDao)
@@ -27,7 +27,7 @@ class WorkflowStepActionServiceSpec extends Specification {
         packageDao.findById(SITE, PACKAGE) >> null
 
         expect:
-        service.onPackageEnteredStep(SITE, PACKAGE, USER, USERNAME, 'draft') == [stepActionFailed: false]
+        service.onPackageEnteredStep(SITE, PACKAGE, CURRENT_USER, 'draft') == [stepActionFailed: false]
     }
 
     def 'nothing happens on a step with action #actionType'() {
@@ -35,7 +35,7 @@ class WorkflowStepActionServiceSpec extends Specification {
         packageOnStep([id: 'review', name: 'Review', actionType: actionType])
 
         when:
-        def result = service.onPackageEnteredStep(SITE, PACKAGE, USER, USERNAME, 'draft')
+        def result = service.onPackageEnteredStep(SITE, PACKAGE, CURRENT_USER, 'draft')
 
         then:
         result == [stepActionFailed: false]
@@ -53,7 +53,7 @@ class WorkflowStepActionServiceSpec extends Specification {
         definitionService.findStep(SITE, 'wf', 'review') >> { throw new IllegalArgumentException('WorkflowStep not found') }
 
         expect:
-        service.onPackageEnteredStep(SITE, PACKAGE, USER, USERNAME, 'draft') == [stepActionFailed: false]
+        service.onPackageEnteredStep(SITE, PACKAGE, CURRENT_USER, 'draft') == [stepActionFailed: false]
     }
 
     def 'the remove action removes the package and names the step'() {
@@ -61,10 +61,10 @@ class WorkflowStepActionServiceSpec extends Specification {
         packageOnStep([id: 'done', name: 'Done', actionType: 'remove_package'])
 
         when:
-        def result = service.onPackageEnteredStep(SITE, PACKAGE, USER, USERNAME, 'review')
+        def result = service.onPackageEnteredStep(SITE, PACKAGE, CURRENT_USER, 'review')
 
         then:
-        1 * packageService.removePackage(SITE, PACKAGE, USER, USERNAME, 'Done')
+        1 * packageService.removePackage(SITE, PACKAGE, CURRENT_USER, 'Done')
         result == [stepActionFailed: false, stepActionSucceeded: true, removed: true]
     }
 
@@ -74,11 +74,11 @@ class WorkflowStepActionServiceSpec extends Specification {
         packageService.removePackage(*_) >> { throw new IllegalStateException('Database unavailable') }
 
         when:
-        def result = service.onPackageEnteredStep(SITE, PACKAGE, USER, USERNAME, 'review')
+        def result = service.onPackageEnteredStep(SITE, PACKAGE, CURRENT_USER, 'review')
 
         then:
-        1 * packageService.movePackage(SITE, PACKAGE, 'review', 0, USER, USERNAME, false, false, true)
-        1 * auditLogService.record(SITE, USER, USERNAME, 'package_step_action', 'package', PACKAGE,
+        1 * packageService.movePackage(SITE, PACKAGE, 'review', 0, CURRENT_USER, false, false, true)
+        1 * auditLogService.record(SITE, CURRENT_USER, 'package_step_action', 'package', PACKAGE,
             { it.contains('failed') && it.contains('Database unavailable') && it.contains('moved back') })
         result == [
             stepActionFailed: true,
@@ -94,10 +94,10 @@ class WorkflowStepActionServiceSpec extends Specification {
         attachmentDao.findContentRefs(SITE, PACKAGE) >> [[content_path: '/static-assets/images/logo.png']]
 
         when:
-        def result = service.onPackageEnteredStep(SITE, PACKAGE, USER, USERNAME, 'review')
+        def result = service.onPackageEnteredStep(SITE, PACKAGE, CURRENT_USER, 'review')
 
         then:
-        1 * packageService.movePackage(SITE, PACKAGE, 'review', 0, USER, USERNAME, false, false, true)
+        1 * packageService.movePackage(SITE, PACKAGE, 'review', 0, CURRENT_USER, false, false, true)
         result.stepActionFailed
         result.reverted
         result.message.startsWith('Package has no content attachments. Cannot run "Publish to live".')
@@ -110,7 +110,7 @@ class WorkflowStepActionServiceSpec extends Specification {
         attachmentDao.findContentRefs(SITE, PACKAGE) >> []
 
         when:
-        def result = service.onPackageEnteredStep(SITE, PACKAGE, USER, USERNAME, previousStepId)
+        def result = service.onPackageEnteredStep(SITE, PACKAGE, CURRENT_USER, previousStepId)
 
         then:
         0 * packageService.movePackage(*_)
@@ -131,7 +131,7 @@ class WorkflowStepActionServiceSpec extends Specification {
         attachmentDao.findContentRefs(SITE, PACKAGE) >> [[content_path: '/site/website/index.xml']]
 
         when:
-        def result = service.onPackageEnteredStep(SITE, PACKAGE, USER, USERNAME, null)
+        def result = service.onPackageEnteredStep(SITE, PACKAGE, CURRENT_USER, null)
 
         then:
         result.stepActionFailed
@@ -148,11 +148,11 @@ class WorkflowStepActionServiceSpec extends Specification {
         ]
 
         when:
-        def result = service.onPackageEnteredStep(SITE, PACKAGE, USER, USERNAME, 'review')
+        def result = service.onPackageEnteredStep(SITE, PACKAGE, CURRENT_USER, 'review')
 
         then:
         workflowService.calls == [[SITE, ['/site/website/index.xml'], 'live']]
-        1 * auditLogService.record(SITE, USER, USERNAME, 'package_step_action', 'package', PACKAGE,
+        1 * auditLogService.record(SITE, CURRENT_USER, 'package_step_action', 'package', PACKAGE,
             'Automatically performed "Publish to live" for 1 content item(s) in step "Go live"')
         0 * packageService.movePackage(*_)
         result == [stepActionFailed: false, stepActionSucceeded: true]
@@ -165,10 +165,10 @@ class WorkflowStepActionServiceSpec extends Specification {
         attachmentDao.findContentRefs(SITE, PACKAGE) >> [[content_path: '/site/website/index.xml']]
 
         when:
-        def result = service.onPackageEnteredStep(SITE, PACKAGE, USER, USERNAME, 'review')
+        def result = service.onPackageEnteredStep(SITE, PACKAGE, CURRENT_USER, 'review')
 
         then:
-        1 * packageService.movePackage(SITE, PACKAGE, 'done', 0, USER, USERNAME, true, true, true) >> [workflowStepId: 'done']
+        1 * packageService.movePackage(SITE, PACKAGE, 'done', 0, CURRENT_USER, true, true, true) >> [workflowStepId: 'done']
         result == [stepActionFailed: false, stepActionSucceeded: true]
     }
 
@@ -177,11 +177,11 @@ class WorkflowStepActionServiceSpec extends Specification {
         packageOnStep([id: 'live', name: 'Go live', actionType: 'publish_live', actionSuccessStepId: 'done'])
         definitionService.findStep(SITE, 'wf', 'done') >> [id: 'done', name: 'Done', actionType: 'remove_package']
         attachmentDao.findContentRefs(SITE, PACKAGE) >> [[content_path: '/site/website/index.xml']]
-        packageService.movePackage(SITE, PACKAGE, 'done', 0, USER, USERNAME, true, true, true) >>
+        packageService.movePackage(SITE, PACKAGE, 'done', 0, CURRENT_USER, true, true, true) >>
             [id: PACKAGE, removed: true, stepActionFailed: false, stepActionSucceeded: true]
 
         expect:
-        service.onPackageEnteredStep(SITE, PACKAGE, USER, USERNAME, 'review') ==
+        service.onPackageEnteredStep(SITE, PACKAGE, CURRENT_USER, 'review') ==
             [stepActionFailed: false, stepActionSucceeded: true, removed: true]
     }
 
@@ -190,11 +190,11 @@ class WorkflowStepActionServiceSpec extends Specification {
         packageOnStep([id: 'live', name: 'Go live', actionType: 'publish_live', actionSuccessStepId: 'done'])
         definitionService.findStep(SITE, 'wf', 'done') >> [id: 'done', name: 'Done']
         attachmentDao.findContentRefs(SITE, PACKAGE) >> [[content_path: '/site/website/index.xml']]
-        packageService.movePackage(SITE, PACKAGE, 'done', 0, USER, USERNAME, true, true, true) >>
+        packageService.movePackage(SITE, PACKAGE, 'done', 0, CURRENT_USER, true, true, true) >>
             [moveBlocked: true, moveBlockedReason: 'Role not allowed', workflowStepId: 'live']
 
         expect:
-        service.onPackageEnteredStep(SITE, PACKAGE, USER, USERNAME, 'review') == [
+        service.onPackageEnteredStep(SITE, PACKAGE, CURRENT_USER, 'review') == [
             stepActionFailed: true,
             message         : 'Role not allowed',
             reverted        : false,
@@ -209,11 +209,11 @@ class WorkflowStepActionServiceSpec extends Specification {
         attachmentDao.findContentRefs(SITE, PACKAGE) >> [[content_path: '/site/website/index.xml']]
 
         when:
-        def result = service.onPackageEnteredStep(SITE, PACKAGE, USER, USERNAME, 'review')
+        def result = service.onPackageEnteredStep(SITE, PACKAGE, CURRENT_USER, 'review')
 
         then:
         1 * auditLogService.record(*_)
-        1 * packageService.movePackage(SITE, PACKAGE, 'review', 0, USER, USERNAME, false, false, true)
+        1 * packageService.movePackage(SITE, PACKAGE, 'review', 0, CURRENT_USER, false, false, true)
         result.stepActionFailed
         result.message.startsWith('Step action completed but the configured success step is invalid.')
     }
@@ -225,10 +225,10 @@ class WorkflowStepActionServiceSpec extends Specification {
         workflowService.failure = new IllegalStateException('Publisher is down')
 
         when:
-        def result = service.onPackageEnteredStep(SITE, PACKAGE, USER, USERNAME, 'review')
+        def result = service.onPackageEnteredStep(SITE, PACKAGE, CURRENT_USER, 'review')
 
         then:
-        1 * packageService.movePackage(SITE, PACKAGE, 'review', 0, USER, USERNAME, false, false, true)
+        1 * packageService.movePackage(SITE, PACKAGE, 'review', 0, CURRENT_USER, false, false, true)
         result.message == 'Publisher is down The package was moved back to the previous step.'
     }
 
@@ -239,7 +239,7 @@ class WorkflowStepActionServiceSpec extends Specification {
         attachmentDao.findContentRefs(SITE, PACKAGE) >> [[content_path: '/site/website/index.xml']]
 
         when:
-        def result = serviceWithoutStudio.onPackageEnteredStep(SITE, PACKAGE, USER, USERNAME, null)
+        def result = serviceWithoutStudio.onPackageEnteredStep(SITE, PACKAGE, CURRENT_USER, null)
 
         then:
         result.stepActionFailed

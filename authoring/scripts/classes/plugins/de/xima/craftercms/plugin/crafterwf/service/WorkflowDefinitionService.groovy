@@ -4,6 +4,7 @@ import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
+import plugins.de.xima.craftercms.plugin.crafterwf.model.CurrentUser
 import plugins.de.xima.craftercms.plugin.crafterwf.model.StepActionType
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.ApiErrorCode
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.InvalidInputException
@@ -195,17 +196,21 @@ class WorkflowDefinitionService {
      * @param workflowId the workflow to save, must exist.
      * @param workflowFields `name`, `isDefault` and the flow layout, missing values keep the existing ones.
      * @param stepsInput the steps in board order, each with a name and optionally a `responsibleRoles` list.
-     * @param userId the acting user, passed on to the package reassignment.
-     * @param reassignPackagesFn moves packages of a removed step to the first kept step, may be null.
+     * @param currentUser the user who saves the workflow, passed on to the package reassignment, required.
+     * @param reassignPackagesFn moves packages of a removed step, gets its ID, first kept step ID and currentUser, may be null.
      * @param createListenersInput the create listeners, null keeps the existing ones.
      * @param editListenersInput the edit listeners, null keeps the existing ones.
      * @return the written definition.
+     * @throws IllegalArgumentException if currentUser is null.
      * @throws NotFoundException with WORKFLOW_NOT_FOUND if the workflow does not exist.
      * @throws InvalidInputException with INVALID_PARAMETER for `steps` if a step has no name or `responsibleRoles` is no list.
      */
-    Map saveWorkflowDefinition(String siteId, String workflowId, Map workflowFields, List stepsInput, Long userId,
-                               Closure reassignPackagesFn, List createListenersInput = null,
+    Map saveWorkflowDefinition(String siteId, String workflowId, Map workflowFields, List stepsInput,
+                               CurrentUser currentUser, Closure reassignPackagesFn, List createListenersInput = null,
                                List editListenersInput = null) {
+        if (currentUser == null) {
+            throw new IllegalArgumentException('currentUser is required')
+        }
         def existing = loadDefinition(siteId, workflowId)
         def existingLookup = WorkflowDefinitionSupport.stepLookup(existing)
         def existingIds = existingLookup.keySet() as Set
@@ -273,7 +278,7 @@ class WorkflowDefinitionService {
         def removedIds = existingIds - keptIds
         removedIds.each { removedId ->
             if (firstKeptStepId && reassignPackagesFn) {
-                reassignPackagesFn(removedId, firstKeptStepId, userId)
+                reassignPackagesFn(removedId, firstKeptStepId, currentUser)
             }
         }
 

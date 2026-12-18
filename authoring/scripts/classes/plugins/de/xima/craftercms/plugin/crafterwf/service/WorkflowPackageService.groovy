@@ -5,6 +5,7 @@ import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageDao
 import plugins.de.xima.craftercms.plugin.crafterwf.model.AuditOperation
 import plugins.de.xima.craftercms.plugin.crafterwf.model.AuditTargetType
 import plugins.de.xima.craftercms.plugin.crafterwf.model.CommentTargetType
+import plugins.de.xima.craftercms.plugin.crafterwf.model.CurrentUser
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.AccessDeniedException
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.ApiErrorCode
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.ConflictException
@@ -112,12 +113,27 @@ class WorkflowPackageService {
         return [attachments: attachments]
     }
 
+    /**
+     * Creates a package in a step found by its ID among all workflows of the site, see {@link #createPackageInWorkflow}.
+     *
+     * @param siteId the site the workflow belongs to
+     * @param workflowStepId the step to create the package in
+     * @param title the package title
+     * @param description the package description, may be empty
+     * @param coverColor the card color, may be null
+     * @param currentUser the user who creates the package, required
+     * @param systemEnrollment true when a content listener creates the package
+     * @return the package, or only {@code id} and {@code removed} when the step action removed it again
+     * @throws IllegalArgumentException when currentUser is null
+     * @throws NotFoundException with STEP_NOT_FOUND when no workflow of the site has such a step
+     */
     Map createPackage(String siteId, String workflowStepId, String title, String description,
-                      String coverColor, Long userId, String username, boolean systemEnrollment = false) {
+                      String coverColor, CurrentUser currentUser, boolean systemEnrollment = false) {
+        requireCurrentUser(currentUser)
         def located = definitionService.findStepByIdInSite(siteId, workflowStepId)
         return createPackageInWorkflow(
             siteId, located.workflowId as String, workflowStepId, title, description,
-            coverColor, userId, username, systemEnrollment
+            coverColor, currentUser, systemEnrollment
         )
     }
 
@@ -130,16 +146,17 @@ class WorkflowPackageService {
      * @param title the package title
      * @param description the package description, may be empty
      * @param coverColor the card color, may be null
-     * @param userId the acting user
-     * @param username the acting user's name for the audit log
+     * @param currentUser the user who creates the package, or who saved the content for a listener, required
      * @param systemEnrollment true when a content listener creates the package, which skips the add check and the step action
      * @return the package, or only {@code id} and {@code removed} when the step action removed it again
+     * @throws IllegalArgumentException when currentUser is null
      * @throws NotFoundException with STEP_NOT_FOUND when the workflow has no such step
      * @throws ConflictException with ADD_PACKAGE_NOT_ALLOWED when the step does not allow adding packages
      */
     Map createPackageInWorkflow(String siteId, String workflowId, String workflowStepId, String title,
-                                String description, String coverColor, Long userId, String username,
+                                String description, String coverColor, CurrentUser currentUser,
                                 boolean systemEnrollment = false) {
+        requireCurrentUser(currentUser)
         def step = definitionService.findStep(siteId, workflowId, workflowStepId)
         if (!systemEnrollment && !WorkflowDefinitionSupport.allowsAddPackage(step)) {
             throw new ConflictException(
@@ -148,11 +165,12 @@ class WorkflowPackageService {
                 "Adding packages is not allowed in step ${workflowStepId}"
             )
         }
-        def pkg = packageDao.insertAtEnd(siteId, workflowId, workflowStepId, title, description, coverColor, userId, username)
+        def pkg = packageDao.insertAtEnd(
+            siteId, workflowId, workflowStepId, title, description, coverColor, currentUser.id, currentUser.username
+        )
         auditLogService.record(
             siteId,
-            userId,
-            username,
+            currentUser,
             AuditOperation.PACKAGE_CREATED,
             AuditTargetType.PACKAGE,
             pkg.id as String,
@@ -160,7 +178,7 @@ class WorkflowPackageService {
                 ? "Auto-enrolled content into package \"${pkg.title}\" in step \"${step.name}\""
                 : "Created package \"${pkg.title}\" in step \"${step.name}\""
         )
-        def stepActionResult = runStepActionsIfNeeded(siteId, pkg.id as String, userId, username, !systemEnrollment, null)
+        def stepActionResult = runStepActionsIfNeeded(siteId, pkg.id as String, currentUser, !systemEnrollment, null)
         if (stepActionResult.removed) {
             return toRemovedDto(pkg.id as String, stepActionResult)
         }
@@ -174,18 +192,18 @@ class WorkflowPackageService {
      * @param workflowPackageId the package to move
      * @param workflowStepId the target step of the package's workflow
      * @param index the position in the target step, counted without the moved package, out of range appends
-     * @param userId the acting user
-     * @param username the acting user's name for the audit log
+     * @param currentUser the user who moves the package, or who saved the content for a listener, required
      * @param executeStepActions false to move without running the target step's action
      * @param recordAudit false to leave out the `package_step_changed` entry
      * @param skipTransitionCheck true to skip responsibility, transitions and content rule, as step actions and listeners do
      * @return the package with the step action result, a `moveBlocked` result, or only `id` and `removed` after a removal
+     * @throws IllegalArgumentException when currentUser is null
      * @throws NotFoundException with PACKAGE_NOT_FOUND or STEP_NOT_FOUND
      * @throws AccessDeniedException with NOT_RESPONSIBLE_FOR_STEP when the user is not responsible for the package's current step
      */
-    Map movePackage(String siteId, String workflowPackageId, String workflowStepId, int index, Long userId,
-                    String username, boolean executeStepActions = true, boolean recordAudit = true,
-                    boolean skipTransitionCheck = false) {
+    Map movePackage(String siteId, String workflowPackageId, String workflowStepId, int index, CurrentUser currentUser,
+                    boolean executeStepActions = true, boolean recordAudit = true, boolean skipTransitionCheck = false) {
+        requireCurrentUser(currentUser)
         def pkg = requirePackage(siteId, workflowPackageId)
         def previousStepId = pkg.workflow_step_id as String
         def workflowId = pkg.workflow_id as String
@@ -209,7 +227,7 @@ class WorkflowPackageService {
                 return toMoveBlockedDto(pkg, ruleCheck)
             }
         }
-        packageDao.moveIntoStepOrder(siteId, workflowPackageId, workflowStepId, index, userId)
+        packageDao.moveIntoStepOrder(siteId, workflowPackageId, workflowStepId, index, currentUser.id)
 
         def stepActionResult = [stepActionFailed: false]
         if (previousStepId != workflowStepId) {
@@ -218,8 +236,7 @@ class WorkflowPackageService {
                 def fromName = definitionService.findStepName(siteId, workflowId, previousStepId)
                 auditLogService.record(
                     siteId,
-                    userId,
-                    username,
+                    currentUser,
                     AuditOperation.PACKAGE_STEP_CHANGED,
                     AuditTargetType.PACKAGE,
                     workflowPackageId,
@@ -227,7 +244,7 @@ class WorkflowPackageService {
                 )
             }
             stepActionResult = runStepActionsIfNeeded(
-                siteId, workflowPackageId, userId, username, executeStepActions, previousStepId
+                siteId, workflowPackageId, currentUser, executeStepActions, previousStepId
             )
         }
         if (stepActionResult.removed) {
@@ -237,11 +254,21 @@ class WorkflowPackageService {
         return toPackageDto(updated, stepActionResult)
     }
 
-    private Map runStepActionsIfNeeded(String siteId, String workflowPackageId, Long userId, String username,
+    /**
+     * Runs the action of the step a package has just entered, when asked to and a step action service is wired.
+     *
+     * @param siteId the site the package belongs to
+     * @param workflowPackageId the package that entered the step
+     * @param currentUser the user who caused the package to enter the step
+     * @param executeStepActions false to skip the step action
+     * @param previousStepId the step the package came from, null for a new package
+     * @return the step action result, `stepActionFailed: false` when no action ran
+     */
+    private Map runStepActionsIfNeeded(String siteId, String workflowPackageId, CurrentUser currentUser,
                                        boolean executeStepActions, String previousStepId) {
         if (executeStepActions && stepActionService) {
             return stepActionService.onPackageEnteredStep(
-                siteId, workflowPackageId, userId, username, previousStepId
+                siteId, workflowPackageId, currentUser, previousStepId
             ) ?: [stepActionFailed: false]
         }
         return [stepActionFailed: false]
@@ -253,26 +280,21 @@ class WorkflowPackageService {
      *
      * @param siteId the site the package belongs to
      * @param workflowPackageId the package to remove
-     * @param userId the acting user
-     * @param username the acting user's name for the audit log, required
+     * @param currentUser the user who removes the package, or whose move triggered the removing step action, required
      * @param stepName the step whose action removes the package, named in the audit note, null for a manual removal
+     * @throws IllegalArgumentException when currentUser is null, before anything is deleted
      * @throws NotFoundException with PACKAGE_NOT_FOUND when the package does not exist
-     * @throws IllegalArgumentException when username is blank, before anything is deleted
      */
-    void removePackage(String siteId, String workflowPackageId, Long userId, String username,
-                       String stepName = null) {
+    void removePackage(String siteId, String workflowPackageId, CurrentUser currentUser, String stepName = null) {
+        requireCurrentUser(currentUser)
         def title = requirePackage(siteId, workflowPackageId).title as String
-        if (!username?.trim()) {
-            throw new IllegalArgumentException('username is required')
-        }
         if (!packageDao.delete(siteId, workflowPackageId)) {
             // A concurrent removal deleted it first and has recorded the entry.
             return
         }
         auditLogService.record(
             siteId,
-            userId,
-            username,
+            currentUser,
             AuditOperation.PACKAGE_REMOVED,
             AuditTargetType.PACKAGE,
             workflowPackageId,
@@ -282,7 +304,19 @@ class WorkflowPackageService {
         )
     }
 
-    Map updatePackageTitle(String siteId, String workflowPackageId, String title, Long userId, String username) {
+    /**
+     * Renames a package and records the change in the audit log, leaving an unchanged title untouched.
+     *
+     * @param siteId the site the package belongs to
+     * @param workflowPackageId the package to rename
+     * @param title the new title, trimmed, at most 512 characters
+     * @param currentUser the user who renames the package, required
+     * @return the package fields after the change
+     * @throws IllegalArgumentException when currentUser is null or the title is blank or too long
+     * @throws NotFoundException with PACKAGE_NOT_FOUND when the package does not exist
+     */
+    Map updatePackageTitle(String siteId, String workflowPackageId, String title, CurrentUser currentUser) {
+        requireCurrentUser(currentUser)
         def pkg = requirePackage(siteId, workflowPackageId)
         def trimmed = title?.trim()
         if (!trimmed) {
@@ -303,11 +337,10 @@ class WorkflowPackageService {
             ]
         }
         def previousTitle = pkg.title
-        packageDao.updateTitle(siteId, workflowPackageId, trimmed, userId)
+        packageDao.updateTitle(siteId, workflowPackageId, trimmed, currentUser.id)
         auditLogService.record(
             siteId,
-            userId,
-            username,
+            currentUser,
             AuditOperation.PACKAGE_MODIFIED,
             AuditTargetType.PACKAGE,
             workflowPackageId,
@@ -325,13 +358,24 @@ class WorkflowPackageService {
         ]
     }
 
-    Map updatePackageDueOn(String siteId, String workflowPackageId, Date dueOn, Long userId, String username) {
-        def pkg = requirePackage(siteId, workflowPackageId)
-        packageDao.updateDueOn(siteId, workflowPackageId, dueOn, userId)
+    /**
+     * Sets or clears the due date of a package and records the change in the audit log.
+     *
+     * @param siteId the site the package belongs to
+     * @param workflowPackageId the package to change
+     * @param dueOn the new due date, null clears it
+     * @param currentUser the user who changes the due date, required
+     * @return the package fields after the change
+     * @throws IllegalArgumentException when currentUser is null
+     * @throws NotFoundException with PACKAGE_NOT_FOUND when the package does not exist
+     */
+    Map updatePackageDueOn(String siteId, String workflowPackageId, Date dueOn, CurrentUser currentUser) {
+        requireCurrentUser(currentUser)
+        requirePackage(siteId, workflowPackageId)
+        packageDao.updateDueOn(siteId, workflowPackageId, dueOn, currentUser.id)
         auditLogService.record(
             siteId,
-            userId,
-            username,
+            currentUser,
             AuditOperation.PACKAGE_MODIFIED,
             AuditTargetType.PACKAGE,
             workflowPackageId,
@@ -349,7 +393,20 @@ class WorkflowPackageService {
         ]
     }
 
-    Map updatePackageDescription(String siteId, String workflowPackageId, String description, Long userId, String username) {
+    /**
+     * Sets or clears the description of a package and records the change in the audit log, leaving an unchanged
+     * description untouched.
+     *
+     * @param siteId the site the package belongs to
+     * @param workflowPackageId the package to change
+     * @param description the new description, trimmed, blank or null clears it, at most 10,000 characters
+     * @param currentUser the user who changes the description, required
+     * @return the package fields after the change
+     * @throws IllegalArgumentException when currentUser is null or the description is too long
+     * @throws NotFoundException with PACKAGE_NOT_FOUND when the package does not exist
+     */
+    Map updatePackageDescription(String siteId, String workflowPackageId, String description, CurrentUser currentUser) {
+        requireCurrentUser(currentUser)
         def pkg = requirePackage(siteId, workflowPackageId)
         def normalized = description?.trim() ?: ''
         if (normalized.length() > 10000) {
@@ -367,11 +424,10 @@ class WorkflowPackageService {
                 dueOn          : pkg.due_on
             ]
         }
-        packageDao.updateDescription(siteId, workflowPackageId, normalized, userId)
+        packageDao.updateDescription(siteId, workflowPackageId, normalized, currentUser.id)
         auditLogService.record(
             siteId,
-            userId,
-            username,
+            currentUser,
             AuditOperation.PACKAGE_MODIFIED,
             AuditTargetType.PACKAGE,
             workflowPackageId,
@@ -421,13 +477,13 @@ class WorkflowPackageService {
      * @param listener the matching listener, `stepId` and `packageNamePrefix` are required
      * @param contentPath the repository path of the saved item
      * @param contentType the item's content type, not used for the enrollment itself
-     * @param userId the user who saved the item
-     * @param username that user's name for the audit log
+     * @param currentUser the user who saved the item, required
      * @return the package id and title with the flags `created`, `attached`, `moved` and, after a remove action, `removed`
-     * @throws IllegalArgumentException when the listener lacks `stepId` or `packageNamePrefix`
+     * @throws IllegalArgumentException when currentUser is null or the listener lacks `stepId` or `packageNamePrefix`
      */
     Map enrollContentFromListener(String siteId, String workflowId, Map listener, String contentPath,
-                                  String contentType, Long userId, String username) {
+                                  String contentType, CurrentUser currentUser) {
+        requireCurrentUser(currentUser)
         def stepId = listener?.stepId?.toString()?.trim()
         def prefix = listener?.packageNamePrefix?.toString()?.trim()
         if (!stepId || !prefix) {
@@ -443,7 +499,7 @@ class WorkflowPackageService {
         def created = false
         if (!pkg) {
             def createdDto = createPackageInWorkflow(
-                siteId, workflowId, stepId, packageTitle, '', null, userId, username, true
+                siteId, workflowId, stepId, packageTitle, '', null, currentUser, true
             )
             pkg = packageDao.findById(siteId, createdDto.id as String)
             created = true
@@ -452,13 +508,13 @@ class WorkflowPackageService {
         def refs = attachmentDao.findContentRefs(siteId, packageId)
         def alreadyAttached = refs.any { (it.content_path as String) == contentPath }
         if (!alreadyAttached) {
-            attachContent(siteId, packageId, contentPath, displayName, null, userId, username)
+            attachContent(siteId, packageId, contentPath, displayName, null, currentUser)
         }
         def currentStepId = pkg.workflow_step_id as String
         def moved = false
         if (currentStepId != stepId) {
             // Edited content always returns to the listener's step, so neither responsibility nor step rules apply here.
-            movePackage(siteId, packageId, stepId, 0, userId, username, true, !created, true)
+            movePackage(siteId, packageId, stepId, 0, currentUser, true, !created, true)
             moved = true
         }
         def updated = packageDao.findById(siteId, packageId)
@@ -486,13 +542,14 @@ class WorkflowPackageService {
      * @param contentPath the repository path of the content item
      * @param displayName the name to show, a name derived from the path is used when blank
      * @param previewServer base URL of Studio for the preview link, an empty value leaves the plain content path
-     * @param userId the acting user
-     * @param username the acting user's name for the audit log
+     * @param currentUser the user who attaches the content, or who saved it for a listener, required
      * @return the attachment with {@code id}, {@code name} and {@code url}
+     * @throws IllegalArgumentException when currentUser is null
      * @throws NotFoundException with PACKAGE_NOT_FOUND when the package does not exist
      */
     Map attachContent(String siteId, String workflowPackageId, String contentPath, String displayName,
-                      String previewServer, Long userId, String username) {
+                      String previewServer, CurrentUser currentUser) {
+        requireCurrentUser(currentUser)
         requirePackage(siteId, workflowPackageId)
         def refs = attachmentDao.findContentRefs(siteId, workflowPackageId)
         if (refs.any { (it.content_path as String) == contentPath }) {
@@ -505,12 +562,11 @@ class WorkflowPackageService {
         }
         def safeName = AttachmentDisplayName.normalize(displayName, contentPath)
         def contentType = contentTypeSupport?.resolveContentType(siteId, contentPath)
-        def ref = attachmentDao.insertContentRef(siteId, workflowPackageId, contentPath, safeName, userId, contentType)
+        def ref = attachmentDao.insertContentRef(siteId, workflowPackageId, contentPath, safeName, currentUser.id, contentType)
         def pkg = requirePackage(siteId, workflowPackageId)
         auditLogService.record(
             siteId,
-            userId,
-            username,
+            currentUser,
             AuditOperation.PACKAGE_MODIFIED,
             AuditTargetType.PACKAGE,
             workflowPackageId,
@@ -529,18 +585,18 @@ class WorkflowPackageService {
      * @param siteId the site the package belongs to
      * @param workflowPackageId the package to detach from
      * @param attachmentId the content reference, an unknown id deletes nothing but is still recorded under its id
-     * @param userId the acting user
-     * @param username the acting user's name for the audit log
+     * @param currentUser the user who detaches the content, required
+     * @throws IllegalArgumentException when currentUser is null
      * @throws NotFoundException with PACKAGE_NOT_FOUND when the package does not exist
      */
-    void removeAttachment(String siteId, String workflowPackageId, String attachmentId, Long userId, String username) {
+    void removeAttachment(String siteId, String workflowPackageId, String attachmentId, CurrentUser currentUser) {
+        requireCurrentUser(currentUser)
         def pkg = requirePackage(siteId, workflowPackageId)
         def attachmentLabel = resolveAttachmentLabel(siteId, attachmentId)
         attachmentDao.deleteContentRef(siteId, attachmentId)
         auditLogService.record(
             siteId,
-            userId,
-            username,
+            currentUser,
             AuditOperation.PACKAGE_MODIFIED,
             AuditTargetType.PACKAGE,
             workflowPackageId,
@@ -555,10 +611,16 @@ class WorkflowPackageService {
         )
     }
 
-    Map createPackageComment(String siteId, String workflowPackageId, String body, Long userId, String authorUsername) {
-        return commentService.createComment(
-            siteId, CommentTargetType.WORKFLOW_PACKAGE, workflowPackageId, body, userId, authorUsername
-        )
+    /**
+     * Rejects a package change without the signed-in user, before anything changes.
+     *
+     * @param currentUser the user to check
+     * @throws IllegalArgumentException when currentUser is null
+     */
+    private static void requireCurrentUser(CurrentUser currentUser) {
+        if (currentUser == null) {
+            throw new IllegalArgumentException('currentUser is required')
+        }
     }
 
     /**

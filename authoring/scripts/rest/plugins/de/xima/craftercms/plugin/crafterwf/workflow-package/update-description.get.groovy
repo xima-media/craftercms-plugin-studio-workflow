@@ -15,5 +15,5 @@ if (!workflowPackageId) {
 }
 
 return ctx.packageService.updatePackageDescription(
-    siteId, workflowPackageId as String, description as String, currentUser.id, currentUser.username
+    siteId, workflowPackageId as String, description as String, currentUser
 )

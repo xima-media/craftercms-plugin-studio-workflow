@@ -15,5 +15,5 @@ if (!workflowPackageId || !contentPath) {
 }
 
 return ctx.packageService.attachContent(
-    siteId, workflowPackageId, contentPath, displayName ?: contentPath, server, currentUser.id, currentUser.username
+    siteId, workflowPackageId, contentPath, displayName ?: contentPath, server, currentUser
 )

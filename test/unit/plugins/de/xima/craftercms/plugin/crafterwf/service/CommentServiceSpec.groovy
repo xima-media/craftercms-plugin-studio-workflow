@@ -2,6 +2,7 @@ package plugins.de.xima.craftercms.plugin.crafterwf.service
 
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.CommentDao
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageDao
+import plugins.de.xima.craftercms.plugin.crafterwf.model.CurrentUser
 import plugins.de.xima.craftercms.plugin.crafterwf.util.StudioUserSupport
 import spock.lang.Specification
 
@@ -11,6 +12,7 @@ class CommentServiceSpec extends Specification {
     static final String PACKAGE = 'pkg-1'
     static final Long AUTHOR = 7L
     static final String AUTHOR_NAME = 'alice'
+    static final CurrentUser CURRENT_USER = new CurrentUser(AUTHOR, AUTHOR_NAME)
 
     def commentDao = Mock(CommentDao)
     def packageDao = Stub(WorkflowPackageDao)
@@ -28,24 +30,17 @@ class CommentServiceSpec extends Specification {
 
     def 'a comment without author is rejected and nothing is written'() {
         when:
-        service.createComment(SITE, 'workflow_package', PACKAGE, 'text', userId, username, [8L])
+        service.createComment(SITE, 'workflow_package', PACKAGE, 'text', null, [8L])
 
         then:
         thrown(IllegalArgumentException)
         0 * commentDao.insert(*_)
         0 * notificationService.createNotification(*_)
-
-        where:
-        userId | username
-        null   | AUTHOR_NAME
-        0L     | AUTHOR_NAME
-        AUTHOR | null
-        AUTHOR | '  '
     }
 
     def 'a mention by username is resolved through the Studio user support'() {
         when:
-        service.createComment(SITE, 'workflow_package', PACKAGE, 'please check @bob', AUTHOR, AUTHOR_NAME)
+        service.createComment(SITE, 'workflow_package', PACKAGE, 'please check @bob', CURRENT_USER)
 
         then:
         1 * studioUserSupport.findUserIdByUsername('bob') >> 9L
@@ -57,7 +52,7 @@ class CommentServiceSpec extends Specification {
         studioUserSupport.findUserIdByUsername('alice') >> AUTHOR
 
         when:
-        service.createComment(SITE, 'workflow_package', PACKAGE, 'note to @alice', AUTHOR, AUTHOR_NAME, [AUTHOR, 8L])
+        service.createComment(SITE, 'workflow_package', PACKAGE, 'note to @alice', CURRENT_USER, [AUTHOR, 8L])
 
         then:
         0 * notificationService.createNotification(SITE, AUTHOR, *_)
@@ -66,7 +61,7 @@ class CommentServiceSpec extends Specification {
 
     def 'the notification names the author by username'() {
         when:
-        service.createComment(SITE, 'workflow_package', PACKAGE, 'looks good', AUTHOR, AUTHOR_NAME, [8L])
+        service.createComment(SITE, 'workflow_package', PACKAGE, 'looks good', CURRENT_USER, [8L])
 
         then:
         1 * notificationService.createNotification(SITE, 8L, _, { it.startsWith("${AUTHOR_NAME} mentioned you") }, _, _)

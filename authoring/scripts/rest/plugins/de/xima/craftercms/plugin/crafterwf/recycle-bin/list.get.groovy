@@ -11,4 +11,4 @@ def sortBy = params.sortBy ?: 'binnedOn'
 def sortOrder = params.sortOrder ?: 'desc'
 def q = params.q ?: params.keyword
 
-return ctx.recycleBinService.listItems(siteId, currentUser.username, state, page, pageSize, sortBy, sortOrder, q)
+return ctx.recycleBinService.listItems(siteId, currentUser, state, page, pageSize, sortBy, sortOrder, q)

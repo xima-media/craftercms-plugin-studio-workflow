@@ -10,11 +10,11 @@ def markAll = params.markAll == 'true'
 def read = RequestInput.parseBoolean(params.read, true)
 
 if (markAll) {
-    return ctx.notificationService.markAllRead(siteId, currentUser.id)
+    return ctx.notificationService.markAllRead(siteId, currentUser)
 }
 
 if (!notificationId) {
     throw new IllegalArgumentException('notificationId is required unless markAll=true')
 }
 
-return ctx.notificationService.markRead(siteId, currentUser.id, notificationId, read)
+return ctx.notificationService.markRead(siteId, currentUser, notificationId, read)

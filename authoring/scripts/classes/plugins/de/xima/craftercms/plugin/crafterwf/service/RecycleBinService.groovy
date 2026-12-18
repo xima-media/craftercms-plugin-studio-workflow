@@ -6,6 +6,7 @@ import plugins.de.xima.craftercms.plugin.crafterwf.dao.RecycleBinDao
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageAttachmentDao
 import plugins.de.xima.craftercms.plugin.crafterwf.model.AuditOperation
 import plugins.de.xima.craftercms.plugin.crafterwf.model.AuditTargetType
+import plugins.de.xima.craftercms.plugin.crafterwf.model.CurrentUser
 import plugins.de.xima.craftercms.plugin.crafterwf.model.RecycleBinState
 import plugins.de.xima.craftercms.plugin.crafterwf.util.RecycleBinPermissionSupport
 import plugins.de.xima.craftercms.plugin.crafterwf.util.WorkflowBeanLookup
@@ -37,14 +38,39 @@ class RecycleBinService {
         this.permissionSupport = new RecycleBinPermissionSupport(applicationContext)
     }
 
-    Map canAccess(String siteId, String username) {
-        return [allowed: permissionSupport.canAccessRecycleBin(siteId, username)]
+    /**
+     * Tells whether the signed-in user may open the recycle bin.
+     *
+     * @param siteId the site of the recycle bin.
+     * @param currentUser the user to check, required.
+     * @return the answer under {@code allowed}.
+     * @throws IllegalArgumentException when currentUser is null.
+     */
+    Map canAccess(String siteId, CurrentUser currentUser) {
+        requireCurrentUser(currentUser)
+        return [allowed: permissionSupport.canAccessRecycleBin(siteId, currentUser)]
     }
 
-    Map listItems(String siteId, String username, String state = RecycleBinState.BINNED,
+    /**
+     * Lists recycle bin entries in one state, paged, sorted and optionally filtered by a search term.
+     *
+     * @param siteId the site of the recycle bin.
+     * @param currentUser the user who opens the recycle bin, required.
+     * @param state the state of the listed entries, one of {@link RecycleBinState}.
+     * @param page the 1-based page, defaults to 1.
+     * @param pageSize the entries per page, defaults to 10.
+     * @param sortBy the field to sort by, defaults to {@code binnedOn}.
+     * @param sortOrder {@code asc} or {@code desc}, defaults to {@code desc}.
+     * @param q a search term, may be null.
+     * @return the entries under {@code items} with {@code total}, {@code page}, {@code pageSize} and {@code totalPages}.
+     * @throws IllegalArgumentException when currentUser is null.
+     * @throws SecurityException when the user may not open the recycle bin.
+     */
+    Map listItems(String siteId, CurrentUser currentUser, String state = RecycleBinState.BINNED,
                   Integer page = 1, Integer pageSize = 10, String sortBy = 'binnedOn',
                   String sortOrder = 'desc', String q = null) {
-        permissionSupport.requireRecycleBinAccess(siteId, username)
+        requireCurrentUser(currentUser)
+        permissionSupport.requireRecycleBinAccess(siteId, currentUser)
         def result = recycleBinDao.listPaged(
             siteId,
             state,
@@ -68,15 +94,15 @@ class RecycleBinService {
      *
      * @param siteId the site the content belongs to.
      * @param paths the content paths, blank entries ignored.
-     * @param userId the Studio user ID of the acting user, required.
-     * @param username the acting user's name, required.
+     * @param currentUser the user who bins the items, required.
      * @return the binned items under {@code items} and the failed paths with their reason under {@code errors}.
-     * @throws IllegalArgumentException when the acting user is missing or no path is given.
+     * @throws IllegalArgumentException when currentUser is null or no path is given.
+     * @throws SecurityException when the user may not open the recycle bin.
      * @throws IllegalStateException when no item could be binned, with the reason of the first failure.
      */
-    Map binPaths(String siteId, List<String> paths, Long userId, String username) {
-        requireActingUser(userId, username)
-        permissionSupport.requireRecycleBinAccess(siteId, username)
+    Map binPaths(String siteId, List<String> paths, CurrentUser currentUser) {
+        requireCurrentUser(currentUser)
+        permissionSupport.requireRecycleBinAccess(siteId, currentUser)
         def normalized = normalizePaths(paths)
         if (!normalized) {
             throw new IllegalArgumentException('At least one content path is required')
@@ -86,7 +112,7 @@ class RecycleBinService {
         def errors = []
         normalized.each { originalPath ->
             try {
-                results << binSinglePath(siteId, originalPath, userId, username)
+                results << binSinglePath(siteId, originalPath, currentUser)
             } catch (Exception e) {
                 logger.warn('[crafterwf] Failed to recycle an item site={}: {}', siteId, e.class.simpleName)
                 errors << [path: originalPath, message: e.message ?: 'Unable to recycle item']
@@ -98,8 +124,20 @@ class RecycleBinService {
         return [items: results, errors: errors]
     }
 
-    Map checkRestore(String siteId, String id, String username) {
-        permissionSupport.requireRecycleBinAccess(siteId, username)
+    /**
+     * Tells whether restoring an entry would overwrite content that now exists at its original path.
+     *
+     * @param siteId the site of the entry.
+     * @param id the recycle bin entry.
+     * @param currentUser the user who wants to restore the entry, required.
+     * @return {@code collision}, {@code originalPath} and, on a collision, {@code existingPath}.
+     * @throws IllegalArgumentException when currentUser is null or the entry does not exist.
+     * @throws SecurityException when the user may not open the recycle bin.
+     * @throws IllegalStateException when the entry is not binned.
+     */
+    Map checkRestore(String siteId, String id, CurrentUser currentUser) {
+        requireCurrentUser(currentUser)
+        permissionSupport.requireRecycleBinAccess(siteId, currentUser)
         def row = requireBinnedItem(siteId, id)
         def collision = contentExists(siteId, row.originalPath)
         return [
@@ -114,16 +152,16 @@ class RecycleBinService {
      *
      * @param siteId the site of the item.
      * @param id the recycle bin entry.
-     * @param userId the Studio user ID of the acting user, required.
-     * @param username the acting user's name, required.
+     * @param currentUser the user who restores the entry, required.
      * @param confirmCollision true to restore over content that now exists at the original path.
      * @return the updated entry under {@code item}.
-     * @throws IllegalArgumentException when the acting user is missing, before anything moves.
+     * @throws IllegalArgumentException when currentUser is null, before anything moves.
+     * @throws SecurityException when the user may not open the recycle bin.
      * @throws IllegalStateException when the original path is taken without confirmation or the binned content is gone.
      */
-    Map restoreItem(String siteId, String id, Long userId, String username, boolean confirmCollision = false) {
-        requireActingUser(userId, username)
-        permissionSupport.requireRecycleBinAccess(siteId, username)
+    Map restoreItem(String siteId, String id, CurrentUser currentUser, boolean confirmCollision = false) {
+        requireCurrentUser(currentUser)
+        permissionSupport.requireRecycleBinAccess(siteId, currentUser)
         def row = requireBinnedItem(siteId, id)
         if (contentExists(siteId, row.originalPath) && !confirmCollision) {
             throw new IllegalStateException(
@@ -134,9 +172,9 @@ class RecycleBinService {
             throw new IllegalStateException("Binned content no longer exists at ${row.binPath}")
         }
         moveContent(siteId, row.binPath, row.originalPath)
-        recycleBinDao.markRestored(siteId, id, userId, username)
+        recycleBinDao.markRestored(siteId, id, currentUser.id, currentUser.username)
         auditLogService.record(
-            siteId, userId, username, AuditOperation.RECYCLE_BIN_ITEM_RESTORED,
+            siteId, currentUser, AuditOperation.RECYCLE_BIN_ITEM_RESTORED,
             AuditTargetType.CONTENT, row.originalPath, "Restored from ${row.binPath}"
         )
         def updated = recycleBinDao.findById(siteId, id)
@@ -148,22 +186,22 @@ class RecycleBinService {
      *
      * @param siteId the site of the item.
      * @param id the recycle bin entry.
-     * @param userId the Studio user ID of the acting user, required.
-     * @param username the acting user's name, required.
+     * @param currentUser the user who purges the entry, required.
      * @return the updated entry under {@code item}.
-     * @throws IllegalArgumentException when the acting user is missing, before anything is deleted.
+     * @throws IllegalArgumentException when currentUser is null, before anything is deleted.
+     * @throws SecurityException when the user may not open the recycle bin or delete the binned content.
      */
-    Map purgeItem(String siteId, String id, Long userId, String username) {
-        requireActingUser(userId, username)
-        permissionSupport.requireRecycleBinAccess(siteId, username)
+    Map purgeItem(String siteId, String id, CurrentUser currentUser) {
+        requireCurrentUser(currentUser)
+        permissionSupport.requireRecycleBinAccess(siteId, currentUser)
         def row = requireBinnedItem(siteId, id)
-        permissionSupport.requireBinContent(siteId, username, row.binPath)
+        permissionSupport.requireBinContent(siteId, currentUser, row.binPath)
         if (contentExists(siteId, row.binPath)) {
             deleteContent(siteId, row.binPath)
         }
-        recycleBinDao.markPurged(siteId, id, userId, username)
+        recycleBinDao.markPurged(siteId, id, currentUser.id, currentUser.username)
         auditLogService.record(
-            siteId, userId, username, AuditOperation.RECYCLE_BIN_ITEM_PURGED,
+            siteId, currentUser, AuditOperation.RECYCLE_BIN_ITEM_PURGED,
             AuditTargetType.CONTENT, row.originalPath, "Permanently deleted from ${row.binPath}"
         )
         def updated = recycleBinDao.findById(siteId, id)
@@ -171,27 +209,38 @@ class RecycleBinService {
     }
 
     /**
-     * Rejects a recycle bin change without the acting user, checked before any content changes, because the entry and
-     * the audit log cannot be written without it.
+     * Rejects a recycle bin request without the signed-in user, checked before any content changes, because the entry
+     * and the audit log cannot be written without it.
      *
-     * @param userId the Studio user ID of the acting user.
-     * @param username the acting user's name.
-     * @throws IllegalArgumentException when either is missing.
+     * @param currentUser the user to check.
+     * @throws IllegalArgumentException when currentUser is null.
      */
-    private static void requireActingUser(Long userId, String username) {
-        if (userId == null || userId <= 0L || !username?.trim()) {
-            throw new IllegalArgumentException('userId and username are required')
+    private static void requireCurrentUser(CurrentUser currentUser) {
+        if (currentUser == null) {
+            throw new IllegalArgumentException('currentUser is required')
         }
     }
 
-    private Map binSinglePath(String siteId, String originalPath, Long userId, String username) {
+    /**
+     * Moves one content item into its own folder under the recycle bin root, stores the entry with the item's metadata,
+     * drops the item from package attachments and records the action.
+     *
+     * @param siteId the site of the content.
+     * @param originalPath the normalized content path.
+     * @param currentUser the user who bins the item.
+     * @return the stored entry.
+     * @throws IllegalArgumentException when the path lies in the recycle bin or the content does not exist.
+     * @throws IllegalStateException when the item is already binned.
+     * @throws SecurityException when the user may not bin the item.
+     */
+    private Map binSinglePath(String siteId, String originalPath, CurrentUser currentUser) {
         if (originalPath.startsWith(RecycleBinPermissionSupport.RECYCLE_BIN_ROOT + '/')) {
             throw new IllegalArgumentException('Item is already in the recycle bin')
         }
         if (recycleBinDao.findActiveByOriginalPath(siteId, originalPath)) {
             throw new IllegalStateException("Item is already in the recycle bin: ${originalPath}")
         }
-        permissionSupport.requireBinContent(siteId, username, originalPath)
+        permissionSupport.requireBinContent(siteId, currentUser, originalPath)
         if (!contentExists(siteId, originalPath)) {
             throw new IllegalArgumentException("Content not found: ${originalPath}")
         }
@@ -213,12 +262,12 @@ class RecycleBinService {
             originalSandboxState  : metadata.sandboxState,
             state                 : RecycleBinState.BINNED,
             binnedOn              : new Date(),
-            binnedByUserId        : userId,
-            binnedByUsername      : username
+            binnedByUserId        : currentUser.id,
+            binnedByUsername      : currentUser.username
         ])
         attachmentDao.deleteContentRefsByPath(siteId, originalPath)
         auditLogService.record(
-            siteId, userId, username, AuditOperation.RECYCLE_BIN_ITEM_BINNED,
+            siteId, currentUser, AuditOperation.RECYCLE_BIN_ITEM_BINNED,
             AuditTargetType.CONTENT, originalPath, "Moved to ${binPath}"
         )
         return toDto(row)
