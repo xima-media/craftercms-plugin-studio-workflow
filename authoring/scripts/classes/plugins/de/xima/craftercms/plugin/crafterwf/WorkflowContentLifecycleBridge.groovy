@@ -2,6 +2,7 @@ package plugins.de.xima.craftercms.plugin.crafterwf
 
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.ServiceUnavailableException
 
 /**
  * Invoked from site content-type controller.groovy scripts on content lifecycle events.
@@ -16,7 +17,8 @@ class WorkflowContentLifecycleBridge {
 
     /**
      * Passes a created or edited content item to the plugin's content listeners on behalf of the signed-in user and
-     * logs any failure as a warning, so saving the content never fails.
+     * logs any failure as a warning, so saving the content never fails, and creates no package while the schema is not
+     * up to date.
      *
      * @param applicationContext Studio's raw {@code ApplicationContext}.
      * @param site the site ID, the event is skipped when blank.
@@ -56,6 +58,9 @@ class WorkflowContentLifecycleBridge {
                 "Workflow lifecycle processed on {}: {} listener result(s)",
                 site, results?.size() ?: 0
             )
+        } catch (ServiceUnavailableException e) {
+            // An outdated schema is an expected state until an administrator updates it, so no stack trace.
+            logger.warn("Workflow content lifecycle skipped on {}: {}", site, e.code)
         } catch (Exception e) {
             logger.warn(
                 "Workflow content lifecycle bridge failed on {}",

@@ -48,6 +48,7 @@ class RestEndpointSpec extends Specification {
         new AccessDeniedException('SOME_CODE', [id: 'x'], 'Something went wrong')  || 403
         new NotFoundException('SOME_CODE', [id: 'x'], 'Something went wrong')      || 404
         new ConflictException('SOME_CODE', [id: 'x'], 'Something went wrong')      || 409
+        new ServiceUnavailableException('SOME_CODE', [id: 'x'], 'Something went wrong') || 503
     }
 
     def 'an api exception without params returns an empty params object'() {
@@ -91,6 +92,19 @@ class RestEndpointSpec extends Specification {
         0 * logger.error(*_)
         logged == "[crafterwf] test/endpoint failed: status=404 code=SOME_CODE site=site requestId=${result.error.requestId}"
         !logged.contains('secret-id')
+    }
+
+    def 'an unavailable service is logged as a warning without stack trace'() {
+        when:
+        def result = RestEndpoint.handle(response, [siteId: 'site'], 'test/endpoint') {
+            throw new ServiceUnavailableException(ApiErrorCode.SCHEMA_NOT_READY, [:], 'Schema outdated')
+        }
+
+        then:
+        1 * logger.warn({ it.contains('status=503 code=SCHEMA_NOT_READY') })
+        0 * logger.error(*_)
+        response.status == 503
+        result.error.code == ApiErrorCode.SCHEMA_NOT_READY
     }
 
     def 'a request without site logs a placeholder'() {

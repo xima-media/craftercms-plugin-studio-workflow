@@ -18,7 +18,8 @@ import { defineMessages, useIntl } from 'react-intl';
 
 import { ApiResponse, ApiResponseErrorState } from '@craftercms/studio-ui';
 import { installSchema, SchemaStatus } from '../../api/adminApi';
-
+import { PluginApiError } from '../../api/pluginApi';
+import { formatPluginApiError } from '../../api/pluginErrorMessages';
 import { commonMessages } from '../../i18n/commonMessages';
 
 type InstallPhase = 'installing' | 'success' | 'error';
@@ -26,23 +27,19 @@ type InstallPhase = 'installing' | 'success' | 'error';
 const messages = defineMessages({
   installIncomplete: {
     id: 'de.xima.craftercms.plugin.crafterwf.schemaInstallDialog.installIncomplete',
-    defaultMessage: 'Schema installation did not complete.'
-  },
-  installRequestFailed: {
-    id: 'de.xima.craftercms.plugin.crafterwf.schemaInstallDialog.installRequestFailed',
-    defaultMessage: 'Schema installation failed. Check Studio logs and database grants.'
+    defaultMessage: 'The workflow database is still not up to date.'
   },
   title: {
     id: 'de.xima.craftercms.plugin.crafterwf.schemaInstallDialog.title',
-    defaultMessage: 'Install workflow database'
+    defaultMessage: 'Install or update workflow database'
   },
   installing: {
     id: 'de.xima.craftercms.plugin.crafterwf.schemaInstallDialog.installing',
-    defaultMessage: 'Creating schema and tables…'
+    defaultMessage: 'Creating or updating schema and tables…'
   },
   installComplete: {
     id: 'de.xima.craftercms.plugin.crafterwf.schemaInstallDialog.installComplete',
-    defaultMessage: 'Installation complete'
+    defaultMessage: 'Workflow database is up to date'
   },
   schemaReady: {
     id: 'de.xima.craftercms.plugin.crafterwf.schemaInstallDialog.schemaReady',
@@ -50,7 +47,7 @@ const messages = defineMessages({
   },
   installFailed: {
     id: 'de.xima.craftercms.plugin.crafterwf.schemaInstallDialog.installFailed',
-    defaultMessage: 'Installation failed'
+    defaultMessage: 'Installation or update failed'
   }
 });
 
@@ -62,10 +59,11 @@ export interface SchemaInstallDialogProps {
 }
 
 /**
- * Dialog that installs the workflow database as soon as it opens and shows the progress, the result or the error.
+ * Dialog that installs or updates the workflow database as soon as it opens and shows the progress, the result or the
+ * error.
  *
  * @param props dialog state, target site and callbacks, see {@link SchemaInstallDialogProps}.
- * @return the dialog, which calls `onInstalled` only when the returned status reports the database installed.
+ * @return the dialog, which calls `onInstalled` only when the returned status reports the database up to date.
  *
  * @author Russ Danner
  * @author XIMA MEDIA GmbH
@@ -88,31 +86,20 @@ const SchemaInstallDialog = ({ open, siteId, onClose, onInstalled }: SchemaInsta
     setError(undefined);
 
     const sub = installSchema(siteId).subscribe({
-      next: (response) => {
-        const result = response.response.result as SchemaStatus;
+      next: (result) => {
         setStatus(result);
-        if (result.installed) {
+        if (result.upToDate) {
           setPhase('success');
           onInstalledRef.current(result);
         } else {
           setPhase('error');
-          setError({
-            code: '?',
-            message:
-              [result.error, result.detail].filter(Boolean).join(' — ') || formatMessage(messages.installIncomplete)
-          } as ApiResponse);
+          setError({ code: '?', message: formatMessage(messages.installIncomplete) } as ApiResponse);
         }
       },
-      error(e) {
+      error(e: PluginApiError) {
         console.error(e);
         setPhase('error');
-        setError(
-          e.response?.response ??
-            ({
-              code: '?',
-              message: formatMessage(messages.installRequestFailed)
-            } as ApiResponse)
-        );
+        setError({ code: e.code, message: formatPluginApiError(e, formatMessage) } as ApiResponse);
       }
     });
 
@@ -158,11 +145,6 @@ const SchemaInstallDialog = ({ open, siteId, onClose, onInstalled }: SchemaInsta
                 {formatMessage(messages.installFailed)}
               </Typography>
             </Stack>
-            {status?.remedialAction && (
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-                {status.remedialAction}
-              </Typography>
-            )}
             {error && <ApiResponseErrorState error={error} />}
           </Box>
         )}

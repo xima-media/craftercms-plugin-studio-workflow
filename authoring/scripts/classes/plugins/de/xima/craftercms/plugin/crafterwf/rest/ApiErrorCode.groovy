@@ -27,6 +27,12 @@ class ApiErrorCode {
     static final String NOT_RESPONSIBLE_FOR_STEP = 'NOT_RESPONSIBLE_FOR_STEP'
     /** The site has no workflow definition at all. */
     static final String NO_WORKFLOW = 'NO_WORKFLOW'
+    /** The plugin's database schema is missing or outdated, an administrator has to install or update it. */
+    static final String SCHEMA_NOT_READY = 'SCHEMA_NOT_READY'
+    /** Studio's database user lacks the privileges to create or migrate the plugin's schema. */
+    static final String SCHEMA_PRIVILEGES_MISSING = 'SCHEMA_PRIVILEGES_MISSING'
+    /** Another call holds the schema migration lock, the installation can be retried later. */
+    static final String SCHEMA_MIGRATION_LOCKED = 'SCHEMA_MIGRATION_LOCKED'
     /** The request failed for a reason the endpoint does not expect, the cause is only in the log. */
     static final String INTERNAL_ERROR = 'INTERNAL_ERROR'
 }

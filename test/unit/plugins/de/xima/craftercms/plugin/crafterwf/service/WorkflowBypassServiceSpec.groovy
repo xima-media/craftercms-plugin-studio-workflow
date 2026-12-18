@@ -1,6 +1,8 @@
 package plugins.de.xima.craftercms.plugin.crafterwf.service
 
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageAttachmentDao
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.ApiErrorCode
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.InvalidInputException
 import spock.lang.Specification
 
 class WorkflowBypassServiceSpec extends Specification {
@@ -126,8 +128,9 @@ class WorkflowBypassServiceSpec extends Specification {
         service.check(SITE, [PATH], action)
 
         then:
-        def e = thrown(IllegalArgumentException)
-        e.message == 'action must be one of: publish, request_publish, reject'
+        def e = thrown(InvalidInputException)
+        e.code == ApiErrorCode.INVALID_PARAMETER
+        e.params == [name: 'action']
 
         where:
         action << ['delete', '', null]

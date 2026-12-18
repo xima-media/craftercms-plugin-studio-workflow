@@ -39,12 +39,34 @@ describe('formatPluginApiError', () => {
       {},
       'Für dieses Projekt ist noch kein Workflow eingerichtet. ' +
         'Sie können einen Workflow unter Projektwerkzeuge → Crafter Workflow erstellen.'
-    ]
+    ],
+    [
+      'SCHEMA_NOT_READY',
+      {},
+      'Die Workflow-Datenbank ist nicht installiert oder nicht aktuell. ' +
+        'Ein Administrator muss sie unter Projektwerkzeuge → Crafter Workflow installieren oder aktualisieren.'
+    ],
+    [
+      'SCHEMA_PRIVILEGES_MISSING',
+      {},
+      'Der Datenbankbenutzer von Studio hat keine Rechte auf die Workflow-Datenbank. ' +
+        'Ein Systemadministrator muss sie einrichten.'
+    ],
+    ['SCHEMA_MIGRATION_LOCKED', {}, 'Die Workflow-Datenbank wird bereits aktualisiert. Versuchen Sie es später erneut.']
   ])('shows the German message for %s', (code, params, expected) => {
     const german = createIntl({ locale: 'de', messages: de });
     const error = { status: 404, code, params, requestId: 'r1' };
 
     expect(formatPluginApiError(error, german.formatMessage)).toBe(expected);
+  });
+
+  it('shows the English message for SCHEMA_NOT_READY', () => {
+    const error = { status: 503, code: 'SCHEMA_NOT_READY', params: {}, requestId: 'r1' };
+
+    expect(formatPluginApiError(error, formatMessage)).toBe(
+      'The workflow database is not installed or not up to date. ' +
+        'An administrator has to install or update it in Project Tools → Crafter Workflow.'
+    );
   });
 
   it.each([['SOMETHING_NEW'], ['INTERNAL_ERROR']])('shows the general message with the request ID for %s', (code) => {

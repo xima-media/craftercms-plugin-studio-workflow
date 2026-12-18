@@ -1,19 +1,16 @@
 import plugins.de.xima.craftercms.plugin.crafterwf.WorkflowContext
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.ApiErrorCode
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.InvalidInputException
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.RequestInput
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.RestEndpoint
 
-def siteId = RequestInput.requireSiteId(params)
-def ctx = WorkflowContext.create(applicationContext)
-
-def pathsParam = params.contentPaths ?: params.contentPath ?: params.paths
-def paths = []
-if (pathsParam instanceof Collection) {
-    paths = pathsParam.collect { it?.toString()?.trim() }.findAll { it }
-} else if (pathsParam) {
-    paths = pathsParam.toString().split(',').collect { it.trim() }.findAll { it }
+return RestEndpoint.handle(response, params, 'workflow-bypass/check') {
+    def siteId = RequestInput.requireSiteId(params)
+    def contentPaths = RequestInput.optionalStringList(params, 'contentPaths')
+    if (!contentPaths) {
+        throw new InvalidInputException(ApiErrorCode.MISSING_PARAMETER, [name: 'contentPaths'], 'contentPaths is required')
+    }
+    def action = RequestInput.optionalString(params, 'action', 'publish')
+    def ctx = WorkflowContext.create(applicationContext)
+    return ctx.bypassService.check(siteId, contentPaths, action)
 }
-if (!paths) {
-    throw new IllegalArgumentException('contentPaths is required')
-}
-
-def action = params.action ?: 'publish'
-return ctx.bypassService.check(siteId, paths, action)

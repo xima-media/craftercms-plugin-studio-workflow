@@ -48,6 +48,21 @@ const messages = defineMessages({
     id: 'de.xima.craftercms.plugin.crafterwf.apiError.NO_WORKFLOW',
     defaultMessage: 'No workflow has been set up for this project yet. Create one in Project Tools → Crafter Workflow.'
   },
+  SCHEMA_NOT_READY: {
+    id: 'de.xima.craftercms.plugin.crafterwf.apiError.SCHEMA_NOT_READY',
+    defaultMessage:
+      'The workflow database is not installed or not up to date. ' +
+      'An administrator has to install or update it in Project Tools → Crafter Workflow.'
+  },
+  SCHEMA_PRIVILEGES_MISSING: {
+    id: 'de.xima.craftercms.plugin.crafterwf.apiError.SCHEMA_PRIVILEGES_MISSING',
+    defaultMessage:
+      "Studio's database user has no privileges on the workflow database. A system administrator has to set them up."
+  },
+  SCHEMA_MIGRATION_LOCKED: {
+    id: 'de.xima.craftercms.plugin.crafterwf.apiError.SCHEMA_MIGRATION_LOCKED',
+    defaultMessage: 'The workflow database is already being updated. Try again in a moment.'
+  },
   INTERNAL_ERROR: {
     id: 'de.xima.craftercms.plugin.crafterwf.apiError.INTERNAL_ERROR',
     defaultMessage: 'The request failed unexpectedly.'
@@ -67,7 +82,10 @@ const CODE_MESSAGES: Record<string, MessageDescriptor> = {
   STEP_NOT_FOUND: messages.STEP_NOT_FOUND,
   ADD_PACKAGE_NOT_ALLOWED: messages.ADD_PACKAGE_NOT_ALLOWED,
   NOT_RESPONSIBLE_FOR_STEP: messages.NOT_RESPONSIBLE_FOR_STEP,
-  NO_WORKFLOW: messages.NO_WORKFLOW
+  NO_WORKFLOW: messages.NO_WORKFLOW,
+  SCHEMA_NOT_READY: messages.SCHEMA_NOT_READY,
+  SCHEMA_PRIVILEGES_MISSING: messages.SCHEMA_PRIVILEGES_MISSING,
+  SCHEMA_MIGRATION_LOCKED: messages.SCHEMA_MIGRATION_LOCKED
 };
 
 /** Message for `NOT_RESPONSIBLE_FOR_STEP`, which the board also shows while dragging, before any request. */

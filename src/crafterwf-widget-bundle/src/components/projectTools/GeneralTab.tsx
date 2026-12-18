@@ -8,21 +8,34 @@ import { defineMessages, useIntl } from 'react-intl';
 import { ApiResponse, ApiResponseErrorState } from '@craftercms/studio-ui';
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
 import { getSchemaStatus, SchemaStatus } from '../../api/adminApi';
+import { PluginApiError } from '../../api/pluginApi';
+import { formatPluginApiError } from '../../api/pluginErrorMessages';
 import SchemaInstallDialog from './SchemaInstallDialog';
-import { commonMessages } from '../../i18n/commonMessages';
 
 const messages = defineMessages({
   workflowDatabase: {
     id: 'de.xima.craftercms.plugin.crafterwf.generalTab.workflowDatabase',
     defaultMessage: 'Workflow Database:'
   },
-  installed: {
-    id: 'de.xima.craftercms.plugin.crafterwf.generalTab.installed',
-    defaultMessage: 'Installed'
+  notInstalled: {
+    id: 'de.xima.craftercms.plugin.crafterwf.generalTab.notInstalled',
+    defaultMessage: 'Not installed'
+  },
+  updateRequired: {
+    id: 'de.xima.craftercms.plugin.crafterwf.generalTab.updateRequired',
+    defaultMessage: 'Update required (version {version}, expected {latestVersion})'
+  },
+  upToDate: {
+    id: 'de.xima.craftercms.plugin.crafterwf.generalTab.upToDate',
+    defaultMessage: 'Up to date (version {version})'
   },
   install: {
     id: 'de.xima.craftercms.plugin.crafterwf.generalTab.install',
     defaultMessage: 'Install'
+  },
+  update: {
+    id: 'de.xima.craftercms.plugin.crafterwf.generalTab.update',
+    defaultMessage: 'Update'
   }
 });
 
@@ -31,11 +44,12 @@ export interface GeneralTabProps {
 }
 
 /**
- * Admin tab showing the status of the workflow database and offering its installation when it is missing.
+ * Admin tab showing whether the workflow database is missing, needs an update or is up to date, and offering the
+ * installation or update in the first two cases.
  *
- * @param props the callback fired whenever a status read or an installation finds the database installed, see
+ * @param props the callback fired whenever a status read or an installation finds the database up to date, see
  *   {@link GeneralTabProps}.
- * @return the tab, showing the error and no install button when the status cannot be read.
+ * @return the tab, showing the error and no action when the status cannot be read.
  *
  * @author Russ Danner
  * @author XIMA MEDIA GmbH
@@ -58,22 +72,18 @@ const GeneralTab = ({ onSchemaReady }: GeneralTabProps) => {
     setLoading(true);
     setError(undefined);
     getSchemaStatus(siteId).subscribe({
-      next: (response) => {
-        const result = response.response.result as SchemaStatus;
+      next: (result) => {
         setStatus(result);
         setLoading(false);
-        if (result.installed) {
+        if (result.upToDate) {
           onSchemaReadyRef.current?.();
         }
       },
-      error(e) {
+      error(e: PluginApiError) {
         console.error(e);
         setLoading(false);
         setStatus(null);
-        setError(
-          e.response?.response ??
-            ({ code: '?', message: formatMessage(commonMessages.workflowDatabaseStatusReadFailed) } as ApiResponse)
-        );
+        setError({ code: e.code, message: formatPluginApiError(e, formatMessage) } as ApiResponse);
       }
     });
   }, [siteId, formatMessage]);
@@ -101,27 +111,29 @@ const GeneralTab = ({ onSchemaReady }: GeneralTabProps) => {
 
         {loading && <CircularProgress size={18} />}
 
-        {!loading && status?.installed && (
+        {!loading && status?.upToDate && (
           <>
             <CheckCircleRoundedIcon color="success" fontSize="small" aria-hidden />
             <Typography variant="body1" component="span" color="success.main" fontWeight={500}>
-              {formatMessage(messages.installed)}
+              {formatMessage(messages.upToDate, { version: status.version })}
             </Typography>
           </>
         )}
 
-        {!loading && status && !status.installed && (
-          <Button variant="contained" size="small" onClick={() => setInstallDialogOpen(true)}>
-            {formatMessage(messages.install)}
-          </Button>
-        )}
-
-        {/* Without a status the install button is the bootstrap path, but never after a failed read:
-            the dialog starts the installation right away, with nothing known about the schema. */}
-        {!loading && !status && !error && siteId && (
-          <Button variant="contained" size="small" onClick={() => setInstallDialogOpen(true)}>
-            {formatMessage(messages.install)}
-          </Button>
+        {!loading && status && !status.upToDate && (
+          <>
+            <Typography variant="body1" component="span" color="warning.main" fontWeight={500}>
+              {status.installed
+                ? formatMessage(messages.updateRequired, {
+                    version: status.version,
+                    latestVersion: status.latestVersion
+                  })
+                : formatMessage(messages.notInstalled)}
+            </Typography>
+            <Button variant="contained" size="small" onClick={() => setInstallDialogOpen(true)}>
+              {formatMessage(status.installed ? messages.update : messages.install)}
+            </Button>
+          </>
         )}
       </Stack>
 

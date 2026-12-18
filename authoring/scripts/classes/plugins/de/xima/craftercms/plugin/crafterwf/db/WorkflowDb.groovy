@@ -48,12 +48,12 @@ class WorkflowDb {
         migrator.migrateIfNeeded()
     }
 
-    Map getSchemaStatus() {
-        return migrator.getStatus()
+    void requireReady() {
+        migrator.requireReady()
     }
 
-    void installSchema() {
-        migrator.migrateIfNeeded()
+    Map getSchemaStatus() {
+        return migrator.getStatus()
     }
 
     def <T> T withSql(Closure<T> work) {

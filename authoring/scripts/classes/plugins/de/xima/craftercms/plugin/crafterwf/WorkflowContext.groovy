@@ -8,6 +8,7 @@ import plugins.de.xima.craftercms.plugin.crafterwf.dao.RecycleBinDao
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageAttachmentDao
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageDao
 import plugins.de.xima.craftercms.plugin.crafterwf.db.WorkflowDb
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.ServiceUnavailableException
 import plugins.de.xima.craftercms.plugin.crafterwf.service.AuditLogService
 import plugins.de.xima.craftercms.plugin.crafterwf.service.CommentService
 import plugins.de.xima.craftercms.plugin.crafterwf.service.NotificationEmailService
@@ -49,7 +50,7 @@ class WorkflowContext {
      * Wires all plugin services, their DAOs and the Studio user lookup onto one database connection, in the order their
      * dependencies require.
      *
-     * @param db the plugin database, already migrated.
+     * @param db the plugin database.
      * @param applicationContext Studio's Spring context, passed on to the services that look up Studio beans.
      */
     private WorkflowContext(WorkflowDb db, def applicationContext) {
@@ -94,14 +95,27 @@ class WorkflowContext {
     }
 
     /**
-     * Migrates the plugin database to the current schema and wires all services onto it, on every call.
+     * Wires all services onto the plugin database after making sure its schema is up to date, which every request that
+     * reads or changes plugin data goes through, except the two schema endpoints.
+     *
+     * @param applicationContext Studio's Spring context, either the script binding or a raw {@code ApplicationContext}.
+     * @return the wired services.
+     * @throws ServiceUnavailableException with SCHEMA_NOT_READY when the schema is missing or outdated.
+     */
+    static WorkflowContext create(def applicationContext) {
+        def db = new WorkflowDb(applicationContext)
+        db.requireReady()
+        return new WorkflowContext(db, applicationContext)
+    }
+
+    /**
+     * Wires all services without checking the schema, the only exception to {@link #create} and reserved for the
+     * endpoints {@code admin/schema/status} and {@code admin/schema/install}, which have to work on a missing schema.
      *
      * @param applicationContext Studio's Spring context, either the script binding or a raw {@code ApplicationContext}.
      * @return the wired services.
      */
-    static WorkflowContext create(def applicationContext) {
-        def db = new WorkflowDb(applicationContext)
-        db.migrate()
-        return new WorkflowContext(db, applicationContext)
+    static WorkflowContext createForSchemaSetup(def applicationContext) {
+        return new WorkflowContext(new WorkflowDb(applicationContext), applicationContext)
     }
 }

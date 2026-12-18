@@ -102,9 +102,5 @@ export const commonMessages = defineMessages({
   unknownError: {
     id: 'de.xima.craftercms.plugin.crafterwf.common.unknownError',
     defaultMessage: 'Unknown Error. Check browser console.'
-  },
-  workflowDatabaseStatusReadFailed: {
-    id: 'de.xima.craftercms.plugin.crafterwf.common.workflowDatabaseStatusReadFailed',
-    defaultMessage: 'Failed to read the workflow database status.'
   }
 });

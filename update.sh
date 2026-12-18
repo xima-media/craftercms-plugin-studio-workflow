@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 #
 # Updates an already installed plugin in the surrounding CrafterCMS site: copies both tiers, commits
-# the authoring tier in the site's sandbox repository and rebuilds Studio's Groovy engine, so a
-# change takes effect in a running Crafter.
+# the authoring tier in the site's sandbox repository, rebuilds Studio's Groovy engine and, with
+# CRAFTER_API_TOKEN set, migrates the plugin's database schema, so a change takes effect in a
+# running Crafter.
 #
-# It transports only. Building the frontend bundle is a separate step, see README.md. Wiring is a
-# separate step too: whenever the installation block of the descriptor changes, the plugin has to be
-# installed again through the Crafter CLI. Going that way is skipped here on purpose, because the copy
-# stays out of the publishing queue.
+# Apart from the schema migration it transports only. Building the frontend bundle is a separate
+# step, see README.md. Wiring is a separate step too: whenever the installation block of the
+# descriptor changes, the plugin has to be installed again through the Crafter CLI. Going that way
+# is skipped here on purpose, because the copy stays out of the publishing queue.
 
 set -euo pipefail
 
@@ -34,6 +35,7 @@ fi
 # A variable already set in the environment wins over the plugin's .env, as in ./gradlew integrationTest.
 base_url_from_env="${CRAFTER_BASE_URL:-}"
 site_id_from_env="${CRAFTER_SITE_ID:-}"
+api_token_from_env="${CRAFTER_API_TOKEN:-}"
 if [ -f "$plugin_dir/.env" ]; then
   set -a
   # shellcheck disable=SC1091
@@ -42,6 +44,7 @@ if [ -f "$plugin_dir/.env" ]; then
 fi
 CRAFTER_BASE_URL="${base_url_from_env:-${CRAFTER_BASE_URL:-}}"
 CRAFTER_SITE_ID="${site_id_from_env:-${CRAFTER_SITE_ID:-}}"
+CRAFTER_API_TOKEN="${api_token_from_env:-${CRAFTER_API_TOKEN:-}}"
 
 missing_hint="set it in the environment or in $plugin_dir/.env, created from the template:
 cp $plugin_dir/.env.example $plugin_dir/.env"
@@ -106,7 +109,8 @@ fi
 # Studio caches compiled Groovy classes per site and does not notice a changed one on its own. The
 # token is Studio's own shipped default for studio.configuration.management.authorizationToken.
 reload_status="$(curl --silent --output /dev/null --write-out '%{http_code}' \
-  "$CRAFTER_BASE_URL/studio/api/2/plugin/script/reload?siteId=$CRAFTER_SITE_ID&token=defaultManagementToken")"
+  "$CRAFTER_BASE_URL/studio/api/2/plugin/script/reload?siteId=$CRAFTER_SITE_ID&token=defaultManagementToken")" ||
+  fail "script reload could not reach Studio at $CRAFTER_BASE_URL."
 
 if [ "$reload_status" = "401" ]; then
   fail "script reload was refused. This Crafter runs with a management token of its own, set through
@@ -115,4 +119,32 @@ elif [ "$reload_status" != "200" ]; then
   fail "script reload answered $reload_status. See knowledge/INSTALLATION.md of the site."
 fi
 
-echo "update: $plugin_id is in $CRAFTER_SITE_ID, $commit_note, reload ok."
+# The plugin refuses every request until its schema is at the version the new code expects, and only
+# admin/schema/install migrates it. The call needs an admin token, without one the step is skipped.
+if [ -z "$CRAFTER_API_TOKEN" ]; then
+  echo "update: $plugin_id is in $CRAFTER_SITE_ID, $commit_note, reload ok."
+  echo "update: schema not migrated, CRAFTER_API_TOKEN is not set. Set it or update the schema in Project Tools."
+  exit 0
+fi
+
+install_body="$(mktemp)"
+trap 'rm -f "$install_body"' EXIT
+# The header comes in on stdin, so the token shows up neither in the process list nor in any output.
+install_status="$(printf 'Authorization: Bearer %s\n' "$CRAFTER_API_TOKEN" | curl --silent --header @- \
+  --header 'Content-Type: application/json' --data '{}' --output "$install_body" --write-out '%{http_code}' \
+  "$CRAFTER_BASE_URL/studio/api/2/plugin/script/$plugin_path/admin/schema/install.json?siteId=$CRAFTER_SITE_ID")" ||
+  fail "schema migration could not reach Studio at $CRAFTER_BASE_URL."
+
+if [ "$install_status" != "200" ]; then
+  # Only the error code is taken from the body, the rest may hold details not meant for a terminal.
+  error_code="$(sed -n 's/.*"error":{[^}]*"code":"\([A-Z_]*\)".*/\1/p' "$install_body")"
+  fail "schema migration answered $install_status${error_code:+ with $error_code}."
+fi
+
+schema_version="$(sed -n 's/.*"version":\([0-9]*\).*/\1/p' "$install_body")"
+# The endpoint answers 200 with the status it found, which only counts as success when no migration is pending.
+if ! grep -q '"upToDate":true' "$install_body"; then
+  latest_version="$(sed -n 's/.*"latestVersion":\([0-9]*\).*/\1/p' "$install_body")"
+  fail "schema migration finished, but the schema is still not up to date (version ${schema_version:-?} of ${latest_version:-?})."
+fi
+echo "update: $plugin_id is in $CRAFTER_SITE_ID, $commit_note, reload ok, schema at version ${schema_version:-?}."

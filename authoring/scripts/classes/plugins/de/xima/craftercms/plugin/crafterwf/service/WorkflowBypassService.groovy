@@ -1,6 +1,8 @@
 package plugins.de.xima.craftercms.plugin.crafterwf.service
 
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageAttachmentDao
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.ApiErrorCode
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.InvalidInputException
 import plugins.de.xima.craftercms.plugin.crafterwf.util.WorkflowDefinitionSupport
 
 /**
@@ -31,7 +33,7 @@ class WorkflowBypassService {
      * @param studioAction `publish`, `request_publish` or `reject`, case insensitive.
      * @return a map with the normalized `action`, `blocked`, true as soon as there is a violation, and `violations`,
      * at most one per package.
-     * @throws IllegalArgumentException if the action is none of the allowed ones.
+     * @throws InvalidInputException with INVALID_PARAMETER for `action` if the action is none of the allowed ones.
      */
     Map check(String siteId, List<String> contentPaths, String studioAction) {
         def action = normalizeStudioAction(studioAction)
@@ -105,7 +107,10 @@ class WorkflowBypassService {
     private static String normalizeStudioAction(String studioAction) {
         def action = studioAction?.toString()?.trim()?.toLowerCase()
         if (!action || !ALLOWED_ACTIONS.contains(action)) {
-            throw new IllegalArgumentException("action must be one of: ${ALLOWED_ACTIONS.join(', ')}")
+            throw new InvalidInputException(
+                ApiErrorCode.INVALID_PARAMETER, [name: 'action'],
+                "action must be one of: ${ALLOWED_ACTIONS.join(', ')}".toString()
+            )
         }
         return action
     }

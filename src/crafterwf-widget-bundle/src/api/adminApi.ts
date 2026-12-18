@@ -11,13 +11,17 @@ import type { Observable } from 'rxjs';
 import { pluginPost } from './pluginHttp';
 import { PLUGIN_SERVICE_BASE, pluginApiGet, pluginApiPost } from './pluginApi';
 
+/** State of the plugin's database schema as the schema endpoints report it. */
 export interface SchemaStatus {
+  /** True once the schema and its version table exist. */
   installed: boolean;
-  schemaName: string;
+  /** True when no migration is pending, the only state in which the plugin serves requests. */
+  upToDate: boolean;
+  /** Highest applied migration, 0 without schema. */
   version: number;
-  error?: string;
-  remedialAction?: string;
-  detail?: string;
+  /** Migration the installed plugin expects. */
+  latestVersion: number;
+  schemaName: string;
 }
 
 export interface WorkflowSummary {
@@ -120,12 +124,25 @@ export interface WorkflowDetail {
   editListeners?: WorkflowEventListener[];
 }
 
-export function getSchemaStatus(siteId: string) {
-  return get(`${PLUGIN_SERVICE_BASE}/admin/schema/status.json?siteId=${encodeURIComponent(siteId)}`);
+/**
+ * Reads the state of the workflow database schema without changing it.
+ *
+ * @param siteId the active site.
+ * @returns the schema status, or a `PluginApiError` with `INTERNAL_ERROR` when it cannot be read.
+ */
+export function getSchemaStatus(siteId: string): Observable<SchemaStatus> {
+  return pluginApiGet<SchemaStatus>(siteId, 'admin/schema/status');
 }
 
-export function installSchema(siteId: string) {
-  return pluginPost(`${PLUGIN_SERVICE_BASE}/admin/schema/install.json?siteId=${encodeURIComponent(siteId)}`);
+/**
+ * Creates the workflow database schema or migrates it to the version the plugin expects.
+ *
+ * @param siteId the active site.
+ * @returns the schema status afterwards, or a `PluginApiError` with `SCHEMA_PRIVILEGES_MISSING` or
+ *   `SCHEMA_MIGRATION_LOCKED`.
+ */
+export function installSchema(siteId: string): Observable<SchemaStatus> {
+  return pluginApiPost<SchemaStatus>(siteId, 'admin/schema/install', {});
 }
 
 export function listWorkflows(siteId: string) {

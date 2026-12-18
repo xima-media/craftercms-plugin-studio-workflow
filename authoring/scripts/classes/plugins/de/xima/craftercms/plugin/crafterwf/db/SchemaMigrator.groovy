@@ -2,10 +2,14 @@ package plugins.de.xima.craftercms.plugin.crafterwf.db
 
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.ApiErrorCode
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.ConflictException
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.ServiceUnavailableException
 
 /**
- * Brings the plugin's MariaDB schema up to the latest version and reports its status, applying each missing migration
- * once while holding a database lock so that concurrent nodes do not migrate twice.
+ * Brings the plugin's MariaDB schema up to the latest version on explicit request, reports its status and guards every
+ * other request against a missing or outdated schema, applying each missing migration once while holding a database
+ * lock so that concurrent nodes do not migrate twice.
  *
  * @author Russ Danner
  * @author XIMA MEDIA GmbH
@@ -17,6 +21,10 @@ class SchemaMigrator {
     private static final String LOCK_NAME = 'crafter_workflow_schema_migrate'
     private static final int LATEST_SCHEMA_VERSION = 21
 
+    // Only a positive check is kept, so an installation on another node takes effect with the next request. Not final, so a
+    // spec can reset it. It lives next to LATEST_SCHEMA_VERSION, so reloading the class after an update checks again.
+    protected static volatile boolean schemaReady = false
+
     private final WorkflowDb db
 
     SchemaMigrator(WorkflowDb db) {
@@ -24,13 +32,36 @@ class SchemaMigrator {
     }
 
     /**
-     * Applies every migration the schema is still missing, unless the schema is already complete or another node holds
-     * the migration lock, in which case the migration is deferred to a later call.
+     * Ensures the schema is at the latest version before a request touches it, checking the database only until the check
+     * has succeeded once.
+     *
+     * @throws ServiceUnavailableException with {@link ApiErrorCode#SCHEMA_NOT_READY} when the schema is missing or outdated.
+     * @throws java.sql.SQLException when the database cannot be queried.
+     */
+    void requireReady() {
+        if (schemaReady) {
+            return
+        }
+        def ready = db.withSql { sql -> isSchemaReady(sql) }
+        if (!ready) {
+            throw new ServiceUnavailableException(
+                ApiErrorCode.SCHEMA_NOT_READY, [:],
+                "Schema ${db.schemaName} is missing or not at version ${LATEST_SCHEMA_VERSION}".toString()
+            )
+        }
+        schemaReady = true
+    }
+
+    /**
+     * Creates the schema if it is missing and applies every migration it still lacks, leaving a complete schema untouched.
+     *
+     * @throws ConflictException with {@link ApiErrorCode#SCHEMA_MIGRATION_LOCKED} when another call keeps holding the
+     *         migration lock and the schema is still incomplete.
      */
     void migrateIfNeeded() {
-        db.withSql { sql ->
+        def ready = db.withSql { sql ->
             if (isSchemaReady(sql)) {
-                return
+                return true
             }
 
             def locked = false
@@ -39,14 +70,16 @@ class SchemaMigrator {
             }
             if (!locked) {
                 if (isSchemaReady(sql)) {
-                    return
+                    return true
                 }
-                logger.warn('Could not acquire schema migration lock for `{}`; deferring migration', db.schemaName)
-                return
+                throw new ConflictException(
+                    ApiErrorCode.SCHEMA_MIGRATION_LOCKED, [:],
+                    "Could not acquire the migration lock for ${db.schemaName}".toString()
+                )
             }
             try {
                 if (isSchemaReady(sql)) {
-                    return
+                    return true
                 }
                 sql.execute('CREATE SCHEMA IF NOT EXISTS ' + db.qualifiedSchema())
                 ensureVersionTable(sql)
@@ -196,6 +229,11 @@ class SchemaMigrator {
             } finally {
                 sql.execute('SELECT RELEASE_LOCK(?)', [LOCK_NAME])
             }
+            return isSchemaReady(sql)
+        }
+        // Only a schema that checks as ready afterwards is remembered, so an incomplete migration is checked again.
+        if (ready) {
+            schemaReady = true
         }
     }
 
@@ -203,166 +241,63 @@ class SchemaMigrator {
      * Tells whether the schema exists at the latest version with every structure the migrations create or remove.
      *
      * @param sql open connection to the database.
-     * @return true when no migration needs to run, false as well when the check itself fails.
+     * @return true when no migration needs to run, false when the schema, its version table or a structure is missing
+     *         or the version is below the latest.
+     * @throws java.sql.SQLException when the database cannot be queried, which never counts as a schema that is not ready.
      */
-    private boolean isSchemaReady(sql) {
-        try {
-            def schemaRow = sql.firstRow(
-                'SELECT COUNT(*) AS c FROM information_schema.schemata WHERE LOWER(schema_name) = LOWER(?)',
-                [db.schemaName]
-            )
-            if (!schemaRow || (schemaRow.c as int) == 0) {
-                return false
-            }
-            if (!tableExists(sql, 'wf_comment')) {
-                return false
-            }
-            if (!columnExists(sql, 'wf_comment', 'archived_on')) {
-                return false
-            }
-            if (!notificationTableReady(sql)) {
-                return false
-            }
-            if (!taskTablesRemoved(sql)) {
-                return false
-            }
-            if (!packageLinkTableRemoved(sql)) {
-                return false
-            }
-            if (!legacyWorkflowTablesRemoved(sql)) {
-                return false
-            }
-            if (!packageStatusRemoved(sql)) {
-                return false
-            }
-            if (!auditTableReady(sql)) {
-                return false
-            }
-            if (!packageDueOnColumnReady(sql)) {
-                return false
-            }
-            if (!packageCreatedByUsernameReady(sql)) {
-                return false
-            }
-            if (!contentRefPathIndexReady(sql)) {
-                return false
-            }
-            if (!contentRefContentTypeReady(sql)) {
-                return false
-            }
-            def versionRow = sql.firstRow('SELECT MAX(version) AS v FROM ' + db.table('wf_schema_version'))
-            def version = versionRow?.v != null ? versionRow.v as int : 0
-            return version >= LATEST_SCHEMA_VERSION
-        } catch (Exception ignored) {
+    protected boolean isSchemaReady(sql) {
+        if (!schemaExists(sql) || !tableExists(sql, 'wf_schema_version')) {
             return false
+        }
+        if (currentVersion(sql) < LATEST_SCHEMA_VERSION) {
+            return false
+        }
+        return tableExists(sql, 'wf_comment') &&
+            columnExists(sql, 'wf_comment', 'archived_on') &&
+            notificationTableReady(sql) &&
+            taskTablesRemoved(sql) &&
+            packageLinkTableRemoved(sql) &&
+            legacyWorkflowTablesRemoved(sql) &&
+            packageStatusRemoved(sql) &&
+            auditTableReady(sql) &&
+            packageDueOnColumnReady(sql) &&
+            packageCreatedByUsernameReady(sql) &&
+            contentRefPathIndexReady(sql) &&
+            contentRefContentTypeReady(sql)
+    }
+
+    /**
+     * Reports the state of the schema without changing it.
+     *
+     * @return a map with {@code installed} (schema and version table exist), {@code upToDate} (no migration pending),
+     *         {@code version} (highest applied, 0 without schema), {@code latestVersion} and {@code schemaName}.
+     * @throws java.sql.SQLException when the database cannot be queried.
+     */
+    Map getStatus() {
+        return db.withSql { sql ->
+            def installed = schemaExists(sql) && tableExists(sql, 'wf_schema_version')
+            return [
+                installed    : installed,
+                upToDate     : installed && isSchemaReady(sql),
+                version      : installed ? currentVersion(sql) : 0,
+                latestVersion: LATEST_SCHEMA_VERSION,
+                schemaName   : db.schemaName
+            ]
         }
     }
 
     /**
-     * Reports the state of the schema for Project Tools without changing it, with {@code installed} false and the cause
-     * under {@code detail} or {@code error} when the check fails.
+     * Tells whether the plugin's schema exists, regardless of its version or tables.
      *
-     * @return a map with {@code installed}, {@code schemaName} and {@code version}.
+     * @param sql open connection to the database.
+     * @return true when {@code information_schema} lists the schema.
      */
-    Map getStatus() {
-        try {
-            return db.withSql { sql ->
-                def schemaRow = sql.firstRow(
-                    'SELECT COUNT(*) AS c FROM information_schema.schemata WHERE LOWER(schema_name) = LOWER(?)',
-                    [db.schemaName]
-                )
-                if (!schemaRow || (schemaRow.c as int) == 0) {
-                    return [installed: false, schemaName: db.schemaName, version: 0]
-                }
-                try {
-                    def versionRow = sql.firstRow(
-                        'SELECT MAX(version) AS v FROM ' + db.table('wf_schema_version')
-                    )
-                    def version = versionRow?.v != null ? versionRow.v as int : 0
-                    def commentTableReady = false
-                    def archiveColumnsReady = false
-                    try {
-                        commentTableReady = tableExists(sql, 'wf_comment')
-                        archiveColumnsReady = commentTableReady && columnExists(sql, 'wf_comment', 'archived_on')
-                    } catch (Exception ignored) {
-                        commentTableReady = false
-                        archiveColumnsReady = false
-                    }
-                    def notificationReady = false
-                    try {
-                        notificationReady = notificationTableReady(sql)
-                    } catch (Exception ignored) {
-                        notificationReady = false
-                    }
-                    def tasksRemoved = false
-                    try {
-                        tasksRemoved = taskTablesRemoved(sql)
-                    } catch (Exception ignored) {
-                        tasksRemoved = false
-                    }
-                    def packageLinksRemoved = false
-                    try {
-                        packageLinksRemoved = packageLinkTableRemoved(sql)
-                    } catch (Exception ignored) {
-                        packageLinksRemoved = false
-                    }
-                    def legacyWorkflowTablesGone = false
-                    try {
-                        legacyWorkflowTablesGone = legacyWorkflowTablesRemoved(sql)
-                    } catch (Exception ignored) {
-                        legacyWorkflowTablesGone = false
-                    }
-                    def packageStatusGone = false
-                    try {
-                        packageStatusGone = packageStatusRemoved(sql)
-                    } catch (Exception ignored) {
-                        packageStatusGone = false
-                    }
-                    def auditReady = false
-                    try {
-                        auditReady = auditTableReady(sql)
-                    } catch (Exception ignored) {
-                        auditReady = false
-                    }
-                    def packageDueOnReady = false
-                    try {
-                        packageDueOnReady = packageDueOnColumnReady(sql)
-                    } catch (Exception ignored) {
-                        packageDueOnReady = false
-                    }
-                    def contentTypeReady = false
-                    try {
-                        contentTypeReady = contentRefContentTypeReady(sql)
-                    } catch (Exception ignored) {
-                        contentTypeReady = false
-                    }
-                    def packageCreatorReady = false
-                    try {
-                        packageCreatorReady = packageCreatedByUsernameReady(sql)
-                    } catch (Exception ignored) {
-                        packageCreatorReady = false
-                    }
-                    def contentRefPathReady = false
-                    try {
-                        contentRefPathReady = contentRefPathIndexReady(sql)
-                    } catch (Exception ignored) {
-                        contentRefPathReady = false
-                    }
-                    return [
-                        installed  : version >= LATEST_SCHEMA_VERSION && commentTableReady && archiveColumnsReady &&
-                            notificationReady && tasksRemoved && packageLinksRemoved && legacyWorkflowTablesGone &&
-                            packageStatusGone && auditReady && packageDueOnReady && contentTypeReady && packageCreatorReady &&
-                            contentRefPathReady,
-                        schemaName : db.schemaName,
-                        version    : version
-                    ]
-                } catch (Exception tableError) {
-                    return [installed: false, schemaName: db.schemaName, version: 0, detail: tableError.message]
-                }
-            }
-        } catch (Exception e) {
-            return [installed: false, schemaName: db.schemaName, version: 0, error: e.message]
-        }
+    private boolean schemaExists(sql) {
+        def row = sql.firstRow(
+            'SELECT COUNT(*) AS c FROM information_schema.schemata WHERE LOWER(schema_name) = LOWER(?)',
+            [db.schemaName]
+        )
+        return row && (row.c as int) > 0
     }
 
     private void ensureVersionTable(sql) {

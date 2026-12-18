@@ -7,11 +7,12 @@ import { defineMessages, useIntl } from 'react-intl';
 import { ApiResponse, ApiResponseErrorState } from '@craftercms/studio-ui';
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
 import { getSchemaStatus } from '../../api/adminApi';
+import { PluginApiError } from '../../api/pluginApi';
+import { formatPluginApiError } from '../../api/pluginErrorMessages';
 import GeneralTab from './GeneralTab';
 import WorkflowsTab from './WorkflowsTab';
 import AuditLogTab from './AuditLogTab';
 import { studioConfigMessages } from '../../i18n/studioConfigMessages';
-import { commonMessages } from '../../i18n/commonMessages';
 
 const messages = defineMessages({
   workflowsTab: {
@@ -41,6 +42,12 @@ function useInlineProjectToolsShell(props: ProjectToolsConfigurationProps): bool
   return typeof props.onMinimize === 'function' || props.mountMode === 'page';
 }
 
+/**
+ * Tabs of the Project Tools panel, with Workflows and Audit Log only usable while the workflow database is up to date
+ * and the Admin tab opened instead as long as it is not.
+ *
+ * @return the tab bar and the content of the selected tab.
+ */
 function ProjectToolsConfigurationPanel() {
   const siteId = useActiveSiteId();
   const { formatMessage } = useIntl();
@@ -54,19 +61,15 @@ function ProjectToolsConfigurationPanel() {
     }
     setError(undefined);
     const sub = getSchemaStatus(siteId).subscribe({
-      next: (response) => {
-        const installed = !!response.response.result?.installed;
-        setSchemaReady(installed);
-        if (!installed) {
+      next: (status) => {
+        setSchemaReady(status.upToDate);
+        if (!status.upToDate) {
           setTab('admin');
         }
       },
-      error(e) {
+      error(e: PluginApiError) {
         console.error(e);
-        setError(
-          e.response?.response ??
-            ({ code: '?', message: formatMessage(commonMessages.workflowDatabaseStatusReadFailed) } as ApiResponse)
-        );
+        setError({ code: e.code, message: formatPluginApiError(e, formatMessage) } as ApiResponse);
       }
     });
 

@@ -74,7 +74,7 @@ const messages = defineMessages({
   },
   schemaMissing: {
     id: 'de.xima.craftercms.plugin.crafterwf.auditLogTab.schemaMissing',
-    defaultMessage: 'Install the workflow schema on the Admin tab first.'
+    defaultMessage: 'Install or update the workflow database on the Admin tab first.'
   },
   operation: {
     id: 'de.xima.craftercms.plugin.crafterwf.auditLogTab.operation',
@@ -170,8 +170,8 @@ function formatAuditValue(options: FilterOption[], value: string, formatMessage:
 /**
  * Admin tab for searching the plugin's audit log by user, operation, target and free text, paginated on the server.
  *
- * @param props whether the workflow database is installed, see {@link AuditLogTabProps}.
- * @return the tab, showing a hint instead of the log while the database is not installed.
+ * @param props whether the workflow database is up to date, see {@link AuditLogTabProps}.
+ * @return the tab, showing a hint instead of the log while the database is not up to date.
  *
  * @author Russ Danner
  * @author XIMA MEDIA GmbH

@@ -6,12 +6,40 @@ vi.mock('@craftercms/studio-ui/utils/ajax', () => ajax);
 
 import {
   deleteWorkflow,
+  getSchemaStatus,
   getWorkflow,
+  installSchema,
   listSiteRoles,
   normalizeFlowViewport,
   saveWorkflowDefinition
 } from '../../src/api/adminApi';
 import { PLUGIN_SERVICE_BASE } from '../../src/api/pluginApi';
+
+const schemaStatus = {
+  installed: true,
+  upToDate: true,
+  version: 21,
+  latestVersion: 21,
+  schemaName: 'crafter-workflow'
+};
+
+describe('getSchemaStatus', () => {
+  it('reads the status with GET and returns the unwrapped result', async () => {
+    ajax.get.mockReturnValue(of({ response: { result: schemaStatus } }));
+
+    expect(await firstValueFrom(getSchemaStatus('site'))).toEqual(schemaStatus);
+    expect(ajax.get).toHaveBeenCalledWith(`${PLUGIN_SERVICE_BASE}/admin/schema/status.json?siteId=site`);
+  });
+});
+
+describe('installSchema', () => {
+  it('posts an empty JSON body with the site in the query and returns the status', async () => {
+    ajax.postJSON.mockReturnValue(of({ response: { result: schemaStatus } }));
+
+    expect(await firstValueFrom(installSchema('site'))).toEqual(schemaStatus);
+    expect(ajax.postJSON).toHaveBeenCalledWith(`${PLUGIN_SERVICE_BASE}/admin/schema/install.json?siteId=site`, {});
+  });
+});
 
 describe('deleteWorkflow', () => {
   it('posts the workflow ID as JSON with the site in the query', async () => {

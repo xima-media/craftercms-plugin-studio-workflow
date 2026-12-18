@@ -3,6 +3,7 @@ package plugins.de.xima.craftercms.plugin.crafterwf.service
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageDao
 import plugins.de.xima.craftercms.plugin.crafterwf.db.WorkflowDb
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.ApiErrorCode
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.ApiException
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.ConflictException
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.InvalidInputException
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.NotFoundException
@@ -34,40 +35,45 @@ class WorkflowAdminService {
         return db.getSchemaStatus()
     }
 
+    /**
+     * Creates or migrates the plugin schema to the latest version and reports its state afterwards.
+     *
+     * @return the schema status as {@link #getSchemaStatus} reports it.
+     * @throws ConflictException with SCHEMA_PRIVILEGES_MISSING when Studio's database user lacks the privileges on the
+     *         schema, or with SCHEMA_MIGRATION_LOCKED when another call keeps holding the migration lock.
+     */
     Map installSchema() {
         try {
-            db.installSchema()
-            def status = db.getSchemaStatus()
-            status.installed = status.installed == true
-            return status
+            db.migrate()
+        } catch (ApiException e) {
+            throw e
         } catch (Exception e) {
-            return schemaInstallFailure(e)
+            if (isAccessDenied(e)) {
+                throw new ConflictException(
+                    ApiErrorCode.SCHEMA_PRIVILEGES_MISSING, [:],
+                    "Studio's database user has no privileges on schema ${db.schemaName}".toString()
+                )
+            }
+            throw e
         }
+        return getSchemaStatus()
     }
 
     /**
-     * Builds the schema status Project Tools shows after a failed installation, telling a missing database grant apart
-     * from any other SQL error so the hint names neither files nor paths an editor cannot reach.
+     * Tells whether a failure or one of its causes is MariaDB's error 1044 or another access denial.
      *
-     * @param e the exception the installation failed with.
-     * @return the status with `installed` false, `schemaName`, version 0, `error`, `remedialAction` and the message as `detail`.
+     * @param failure the exception the migration failed with.
+     * @return true when a message in the cause chain names error 1044 or contains "access denied".
      */
-    private static Map schemaInstallFailure(Exception e) {
-        def msg = e.message ?: e.class.simpleName
-        def accessDenied = msg?.toLowerCase()?.contains('access denied') ||
-            msg?.contains('1044')
-        return [
-            installed       : false,
-            schemaName      : 'crafter-workflow',
-            version         : 0,
-            error           : accessDenied
-                ? 'The Studio database user cannot create or use the crafter-workflow schema.'
-                : 'Schema installation failed.',
-            remedialAction  : accessDenied
-                ? 'Database access for Crafter Workflow has not been set up yet. Please refer to the installation documentation.'
-                : 'Check Studio logs for the underlying SQL error.',
-            detail          : msg
-        ]
+    private static boolean isAccessDenied(Throwable failure) {
+        def seen = [] as Set
+        for (def current = failure; current != null && seen.add(current); current = current.cause) {
+            def message = current.message ?: ''
+            if (message.toLowerCase().contains('access denied') || message.contains('1044')) {
+                return true
+            }
+        }
+        return false
     }
 
     List<Map> listWorkflows(String siteId) {

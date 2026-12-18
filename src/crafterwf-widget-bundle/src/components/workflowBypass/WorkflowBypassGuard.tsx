@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useIntl } from 'react-intl';
 import { useDispatch } from 'react-redux';
 import type { Subscription } from 'rxjs';
 
@@ -10,12 +11,9 @@ import {
   showRejectDialog
 } from '@craftercms/studio-ui/state/actions/dialogs';
 
-import {
-  checkWorkflowBypass,
-  WorkflowBypassCheckResult,
-  WorkflowBypassStudioAction,
-  WorkflowBypassViolation
-} from '../../api/bypassApi';
+import { checkWorkflowBypass, WorkflowBypassStudioAction, WorkflowBypassViolation } from '../../api/bypassApi';
+import { isPluginApiError } from '../../api/pluginApi';
+import { formatPluginApiError } from '../../api/pluginErrorMessages';
 import { filterValidSandboxPaths, isSandboxContentPath } from '../../utils/attachmentUtils';
 import { getActiveSiteFromStore, getStudioStore } from '../../utils/studioReduxStore';
 import WorkflowBypassDialog from './WorkflowBypassDialog';
@@ -86,28 +84,6 @@ function extractContentPaths(payload: Record<string, unknown>, state?: StudioRoo
 }
 
 /**
- * Reads the check result out of the plugin response, whether Studio wraps it in `response.result` or not.
- *
- * @param response the raw ajax response of the check.
- * @returns the result, or null when the response carries neither `blocked` nor `violations`.
- */
-function parseBypassCheckResult(response: unknown): WorkflowBypassCheckResult | null {
-  const root = response as { response?: Record<string, unknown> } | null | undefined;
-  const envelope = root?.response;
-  if (!envelope || typeof envelope !== 'object') {
-    return null;
-  }
-  const candidate = (envelope.result ?? envelope) as Record<string, unknown>;
-  if (!candidate || typeof candidate !== 'object') {
-    return null;
-  }
-  if ('blocked' in candidate || 'violations' in candidate) {
-    return candidate as unknown as WorkflowBypassCheckResult;
-  }
-  return null;
-}
-
-/**
  * Classifies a Studio publish dialog as publishing or submitting, using the same item permissions Studio decides on.
  *
  * @param payload the publish dialog payload from Studio's Redux store.
@@ -136,7 +112,8 @@ function dialogFingerprint(kind: 'publish' | 'reject', payload: Record<string, u
 
 /**
  * Headless guard that intercepts Studio's publish, submit and reject dialogs for content in a workflow package, lets the
- * server decide whether the action bypasses the workflow and blocks it if so.
+ * server decide whether the action bypasses the workflow and blocks it if so, and also while the workflow database is not
+ * up to date. Any other failure of the check lets Studio's dialog through.
  *
  * @author Russ Danner
  * @author XIMA MEDIA GmbH
@@ -144,10 +121,12 @@ function dialogFingerprint(kind: 'publish' | 'reject', payload: Record<string, u
  */
 const WorkflowBypassGuard = () => {
   const dispatch = useDispatch();
+  const { formatMessage } = useIntl();
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [checking, setChecking] = useState(false);
   const [violations, setViolations] = useState<WorkflowBypassViolation[]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
   const [studioAction, setStudioAction] = useState<WorkflowBypassStudioAction>('publish');
 
   const pendingStudioDialog = useRef<PendingStudioDialog | null>(null);
@@ -184,6 +163,7 @@ const WorkflowBypassGuard = () => {
     setDialogOpen(false);
     setChecking(false);
     setViolations([]);
+    setNotice(null);
     pendingStudioDialog.current = null;
     clearedWithoutViolationKeys.current.clear();
   }, []);
@@ -219,15 +199,15 @@ const WorkflowBypassGuard = () => {
       setChecking(true);
       setDialogOpen(true);
       setViolations([]);
+      setNotice(null);
 
       trackSubscription(
         checkWorkflowBypass(siteId, paths, action).subscribe({
-          next(response) {
+          next(result) {
             interceptingRef.current = false;
             setChecking(false);
-            const result = parseBypassCheckResult(response);
             const pending = pendingStudioDialog.current;
-            if (!result?.blocked || !result.violations?.length) {
+            if (!result.blocked || !result.violations?.length) {
               setDialogOpen(false);
               clearedWithoutViolationKeys.current.add(interceptKey);
               pendingStudioDialog.current = null;
@@ -242,6 +222,13 @@ const WorkflowBypassGuard = () => {
           error(e) {
             interceptingRef.current = false;
             setChecking(false);
+            // Without an up-to-date schema no package can be checked, so letting Studio's dialog through would bypass it.
+            if (isPluginApiError(e) && e.code === 'SCHEMA_NOT_READY') {
+              pendingStudioDialog.current = null;
+              setStudioAction(action);
+              setNotice(formatPluginApiError(e, formatMessage));
+              return;
+            }
             setDialogOpen(false);
             console.error('[crafterwf] Workflow bypass check failed', e);
             const pending = pendingStudioDialog.current;
@@ -253,7 +240,7 @@ const WorkflowBypassGuard = () => {
         })
       );
     },
-    [dispatch, restoreStudioDialog, trackSubscription]
+    [dispatch, formatMessage, restoreStudioDialog, trackSubscription]
   );
 
   useEffect(() => {
@@ -304,6 +291,7 @@ const WorkflowBypassGuard = () => {
       checking={checking}
       action={studioAction}
       violations={violations}
+      notice={notice}
       onClose={closeBypassDialog}
     />
   );

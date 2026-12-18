@@ -2,36 +2,38 @@ package plugins.de.xima.craftercms.plugin.crafterwf.api
 
 class SchemaApiSpec extends ApiSpecification {
 
-    def 'schema status reports whether the schema is installed'() {
+    def 'the schema status reports installation, version and whether the schema is up to date'() {
         when:
         def response = api.get('admin/schema/status')
 
         then:
-        response.success
-        response.result.installed instanceof Boolean
+        response.status == 200
+        response.result.keySet() == ['installed', 'upToDate', 'version', 'latestVersion', 'schemaName'] as Set
         response.result.schemaName == 'crafter-workflow'
     }
 
-    def 'the installed schema has version 21'() {
+    def 'the installed schema is up to date at the latest version'() {
         when:
         def response = api.get('admin/schema/status')
 
         then:
-        response.success
+        response.status == 200
         response.result.installed == true
-        response.result.version == 21
+        response.result.upToDate == true
+        response.result.version == response.result.latestVersion
     }
 
-    def 'installing the schema again succeeds and leaves it installed'() {
+    def 'installing an up-to-date schema again succeeds and leaves its version unchanged'() {
+        given:
+        def before = api.get('admin/schema/status').result.version
+
         when:
-        def install = api.get('admin/schema/install')
+        def install = api.postJson('admin/schema/install', [:])
 
         then:
-        install.success
+        install.status == 200
         install.result.installed == true
-        !install.result.error
-
-        and:
-        api.get('admin/schema/status').result.version == install.result.version
+        install.result.upToDate == true
+        install.result.version == before
     }
 }

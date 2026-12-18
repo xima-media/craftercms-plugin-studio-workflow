@@ -20,7 +20,7 @@ class WorkflowBypassApiSpec extends ApiSpecification {
         def response = api.get('workflow-bypass/check', [contentPaths: TestFixtures.CONTENT_PATH, action: 'request_publish'])
 
         then:
-        response.success
+        response.status == 200
         response.result.blocked == true
         with(response.result.violations.find { it.packageId == packageId }) {
             it.contentPath == TestFixtures.CONTENT_PATH
@@ -33,8 +33,28 @@ class WorkflowBypassApiSpec extends ApiSpecification {
         def response = api.get('workflow-bypass/check', [contentPaths: TestFixtures.CONTENT_PATH, action: 'publish'])
 
         then:
-        response.success
+        response.status == 200
         response.result.violations instanceof List
         !response.result.violations*.packageId.contains(packageId)
+    }
+
+    def 'a check without contentPaths is answered with 400 MISSING_PARAMETER'() {
+        when:
+        def response = api.get('workflow-bypass/check', [action: 'publish'])
+
+        then:
+        response.status == 400
+        response.error.code == 'MISSING_PARAMETER'
+        response.error.params == [name: 'contentPaths']
+    }
+
+    def 'a check with an unknown action is answered with 400 INVALID_PARAMETER'() {
+        when:
+        def response = api.get('workflow-bypass/check', [contentPaths: TestFixtures.CONTENT_PATH, action: 'delete'])
+
+        then:
+        response.status == 400
+        response.error.code == 'INVALID_PARAMETER'
+        response.error.params == [name: 'action']
     }
 }

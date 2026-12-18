@@ -21,6 +21,8 @@ export interface WorkflowBypassDialogProps {
   checking?: boolean;
   action: WorkflowBypassStudioAction;
   violations: WorkflowBypassViolation[];
+  /** Message shown instead of the violations when the action is blocked for another reason, null for none. */
+  notice?: string | null;
   onClose: () => void;
 }
 
@@ -54,16 +56,23 @@ const messages = defineMessages({
 
 /**
  * Dialog shown while the guard checks an intercepted Studio action and, if the action bypasses a workflow, telling the
- * user that it is blocked and which packages hold the content.
+ * user that it is blocked and which packages hold the content, or why it is blocked without a check.
  *
- * @param props the dialog state, the violations found and the close callback, see {@link WorkflowBypassDialogProps}.
+ * @param props the dialog state, the violations or notice and the close callback, see {@link WorkflowBypassDialogProps}.
  * @returns the dialog, which offers only cancelling while checking and closing once the action is blocked.
  *
  * @author Russ Danner
  * @author XIMA MEDIA GmbH
  * @since 1.0.0
  */
-const WorkflowBypassDialog = ({ open, checking = false, action, violations, onClose }: WorkflowBypassDialogProps) => {
+const WorkflowBypassDialog = ({
+  open,
+  checking = false,
+  action,
+  violations,
+  notice = null,
+  onClose
+}: WorkflowBypassDialogProps) => {
   const { formatMessage } = useIntl();
 
   return (
@@ -82,6 +91,10 @@ const WorkflowBypassDialog = ({ open, checking = false, action, violations, onCl
         {checking ? (
           <Typography variant="body2" color="text.secondary">
             {formatMessage(messages.checkingText)}
+          </Typography>
+        ) : notice ? (
+          <Typography variant="body2" color="text.secondary">
+            {notice}
           </Typography>
         ) : (
           <Stack spacing={2}>

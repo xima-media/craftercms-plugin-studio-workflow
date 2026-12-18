@@ -73,7 +73,7 @@ const messages = defineMessages({
   },
   schemaMissing: {
     id: 'de.xima.craftercms.plugin.crafterwf.workflowsTab.schemaMissing',
-    defaultMessage: 'Install the database schema on the Admin tab before managing workflows.'
+    defaultMessage: 'Install or update the workflow database on the Admin tab before managing workflows.'
   },
   heading: {
     id: 'de.xima.craftercms.plugin.crafterwf.workflowsTab.heading',
@@ -137,8 +137,8 @@ export interface WorkflowsTabProps {
  * Admin tab listing the site's workflow definitions, with creating, editing in the workflow editor and deleting, which
  * is refused while a workflow still has packages.
  *
- * @param props whether the workflow database is installed, see {@link WorkflowsTabProps}.
- * @returns the tab, showing a hint instead of the list while the database is not installed.
+ * @param props whether the workflow database is up to date, see {@link WorkflowsTabProps}.
+ * @returns the tab, showing a hint instead of the list while the database is not up to date.
  *
  * @author Russ Danner
  * @author XIMA MEDIA GmbH
