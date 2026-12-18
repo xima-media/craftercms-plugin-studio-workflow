@@ -37,7 +37,7 @@ List API enriches notifications with navigation context where possible: `targetT
 | `summary_time` | Optional digest time (for future daily summary) |
 | `email_enabled` | Master email toggle — when true and mode is `immediate`, sends on each notification |
 
-**API:** `notification/preferences/get.json`, `notification/preferences/save.json` (query params via `save.get.groovy`; `save.post.groovy` also accepts JSON body).
+**API:** `notification/preferences/get.json`, `notification/preferences/save.json` (POST with JSON body; a `deliveryMode` other than `immediate` or `daily_summary` is rejected with 400 `INVALID_PARAMETER`).
 
 ## Implemented event triggers
 
@@ -55,8 +55,10 @@ Package move and generic comment-added notifications are **not** yet implemented
 
 | Widget ID | Purpose |
 |-----------|---------|
-| `de.xima.craftercms.plugin.crafterwf.notificationsToolbarButton` | Bell with unread count; polls every 30s |
+| `de.xima.craftercms.plugin.crafterwf.notificationsToolbarButton` | Bell with unread count; polls every 30s, stops polling on `SCHEMA_NOT_READY` until Studio is reloaded |
 | `de.xima.craftercms.plugin.crafterwf.notificationsPanel` | Inbox with labeled links (Content / Workflow Package) |
+
+Listing notifications never changes them. Once the panel has shown its list, it marks the unread notifications it shows as read through `notification/mark-read.json` and then lets the bell refresh its count; a notification arriving after the panel loaded stays unread. Errors appear as the translated message of their code, for `SCHEMA_NOT_READY` the hint to install or update the schema.
 
 Click-through uses `notificationNavigation.ts` to open preview or the board with the package expanded.
 
@@ -69,6 +71,8 @@ See [API_CONTRACT.md](./API_CONTRACT.md):
 - `notification/mark-read.json`
 - `notification/resolve.json`
 - `notification/archive.json`
+- `notification/preferences/get.json`
+- `notification/preferences/save.json`
 
 ## Email delivery
 

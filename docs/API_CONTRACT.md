@@ -10,7 +10,7 @@ All endpoints use **canonical names** only. See [CANONICAL_MODEL.md](./CANONICAL
 
 Convention: required `siteId` on every call, as query parameter also for POST. Without it Studio answers 400 with its own envelope before the script runs, an empty value gets 500, so neither call gets an error body of the plugin. Authorization: [AUTHORIZATION.md](./AUTHORIZATION.md).
 
-**HTTP methods:** Endpoints that follow the [response and error contract](#response-and-error-contract) read with **GET** and change state with **POST** and a JSON body. Studio picks the method from the script name, `{endpoint}.get.groovy` or `{endpoint}.post.groovy`. Endpoints that do not follow the contract yet still run their mutations as `*.get.groovy` called with GET (the UI's deprecated `pluginPost` does so); of those, only `notification/preferences/save` also has a `save.post.groovy` taking a JSON body. A body that is no JSON object is answered with 400 `INVALID_PARAMETER` and `params.name = body`.
+**HTTP methods:** Endpoints that follow the [response and error contract](#response-and-error-contract) read with **GET** and change state with **POST** and a JSON body. Studio picks the method from the script name, `{endpoint}.get.groovy` or `{endpoint}.post.groovy`. Endpoints that do not follow the contract yet still run their mutations as `*.get.groovy` called with GET (the UI's deprecated `pluginPost` does so). A body that is no JSON object is answered with 400 `INVALID_PARAMETER` and `params.name = body`.
 
 **Script layout:** Each endpoint is a Groovy file under `authoring/scripts/rest/plugins/de/xima/craftercms/plugin/crafterwf/` named `{endpoint}.get.groovy` or `{endpoint}.post.groovy`.
 
@@ -46,7 +46,7 @@ Studio wraps every script result as `{"response": {...}, "result": ...}`. For en
 |------|------|-------|
 | 400 | A parameter is missing or has an invalid value | `MISSING_PARAMETER`, `INVALID_PARAMETER` (`params.name`) |
 | 403 | The caller lacks the permission | endpoint specific, e.g. `NOT_RESPONSIBLE_FOR_STEP` (`params.workflowStepId`) |
-| 404 | The named resource does not exist | `PACKAGE_NOT_FOUND` (`params.workflowPackageId`), `COMMENT_NOT_FOUND` (`params.commentId`), `WORKFLOW_NOT_FOUND` (`params.workflowId`), `STEP_NOT_FOUND` (`params.workflowStepId`), `NO_WORKFLOW` |
+| 404 | The named resource does not exist | `PACKAGE_NOT_FOUND` (`params.workflowPackageId`), `COMMENT_NOT_FOUND` (`params.commentId`), `NOTIFICATION_NOT_FOUND` (`params.notificationId`), `WORKFLOW_NOT_FOUND` (`params.workflowId`), `STEP_NOT_FOUND` (`params.workflowStepId`), `NO_WORKFLOW` |
 | 409 | The change fails on the current state | endpoint specific, see the endpoint |
 | 500 | Anything unexpected; the cause is only in the log | `INTERNAL_ERROR` |
 | 503 | The plugin cannot serve the request until an administrator intervenes | `SCHEMA_NOT_READY` |
@@ -55,7 +55,7 @@ Studio wraps every script result as `{"response": {...}, "result": ...}`. For en
 
 Each failure writes one log line `[crafterwf] <endpoint> failed: status=… code=… site=… requestId=…`, at 500 with the stack trace. It holds no user name, user ID or request values other than the site.
 
-**Endpoints following the contract:** `workflow/board`, `workflow-package/get`, `workflow-package/create`, `workflow-package/move`, `workflow-package/remove`, `workflow-package/packages-by-content`, `comment/list`, `comment/create`, `comment/resolve`, `comment/archive`, `admin/workflow/get`, `admin/workflow/save`, `admin/workflow/delete`, `admin/site-roles/list`, `admin/schema/status`, `admin/schema/install`, `workflow-bypass/check`. Every other endpoint still answers any failure with Studio's generic HTTP 500.
+**Endpoints following the contract:** `workflow/board`, `workflow-package/get`, `workflow-package/create`, `workflow-package/move`, `workflow-package/remove`, `workflow-package/packages-by-content`, `comment/list`, `comment/create`, `comment/resolve`, `comment/archive`, `notification/list`, `notification/unread-count`, `notification/mark-read`, `notification/resolve`, `notification/archive`, `notification/preferences/get`, `notification/preferences/save`, `admin/workflow/get`, `admin/workflow/save`, `admin/workflow/delete`, `admin/site-roles/list`, `admin/schema/status`, `admin/schema/install`, `workflow-bypass/check`. Every other endpoint still answers any failure with Studio's generic HTTP 500.
 
 Workflow and step **definitions** are stored in the site repo as JSON ([WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md)). Admin and board APIs read/write definitions via `WorkflowDefinitionService`; `workflowId` and step `id` values are stable string slugs (for example `editorial`, `backlog`), not DB UUIDs.
 
@@ -339,61 +339,95 @@ See [NOTIFICATIONS.md](./NOTIFICATIONS.md).
 
 ### `notification/list.json`
 
+Follows the [response and error contract](#response-and-error-contract). GET. Reading the list changes nothing, unread notifications stay unread until [`notification/mark-read.json`](#notificationmark-readjson) marks them.
+
 | Param | Description |
 |-------|-------------|
 | `unreadOnly` | `true` \| `false` (default: false) |
 | `includeResolved` | `true` \| `false` (default: true) |
 | `includeArchived` | `true` \| `false` (default: false) |
-| `markDisplayedAsRead` | `true` \| `false` (default: true) — marks listed notifications read when the panel loads them |
 
-Returns `{ notifications: [...] }` for the current user.
+**Requires:** site member
+
+**Response:** `{ "notifications": [...] }` of the current user, newest first. Each notification holds `id`, `siteId`, `userId`, `title`, `message`, `targetType`, `targetId`, `read`, `resolved`, `archived`, `createdOn` and `modifiedOn`, a package target also `targetTitle` and `targetWorkflowId`, a content target `targetTitle`.
 
 ### `notification/unread-count.json`
 
-Badge count for current user (unread, non-archived).
+Follows the [response and error contract](#response-and-error-contract). GET.
+
+**Requires:** site member
+
+**Response:** `{ "unreadCount": 3 }`, the current user's unread notifications that are not archived, for the toolbar badge.
 
 ### `notification/mark-read.json`
 
-| Param | Description |
+Follows the [response and error contract](#response-and-error-contract). POST (`mark-read.post.groovy`) with a JSON body:
+
+| Field | Description |
 |-------|-------------|
-| `notificationId` | Single notification |
-| `markAll` | `true` to mark all read |
-| `read` | `true` \| `false` (default: true) |
+| `notificationIds` | List of notification UUIDs of the current user, required, not empty, each a non-blank text; duplicates are marked once |
+
+Marks all listed notifications as read or none: an ID that is no notification of the current user fails the call before anything changes. **Requires:** site member
+
+**Response:** `{ "unreadCount": 0 }`, the remaining count as in [`notification/unread-count.json`](#notificationunread-countjson).
+
+**Errors:** 400 `MISSING_PARAMETER` (`params.name = notificationIds`) without the list or for an empty one, 400 `INVALID_PARAMETER` when it is no list or an entry is blank or no text, 404 `NOTIFICATION_NOT_FOUND` (`params.notificationId`) for the first ID that is unknown or belongs to another user.
 
 ### `notification/resolve.json`
 
-| Param | Description |
+Follows the [response and error contract](#response-and-error-contract). POST (`resolve.post.groovy`) with a JSON body:
+
+| Field | Description |
 |-------|-------------|
-| `notificationId` | Notification UUID |
-| `resolved` | `true` to resolve, `false` to reopen |
+| `notificationId` | Notification UUID, required |
+| `resolved` | `true` to resolve, `false` to reopen, required as JSON boolean |
+
+**Requires:** site member
+
+**Response:** the changed notification, fields as in [`notification/list.json`](#notificationlistjson).
+
+**Errors:** 400 `MISSING_PARAMETER` without `notificationId` or `resolved`, 400 `INVALID_PARAMETER` for a `resolved` that is no boolean, 404 `NOTIFICATION_NOT_FOUND` (`params.notificationId`) when the current user has no such notification; another user's notification counts as unknown.
 
 ### `notification/archive.json`
 
-| Param | Description |
+Follows the [response and error contract](#response-and-error-contract). POST (`archive.post.groovy`) with a JSON body:
+
+| Field | Description |
 |-------|-------------|
-| `notificationId` | Notification UUID |
-| `archived` | `true` to archive, `false` to restore |
+| `notificationId` | Notification UUID, required |
+| `archived` | `true` to archive, `false` to restore, required as JSON boolean |
+
+Archived notifications are hidden from default lists and the unread count.
+
+**Requires:** site member
+
+**Response:** the changed notification.
+
+**Errors:** 400 `MISSING_PARAMETER` without `notificationId` or `archived`, 400 `INVALID_PARAMETER` for an `archived` that is no boolean, 404 `NOTIFICATION_NOT_FOUND` (`params.notificationId`) when the current user has no such notification; another user's notification counts as unknown.
 
 ### `notification/preferences/get.json`
 
-Returns current user's delivery preference for the site.
+Follows the [response and error contract](#response-and-error-contract). GET.
 
-Response: `{ siteId, userId, deliveryMode, summaryTime, emailEnabled, modifiedOn }`.
+**Requires:** site member
+
+**Response:** `{ siteId, userId, deliveryMode, summaryTime, emailEnabled, modifiedOn }` of the current user for the site, defaults (`immediate`, emails enabled) when none are saved.
 
 ### `notification/preferences/save.json`
 
-**Primary (UI):** GET query parameters via `save.get.groovy` (same convention as other plugin mutations).
+Follows the [response and error contract](#response-and-error-contract). POST (`save.post.groovy`) with a JSON body:
 
-| Param | Required | Description |
-|-------|----------|-------------|
-| `siteId` | Yes | Site ID |
-| `deliveryMode` | No | `immediate` \| `daily_summary` (default: `immediate`) |
-| `summaryTime` | No | Optional digest time |
-| `emailEnabled` | Yes | `true` \| `false` |
+| Field | Description |
+|-------|-------------|
+| `deliveryMode` | `immediate` \| `daily_summary`, optional (default: `immediate`) |
+| `summaryTime` | Optional digest time, stored as text without check |
+| `emailEnabled` | `true` \| `false`, required as JSON boolean |
 
-**Alternate:** POST JSON body via `save.post.groovy` with the same fields.
+**Requires:** site member
 
-Returns saved preference object (same shape as get).
+**Response:** the saved preferences, same shape as [`notification/preferences/get.json`](#notificationpreferencesgetjson).
+
+**Errors:** 400 `MISSING_PARAMETER` without `emailEnabled`, 400 `INVALID_PARAMETER` for an `emailEnabled` that is no boolean or a `deliveryMode` other than `immediate` and `daily_summary`.
 
 ## Audit log
 
