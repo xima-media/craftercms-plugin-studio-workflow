@@ -293,16 +293,6 @@ Returns `{ notifications: [...] }` for the current user.
 
 Badge count for current user (unread, non-archived).
 
-### `notification/create.json`
-
-| Param | Description |
-|-------|-------------|
-| `userId` | Recipient (defaults to current user) |
-| `title` | Required |
-| `message` | Notification body |
-| `targetType` | Optional target type |
-| `targetId` | Optional target id |
-
 ### `notification/mark-read.json`
 
 | Param | Description |
@@ -462,6 +452,7 @@ flowchart TB
     CTX --> ADM[WorkflowAdminService]
     CTX --> CES[WorkflowContentEventService]
     CTX --> WBS[WorkflowBypassService]
+    CTX --> SUS[StudioUserSupport]
     BS --> DAO[DAO layer]
     PS --> DAO
     CS --> DAO

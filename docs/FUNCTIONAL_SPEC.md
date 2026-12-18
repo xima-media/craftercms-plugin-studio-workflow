@@ -239,7 +239,7 @@ This is separate from Crafter’s built-in **asset workflow** (publish states on
 | `@craftercms/studio-ui` | Widgets, dialogs, content APIs |
 | Studio site roles | Site membership (admin for workflow config), responsibility for steps through `responsibleRoles` |
 | `availableActionsMap` | Bypass guard: tells publishing from submitting |
-| `userService` | Resolve user IDs for notifications and audit, and the signed-in user's roles in the site |
+| `userService` | ID, username and site roles of the signed-in user, without `read_users`. Resolving `@username` mentions to user IDs needs `read_users` and works for admins only |
 | `configurationService` | The site's role mapping, which offers the roles for `responsibleRoles` |
 | Plugin REST scripts | All workflow operations |
 | MariaDB | Schema `` `crafter-workflow` `` |

@@ -33,6 +33,7 @@ flowchart TB
         ADM[WorkflowAdminService]
         SRS[StepRuleService]
         SAS[WorkflowStepActionService]
+        SUS[StudioUserSupport]
     end
 
     subgraph Repo["Site sandbox"]
@@ -53,7 +54,7 @@ flowchart TB
 
     StudioUI --> PluginREST
     PluginREST --> CTX
-    CTX --> BS & PS & CS & NS & ALS & ADM & WDS
+    CTX --> BS & PS & CS & NS & ALS & ADM & WDS & SUS
     PS --> SRS & SAS
     WDS --> DEF
     BS --> WDS & PD

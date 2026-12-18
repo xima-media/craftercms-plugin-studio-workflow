@@ -45,6 +45,8 @@ List API enriches notifications with navigation context where possible: `targetT
 |-------|------------|--------|
 | Comment `@mention` | Mentioned users | `CommentService.notifyMentionedUsers` |
 
+Comment mentions are the only source of notifications. No endpoint creates a notification directly, neither for the signed-in user nor for anyone else.
+
 Package move and generic comment-added notifications are **not** yet implemented.
 
 ## UI widgets
@@ -67,7 +69,6 @@ See [API_CONTRACT.md](./API_CONTRACT.md):
 - `notification/mark-read.json`
 - `notification/resolve.json`
 - `notification/archive.json`
-- `notification/create.json` (manual/test)
 
 ## Email delivery
 

@@ -95,11 +95,17 @@ Alternatively Gradle reads the environment variables `GITHUB_ACTOR` and `GITHUB_
 cp .env.example .env
 ```
 
-| Variable            | Purpose                                                      |
-|---------------------|--------------------------------------------------------------|
-| `CRAFTER_BASE_URL`  | Base URL of Studio, usually `http://localhost:8080` locally  |
-| `CRAFTER_SITE_ID`   | ID of the site the plugin lives in                           |
-| `CRAFTER_API_TOKEN` | Studio API token, only for the integration tests             |
+| Variable                   | Purpose                                                                       |
+|----------------------------|-------------------------------------------------------------------------------|
+| `CRAFTER_BASE_URL`         | Base URL of Studio, usually `http://localhost:8080` locally                   |
+| `CRAFTER_SITE_ID`          | ID of the site the plugin lives in                                            |
+| `CRAFTER_API_TOKEN`        | Studio API token of an admin, only for the integration tests                  |
+| `CRAFTER_API_TOKEN_AUTHOR` | Optional Studio API token of an author without `read_users`, see below        |
+| `CRAFTER_CONTAINER_NAME`   | Optional name of the Crafter container, for reading its logs                  |
+
+The integration tests create notifications by mentioning the author of `CRAFTER_API_TOKEN_AUTHOR` and check them
+with that token. An author can only create a token with the global permission `manage_access_token`, which Studio
+does not grant by default. Without the token the features that act as the author are skipped.
 
 The `.env` is git-ignored and needs LF line endings. With CRLF a `\r` sticks to the token and Tomcat answers with
 HTTP 400. A variable set in the environment wins over the file.

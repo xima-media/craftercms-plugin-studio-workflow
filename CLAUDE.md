@@ -106,7 +106,7 @@ schon umgebaut sind.
 return RestEndpoint.handle(response, params, 'workflow-package/get') {
     def siteId = WorkflowContext.requireSiteId(params)
     def workflowPackageId = RestParams.requireString(params, 'workflowPackageId')
-    def ctx = WorkflowContext.create(applicationContext, pluginConfig, false)
+    def ctx = WorkflowContext.create(applicationContext)
     return ctx.packageService.getPackage(siteId, workflowPackageId, '')
 }
 ```
@@ -174,25 +174,29 @@ Schlägt das Update fehl oder kommt eine Änderung nicht an, steht die Diagnose 
 ## Lokale Umgebung und Tokens
 
 CrafterCMS läuft lokal in Docker. Die Zugangsdaten stehen in der `.env` im Plugin-Root, die Vorlage
-ist `.env.example`. Sie ist gitignored. `update.sh` und `./gradlew integrationTest` lesen sie selbst,
-eine Variable aus der Umgebung gewinnt dabei. Hier ist die `.env` ein lokaler Symlink auf die `.env`
-der Site zwei Ebenen höher, damit die Secrets nur an einer Stelle stehen. Für eigene Aufrufe einmal in
-die Shell holen:
+ist `.env.example`. Sie ist gitignored und enthält nur die Variablen des Plugins. `update.sh` und
+`./gradlew integrationTest` lesen sie selbst, eine Variable aus der Umgebung gewinnt dabei. Für eigene
+Aufrufe einmal in die Shell holen:
 
 ```bash
 set -a && . ./.env && set +a
 ```
 
 `update.sh` braucht nur `CRAFTER_BASE_URL` und `CRAFTER_SITE_ID`, die Integrationstests zusätzlich
-`CRAFTER_API_TOKEN`. Die übrigen Variablen kommen über den Symlink aus der `.env` der Site.
+`CRAFTER_API_TOKEN` und optional `CRAFTER_API_TOKEN_AUTHOR`.
 
-| Variable                 | Wofür                                                        |
-|--------------------------|--------------------------------------------------------------|
-| `CRAFTER_BASE_URL`       | Basis von Studio und Engine                                  |
-| `CRAFTER_SITE_ID`        | Projekt-ID, die site-bezogene Aufrufe als Parameter erwarten  |
-| `CRAFTER_API_TOKEN`      | Studio-API, Header `Authorization: Bearer <token>`            |
-| `CRAFTER_PREVIEW_TOKEN`  | Engine, gerenderte Seiten, Header `X-Crafter-Preview: <token>` |
-| `CRAFTER_CONTAINER_NAME` | Container für `docker logs`                                   |
+| Variable                   | Wofür                                                                              |
+|----------------------------|------------------------------------------------------------------------------------|
+| `CRAFTER_BASE_URL`         | Basis von Studio                                                                   |
+| `CRAFTER_SITE_ID`          | Projekt-ID, die site-bezogene Aufrufe als Parameter erwarten                       |
+| `CRAFTER_API_TOKEN`        | Token eines Admins für die Studio-API, Header `Authorization: Bearer <token>`      |
+| `CRAFTER_API_TOKEN_AUTHOR` | optional, Token eines Redakteurs mit Zugang zum Projekt und ohne `read_users`      |
+| `CRAFTER_CONTAINER_NAME`   | optional, Container für `docker logs`                                              |
+
+Einen eigenen Token kann ein Redakteur nur mit dem globalen Recht `manage_access_token` erzeugen, das im
+Standard fehlt. Ist `CRAFTER_API_TOKEN_AUTHOR` leer oder nicht gesetzt, überspringen die Integrationstests
+die Features, die als Redakteur laufen. Einen Lauf ohne ihn erzwingt
+`CRAFTER_API_TOKEN_AUTHOR= ./gradlew integrationTest`.
 
 Die `.env` braucht LF-Zeilenenden. Bei CRLF hängt ein `\r` am Token, der HTTP-Header wird damit
 ungültig und Tomcat antwortet mit 400.
@@ -221,8 +225,10 @@ jeden Fehler noch mit HTTP 500 und der Ursache im Log.
 **Alle Endpunkte**, über die Spock-Specs unter `test/integration/`, eine Spec je REST-Bereich. Sie lesen
 die `.env` selbst und legen sich einen eigenen Workflow samt Paketen, Kommentaren und Benachrichtigungen
 in der Site an, alle mit dem Präfix `cwf-it-<Zeitstempel>`, und räumen sie am Ende wieder ab. Inhalte
-der Site ändern sie nicht. Die Benachrichtigungen des Token-Users markieren sie dabei alle als gelesen,
-seine Benachrichtigungs-Einstellungen stellen sie wieder her. Eine einzelne Spec läuft mit `--tests`:
+der Site ändern sie nicht. Benachrichtigungen entstehen über eine Erwähnung des Redakteurs aus
+`CRAFTER_API_TOKEN_AUTHOR`, der sie mit seinem Token prüft. Seine Benachrichtigungen markieren sie dabei
+alle als gelesen. Die Benachrichtigungs-Einstellungen des Admins stellen sie wieder her. Eine einzelne
+Spec läuft mit `--tests`:
 
 ```bash
 ./gradlew integrationTest --tests '*WorkflowPackageApiSpec'
