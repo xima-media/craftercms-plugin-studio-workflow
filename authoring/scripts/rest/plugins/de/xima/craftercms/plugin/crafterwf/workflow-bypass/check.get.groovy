@@ -1,6 +1,7 @@
 import plugins.de.xima.craftercms.plugin.crafterwf.WorkflowContext
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.RequestInput
 
-def siteId = WorkflowContext.requireSiteId(params)
+def siteId = RequestInput.requireSiteId(params)
 def ctx = WorkflowContext.create(applicationContext)
 
 def pathsParam = params.contentPaths ?: params.contentPath ?: params.paths

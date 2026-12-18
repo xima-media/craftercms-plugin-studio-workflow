@@ -1,11 +1,11 @@
 import plugins.de.xima.craftercms.plugin.crafterwf.WorkflowContext
-import plugins.de.xima.craftercms.plugin.crafterwf.util.RestParams
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.RequestInput
 
-def siteId = WorkflowContext.requireSiteId(params)
+def siteId = RequestInput.requireSiteId(params)
 def ctx = WorkflowContext.create(applicationContext)
 
-def page = RestParams.parseInt(params.page, 'page', 1)
-def pageSize = RestParams.parseInt(params.pageSize, 'pageSize', 50)
+def page = RequestInput.parseInt(params.page, 'page', 1)
+def pageSize = RequestInput.parseInt(params.pageSize, 'pageSize', 50)
 
 def filters = [
     page      : page,
@@ -19,7 +19,7 @@ def filters = [
     sortOrder : params.sortOrder
 ]
 
-filters.fromDate = RestParams.optionalDateTime(params, 'from')
-filters.toDate = RestParams.optionalDateTime(params, 'to')
+filters.fromDate = RequestInput.optionalDateTime(params, 'from')
+filters.toDate = RequestInput.optionalDateTime(params, 'to')
 
 return ctx.auditLogService.search(siteId, filters)

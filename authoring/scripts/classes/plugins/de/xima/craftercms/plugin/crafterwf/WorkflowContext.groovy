@@ -1,6 +1,5 @@
 package plugins.de.xima.craftercms.plugin.crafterwf
 
-import groovy.json.JsonSlurper
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.AuditLogDao
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.CommentDao
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.NotificationDao
@@ -9,8 +8,6 @@ import plugins.de.xima.craftercms.plugin.crafterwf.dao.RecycleBinDao
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageAttachmentDao
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageDao
 import plugins.de.xima.craftercms.plugin.crafterwf.db.WorkflowDb
-import plugins.de.xima.craftercms.plugin.crafterwf.rest.ApiErrorCode
-import plugins.de.xima.craftercms.plugin.crafterwf.rest.InvalidInputException
 import plugins.de.xima.craftercms.plugin.crafterwf.service.AuditLogService
 import plugins.de.xima.craftercms.plugin.crafterwf.service.CommentService
 import plugins.de.xima.craftercms.plugin.crafterwf.service.NotificationEmailService
@@ -106,64 +103,5 @@ class WorkflowContext {
         def db = new WorkflowDb(applicationContext)
         db.migrate()
         return new WorkflowContext(db, applicationContext)
-    }
-
-    /**
-     * Reads the JSON body of a request for scripts that check the result themselves.
-     *
-     * @param request the servlet request.
-     * @return the body, an empty map for an empty body, or {@code __invalidJson} with {@code detail} for invalid JSON.
-     * @deprecated use {@link #requireJsonBody}, which rejects an invalid body with HTTP 400.
-     */
-    @Deprecated
-    static Map parseJsonBody(def request) {
-        try {
-            def text = request?.reader?.text
-            if (!text?.trim()) {
-                return [:]
-            }
-            return new JsonSlurper().parseText(text) as Map
-        } catch (Exception e) {
-            return [__invalidJson: true, detail: e.message]
-        }
-    }
-
-    /**
-     * Reads the JSON body of a request for an endpoint following the REST contract.
-     *
-     * @param request the servlet request.
-     * @return the body, an empty map for an empty body.
-     * @throws InvalidInputException with {@link ApiErrorCode#INVALID_PARAMETER} for {@code body} when it is no JSON object.
-     */
-    static Map requireJsonBody(def request) {
-        def text = request?.reader?.text
-        if (!text?.trim()) {
-            return [:]
-        }
-        def body
-        try {
-            body = new JsonSlurper().parseText(text)
-        } catch (Exception ignored) {
-            body = null
-        }
-        if (!(body instanceof Map)) {
-            throw new InvalidInputException(ApiErrorCode.INVALID_PARAMETER, [name: 'body'], 'The body is no JSON object')
-        }
-        return body as Map
-    }
-
-    /**
-     * Reads the site every plugin endpoint needs.
-     *
-     * @param params the request parameters, or a map holding {@code siteId} from a JSON body.
-     * @return the site ID.
-     * @throws InvalidInputException with {@link ApiErrorCode#MISSING_PARAMETER} when {@code siteId} is absent or empty.
-     */
-    static String requireSiteId(params) {
-        def siteId = params.siteId
-        if (!siteId) {
-            throw new InvalidInputException(ApiErrorCode.MISSING_PARAMETER, [name: 'siteId'], 'siteId is required')
-        }
-        return siteId as String
     }
 }

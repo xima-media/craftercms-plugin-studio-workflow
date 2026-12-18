@@ -1,11 +1,11 @@
 import plugins.de.xima.craftercms.plugin.crafterwf.WorkflowContext
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.RequestInput
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.RestEndpoint
-import plugins.de.xima.craftercms.plugin.crafterwf.util.RestParams
 
 return RestEndpoint.handle(response, params, 'admin/workflow/save') {
-    def siteId = WorkflowContext.requireSiteId(params)
-    def body = WorkflowContext.requireJsonBody(request)
-    def workflowId = RestParams.requireString(body, 'workflowId')
+    def siteId = RequestInput.requireSiteId(params)
+    def body = RequestInput.requireJsonBody(request)
+    def workflowId = RequestInput.requireString(body, 'workflowId')
     def ctx = WorkflowContext.create(applicationContext)
     def currentUser = ctx.studioUserSupport.getCurrentUser()
 

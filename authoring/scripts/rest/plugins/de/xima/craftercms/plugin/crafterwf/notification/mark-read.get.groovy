@@ -1,13 +1,13 @@
 import plugins.de.xima.craftercms.plugin.crafterwf.WorkflowContext
-import plugins.de.xima.craftercms.plugin.crafterwf.util.RestParams
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.RequestInput
 
-def siteId = WorkflowContext.requireSiteId(params)
+def siteId = RequestInput.requireSiteId(params)
 def ctx = WorkflowContext.create(applicationContext)
 def currentUser = ctx.studioUserSupport.getCurrentUser()
 
 def notificationId = params.notificationId
 def markAll = params.markAll == 'true'
-def read = RestParams.parseBoolean(params.read, true)
+def read = RequestInput.parseBoolean(params.read, true)
 
 if (markAll) {
     return ctx.notificationService.markAllRead(siteId, currentUser.id)

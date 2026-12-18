@@ -1,12 +1,9 @@
 import plugins.de.xima.craftercms.plugin.crafterwf.WorkflowContext
-import plugins.de.xima.craftercms.plugin.crafterwf.util.RestParams
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.RequestInput
 
-def body = WorkflowContext.parseJsonBody(request)
-if (body.__invalidJson) {
-    throw new IllegalArgumentException("Invalid JSON body: ${body.detail}")
-}
+def body = RequestInput.requireJsonBody(request)
 
-def siteId = WorkflowContext.requireSiteId(body.siteId ? [siteId: body.siteId] : params)
+def siteId = RequestInput.requireSiteId(body.siteId ? [siteId: body.siteId] : params)
 def ctx = WorkflowContext.create(applicationContext)
 def currentUser = ctx.studioUserSupport.getCurrentUser()
 
@@ -16,6 +13,6 @@ def emailEnabledRaw = body.containsKey('emailEnabled') ? body.emailEnabled : par
 if (emailEnabledRaw == null) {
     throw new IllegalArgumentException('emailEnabled is required')
 }
-def emailEnabled = RestParams.parseBoolean(emailEnabledRaw)
+def emailEnabled = RequestInput.parseBoolean(emailEnabledRaw)
 
 return ctx.notificationService.savePreferences(siteId, currentUser.id, deliveryMode, summaryTime, emailEnabled)

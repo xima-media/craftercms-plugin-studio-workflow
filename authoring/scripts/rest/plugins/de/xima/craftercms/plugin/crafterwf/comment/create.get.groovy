@@ -1,7 +1,8 @@
 import plugins.de.xima.craftercms.plugin.crafterwf.WorkflowContext
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.RequestInput
 import plugins.de.xima.craftercms.plugin.crafterwf.service.CommentService
 
-def siteId = WorkflowContext.requireSiteId(params)
+def siteId = RequestInput.requireSiteId(params)
 def ctx = WorkflowContext.create(applicationContext)
 def currentUser = ctx.studioUserSupport.getCurrentUser()
 

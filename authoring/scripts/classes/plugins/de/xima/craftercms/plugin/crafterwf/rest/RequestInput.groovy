@@ -1,17 +1,51 @@
-package plugins.de.xima.craftercms.plugin.crafterwf.util
+package plugins.de.xima.craftercms.plugin.crafterwf.rest
 
-import plugins.de.xima.craftercms.plugin.crafterwf.rest.ApiErrorCode
-import plugins.de.xima.craftercms.plugin.crafterwf.rest.InvalidInputException
+import groovy.json.JsonSlurper
 
 /**
- * Reads and validates the parameters of the plugin's REST scripts, failing with an {@link InvalidInputException} that
- * names the offending parameter in {@code params.name}.
+ * Reads and validates the input of the plugin's REST scripts, their parameters and JSON body, failing with an
+ * {@link InvalidInputException} that names the offending parameter in {@code params.name}.
  *
  * @author Russ Danner
  * @author XIMA MEDIA GmbH
  * @since 1.0.0
  */
-class RestParams {
+class RequestInput {
+
+    /**
+     * Reads the site every plugin endpoint needs.
+     *
+     * @param params the request parameters, or a map holding {@code siteId} from a JSON body.
+     * @return the trimmed site ID.
+     * @throws InvalidInputException with {@link ApiErrorCode#MISSING_PARAMETER} when {@code siteId} is absent or blank.
+     */
+    static String requireSiteId(Map params) {
+        return requireString(params, 'siteId', 'siteId is required')
+    }
+
+    /**
+     * Reads the JSON body of a request for an endpoint following the REST contract.
+     *
+     * @param request the servlet request.
+     * @return the body, an empty map for an empty body.
+     * @throws InvalidInputException with {@link ApiErrorCode#INVALID_PARAMETER} for {@code body} when it is no JSON object.
+     */
+    static Map requireJsonBody(def request) {
+        def text = request?.reader?.text
+        if (!text?.trim()) {
+            return [:]
+        }
+        def body
+        try {
+            body = new JsonSlurper().parseText(text)
+        } catch (Exception ignored) {
+            body = null
+        }
+        if (!(body instanceof Map)) {
+            throw new InvalidInputException(ApiErrorCode.INVALID_PARAMETER, [name: 'body'], 'The body is no JSON object')
+        }
+        return body as Map
+    }
 
     /**
      * Reads a parameter that must have a non-blank value.
