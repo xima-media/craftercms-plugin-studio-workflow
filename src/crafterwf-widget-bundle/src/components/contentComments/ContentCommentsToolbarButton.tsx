@@ -8,6 +8,7 @@ import { me } from '@craftercms/studio-ui/services/users';
 import { useDispatch } from 'react-redux';
 import { defineMessages, useIntl } from 'react-intl';
 
+import { isPluginApiError } from '../../api/pluginApi';
 import { findPackagesByContentPath } from '../../api/workflowApi';
 import { useWidgetTitle } from '../../i18n/useWidgetTitle';
 import {
@@ -34,7 +35,8 @@ const messages = defineMessages({
 
 /**
  * Preview toolbar button that opens the comments panel for the previewed content and badges unread comments and
- * mentions of the current user, refreshed every 30 seconds and whenever the plugin announces a comment change.
+ * mentions of the current user, refreshed every 30 seconds and whenever the plugin announces a comment change. Without an
+ * up-to-date workflow database it shows no count and stops refreshing until Studio is reloaded.
  *
  * @param props widget configuration from `ui.xml`, whose `title` labels the button, everything is passed on to the icon button.
  * @return the badged button, which marks the comments as viewed when it opens the panel.
@@ -53,6 +55,7 @@ export function ContentCommentsToolbarButton(props: Record<string, unknown>) {
   const [mentionCount, setMentionCount] = useState(0);
   const [currentUserId, setCurrentUserId] = useState<number | undefined>();
   const [currentUsername, setCurrentUsername] = useState<string | undefined>();
+  const [schemaNotReady, setSchemaNotReady] = useState(false);
 
   useEffect(() => {
     const subscription = me().subscribe({
@@ -74,20 +77,29 @@ export function ContentCommentsToolbarButton(props: Record<string, unknown>) {
       return;
     }
     findPackagesByContentPath(siteId, contentPath, true, false).subscribe({
-      next(response) {
-        const result = response.response?.result;
-        const comments = collectCommentsForContentPath(result?.contentComments ?? [], result?.packages ?? []);
+      next(result) {
+        const comments = collectCommentsForContentPath(result.contentComments ?? [], result.packages ?? []);
         const counts = countCommentBadgeState(comments, currentUserId, currentUsername, siteId, contentPath);
         setUnreadCount(counts.unreadCount);
         setMentionCount(counts.mentionCount);
       },
       error(e) {
+        // Every further call would fail the same way until an administrator updates the schema.
+        if (isPluginApiError(e) && e.code === 'SCHEMA_NOT_READY') {
+          setSchemaNotReady(true);
+          setUnreadCount(0);
+          setMentionCount(0);
+          return;
+        }
         console.error(e);
       }
     });
   }, [contentPath, currentUserId, currentUsername, siteId]);
 
   useEffect(() => {
+    if (schemaNotReady) {
+      return undefined;
+    }
     refreshBadge();
     const intervalId = window.setInterval(refreshBadge, 30000);
     const handleUpdated = () => refreshBadge();
@@ -96,7 +108,7 @@ export function ContentCommentsToolbarButton(props: Record<string, unknown>) {
       window.clearInterval(intervalId);
       window.removeEventListener(COMMENTS_UPDATED_EVENT, handleUpdated);
     };
-  }, [refreshBadge]);
+  }, [refreshBadge, schemaNotReady]);
 
   const openCommentsPanel = () => {
     if (siteId && contentPath) {

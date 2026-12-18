@@ -140,6 +140,73 @@ class RequestInputSpec extends Specification {
         !RequestInput.parseBoolean('false', true)
     }
 
+    def 'requireBoolean returns #value'() {
+        expect:
+        RequestInput.requireBoolean([resolved: value], 'resolved') == value
+
+        where:
+        value << [true, false]
+    }
+
+    def 'requireBoolean rejects a missing value with 400 MISSING_PARAMETER'() {
+        when:
+        RequestInput.requireBoolean(params, 'resolved')
+
+        then:
+        def e = thrown(InvalidInputException)
+        e.status == 400
+        e.code == 'MISSING_PARAMETER'
+        e.params == [name: 'resolved']
+
+        where:
+        params << [[:], [resolved: null]]
+    }
+
+    def 'requireBoolean rejects #value with 400 INVALID_PARAMETER'() {
+        when:
+        RequestInput.requireBoolean([resolved: value], 'resolved')
+
+        then:
+        def e = thrown(InvalidInputException)
+        e.status == 400
+        e.code == 'INVALID_PARAMETER'
+        e.params == [name: 'resolved']
+
+        where:
+        value << ['true', 1, '', [true]]
+    }
+
+    def 'optionalPositiveLongList reads #value as #expected'() {
+        expect:
+        RequestInput.optionalPositiveLongList([ids: value], 'ids') == expected
+
+        where:
+        value                       || expected
+        null                        || []
+        []                          || []
+        [8, 9L]                     || [8L, 9L]
+        [new BigInteger('42')]      || [42L]
+    }
+
+    def 'optionalPositiveLongList is empty without the field'() {
+        expect:
+        RequestInput.optionalPositiveLongList([:], 'ids') == []
+    }
+
+    def 'optionalPositiveLongList rejects #value with 400 INVALID_PARAMETER'() {
+        when:
+        RequestInput.optionalPositiveLongList([ids: value], 'ids')
+
+        then:
+        def e = thrown(InvalidInputException)
+        e.status == 400
+        e.code == 'INVALID_PARAMETER'
+        e.params == [name: 'ids']
+
+        where:
+        value << ['8', 8, ['abc'], ['8'], [0], [-1], [1.5], [null], [new BigInteger('9223372036854775808')]]
+    }
+
     def 'optionalDateTime reads #value as #expected'() {
         expect:
         RequestInput.optionalDateTime([dueOn: value], 'dueOn').toInstant() == Instant.parse(expected)

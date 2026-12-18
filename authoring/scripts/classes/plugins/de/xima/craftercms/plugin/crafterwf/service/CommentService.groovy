@@ -5,6 +5,9 @@ import plugins.de.xima.craftercms.plugin.crafterwf.dao.CommentDao
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageDao
 import plugins.de.xima.craftercms.plugin.crafterwf.model.CommentTargetType
 import plugins.de.xima.craftercms.plugin.crafterwf.model.CurrentUser
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.ApiErrorCode
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.InvalidInputException
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.NotFoundException
 import plugins.de.xima.craftercms.plugin.crafterwf.util.MentionParser
 import plugins.de.xima.craftercms.plugin.crafterwf.util.StudioUserSupport
 
@@ -34,9 +37,21 @@ class CommentService {
         this.studioUserSupport = studioUserSupport
     }
 
+    /**
+     * Lists the comments on a package or content item, oldest first.
+     *
+     * @param siteId the site of the target.
+     * @param targetType the kind of target, one of {@link CommentTargetType}.
+     * @param targetId the package ID or content path, required.
+     * @param includeResolved false to leave out resolved comments.
+     * @param includeArchived true to include archived comments.
+     * @return the comments, empty when the target has none.
+     * @throws InvalidInputException with INVALID_PARAMETER for {@code targetType} when it names no known target type.
+     * @throws NotFoundException with PACKAGE_NOT_FOUND when the target is a package the site does not have.
+     */
     List<Map> listComments(String siteId, String targetType, String targetId,
                            boolean includeResolved = true, boolean includeArchived = false) {
-        requireTarget(targetType, targetId)
+        requireKnownTargetType(targetType)
         if (CommentTargetType.WORKFLOW_PACKAGE == targetType) {
             requirePackage(siteId, targetId)
         }
@@ -49,23 +64,22 @@ class CommentService {
      *
      * @param siteId the site of the target.
      * @param targetType the kind of target, one of {@link CommentTargetType}.
-     * @param targetId the package ID or content path.
-     * @param body the comment text, required.
+     * @param targetId the package ID or content path, required.
+     * @param body the comment text, not blank, stored trimmed.
      * @param currentUser the user who writes the comment, required.
      * @param mentionedUserIds the Studio user IDs the client mentions, may be null.
      * @return the stored comment.
-     * @throws IllegalArgumentException when target, body or currentUser is missing.
+     * @throws IllegalArgumentException when currentUser is null.
+     * @throws InvalidInputException with INVALID_PARAMETER for {@code targetType} when it names no known target type.
+     * @throws NotFoundException with PACKAGE_NOT_FOUND when the target is a package the site does not have.
      */
     Map createComment(String siteId, String targetType, String targetId, String body,
                       CurrentUser currentUser, List<Long> mentionedUserIds = null) {
         if (currentUser == null) {
             throw new IllegalArgumentException('currentUser is required')
         }
-        requireTarget(targetType, targetId)
-        def trimmed = body?.trim()
-        if (!trimmed) {
-            throw new IllegalArgumentException('Comment body is required')
-        }
+        requireKnownTargetType(targetType)
+        def trimmed = body.trim()
 
         String workflowId = null
         String workflowStepId = null
@@ -90,16 +104,14 @@ class CommentService {
      * @param resolved true to resolve, false to reopen.
      * @param currentUser the user who resolves or reopens the comment, required.
      * @return the updated comment.
-     * @throws IllegalArgumentException when currentUser is null or the comment does not exist.
+     * @throws IllegalArgumentException when currentUser is null.
+     * @throws NotFoundException with COMMENT_NOT_FOUND when the site has no such comment.
      */
     Map resolveComment(String siteId, String commentId, boolean resolved, CurrentUser currentUser) {
         if (currentUser == null) {
             throw new IllegalArgumentException('currentUser is required')
         }
-        def existing = commentDao.findById(siteId, commentId)
-        if (!existing) {
-            throw new IllegalArgumentException("Comment not found: ${commentId}")
-        }
+        requireComment(siteId, commentId)
         commentDao.setResolved(siteId, commentId, resolved, currentUser.id)
         return toCommentDto(siteId, commentDao.findById(siteId, commentId))
     }
@@ -112,35 +124,16 @@ class CommentService {
      * @param archived true to archive, false to restore.
      * @param currentUser the user who archives or restores the comment, required.
      * @return the updated comment.
-     * @throws IllegalArgumentException when currentUser is null or the comment does not exist.
+     * @throws IllegalArgumentException when currentUser is null.
+     * @throws NotFoundException with COMMENT_NOT_FOUND when the site has no such comment.
      */
     Map archiveComment(String siteId, String commentId, boolean archived, CurrentUser currentUser) {
         if (currentUser == null) {
             throw new IllegalArgumentException('currentUser is required')
         }
-        def existing = commentDao.findById(siteId, commentId)
-        if (!existing) {
-            throw new IllegalArgumentException("Comment not found: ${commentId}")
-        }
+        requireComment(siteId, commentId)
         commentDao.setArchived(siteId, commentId, archived, currentUser.id)
         return toCommentDto(siteId, commentDao.findById(siteId, commentId))
-    }
-
-    /** Backward-compatible resolution for legacy API params. */
-    static Map resolveTargetParams(Map params) {
-        def targetType = params.targetType ?: params.target_type
-        def targetId = params.targetId ?: params.target_id
-
-        if (!targetId && (params.workflowPackageId || params.cardId)) {
-            targetId = params.workflowPackageId ?: params.cardId
-            targetType = CommentTargetType.WORKFLOW_PACKAGE
-        }
-        if (!targetId && (params.contentPath || params.path)) {
-            targetId = params.contentPath ?: params.path
-            targetType = CommentTargetType.CONTENT
-        }
-
-        return [targetType: targetType, targetId: targetId]
     }
 
     /**
@@ -198,6 +191,14 @@ class CommentService {
         }
     }
 
+    /**
+     * Names the commented target for the text of a mention notification.
+     *
+     * @param siteId the site of the target.
+     * @param targetType the type of the target, one of {@link CommentTargetType}.
+     * @param targetId the package ID or content path.
+     * @return the package title or the content path, each with its kind.
+     */
     private String resolveTargetLabel(String siteId, String targetType, String targetId) {
         if (CommentTargetType.WORKFLOW_PACKAGE == targetType) {
             def pkg = packageDao.findById(siteId, targetId)
@@ -206,27 +207,56 @@ class CommentService {
             }
             return 'a workflow package'
         }
-        if (CommentTargetType.CONTENT == targetType) {
-            return "content \"${targetId}\""
-        }
-        return 'a comment thread'
+        return "content \"${targetId}\""
     }
 
-    private static void requireTarget(String targetType, String targetId) {
-        if (!targetType?.trim()) {
-            throw new IllegalArgumentException('targetType is required')
-        }
-        if (!targetId?.trim()) {
-            throw new IllegalArgumentException('targetId is required')
+    /**
+     * Rejects a target type the plugin does not know, before anything is read or written.
+     *
+     * @param targetType the type to check, may be null.
+     * @throws InvalidInputException with INVALID_PARAMETER for {@code targetType} when it is no {@link CommentTargetType}.
+     */
+    private static void requireKnownTargetType(String targetType) {
+        if (!CommentTargetType.isKnown(targetType)) {
+            throw new InvalidInputException(
+                ApiErrorCode.INVALID_PARAMETER, [name: 'targetType'], "Unknown targetType: ${targetType}"
+            )
         }
     }
 
+    /**
+     * Loads a package the comment target names.
+     *
+     * @param siteId the site of the package.
+     * @param workflowPackageId the package ID.
+     * @return the package row.
+     * @throws NotFoundException with PACKAGE_NOT_FOUND when the site has no such package.
+     */
     private Map requirePackage(String siteId, String workflowPackageId) {
         def pkg = packageDao.findById(siteId, workflowPackageId)
         if (!pkg) {
-            throw new IllegalArgumentException("WorkflowPackage not found: ${workflowPackageId}")
+            throw new NotFoundException(
+                ApiErrorCode.PACKAGE_NOT_FOUND,
+                [workflowPackageId: workflowPackageId],
+                "WorkflowPackage not found: ${workflowPackageId}"
+            )
         }
         return pkg
+    }
+
+    /**
+     * Makes sure a comment exists in the site before it is changed.
+     *
+     * @param siteId the site of the comment.
+     * @param commentId the comment ID.
+     * @throws NotFoundException with COMMENT_NOT_FOUND when the site has no such comment.
+     */
+    private void requireComment(String siteId, String commentId) {
+        if (!commentDao.findById(siteId, commentId)) {
+            throw new NotFoundException(
+                ApiErrorCode.COMMENT_NOT_FOUND, [commentId: commentId], "Comment not found: ${commentId}"
+            )
+        }
     }
 
     private Map toCommentDto(String siteId, Map comment) {

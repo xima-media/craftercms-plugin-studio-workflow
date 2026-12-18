@@ -55,6 +55,8 @@ import {
 } from '../utils/attachmentUtils';
 import { commonMessages } from '../i18n/commonMessages';
 import { showStudioErrorSnack } from '../utils/showStudioErrorSnack';
+import { PluginApiError } from '../api/pluginApi';
+import { formatPluginApiError } from '../api/pluginErrorMessages';
 import { toApiDateTime } from '../utils/dateTimeFormatting';
 
 export interface BoardCardProps {
@@ -156,15 +158,16 @@ const BoardCard = ({
       ? `${window.location.protocol}//${window.location.hostname}:${window.location.port}`
       : '';
 
+  const showCommentError = (error: PluginApiError) => {
+    showStudioErrorSnack(formatPluginApiError(error, formatMessage));
+  };
+
   const loadCommentsOnly = (includeArchived = showArchivedComments) => {
     listPackageComments(siteId, card.id, true, includeArchived).subscribe({
-      next: (response) => {
-        const comments = response.response?.result?.comments ?? [];
-        setCardDetailsData((prev) => ({ ...prev, comments }));
+      next: (result) => {
+        setCardDetailsData((prev) => ({ ...prev, comments: result.comments ?? [] }));
       },
-      error(e) {
-        console.error(e);
-      }
+      error: showCommentError
     });
   };
 
@@ -468,9 +471,7 @@ const BoardCard = ({
         scheduleBoardRefresh();
         notifyCommentsUpdated();
       },
-      error(e) {
-        console.error(e);
-      }
+      error: showCommentError
     });
   };
 
@@ -481,9 +482,7 @@ const BoardCard = ({
         scheduleBoardRefresh();
         notifyCommentsUpdated();
       },
-      error(e) {
-        console.error(e);
-      }
+      error: showCommentError
     });
   };
 
@@ -494,22 +493,17 @@ const BoardCard = ({
         scheduleBoardRefresh();
         notifyCommentsUpdated();
       },
-      error(e) {
-        console.error(e);
-      }
+      error: showCommentError
     });
   };
 
   const handleShowArchivedCommentsChange = (show: boolean) => {
     setShowArchivedComments(show);
     listPackageComments(siteId, card.id, true, show).subscribe({
-      next: (response) => {
-        const comments = response.response?.result?.comments ?? [];
-        setCardDetailsData((prev) => ({ ...prev, comments }));
+      next: (result) => {
+        setCardDetailsData((prev) => ({ ...prev, comments: result.comments ?? [] }));
       },
-      error(e) {
-        console.error(e);
-      }
+      error: showCommentError
     });
   };
 

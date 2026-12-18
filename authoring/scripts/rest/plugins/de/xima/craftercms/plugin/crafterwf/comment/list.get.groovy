@@ -1,20 +1,15 @@
 import plugins.de.xima.craftercms.plugin.crafterwf.WorkflowContext
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.RequestInput
-import plugins.de.xima.craftercms.plugin.crafterwf.service.CommentService
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.RestEndpoint
 
-def siteId = RequestInput.requireSiteId(params)
-def ctx = WorkflowContext.create(applicationContext)
-
-def target = CommentService.resolveTargetParams(params)
-if (!target.targetType || !target.targetId) {
-    throw new IllegalArgumentException('targetType and targetId are required')
+return RestEndpoint.handle(response, params, 'comment/list') {
+    def siteId = RequestInput.requireSiteId(params)
+    def targetType = RequestInput.requireString(params, 'targetType')
+    def targetId = RequestInput.requireString(params, 'targetId')
+    def includeResolved = RequestInput.parseBoolean(params.includeResolved, true)
+    def includeArchived = RequestInput.parseBoolean(params.includeArchived, false)
+    def ctx = WorkflowContext.create(applicationContext)
+    return [
+        comments: ctx.commentService.listComments(siteId, targetType, targetId, includeResolved, includeArchived)
+    ]
 }
-
-def includeResolved = params.includeResolved != 'false'
-def includeArchived = params.includeArchived == 'true'
-
-return [
-    comments: ctx.commentService.listComments(
-        siteId, target.targetType, target.targetId, includeResolved, includeArchived
-    )
-]

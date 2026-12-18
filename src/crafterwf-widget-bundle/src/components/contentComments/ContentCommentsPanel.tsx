@@ -18,6 +18,8 @@ import { defineMessages, useIntl } from 'react-intl';
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
 
 import CommentsSection from '../comments/CommentsSection';
+import { PluginApiError } from '../../api/pluginApi';
+import { formatPluginApiError } from '../../api/pluginErrorMessages';
 import {
   COMMENT_TARGET,
   ContentPackageWithComments,
@@ -32,13 +34,10 @@ import {
 } from '../../api/workflowApi';
 import { resolveStepColor } from '../../colors';
 import { markCommentsViewed, notifyCommentsUpdated } from '../../utils/commentBadgeUtils';
+import { showStudioErrorSnack } from '../../utils/showStudioErrorSnack';
 import { usePreviewContentPath } from '../../utils/studioPreview';
 
 const messages = defineMessages({
-  loadError: {
-    id: 'de.xima.craftercms.plugin.crafterwf.contentCommentsPanel.loadError',
-    defaultMessage: 'Unable to load comments.'
-  },
   noContentInPreview: {
     id: 'de.xima.craftercms.plugin.crafterwf.contentCommentsPanel.noContentInPreview',
     defaultMessage: 'Open a content item in preview to see comments.'
@@ -64,7 +63,7 @@ function coverColorDot(color: string | undefined): string | undefined {
  * ICE panel showing the comments on the previewed content and on every workflow package holding it, marking them as
  * viewed once loaded.
  *
- * @return the panel, with a hint instead of comments while no content is open in preview.
+ * @return the panel, with a hint instead of comments while no content is open in preview or loading failed.
  *
  * @author Russ Danner
  * @author XIMA MEDIA GmbH
@@ -82,6 +81,10 @@ const ContentCommentsPanel = () => {
   const [expandedId, setExpandedId] = useState<string | false>(false);
   const [showArchived, setShowArchived] = useState(false);
 
+  const showCommentError = (failure: PluginApiError) => {
+    showStudioErrorSnack(formatPluginApiError(failure, formatMessage));
+  };
+
   const loadData = useCallback(() => {
     if (!siteId || !contentPath) {
       setContentComments([]);
@@ -92,10 +95,9 @@ const ContentCommentsPanel = () => {
     setLoading(true);
     setError(null);
     findPackagesByContentPath(siteId, contentPath, true, showArchived).subscribe({
-      next(response) {
-        const result = response.response?.result;
-        setContentComments(result?.contentComments ?? []);
-        const pkgList = result?.packages ?? [];
+      next(result) {
+        setContentComments(result.contentComments ?? []);
+        const pkgList = result.packages ?? [];
         setPackages(pkgList);
         if (pkgList.length === 1) {
           setExpandedId(pkgList[0].workflowPackageId);
@@ -104,9 +106,8 @@ const ContentCommentsPanel = () => {
         markCommentsViewed(siteId, contentPath);
         notifyCommentsUpdated();
       },
-      error(e) {
-        console.error(e);
-        setError(formatMessage(messages.loadError));
+      error(e: PluginApiError) {
+        setError(formatPluginApiError(e, formatMessage));
         setContentComments([]);
         setPackages([]);
         setLoading(false);
@@ -123,26 +124,22 @@ const ContentCommentsPanel = () => {
       return;
     }
     listComments(siteId, COMMENT_TARGET.CONTENT, contentPath, true, showArchived).subscribe({
-      next(response) {
-        setContentComments(response.response?.result?.comments ?? []);
+      next(result) {
+        setContentComments(result.comments ?? []);
       },
-      error(e) {
-        console.error(e);
-      }
+      error: showCommentError
     });
   };
 
   const refreshPackageComments = (workflowPackageId: string) => {
     listPackageComments(siteId, workflowPackageId, true, showArchived).subscribe({
-      next(response) {
-        const comments = response.response?.result?.comments ?? [];
+      next(result) {
+        const comments = result.comments ?? [];
         setPackages((prev) =>
           prev.map((pkg) => (pkg.workflowPackageId === workflowPackageId ? { ...pkg, comments } : pkg))
         );
       },
-      error(e) {
-        console.error(e);
-      }
+      error: showCommentError
     });
   };
 
@@ -155,9 +152,7 @@ const ContentCommentsPanel = () => {
         refreshContentComments();
         notifyCommentsUpdated();
       },
-      error(e) {
-        console.error(e);
-      }
+      error: showCommentError
     });
   };
 
@@ -167,9 +162,7 @@ const ContentCommentsPanel = () => {
         refreshPackageComments(workflowPackageId);
         notifyCommentsUpdated();
       },
-      error(e) {
-        console.error(e);
-      }
+      error: showCommentError
     });
   };
 
@@ -180,9 +173,7 @@ const ContentCommentsPanel = () => {
         packages.forEach((pkg) => refreshPackageComments(pkg.workflowPackageId));
         notifyCommentsUpdated();
       },
-      error(e) {
-        console.error(e);
-      }
+      error: showCommentError
     });
   };
 
@@ -193,9 +184,7 @@ const ContentCommentsPanel = () => {
         packages.forEach((pkg) => refreshPackageComments(pkg.workflowPackageId));
         notifyCommentsUpdated();
       },
-      error(e) {
-        console.error(e);
-      }
+      error: showCommentError
     });
   };
 

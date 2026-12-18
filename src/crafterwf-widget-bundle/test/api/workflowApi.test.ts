@@ -7,16 +7,23 @@ vi.mock('@craftercms/studio-ui/utils/ajax', () => ajax);
 
 import { PLUGIN_SERVICE_BASE } from '../../src/api/pluginApi';
 import {
+  archiveComment,
   BoardApiResponse,
   BoardView,
+  createContentComment,
   createPackage,
+  createPackageComment,
+  findPackagesByContentPath,
   getStepActionFailureMessage,
   isListDropAllowedForDraggedPackage,
   isListMoveBlockedForPackage,
   isTransitionMoveAllowed,
+  listComments,
+  listPackageComments,
   mapBoardResponse,
   movePackage,
-  removePackage
+  removePackage,
+  resolveComment
 } from '../../src/api/workflowApi';
 
 const { formatMessage } = createIntl({ locale: 'en' });
@@ -345,5 +352,89 @@ describe('package calls', () => {
 
     expect(result).toEqual({ removed: true, workflowPackageId: 'p1' });
     expect(ajax.postJSON).toHaveBeenCalledWith(url('workflow-package/remove'), { workflowPackageId: 'p1' });
+  });
+});
+
+describe('comment calls', () => {
+  const envelope = (result: unknown) => of({ response: { result } });
+  const url = (path: string, query = '') => `${PLUGIN_SERVICE_BASE}/${path}.json?siteId=site${query}`;
+
+  it('lists the comments of a target with GET and returns the plain result', async () => {
+    ajax.get.mockReturnValue(envelope({ comments: [{ id: 'c1' }] }));
+
+    const result = await firstValueFrom(listComments('site', 'content', '/site/website/index.xml', false, true));
+
+    expect(result).toEqual({ comments: [{ id: 'c1' }] });
+    expect(ajax.get).toHaveBeenCalledWith(
+      url(
+        'comment/list',
+        '&targetType=content&targetId=%2Fsite%2Fwebsite%2Findex.xml&includeResolved=false&includeArchived=true'
+      )
+    );
+  });
+
+  it('lists the comments of a package with the default filters', async () => {
+    ajax.get.mockReturnValue(envelope({ comments: [] }));
+
+    await firstValueFrom(listPackageComments('site', 'p1'));
+
+    expect(ajax.get).toHaveBeenCalledWith(
+      url('comment/list', '&targetType=workflow_package&targetId=p1&includeResolved=true&includeArchived=false')
+    );
+  });
+
+  it('loads the comments and packages of a content item with GET', async () => {
+    ajax.get.mockReturnValue(envelope({ contentPath: '/a.xml', contentComments: [], packages: [] }));
+
+    const result = await firstValueFrom(findPackagesByContentPath('site', '/a.xml'));
+
+    expect(result).toEqual({ contentPath: '/a.xml', contentComments: [], packages: [] });
+    expect(ajax.get).toHaveBeenCalledWith(
+      url('workflow-package/packages-by-content', '&contentPath=%2Fa.xml&includeResolved=true&includeArchived=false')
+    );
+  });
+
+  it('creates a package comment with the mentions as list in the JSON body', async () => {
+    ajax.postJSON.mockReturnValue(envelope({ id: 'c1' }));
+
+    const result = await firstValueFrom(createPackageComment('site', 'p1', 'Looks good', [8, 9]));
+
+    expect(result).toEqual({ id: 'c1' });
+    expect(ajax.postJSON).toHaveBeenCalledWith(url('comment/create'), {
+      targetType: 'workflow_package',
+      targetId: 'p1',
+      body: 'Looks good',
+      mentionedUserIds: [8, 9]
+    });
+  });
+
+  it('creates a content comment with an empty mention list when none is given', async () => {
+    ajax.postJSON.mockReturnValue(envelope({ id: 'c2' }));
+
+    await firstValueFrom(createContentComment('site', '/a.xml', 'Typo'));
+
+    expect(ajax.postJSON).toHaveBeenCalledWith(url('comment/create'), {
+      targetType: 'content',
+      targetId: '/a.xml',
+      body: 'Typo',
+      mentionedUserIds: []
+    });
+  });
+
+  it('resolves a comment with a JSON body', async () => {
+    ajax.postJSON.mockReturnValue(envelope({ id: 'c1', resolved: true }));
+
+    const result = await firstValueFrom(resolveComment('site', 'c1', true));
+
+    expect(result.resolved).toBe(true);
+    expect(ajax.postJSON).toHaveBeenCalledWith(url('comment/resolve'), { commentId: 'c1', resolved: true });
+  });
+
+  it('archives a comment with a JSON body', async () => {
+    ajax.postJSON.mockReturnValue(envelope({ id: 'c1', archived: false }));
+
+    await firstValueFrom(archiveComment('site', 'c1', false));
+
+    expect(ajax.postJSON).toHaveBeenCalledWith(url('comment/archive'), { commentId: 'c1', archived: false });
   });
 });

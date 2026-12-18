@@ -508,88 +508,147 @@ export interface ContentCommentsResult {
   packages: ContentPackageWithComments[];
 }
 
+/**
+ * Loads the comments of a content item together with every package holding it and the comments of those packages.
+ *
+ * @param siteId the active site
+ * @param contentPath the content item, e.g. `/site/website/index.xml`
+ * @param includeResolved false to leave out resolved comments
+ * @param includeArchived true to include archived comments
+ * @returns the comments and packages, or a `PluginApiError` with `MISSING_PARAMETER` or `SCHEMA_NOT_READY`
+ */
 export function findPackagesByContentPath(
   siteId: string,
   contentPath: string,
   includeResolved = true,
   includeArchived = false
-) {
-  const url =
-    `${PLUGIN_SERVICE_BASE}/workflow-package/packages-by-content.json?siteId=${encodeURIComponent(siteId)}` +
-    `&contentPath=${encodeURIComponent(contentPath)}` +
-    `&includeResolved=${includeResolved ? 'true' : 'false'}` +
-    `&includeArchived=${includeArchived ? 'true' : 'false'}`;
-  return pluginGet(url);
+): Observable<ContentCommentsResult> {
+  return pluginApiGet<ContentCommentsResult>(siteId, 'workflow-package/packages-by-content', {
+    contentPath,
+    includeResolved,
+    includeArchived
+  });
 }
 
+/**
+ * Lists the comments on a package or content item, oldest first.
+ *
+ * @param siteId the active site
+ * @param targetType the kind of target
+ * @param targetId the package ID or content path
+ * @param includeResolved false to leave out resolved comments
+ * @param includeArchived true to include archived comments
+ * @returns the comments, or a `PluginApiError` with `PACKAGE_NOT_FOUND` for a package that no longer exists
+ */
 export function listComments(
   siteId: string,
   targetType: CommentTargetType,
   targetId: string,
   includeResolved = true,
   includeArchived = false
-) {
-  const url =
-    `${PLUGIN_SERVICE_BASE}/comment/list.json?siteId=${encodeURIComponent(siteId)}` +
-    `&targetType=${encodeURIComponent(targetType)}` +
-    `&targetId=${encodeURIComponent(targetId)}` +
-    `&includeResolved=${includeResolved ? 'true' : 'false'}` +
-    `&includeArchived=${includeArchived ? 'true' : 'false'}`;
-  return pluginGet(url);
+): Observable<{ comments: WorkflowComment[] }> {
+  return pluginApiGet<{ comments: WorkflowComment[] }>(siteId, 'comment/list', {
+    targetType,
+    targetId,
+    includeResolved,
+    includeArchived
+  });
 }
 
+/**
+ * Lists the comments on a package, see {@link listComments}.
+ *
+ * @param siteId the active site
+ * @param workflowPackageId the package
+ * @param includeResolved false to leave out resolved comments
+ * @param includeArchived true to include archived comments
+ * @returns the comments, or a `PluginApiError` with `PACKAGE_NOT_FOUND`
+ */
 export function listPackageComments(
   siteId: string,
   workflowPackageId: string,
   includeResolved = true,
   includeArchived = false
-) {
+): Observable<{ comments: WorkflowComment[] }> {
   return listComments(siteId, COMMENT_TARGET.WORKFLOW_PACKAGE, workflowPackageId, includeResolved, includeArchived);
 }
 
+/**
+ * Stores a comment on a package or content item, which notifies the mentioned users.
+ *
+ * @param siteId the active site
+ * @param targetType the kind of target
+ * @param targetId the package ID or content path
+ * @param body the comment text, must not be blank
+ * @param mentionedUserIds the Studio user IDs to notify besides the `@username` mentions in the text, may be omitted
+ * @returns the stored comment, or a `PluginApiError` with `MISSING_PARAMETER` for a blank text or `PACKAGE_NOT_FOUND`
+ */
 export function createComment(
   siteId: string,
   targetType: CommentTargetType,
   targetId: string,
   body: string,
-  mentionedUserIds?: number[]
-) {
-  let url =
-    `${PLUGIN_SERVICE_BASE}/comment/create.json?siteId=${encodeURIComponent(siteId)}` +
-    `&targetType=${encodeURIComponent(targetType)}` +
-    `&targetId=${encodeURIComponent(targetId)}` +
-    `&body=${encodeURIComponent(body)}`;
-  if (mentionedUserIds?.length) {
-    url += `&mentionedUserIds=${mentionedUserIds.join(',')}`;
-  }
-  return pluginPost(url);
+  mentionedUserIds: number[] = []
+): Observable<WorkflowComment> {
+  return pluginApiPost<WorkflowComment>(siteId, 'comment/create', { targetType, targetId, body, mentionedUserIds });
 }
 
+/**
+ * Stores a comment on a package, see {@link createComment}.
+ *
+ * @param siteId the active site
+ * @param workflowPackageId the package
+ * @param body the comment text, must not be blank
+ * @param mentionedUserIds the Studio user IDs to notify, may be omitted
+ * @returns the stored comment, or a `PluginApiError` with `MISSING_PARAMETER` or `PACKAGE_NOT_FOUND`
+ */
 export function createPackageComment(
   siteId: string,
   workflowPackageId: string,
   body: string,
   mentionedUserIds?: number[]
-) {
+): Observable<WorkflowComment> {
   return createComment(siteId, COMMENT_TARGET.WORKFLOW_PACKAGE, workflowPackageId, body, mentionedUserIds);
 }
 
-export function createContentComment(siteId: string, contentPath: string, body: string, mentionedUserIds?: number[]) {
+/**
+ * Stores a comment on a content item, see {@link createComment}.
+ *
+ * @param siteId the active site
+ * @param contentPath the content item
+ * @param body the comment text, must not be blank
+ * @param mentionedUserIds the Studio user IDs to notify, may be omitted
+ * @returns the stored comment, or a `PluginApiError` with `MISSING_PARAMETER`
+ */
+export function createContentComment(
+  siteId: string,
+  contentPath: string,
+  body: string,
+  mentionedUserIds?: number[]
+): Observable<WorkflowComment> {
   return createComment(siteId, COMMENT_TARGET.CONTENT, contentPath, body, mentionedUserIds);
 }
 
-export function resolveComment(siteId: string, commentId: string, resolved: boolean) {
-  const url =
-    `${PLUGIN_SERVICE_BASE}/comment/resolve.json?siteId=${encodeURIComponent(siteId)}` +
-    `&commentId=${encodeURIComponent(commentId)}` +
-    `&resolved=${resolved ? 'true' : 'false'}`;
-  return pluginPost(url);
+/**
+ * Marks a comment as resolved or reopens it.
+ *
+ * @param siteId the active site
+ * @param commentId the comment
+ * @param resolved true to resolve, false to reopen
+ * @returns the changed comment, or a `PluginApiError` with `COMMENT_NOT_FOUND`
+ */
+export function resolveComment(siteId: string, commentId: string, resolved: boolean): Observable<WorkflowComment> {
+  return pluginApiPost<WorkflowComment>(siteId, 'comment/resolve', { commentId, resolved });
 }
 
-export function archiveComment(siteId: string, commentId: string, archived: boolean) {
-  const url =
-    `${PLUGIN_SERVICE_BASE}/comment/archive.json?siteId=${encodeURIComponent(siteId)}` +
-    `&commentId=${encodeURIComponent(commentId)}` +
-    `&archived=${archived ? 'true' : 'false'}`;
-  return pluginPost(url);
+/**
+ * Archives a comment, which hides it from the default lists, or restores it.
+ *
+ * @param siteId the active site
+ * @param commentId the comment
+ * @param archived true to archive, false to restore
+ * @returns the changed comment, or a `PluginApiError` with `COMMENT_NOT_FOUND`
+ */
+export function archiveComment(siteId: string, commentId: string, archived: boolean): Observable<WorkflowComment> {
+  return pluginApiPost<WorkflowComment>(siteId, 'comment/archive', { commentId, archived });
 }

@@ -82,7 +82,8 @@ const messages = defineMessages({
  * Preview toolbar button listing the active packages that hold the previewed page, grouped by workflow, and starting a
  * new package for it, directly when the site has one workflow and through a choice dialog when it has several.
  *
- * The package list refreshes every 30 seconds and whenever the plugin announces a workflow change.
+ * The package list refreshes every 30 seconds and whenever the plugin announces a workflow change. Without an up-to-date
+ * workflow database the button shows no count and stops refreshing until Studio is reloaded.
  *
  * @param props widget configuration from `ui.xml`, whose `title` labels the button, everything is passed on to the icon button.
  * @return the button with its package menu and the workflow choice dialog.
@@ -105,6 +106,7 @@ export function ActiveWorkflowsToolbarButton(props: Record<string, unknown>) {
   const [menuAnchor, setMenuAnchor] = useState<null | HTMLElement>(null);
   const [startDialogOpen, setStartDialogOpen] = useState(false);
   const [workflows, setWorkflows] = useState<WorkflowSummary[]>([]);
+  const [schemaNotReady, setSchemaNotReady] = useState(false);
 
   const workflowGroups = useMemo(
     () => groupPackagesByWorkflow(packages, fallbackWorkflowName),
@@ -127,12 +129,17 @@ export function ActiveWorkflowsToolbarButton(props: Record<string, unknown>) {
     }
     setLoading(true);
     findPackagesByContentPath(siteId, contentPath, true, false).subscribe({
-      next(response) {
-        setPackages(response.response?.result?.packages ?? []);
+      next(result) {
+        setPackages(result.packages ?? []);
         setLoading(false);
       },
       error(e) {
-        console.error(e);
+        // Every further call would fail the same way until an administrator updates the schema.
+        if (isPluginApiError(e) && e.code === 'SCHEMA_NOT_READY') {
+          setSchemaNotReady(true);
+        } else {
+          console.error(e);
+        }
         setPackages([]);
         setLoading(false);
       }
@@ -140,6 +147,9 @@ export function ActiveWorkflowsToolbarButton(props: Record<string, unknown>) {
   }, [contentPath, siteId]);
 
   useEffect(() => {
+    if (schemaNotReady) {
+      return undefined;
+    }
     refreshPackages();
     const intervalId = window.setInterval(refreshPackages, 30000);
     const handleUpdated = () => refreshPackages();
@@ -148,7 +158,7 @@ export function ActiveWorkflowsToolbarButton(props: Record<string, unknown>) {
       window.clearInterval(intervalId);
       window.removeEventListener(WORKFLOWS_UPDATED_EVENT, handleUpdated);
     };
-  }, [refreshPackages]);
+  }, [refreshPackages, schemaNotReady]);
 
   const loadWorkflows = (): Promise<WorkflowSummary[]> =>
     new Promise((resolve, reject) => {

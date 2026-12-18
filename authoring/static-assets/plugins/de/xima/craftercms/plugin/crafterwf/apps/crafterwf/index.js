@@ -1,4 +1,4 @@
-const e = craftercms.libs.React, { createContext: t, createElement: n, forwardRef: r, memo: i, useCallback: a, useContext: o, useEffect: s, useLayoutEffect: c, useMemo: l, useReducer: u, useRef: d, useState: f } = craftercms.libs.React, p = craftercms.libs.React && Object.prototype.hasOwnProperty.call(craftercms.libs.React, "default") ? craftercms.libs.React.default : craftercms.libs.React, m = craftercms.utils.constants.components.get("@mui/icons-material/CheckRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/CheckRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/CheckRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/CheckRounded"), h = craftercms.utils.constants.components.get("@mui/icons-material/PersonRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/PersonRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/PersonRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/PersonRounded"), g = craftercms.utils.constants.components.get("@mui/icons-material/RefreshRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/RefreshRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/RefreshRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/RefreshRounded"), _ = craftercms.utils.constants.components.get("@mui/icons-material/SettingsRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/SettingsRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/SettingsRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/SettingsRounded"), { Accordion: v, AccordionDetails: y, AccordionSummary: b, Alert: x, AppBar: S, Autocomplete: C, Avatar: w, Badge: T, Box: E, Button: D, Card: O, CardActions: k, CardHeader: A, Checkbox: j, Chip: M, CircularProgress: N, Dialog: P, DialogActions: F, DialogContent: ee, DialogContentText: I, DialogTitle: te, Divider: ne, FormControl: L, FormControlLabel: R, FormLabel: re, IconButton: z, InputAdornment: ie, InputLabel: ae, List: oe, ListItemButton: se, ListItemText: ce, Menu: le, MenuItem: ue, Paper: de, Popover: fe, Popper: pe, Radio: B, RadioGroup: me, Select: he, Stack: V, Switch: ge, Tab: _e, Table: ve, TableBody: ye, TableCell: H, TableContainer: be, TableHead: xe, TablePagination: Se, TableRow: Ce, TableSortLabel: we, Tabs: Te, TextField: Ee, Toolbar: De, Tooltip: Oe, Typography: U, cardClasses: ke, useTheme: Ae } = craftercms.libs.MaterialUI, { Provider: je, connect: Me, useDispatch: Ne, useSelector: Pe } = craftercms.libs.ReactRedux, Fe = craftercms.libs.ReactDOM && Object.prototype.hasOwnProperty.call(craftercms.libs.ReactDOM, "default") ? craftercms.libs.ReactDOM.default : craftercms.libs.ReactDOM, { defineMessages: W, useIntl: G } = craftercms.libs.ReactIntl, { ApiResponseErrorState: Ie, CrafterCMSNextBridge: Le } = craftercms.components, Re = craftercms.utils.constants.components.get("@mui/icons-material/AttachmentRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/AttachmentRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/AttachmentRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/AttachmentRounded"), ze = craftercms.utils.constants.components.get("@mui/icons-material/EditRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/EditRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/EditRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/EditRounded"), Be = craftercms.utils.constants.components.get("@mui/icons-material/CloseRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/CloseRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/CloseRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/CloseRounded"), { fetchContentXML: Ve, fetchItemsByPath: He, fetchSandboxItem: Ue } = craftercms.services.content, We = craftercms.utils.constants.components.get("@mui/icons-material/ClearRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/ClearRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/ClearRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/ClearRounded"), Ge = craftercms.libs.MaterialUI.List && Object.prototype.hasOwnProperty.call(craftercms.libs.MaterialUI.List, "default") ? craftercms.libs.MaterialUI.List.default : craftercms.libs.MaterialUI.List, Ke = craftercms.libs.MaterialUI.ListItem && Object.prototype.hasOwnProperty.call(craftercms.libs.MaterialUI.ListItem, "default") ? craftercms.libs.MaterialUI.ListItem.default : craftercms.libs.MaterialUI.ListItem, qe = craftercms.libs.MaterialUI.ListItemText && Object.prototype.hasOwnProperty.call(craftercms.libs.MaterialUI.ListItemText, "default") ? craftercms.libs.MaterialUI.ListItemText.default : craftercms.libs.MaterialUI.ListItemText, Je = craftercms.components.ItemTypeIcon && Object.prototype.hasOwnProperty.call(craftercms.components.ItemTypeIcon, "default") ? craftercms.components.ItemTypeIcon.default : craftercms.components.ItemTypeIcon, Ye = craftercms.components.ItemStateIcon && Object.prototype.hasOwnProperty.call(craftercms.components.ItemStateIcon, "default") ? craftercms.components.ItemStateIcon.default : craftercms.components.ItemStateIcon, Xe = craftercms.components.ItemPublishingTargetIcon && Object.prototype.hasOwnProperty.call(craftercms.components.ItemPublishingTargetIcon, "default") ? craftercms.components.ItemPublishingTargetIcon.default : craftercms.components.ItemPublishingTargetIcon, { Fragment: Ze, jsx: K, jsxs: q } = craftercms.libs.reactJsxRuntime, Qe = craftercms.utils.constants.components.get("@mui/icons-material/AccountTreeOutlined") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/AccountTreeOutlined"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/AccountTreeOutlined").default : craftercms.utils.constants.components.get("@mui/icons-material/AccountTreeOutlined"), $e = craftercms.utils.constants.components.get("@mui/icons-material/DeleteOutlineRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/DeleteOutlineRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/DeleteOutlineRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/DeleteOutlineRounded"), et = craftercms.utils.constants.components.get("@mui/icons-material/HistoryRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/HistoryRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/HistoryRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/HistoryRounded"), tt = craftercms.utils.constants.components.get("@mui/icons-material/VisibilityRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/VisibilityRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/VisibilityRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/VisibilityRounded"), { createAction: nt } = craftercms.libs.ReduxToolkit, { getPreviewURLFromPath: rt, getRootPath: it } = craftercms.utils.path, { fetchAll: at, fetchRolesInSite: ot, me: st } = craftercms.services.users, ct = craftercms.utils.constants.components.get("@mui/icons-material/SendRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/SendRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/SendRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/SendRounded"), lt = craftercms.utils.constants.components.get("@mui/icons-material/ExpandMoreRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/ExpandMoreRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/ExpandMoreRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/ExpandMoreRounded"), { get: ut, postJSON: dt } = craftercms.utils.ajax, { of: ft, throwError: pt } = craftercms.libs.rxjs, { catchError: mt, map: ht } = craftercms.libs.rxjs, { getCurrentIntl: gt } = craftercms.utils.i18n, { createFileBuilder: _t } = craftercms.services.plugin, { fetchMyActivity: vt, fetchUnpublished: yt } = craftercms.services.dashboard, bt = craftercms.utils.constants.components.get("@mui/icons-material/ChevronRightRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/ChevronRightRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/ChevronRightRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/ChevronRightRounded"), xt = craftercms.libs.MaterialUI.Collapse && Object.prototype.hasOwnProperty.call(craftercms.libs.MaterialUI.Collapse, "default") ? craftercms.libs.MaterialUI.Collapse.default : craftercms.libs.MaterialUI.Collapse, St = craftercms.libs.MaterialUI.ListItemButton && Object.prototype.hasOwnProperty.call(craftercms.libs.MaterialUI.ListItemButton, "default") ? craftercms.libs.MaterialUI.ListItemButton.default : craftercms.libs.MaterialUI.ListItemButton, Ct = craftercms.components.ToolsPanelListItemButton && Object.prototype.hasOwnProperty.call(craftercms.components.ToolsPanelListItemButton, "default") ? craftercms.components.ToolsPanelListItemButton.default : craftercms.components.ToolsPanelListItemButton, wt = craftercms.utils.constants.components.get("@mui/icons-material/CommentRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/CommentRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/CommentRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/CommentRounded"), Tt = craftercms.utils.constants.components.get("@mui/icons-material/NotificationsNoneRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/NotificationsNoneRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/NotificationsNoneRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/NotificationsNoneRounded"), Et = craftercms.utils.constants.components.get("@mui/icons-material/DeleteForeverRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/DeleteForeverRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/DeleteForeverRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/DeleteForeverRounded"), Dt = craftercms.utils.constants.components.get("@mui/icons-material/PreviewRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/PreviewRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/PreviewRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/PreviewRounded"), Ot = craftercms.utils.constants.components.get("@mui/icons-material/RestoreFromTrashRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/RestoreFromTrashRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/RestoreFromTrashRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/RestoreFromTrashRounded"), kt = craftercms.utils.constants.components.get("@mui/icons-material/SearchRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/SearchRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/SearchRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/SearchRounded"), At = craftercms.components.Search && Object.prototype.hasOwnProperty.call(craftercms.components.Search, "default") ? craftercms.components.Search.default : craftercms.components.Search, jt = craftercms.utils.constants.components.get("@mui/icons-material/BlockRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/BlockRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/BlockRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/BlockRounded"), Mt = craftercms.utils.constants.components.get("@mui/icons-material/CheckCircleRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/CheckCircleRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/CheckCircleRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/CheckCircleRounded"), Nt = craftercms.utils.constants.components.get("@mui/icons-material/ErrorOutlineRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/ErrorOutlineRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/ErrorOutlineRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/ErrorOutlineRounded"), Pt = craftercms.utils.constants.components.get("@mui/icons-material/AddRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/AddRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/AddRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/AddRounded"), Ft = craftercms.components.ConfirmDialog && Object.prototype.hasOwnProperty.call(craftercms.components.ConfirmDialog, "default") ? craftercms.components.ConfirmDialog.default : craftercms.components.ConfirmDialog, It = craftercms.utils.constants.components.get("@mui/icons-material/RuleRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/RuleRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/RuleRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/RuleRounded"), Lt = craftercms.utils.constants.components.get("@mui/icons-material/ArrowDropDownRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/ArrowDropDownRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/ArrowDropDownRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/ArrowDropDownRounded"), { fetchContentTypes: Rt } = craftercms.services.contentTypes, zt = craftercms.components.EnhancedDialog && Object.prototype.hasOwnProperty.call(craftercms.components.EnhancedDialog, "default") ? craftercms.components.EnhancedDialog.default : craftercms.components.EnhancedDialog, Bt = craftercms.components.DialogBody && Object.prototype.hasOwnProperty.call(craftercms.components.DialogBody, "default") ? craftercms.components.DialogBody.default : craftercms.components.DialogBody, Vt = craftercms.components.DialogFooter && Object.prototype.hasOwnProperty.call(craftercms.components.DialogFooter, "default") ? craftercms.components.DialogFooter.default : craftercms.components.DialogFooter, Ht = craftercms.components.PrimaryButton && Object.prototype.hasOwnProperty.call(craftercms.components.PrimaryButton, "default") ? craftercms.components.PrimaryButton.default : craftercms.components.PrimaryButton, Ut = craftercms.components.SecondaryButton && Object.prototype.hasOwnProperty.call(craftercms.components.SecondaryButton, "default") ? craftercms.components.SecondaryButton.default : craftercms.components.SecondaryButton;
+const e = craftercms.libs.React, { createContext: t, createElement: n, forwardRef: r, memo: i, useCallback: a, useContext: o, useEffect: s, useLayoutEffect: c, useMemo: l, useReducer: u, useRef: d, useState: f } = craftercms.libs.React, p = craftercms.libs.React && Object.prototype.hasOwnProperty.call(craftercms.libs.React, "default") ? craftercms.libs.React.default : craftercms.libs.React, m = craftercms.utils.constants.components.get("@mui/icons-material/CheckRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/CheckRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/CheckRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/CheckRounded"), h = craftercms.utils.constants.components.get("@mui/icons-material/PersonRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/PersonRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/PersonRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/PersonRounded"), g = craftercms.utils.constants.components.get("@mui/icons-material/RefreshRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/RefreshRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/RefreshRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/RefreshRounded"), _ = craftercms.utils.constants.components.get("@mui/icons-material/SettingsRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/SettingsRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/SettingsRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/SettingsRounded"), { Accordion: v, AccordionDetails: y, AccordionSummary: b, Alert: x, AppBar: S, Autocomplete: C, Avatar: w, Badge: T, Box: E, Button: D, Card: O, CardActions: k, CardHeader: A, Checkbox: j, Chip: M, CircularProgress: N, Dialog: P, DialogActions: F, DialogContent: ee, DialogContentText: te, DialogTitle: ne, Divider: I, FormControl: L, FormControlLabel: R, FormLabel: re, IconButton: z, InputAdornment: ie, InputLabel: ae, List: oe, ListItemButton: se, ListItemText: ce, Menu: le, MenuItem: ue, Paper: de, Popover: fe, Popper: pe, Radio: B, RadioGroup: me, Select: he, Stack: V, Switch: ge, Tab: _e, Table: ve, TableBody: ye, TableCell: H, TableContainer: be, TableHead: xe, TablePagination: Se, TableRow: Ce, TableSortLabel: we, Tabs: Te, TextField: Ee, Toolbar: De, Tooltip: Oe, Typography: U, cardClasses: ke, useTheme: Ae } = craftercms.libs.MaterialUI, { Provider: je, connect: Me, useDispatch: Ne, useSelector: Pe } = craftercms.libs.ReactRedux, Fe = craftercms.libs.ReactDOM && Object.prototype.hasOwnProperty.call(craftercms.libs.ReactDOM, "default") ? craftercms.libs.ReactDOM.default : craftercms.libs.ReactDOM, { defineMessages: W, useIntl: G } = craftercms.libs.ReactIntl, { ApiResponseErrorState: Ie, CrafterCMSNextBridge: Le } = craftercms.components, Re = craftercms.utils.constants.components.get("@mui/icons-material/AttachmentRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/AttachmentRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/AttachmentRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/AttachmentRounded"), ze = craftercms.utils.constants.components.get("@mui/icons-material/EditRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/EditRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/EditRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/EditRounded"), Be = craftercms.utils.constants.components.get("@mui/icons-material/CloseRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/CloseRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/CloseRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/CloseRounded"), { fetchContentXML: Ve, fetchItemsByPath: He, fetchSandboxItem: Ue } = craftercms.services.content, We = craftercms.utils.constants.components.get("@mui/icons-material/ClearRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/ClearRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/ClearRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/ClearRounded"), Ge = craftercms.libs.MaterialUI.List && Object.prototype.hasOwnProperty.call(craftercms.libs.MaterialUI.List, "default") ? craftercms.libs.MaterialUI.List.default : craftercms.libs.MaterialUI.List, Ke = craftercms.libs.MaterialUI.ListItem && Object.prototype.hasOwnProperty.call(craftercms.libs.MaterialUI.ListItem, "default") ? craftercms.libs.MaterialUI.ListItem.default : craftercms.libs.MaterialUI.ListItem, qe = craftercms.libs.MaterialUI.ListItemText && Object.prototype.hasOwnProperty.call(craftercms.libs.MaterialUI.ListItemText, "default") ? craftercms.libs.MaterialUI.ListItemText.default : craftercms.libs.MaterialUI.ListItemText, Je = craftercms.components.ItemTypeIcon && Object.prototype.hasOwnProperty.call(craftercms.components.ItemTypeIcon, "default") ? craftercms.components.ItemTypeIcon.default : craftercms.components.ItemTypeIcon, Ye = craftercms.components.ItemStateIcon && Object.prototype.hasOwnProperty.call(craftercms.components.ItemStateIcon, "default") ? craftercms.components.ItemStateIcon.default : craftercms.components.ItemStateIcon, Xe = craftercms.components.ItemPublishingTargetIcon && Object.prototype.hasOwnProperty.call(craftercms.components.ItemPublishingTargetIcon, "default") ? craftercms.components.ItemPublishingTargetIcon.default : craftercms.components.ItemPublishingTargetIcon, { Fragment: Ze, jsx: K, jsxs: q } = craftercms.libs.reactJsxRuntime, Qe = craftercms.utils.constants.components.get("@mui/icons-material/AccountTreeOutlined") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/AccountTreeOutlined"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/AccountTreeOutlined").default : craftercms.utils.constants.components.get("@mui/icons-material/AccountTreeOutlined"), $e = craftercms.utils.constants.components.get("@mui/icons-material/DeleteOutlineRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/DeleteOutlineRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/DeleteOutlineRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/DeleteOutlineRounded"), et = craftercms.utils.constants.components.get("@mui/icons-material/HistoryRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/HistoryRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/HistoryRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/HistoryRounded"), tt = craftercms.utils.constants.components.get("@mui/icons-material/VisibilityRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/VisibilityRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/VisibilityRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/VisibilityRounded"), { createAction: nt } = craftercms.libs.ReduxToolkit, { getPreviewURLFromPath: rt, getRootPath: it } = craftercms.utils.path, { fetchAll: at, fetchRolesInSite: ot, me: st } = craftercms.services.users, ct = craftercms.utils.constants.components.get("@mui/icons-material/SendRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/SendRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/SendRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/SendRounded"), lt = craftercms.utils.constants.components.get("@mui/icons-material/ExpandMoreRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/ExpandMoreRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/ExpandMoreRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/ExpandMoreRounded"), { get: ut, postJSON: dt } = craftercms.utils.ajax, { of: ft, throwError: pt } = craftercms.libs.rxjs, { catchError: mt, map: ht } = craftercms.libs.rxjs, { getCurrentIntl: gt } = craftercms.utils.i18n, { createFileBuilder: _t } = craftercms.services.plugin, { fetchMyActivity: vt, fetchUnpublished: yt } = craftercms.services.dashboard, bt = craftercms.utils.constants.components.get("@mui/icons-material/ChevronRightRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/ChevronRightRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/ChevronRightRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/ChevronRightRounded"), xt = craftercms.libs.MaterialUI.Collapse && Object.prototype.hasOwnProperty.call(craftercms.libs.MaterialUI.Collapse, "default") ? craftercms.libs.MaterialUI.Collapse.default : craftercms.libs.MaterialUI.Collapse, St = craftercms.libs.MaterialUI.ListItemButton && Object.prototype.hasOwnProperty.call(craftercms.libs.MaterialUI.ListItemButton, "default") ? craftercms.libs.MaterialUI.ListItemButton.default : craftercms.libs.MaterialUI.ListItemButton, Ct = craftercms.components.ToolsPanelListItemButton && Object.prototype.hasOwnProperty.call(craftercms.components.ToolsPanelListItemButton, "default") ? craftercms.components.ToolsPanelListItemButton.default : craftercms.components.ToolsPanelListItemButton, wt = craftercms.utils.constants.components.get("@mui/icons-material/CommentRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/CommentRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/CommentRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/CommentRounded"), Tt = craftercms.utils.constants.components.get("@mui/icons-material/NotificationsNoneRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/NotificationsNoneRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/NotificationsNoneRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/NotificationsNoneRounded"), Et = craftercms.utils.constants.components.get("@mui/icons-material/DeleteForeverRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/DeleteForeverRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/DeleteForeverRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/DeleteForeverRounded"), Dt = craftercms.utils.constants.components.get("@mui/icons-material/PreviewRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/PreviewRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/PreviewRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/PreviewRounded"), Ot = craftercms.utils.constants.components.get("@mui/icons-material/RestoreFromTrashRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/RestoreFromTrashRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/RestoreFromTrashRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/RestoreFromTrashRounded"), kt = craftercms.utils.constants.components.get("@mui/icons-material/SearchRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/SearchRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/SearchRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/SearchRounded"), At = craftercms.components.Search && Object.prototype.hasOwnProperty.call(craftercms.components.Search, "default") ? craftercms.components.Search.default : craftercms.components.Search, jt = craftercms.utils.constants.components.get("@mui/icons-material/BlockRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/BlockRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/BlockRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/BlockRounded"), Mt = craftercms.utils.constants.components.get("@mui/icons-material/CheckCircleRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/CheckCircleRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/CheckCircleRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/CheckCircleRounded"), Nt = craftercms.utils.constants.components.get("@mui/icons-material/ErrorOutlineRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/ErrorOutlineRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/ErrorOutlineRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/ErrorOutlineRounded"), Pt = craftercms.utils.constants.components.get("@mui/icons-material/AddRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/AddRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/AddRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/AddRounded"), Ft = craftercms.components.ConfirmDialog && Object.prototype.hasOwnProperty.call(craftercms.components.ConfirmDialog, "default") ? craftercms.components.ConfirmDialog.default : craftercms.components.ConfirmDialog, It = craftercms.utils.constants.components.get("@mui/icons-material/RuleRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/RuleRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/RuleRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/RuleRounded"), Lt = craftercms.utils.constants.components.get("@mui/icons-material/ArrowDropDownRounded") && Object.prototype.hasOwnProperty.call(craftercms.utils.constants.components.get("@mui/icons-material/ArrowDropDownRounded"), "default") ? craftercms.utils.constants.components.get("@mui/icons-material/ArrowDropDownRounded").default : craftercms.utils.constants.components.get("@mui/icons-material/ArrowDropDownRounded"), { fetchContentTypes: Rt } = craftercms.services.contentTypes, zt = craftercms.components.EnhancedDialog && Object.prototype.hasOwnProperty.call(craftercms.components.EnhancedDialog, "default") ? craftercms.components.EnhancedDialog.default : craftercms.components.EnhancedDialog, Bt = craftercms.components.DialogBody && Object.prototype.hasOwnProperty.call(craftercms.components.DialogBody, "default") ? craftercms.components.DialogBody.default : craftercms.components.DialogBody, Vt = craftercms.components.DialogFooter && Object.prototype.hasOwnProperty.call(craftercms.components.DialogFooter, "default") ? craftercms.components.DialogFooter.default : craftercms.components.DialogFooter, Ht = craftercms.components.PrimaryButton && Object.prototype.hasOwnProperty.call(craftercms.components.PrimaryButton, "default") ? craftercms.components.PrimaryButton.default : craftercms.components.PrimaryButton, Ut = craftercms.components.SecondaryButton && Object.prototype.hasOwnProperty.call(craftercms.components.SecondaryButton, "default") ? craftercms.components.SecondaryButton.default : craftercms.components.SecondaryButton;
 // \0rolldown/runtime.js
 var Wt = Object.create, Gt = Object.defineProperty, Kt = Object.getOwnPropertyDescriptor, qt = Object.getOwnPropertyNames, Jt = Object.getPrototypeOf, Yt = Object.prototype.hasOwnProperty, Xt = (e, t) => () => (t || (e((t = { exports: {} }).exports, t, t.exports), e = null), t.exports), Zt = (e, t, n, r) => {
 	if (t && typeof t == "object" || typeof t == "function") for (let i of qt(t)) !Yt.call(e, i) && i !== n && (r = Kt(t, i), Gt(e, i, {
@@ -1776,11 +1776,11 @@ var Ea = {
 		});
 	}
 	if (t.type === "DROP_ANIMATE") {
-		var I = t.payload, te = I.completed, ne = I.dropDuration, L = I.newHomeClientOffset;
+		var te = t.payload, ne = te.completed, I = te.dropDuration, L = te.newHomeClientOffset;
 		return e.phase !== "DRAGGING" && e.phase !== "DROP_PENDING" && X(!1), {
 			phase: "DROP_ANIMATING",
-			completed: te,
-			dropDuration: ne,
+			completed: ne,
+			dropDuration: I,
 			newHomeClientOffset: L,
 			dimensions: e.dimensions
 		};
@@ -6768,7 +6768,7 @@ var ef = ({ card: e, cardDetails: t, onRemoveAttachment: n, onRemoveContentItem:
 					children: d.trim() || "—"
 				})]
 			}),
-			_ && /* @__PURE__ */ q(Ze, { children: [/* @__PURE__ */ K(ne, {
+			_ && /* @__PURE__ */ q(Ze, { children: [/* @__PURE__ */ K(I, {
 				flexItem: !0,
 				sx: { my: .25 }
 			}), /* @__PURE__ */ q(V, {
@@ -6823,7 +6823,7 @@ var ef = ({ card: e, cardDetails: t, onRemoveAttachment: n, onRemoveContentItem:
 					children: g ? x(Zd.dueOn, { dueOn: Vd(g) }) : x(Z.addDueDate)
 				})]
 			})] }),
-			/* @__PURE__ */ K(ne, {
+			/* @__PURE__ */ K(I, {
 				flexItem: !0,
 				sx: { my: .25 }
 			}),
@@ -6882,7 +6882,7 @@ var ef = ({ card: e, cardDetails: t, onRemoveAttachment: n, onRemoveContentItem:
 					}, e))
 				})]
 			}),
-			/* @__PURE__ */ K(ne, {
+			/* @__PURE__ */ K(I, {
 				flexItem: !0,
 				sx: { my: .25 }
 			}),
@@ -6957,7 +6957,7 @@ var ef = ({ card: e, cardDetails: t, onRemoveAttachment: n, onRemoveContentItem:
 					})
 				})]
 			}),
-			/* @__PURE__ */ K(ne, {
+			/* @__PURE__ */ K(I, {
 				flexItem: !0,
 				sx: { my: .25 }
 			}),
@@ -6981,7 +6981,7 @@ var ef = ({ card: e, cardDetails: t, onRemoveAttachment: n, onRemoveContentItem:
 					onShowArchivedChange: u
 				})]
 			}),
-			/* @__PURE__ */ K(ne, {
+			/* @__PURE__ */ K(I, {
 				flexItem: !0,
 				sx: { my: .25 }
 			}),
@@ -7141,6 +7141,10 @@ var kf = W({
 		id: "de.xima.craftercms.plugin.crafterwf.apiError.PACKAGE_NOT_FOUND",
 		defaultMessage: "The package no longer exists."
 	},
+	COMMENT_NOT_FOUND: {
+		id: "de.xima.craftercms.plugin.crafterwf.apiError.COMMENT_NOT_FOUND",
+		defaultMessage: "The comment no longer exists."
+	},
 	WORKFLOW_NOT_FOUND: {
 		id: "de.xima.craftercms.plugin.crafterwf.apiError.WORKFLOW_NOT_FOUND",
 		defaultMessage: "The workflow no longer exists."
@@ -7189,6 +7193,7 @@ var kf = W({
 	MISSING_PARAMETER: kf.MISSING_PARAMETER,
 	INVALID_PARAMETER: kf.INVALID_PARAMETER,
 	PACKAGE_NOT_FOUND: kf.PACKAGE_NOT_FOUND,
+	COMMENT_NOT_FOUND: kf.COMMENT_NOT_FOUND,
 	WORKFLOW_NOT_FOUND: kf.WORKFLOW_NOT_FOUND,
 	WORKFLOW_HAS_PACKAGES: kf.WORKFLOW_HAS_PACKAGES,
 	STEP_NOT_FOUND: kf.STEP_NOT_FOUND,
@@ -7344,17 +7349,30 @@ var Zf = {
 	CONTENT: "content"
 };
 function Qf(e, t, n = !0, r = !1) {
-	return tf(`${Ed}/workflow-package/packages-by-content.json?siteId=${encodeURIComponent(e)}&contentPath=${encodeURIComponent(t)}&includeResolved=${n ? "true" : "false"}&includeArchived=${r ? "true" : "false"}`);
+	return kd(e, "workflow-package/packages-by-content", {
+		contentPath: t,
+		includeResolved: n,
+		includeArchived: r
+	});
 }
 function $f(e, t, n, r = !0, i = !1) {
-	return tf(`${Ed}/comment/list.json?siteId=${encodeURIComponent(e)}&targetType=${encodeURIComponent(t)}&targetId=${encodeURIComponent(n)}&includeResolved=${r ? "true" : "false"}&includeArchived=${i ? "true" : "false"}`);
+	return kd(e, "comment/list", {
+		targetType: t,
+		targetId: n,
+		includeResolved: r,
+		includeArchived: i
+	});
 }
 function ep(e, t, n = !0, r = !1) {
 	return $f(e, Zf.WORKFLOW_PACKAGE, t, n, r);
 }
-function tp(e, t, n, r, i) {
-	let a = `${Ed}/comment/create.json?siteId=${encodeURIComponent(e)}&targetType=${encodeURIComponent(t)}&targetId=${encodeURIComponent(n)}&body=${encodeURIComponent(r)}`;
-	return i?.length && (a += `&mentionedUserIds=${i.join(",")}`), nf(a);
+function tp(e, t, n, r, i = []) {
+	return Ad(e, "comment/create", {
+		targetType: t,
+		targetId: n,
+		body: r,
+		mentionedUserIds: i
+	});
 }
 function np(e, t, n, r) {
 	return tp(e, Zf.WORKFLOW_PACKAGE, t, n, r);
@@ -7363,10 +7381,16 @@ function rp(e, t, n, r) {
 	return tp(e, Zf.CONTENT, t, n, r);
 }
 function ip(e, t, n) {
-	return nf(`${Ed}/comment/resolve.json?siteId=${encodeURIComponent(e)}&commentId=${encodeURIComponent(t)}&resolved=${n ? "true" : "false"}`);
+	return Ad(e, "comment/resolve", {
+		commentId: t,
+		resolved: n
+	});
 }
 function ap(e, t, n) {
-	return nf(`${Ed}/comment/archive.json?siteId=${encodeURIComponent(e)}&commentId=${encodeURIComponent(t)}&archived=${n ? "true" : "false"}`);
+	return Ad(e, "comment/archive", {
+		commentId: t,
+		archived: n
+	});
 }
 // src/utils/showStudioErrorSnack.ts
 var op = "SHOW_SYSTEM_NOTIFICATION";
@@ -7686,7 +7710,7 @@ var zp = W({
 				children: p(zp.emptyFeed)
 			}) : r.map((t, n) => {
 				let r = o.includes(t.path);
-				return /* @__PURE__ */ q(e.Fragment, { children: [n > 0 ? /* @__PURE__ */ K(ne, {}) : null, /* @__PURE__ */ q(E, {
+				return /* @__PURE__ */ q(e.Fragment, { children: [n > 0 ? /* @__PURE__ */ K(I, {}) : null, /* @__PURE__ */ q(E, {
 					sx: { px: .5 },
 					children: [/* @__PURE__ */ K(Qu, {
 						item: m[t.path] ?? { path: t.path },
@@ -7802,7 +7826,7 @@ var zp = W({
 					py: 2
 				},
 				children: i(Vp.noContentSelected)
-			}) : t.map((t, r) => /* @__PURE__ */ q(e.Fragment, { children: [r > 0 ? /* @__PURE__ */ K(ne, {}) : null, /* @__PURE__ */ K(Qu, {
+			}) : t.map((t, r) => /* @__PURE__ */ q(e.Fragment, { children: [r > 0 ? /* @__PURE__ */ K(I, {}) : null, /* @__PURE__ */ K(Qu, {
 				item: a[t] ?? { path: t },
 				showSelectionCheckbox: !0,
 				selectionChecked: !0,
@@ -8182,20 +8206,19 @@ var hm = !1, gm = {
 		defaultMessage: "Rename package"
 	}
 }), vm = ({ card: e, detailsOpen: t = !1, onDetailsOpen: n, onDetailsClose: r, onPackageChanged: i, dialogOnly: a = !1 }) => {
-	let o = cu(), { formatMessage: c } = G(), [l, u] = f(gm), [p, h] = f(!1), [g, _] = f(e.name), [v, y] = f(e.desc), [b, x] = f(e.dueOn), [S, C] = f(!1), [w, j] = f(!1), [M, N] = f(!1), [I, ne] = f(!1), [L, R] = f(0), re = d(!1), ie = d(void 0), ae = typeof window < "u" ? `${window.location.protocol}//${window.location.hostname}:${window.location.port}` : "", oe = (t = p) => {
+	let o = cu(), { formatMessage: c } = G(), [l, u] = f(gm), [p, h] = f(!1), [g, _] = f(e.name), [v, y] = f(e.desc), [b, x] = f(e.dueOn), [S, C] = f(!1), [w, j] = f(!1), [M, N] = f(!1), [te, I] = f(!1), [L, R] = f(0), re = d(!1), ie = d(void 0), ae = typeof window < "u" ? `${window.location.protocol}//${window.location.hostname}:${window.location.port}` : "", oe = (e) => {
+		sp(Mf(e, c));
+	}, se = (t = p) => {
 		ep(o, e.id, !0, t).subscribe({
 			next: (e) => {
-				let t = e.response?.result?.comments ?? [];
-				u((e) => ({
-					...e,
-					comments: t
+				u((t) => ({
+					...t,
+					comments: e.comments ?? []
 				}));
 			},
-			error(e) {
-				console.error(e);
-			}
+			error: oe
 		});
-	}, se = () => {
+	}, ce = () => {
 		Jf(o, e.id, ae).subscribe({
 			next: (e) => {
 				let t = e.response.result, n = [], r = [], i = /* @__PURE__ */ new Set();
@@ -8238,24 +8261,24 @@ var hm = !1, gm = {
 			error(e) {
 				console.error(e), sp(c(_m.detailsLoadFailed));
 			}
-		}), oe();
-	}, ce = () => {
+		}), se();
+	}, le = () => {
 		ie.current && window.clearTimeout(ie.current), ie.current = window.setTimeout(() => {
 			i?.();
 		}, 400);
-	}, le = () => {
-		R((e) => e + 1);
 	}, ue = () => {
-		se(), ce(), le();
+		R((e) => e + 1);
 	}, de = () => {
-		n?.(), se();
+		ce(), le(), ue();
 	}, fe = () => {
+		n?.(), ce();
+	}, pe = () => {
 		C(!1), _(e.name), y(e.desc), x(e.dueOn), r?.();
-	}, pe = (e, t) => {
-		t === "backdropClick" && re.current || fe();
+	}, B = (e, t) => {
+		t === "backdropClick" && re.current || pe();
 	};
 	s(() => {
-		t && se();
+		t && ce();
 	}, [t, e.id]), s(() => {
 		_(e.name), y(e.desc), x(e.dueOn), C(!1);
 	}, [
@@ -8264,29 +8287,29 @@ var hm = !1, gm = {
 		e.desc,
 		e.dueOn
 	]);
-	let B = (t) => {
+	let me = (t) => {
 		let n = g.trim();
 		n ? n === e.name || w ? t?.() : (j(!0), Gf(o, e.id, n).subscribe({
 			next: () => {
-				j(!1), _(n), ce(), Np(), le(), t?.();
+				j(!1), _(n), le(), Np(), ue(), t?.();
 			},
 			error(n) {
 				console.error(n), j(!1), _(e.name), t?.();
 			}
 		})) : (_(e.name), t?.());
-	}, me = () => {
-		_(e.name), C(!0);
 	}, he = () => {
-		_(e.name), C(!1);
+		_(e.name), C(!0);
 	}, V = () => {
-		B(() => C(!1));
+		_(e.name), C(!1);
+	}, ge = () => {
+		me(() => C(!1));
 	};
 	return s(() => () => {
 		ie.current && window.clearTimeout(ie.current);
 	}, []), /* @__PURE__ */ q(Ze, { children: [!a && /* @__PURE__ */ q(O, {
 		elevation: 0,
 		onClick: () => {
-			t || de();
+			t || fe();
 		},
 		sx: (t) => ({
 			borderRadius: 2,
@@ -8328,7 +8351,7 @@ var hm = !1, gm = {
 		})]
 	}), /* @__PURE__ */ q(P, {
 		open: t,
-		onClose: pe,
+		onClose: B,
 		disableRestoreFocus: !0,
 		fullWidth: !0,
 		maxWidth: "sm",
@@ -8341,7 +8364,7 @@ var hm = !1, gm = {
 			maxWidth: `min(${e.breakpoints.values.sm}px, calc(100% - ${e.spacing(4)}))`
 		}) },
 		children: [
-			/* @__PURE__ */ q(te, {
+			/* @__PURE__ */ q(ne, {
 				id: "workflow-package-details-title",
 				sx: (t) => {
 					let n = pm(e.cover?.color);
@@ -8378,7 +8401,7 @@ var hm = !1, gm = {
 							value: g,
 							onChange: (e) => _(e.target.value),
 							onKeyDown: (e) => {
-								e.key === "Enter" && (e.preventDefault(), V()), e.key === "Escape" && (e.preventDefault(), he());
+								e.key === "Enter" && (e.preventDefault(), ge()), e.key === "Escape" && (e.preventDefault(), V());
 							},
 							onClick: (e) => e.stopPropagation(),
 							disabled: w,
@@ -8409,7 +8432,7 @@ var hm = !1, gm = {
 							title: c(_m.saveTitle),
 							children: /* @__PURE__ */ K("span", { children: /* @__PURE__ */ K(z, {
 								size: "small",
-								onClick: V,
+								onClick: ge,
 								disabled: w,
 								"aria-label": c(_m.saveTitle),
 								sx: { color: "inherit" },
@@ -8420,7 +8443,7 @@ var hm = !1, gm = {
 							title: c(Z.cancel),
 							children: /* @__PURE__ */ K("span", { children: /* @__PURE__ */ K(z, {
 								size: "small",
-								onClick: he,
+								onClick: V,
 								disabled: w,
 								"aria-label": c(_m.cancelTitleEdit),
 								sx: { color: "inherit" },
@@ -8442,7 +8465,7 @@ var hm = !1, gm = {
 						title: c(_m.renamePackage),
 						children: /* @__PURE__ */ K(z, {
 							size: "small",
-							onClick: me,
+							onClick: he,
 							"aria-label": c(_m.renamePackage),
 							sx: { color: "inherit" },
 							children: /* @__PURE__ */ K(ze, { fontSize: "small" })
@@ -8472,7 +8495,7 @@ var hm = !1, gm = {
 						let n = t.trim();
 						n === (v.trim() || "") || M || (N(!0), Kf(o, e.id, n).subscribe({
 							next: () => {
-								N(!1), y(n), ce(), Np(), le();
+								N(!1), y(n), le(), Np(), ue();
 							},
 							error(t) {
 								console.error(t), N(!1), y(e.desc);
@@ -8487,7 +8510,7 @@ var hm = !1, gm = {
 					onRemoveAttachment: (t) => {
 						let n = l.attachments?.find((e) => e.id === t);
 						n && Xf(o, e.id, n.id).subscribe({
-							next: () => ue(),
+							next: () => de(),
 							error(e) {
 								console.error(e);
 							}
@@ -8496,7 +8519,7 @@ var hm = !1, gm = {
 					onRemoveContentItem: (t) => {
 						let n = l.attachments?.find((e) => wu(e.url || "") === t);
 						n && Xf(o, e.id, n.id).subscribe({
-							next: () => ue(),
+							next: () => de(),
 							error(e) {
 								console.error(e);
 							}
@@ -8505,46 +8528,37 @@ var hm = !1, gm = {
 					onAddComment: (t, n) => {
 						np(o, e.id, t, n).subscribe({
 							next: () => {
-								oe(), ce(), am();
+								se(), le(), am();
 							},
-							error(e) {
-								console.error(e);
-							}
+							error: oe
 						});
 					},
 					onResolveComment: (e, t) => {
 						ip(o, e, t).subscribe({
 							next: () => {
-								oe(), ce(), am();
+								se(), le(), am();
 							},
-							error(e) {
-								console.error(e);
-							}
+							error: oe
 						});
 					},
 					onArchiveComment: (e, t) => {
 						ap(o, e, t).subscribe({
 							next: () => {
-								oe(), ce(), am();
+								se(), le(), am();
 							},
-							error(e) {
-								console.error(e);
-							}
+							error: oe
 						});
 					},
 					showArchivedComments: p,
 					onShowArchivedCommentsChange: (t) => {
 						h(t), ep(o, e.id, !0, t).subscribe({
 							next: (e) => {
-								let t = e.response?.result?.comments ?? [];
-								u((e) => ({
-									...e,
-									comments: t
+								u((t) => ({
+									...t,
+									comments: e.comments ?? []
 								}));
 							},
-							error(e) {
-								console.error(e);
-							}
+							error: oe
 						});
 					}
 				})
@@ -8556,7 +8570,7 @@ var hm = !1, gm = {
 					justifyContent: "flex-end"
 				},
 				children: /* @__PURE__ */ K(D, {
-					onClick: fe,
+					onClick: pe,
 					variant: "contained",
 					color: "primary",
 					size: "medium",
@@ -8746,7 +8760,7 @@ function Pm(e, t, n, r, i) {
 	});
 }
 var Fm = ({ boardId: t, workflowId: n, openPackageId: r }) => {
-	let i = cu(), { formatMessage: o } = G(), c = n || t, [u, d] = f(), [p, v] = f(!0), [y, b] = f(!1), [x, S] = e.useState(!1), [C, w] = e.useState(""), [T, O] = e.useState(""), [k, A] = e.useState(""), [j, I] = e.useState(r ?? null), ne = e.useRef(r ?? null), [L, R] = e.useState(null), re = e.useRef(null), [ie, ae] = e.useState(!1), [oe, se] = e.useState(!1), [ce, le] = e.useState(null), [ue, fe] = e.useState(null), pe = e.useRef(!1), [B, me] = f({
+	let i = cu(), { formatMessage: o } = G(), c = n || t, [u, d] = f(), [p, v] = f(!0), [y, b] = f(!1), [x, S] = e.useState(!1), [C, w] = e.useState(""), [T, O] = e.useState(""), [k, A] = e.useState(""), [j, te] = e.useState(r ?? null), I = e.useRef(r ?? null), [L, R] = e.useState(null), re = e.useRef(null), [ie, ae] = e.useState(!1), [oe, se] = e.useState(!1), [ce, le] = e.useState(null), [ue, fe] = e.useState(null), pe = e.useRef(!1), [B, me] = f({
 		board: null,
 		lists: null,
 		currentUsername: void 0,
@@ -8771,11 +8785,11 @@ var Fm = ({ boardId: t, workflowId: n, openPackageId: r }) => {
 		total: H
 	}) : o(Nm.packageCount, { total: H });
 	s(() => {
-		r && (ne.current = r, I(r));
+		r && (I.current = r, te(r));
 	}, [r]), s(() => {
-		if (!ne.current || p || !B.lists?.length) return;
-		let e = ne.current;
-		B.lists.some((t) => t.cards.some((t) => t.id === e)) && (I(e), ne.current = null);
+		if (!I.current || p || !B.lists?.length) return;
+		let e = I.current;
+		B.lists.some((t) => t.cards.some((t) => t.id === e)) && (te(e), I.current = null);
 	}, [p, B.lists]), s(() => {
 		re.current = L;
 	}, [L]);
@@ -9186,8 +9200,8 @@ var Fm = ({ boardId: t, workflowId: n, openPackageId: r }) => {
 																children: /* @__PURE__ */ K(vm, {
 																	card: e,
 																	detailsOpen: j === e.id,
-																	onDetailsOpen: () => I(e.id),
-																	onDetailsClose: () => I(null),
+																	onDetailsOpen: () => te(e.id),
+																	onDetailsClose: () => te(null),
 																	onPackageChanged: Re
 																})
 															})
@@ -9234,7 +9248,7 @@ var Fm = ({ boardId: t, workflowId: n, openPackageId: r }) => {
 				fullWidth: !0,
 				maxWidth: "sm",
 				children: [
-					/* @__PURE__ */ K(te, { children: o(Nm.newPackage) }),
+					/* @__PURE__ */ K(ne, { children: o(Nm.newPackage) }),
 					/* @__PURE__ */ K(ee, { children: /* @__PURE__ */ q(V, {
 						spacing: 2,
 						sx: { mt: 1 },
@@ -9273,7 +9287,7 @@ var Fm = ({ boardId: t, workflowId: n, openPackageId: r }) => {
 				fullWidth: !0,
 				maxWidth: "sm",
 				children: [
-					/* @__PURE__ */ K(te, { children: o(Nm.confirmStepActionTitle) }),
+					/* @__PURE__ */ K(ne, { children: o(Nm.confirmStepActionTitle) }),
 					/* @__PURE__ */ q(ee, { children: [/* @__PURE__ */ K(U, {
 						variant: "body1",
 						sx: { mt: .5 },
@@ -9397,10 +9411,6 @@ function Gm(e, t, n) {
 }
 // src/components/contentComments/ContentCommentsPanel.tsx
 var Km = W({
-	loadError: {
-		id: "de.xima.craftercms.plugin.crafterwf.contentCommentsPanel.loadError",
-		defaultMessage: "Unable to load comments."
-	},
 	noContentInPreview: {
 		id: "de.xima.craftercms.plugin.crafterwf.contentCommentsPanel.noContentInPreview",
 		defaultMessage: "Open a content item in preview to see comments."
@@ -9418,16 +9428,17 @@ function qm(e) {
 	if (e) return nm(e) || e;
 }
 var Jm = () => {
-	let e = cu(), t = Hm(), { formatMessage: n } = G(), [r, i] = f([]), [o, c] = f([]), [l, u] = f(!1), [d, p] = f(null), [m, h] = f(!1), [g, _] = f(!1), x = a(() => {
+	let e = cu(), t = Hm(), { formatMessage: n } = G(), [r, i] = f([]), [o, c] = f([]), [l, u] = f(!1), [d, p] = f(null), [m, h] = f(!1), [g, _] = f(!1), x = (e) => {
+		sp(Mf(e, n));
+	}, S = a(() => {
 		!e || !t ? (i([]), c([])) : (u(!0), p(null), Qf(e, t, !0, g).subscribe({
 			next(n) {
-				let r = n.response?.result;
-				i(r?.contentComments ?? []);
-				let a = r?.packages ?? [];
-				c(a), a.length === 1 && h(a[0].workflowPackageId), u(!1), sm(e, t), am();
+				i(n.contentComments ?? []);
+				let r = n.packages ?? [];
+				c(r), r.length === 1 && h(r[0].workflowPackageId), u(!1), sm(e, t), am();
 			},
 			error(e) {
-				console.error(e), p(n(Km.loadError)), i([]), c([]), u(!1);
+				p(Mf(e, n)), i([]), c([]), u(!1);
 			}
 		}));
 	}, [
@@ -9437,69 +9448,57 @@ var Jm = () => {
 		g
 	]);
 	s(() => {
-		x();
-	}, [x]);
-	let S = () => {
+		S();
+	}, [S]);
+	let C = () => {
 		e && t && $f(e, Zf.CONTENT, t, !0, g).subscribe({
 			next(e) {
-				i(e.response?.result?.comments ?? []);
+				i(e.comments ?? []);
 			},
-			error(e) {
-				console.error(e);
-			}
+			error: x
 		});
-	}, C = (t) => {
+	}, w = (t) => {
 		ep(e, t, !0, g).subscribe({
 			next(e) {
-				let n = e.response?.result?.comments ?? [];
+				let n = e.comments ?? [];
 				c((e) => e.map((e) => e.workflowPackageId === t ? {
 					...e,
 					comments: n
 				} : e));
 			},
-			error(e) {
-				console.error(e);
-			}
+			error: x
 		});
-	}, w = (n, r) => {
+	}, T = (n, r) => {
 		t && rp(e, t, n, r).subscribe({
 			next() {
-				S(), am();
+				C(), am();
 			},
-			error(e) {
-				console.error(e);
-			}
+			error: x
 		});
-	}, T = (t, n, r) => {
+	}, D = (t, n, r) => {
 		np(e, t, n, r).subscribe({
 			next() {
-				C(t), am();
+				w(t), am();
 			},
-			error(e) {
-				console.error(e);
-			}
-		});
-	}, D = (t, n) => {
-		ip(e, t, n).subscribe({
-			next() {
-				S(), o.forEach((e) => C(e.workflowPackageId)), am();
-			},
-			error(e) {
-				console.error(e);
-			}
+			error: x
 		});
 	}, O = (t, n) => {
+		ip(e, t, n).subscribe({
+			next() {
+				C(), o.forEach((e) => w(e.workflowPackageId)), am();
+			},
+			error: x
+		});
+	}, k = (t, n) => {
 		ap(e, t, n).subscribe({
 			next() {
-				S(), o.forEach((e) => C(e.workflowPackageId)), am();
+				C(), o.forEach((e) => w(e.workflowPackageId)), am();
 			},
-			error(e) {
-				console.error(e);
-			}
+			error: x
 		});
-	}, k = (e) => {
+	}, A = (e) => {
 		_(e);
-	}, A = o.length > 0;
+	}, j = o.length > 0;
 	return /* @__PURE__ */ K(V, {
 		spacing: 1.5,
 		sx: {
@@ -9532,14 +9531,14 @@ var Jm = () => {
 			}), /* @__PURE__ */ K(Td, {
 				compact: !0,
 				comments: r,
-				onAddComment: w,
-				onResolveComment: D,
-				onArchiveComment: O,
+				onAddComment: T,
+				onResolveComment: O,
+				onArchiveComment: k,
 				showArchived: g,
-				onShowArchivedChange: k
+				onShowArchivedChange: A
 			})]
-		}), A && /* @__PURE__ */ q(Ze, { children: [
-			/* @__PURE__ */ K(ne, { flexItem: !0 }),
+		}), j && /* @__PURE__ */ q(Ze, { children: [
+			/* @__PURE__ */ K(I, { flexItem: !0 }),
 			/* @__PURE__ */ K(U, {
 				variant: "caption",
 				color: "text.secondary",
@@ -9624,11 +9623,11 @@ var Jm = () => {
 						children: /* @__PURE__ */ K(Td, {
 							compact: !0,
 							comments: e.comments ?? [],
-							onAddComment: (t, n) => T(e.workflowPackageId, t, n),
-							onResolveComment: D,
-							onArchiveComment: O,
+							onAddComment: (t, n) => D(e.workflowPackageId, t, n),
+							onResolveComment: O,
+							onArchiveComment: k,
 							showArchived: g,
-							onShowArchivedChange: k
+							onShowArchivedChange: A
 						})
 					})]
 				}, e.workflowPackageId);
@@ -9693,7 +9692,7 @@ var $m = "de.xima.craftercms.plugin.crafterwf.contentCommentsPanel", eh = W({
 	}
 });
 function th(e) {
-	let t = Ne(), n = cu(), r = Hm(), { formatMessage: i } = G(), o = Ym(e.title, eh.title), [c, l] = f(0), [u, d] = f(0), [p, m] = f(), [h, g] = f();
+	let t = Ne(), n = cu(), r = Hm(), { formatMessage: i } = G(), o = Ym(e.title, eh.title), [c, l] = f(0), [u, d] = f(0), [p, m] = f(), [h, g] = f(), [_, v] = f(!1);
 	s(() => {
 		let e = st().subscribe({
 			next(e) {
@@ -9705,14 +9704,14 @@ function th(e) {
 		});
 		return () => e.unsubscribe();
 	}, []);
-	let _ = a(() => {
+	let y = a(() => {
 		!n || !r ? (l(0), d(0)) : Qf(n, r, !0, !1).subscribe({
 			next(e) {
-				let t = e.response?.result, i = dm(fm(t?.contentComments ?? [], t?.packages ?? []), p, h, n, r);
-				l(i.unreadCount), d(i.mentionCount);
+				let t = dm(fm(e.contentComments ?? [], e.packages ?? []), p, h, n, r);
+				l(t.unreadCount), d(t.mentionCount);
 			},
 			error(e) {
-				console.error(e);
+				Od(e) && e.code === "SCHEMA_NOT_READY" ? (v(!0), l(0), d(0)) : console.error(e);
 			}
 		});
 	}, [
@@ -9722,14 +9721,15 @@ function th(e) {
 		n
 	]);
 	s(() => {
-		_();
-		let e = window.setInterval(_, 3e4), t = () => _();
+		if (_) return;
+		y();
+		let e = window.setInterval(y, 3e4), t = () => y();
 		return window.addEventListener(im, t), () => {
 			window.clearInterval(e), window.removeEventListener(im, t);
 		};
-	}, [_]);
-	let v = () => {
-		n && r && (sm(n, r), l(0), d(0)), t(Gm(o, $m, n ?? void 0)), _();
+	}, [y, _]);
+	let b = () => {
+		n && r && (sm(n, r), l(0), d(0)), t(Gm(o, $m, n ?? void 0)), y();
 	};
 	return /* @__PURE__ */ K(Oe, {
 		title: r ? o : i(eh.noPageInPreview),
@@ -9738,7 +9738,7 @@ function th(e) {
 			size: "large",
 			disabled: !r,
 			...e,
-			onClick: v,
+			onClick: b,
 			children: /* @__PURE__ */ K(Qm, {
 				count: c,
 				overdueCount: u,
@@ -10302,27 +10302,28 @@ var Sh = W({
 	}
 });
 function Ch(e) {
-	let t = Ne(), n = cu(), r = Hm(), { formatMessage: i } = G(), o = Ym(e.title, Sh.title), c = i(Z.workflow), [u, d] = f([]), [p, m] = f(!1), [h, g] = f(!1), [_, v] = f(null), [y, b] = f(!1), [x, S] = f([]), C = l(() => Pp(u, c), [u, c]), w = u.length, T = l(() => u.filter((e) => {
+	let t = Ne(), n = cu(), r = Hm(), { formatMessage: i } = G(), o = Ym(e.title, Sh.title), c = i(Z.workflow), [u, d] = f([]), [p, m] = f(!1), [h, g] = f(!1), [_, v] = f(null), [y, b] = f(!1), [x, S] = f([]), [C, w] = f(!1), T = l(() => Pp(u, c), [u, c]), E = u.length, O = l(() => u.filter((e) => {
 		let t = Ud(e.dueOn);
 		return !!(t && t.getTime() < Date.now());
-	}).length, [u]), E = a(() => {
+	}).length, [u]), k = a(() => {
 		!n || !r ? d([]) : (m(!0), Qf(n, r, !0, !1).subscribe({
 			next(e) {
-				d(e.response?.result?.packages ?? []), m(!1);
+				d(e.packages ?? []), m(!1);
 			},
 			error(e) {
-				console.error(e), d([]), m(!1);
+				Od(e) && e.code === "SCHEMA_NOT_READY" ? w(!0) : console.error(e), d([]), m(!1);
 			}
 		}));
 	}, [r, n]);
 	s(() => {
-		E();
-		let e = window.setInterval(E, 3e4), t = () => E();
+		if (C) return;
+		k();
+		let e = window.setInterval(k, 3e4), t = () => k();
 		return window.addEventListener(Mp, t), () => {
 			window.clearInterval(e), window.removeEventListener(Mp, t);
 		};
-	}, [E]);
-	let O = () => new Promise((e, t) => {
+	}, [k, C]);
+	let A = () => new Promise((e, t) => {
 		n ? mp(n).subscribe({
 			next(t) {
 				let n = t.response?.result?.workflows ?? [];
@@ -10332,7 +10333,7 @@ function Ch(e) {
 				console.error(e), t(e);
 			}
 		}) : e([]);
-	}), k = async (e) => {
+	}), j = async (e) => {
 		if (n && r) {
 			b(!1), g(!0);
 			try {
@@ -10343,43 +10344,43 @@ function Ch(e) {
 				g(!1);
 			}
 		}
-	}, A = async () => {
+	}, M = async () => {
 		if (r) try {
-			let e = x.length ? x : await O();
+			let e = x.length ? x : await A();
 			if (!e.length) {
 				sp(i(Sh.noWorkflowsConfigured));
 				return;
 			}
 			if (e.length === 1) {
-				await k(e[0]);
+				await j(e[0]);
 				return;
 			}
 			b(!0);
 		} catch (e) {
 			console.error(e);
 		}
-	}, j = (e) => {
+	}, te = (e) => {
 		v(null), Ip(t, e);
-	}, M = (e) => {
-		r && (w === 0 ? A() : C.length === 1 ? Ip(t, C[0]) : v(e.currentTarget));
-	}, I = r ? i(Sh.tooltipWithPackages, {
+	}, I = (e) => {
+		r && (E === 0 ? M() : T.length === 1 ? Ip(t, T[0]) : v(e.currentTarget));
+	}, L = r ? i(Sh.tooltipWithPackages, {
 		title: o,
-		count: w
+		count: E
 	}) : i(Sh.noPreviewPage);
 	return /* @__PURE__ */ q(Ze, { children: [
 		/* @__PURE__ */ K(Oe, {
-			title: I,
+			title: L,
 			children: /* @__PURE__ */ K("span", { children: /* @__PURE__ */ K(z, {
 				"aria-label": o,
-				onClick: M,
+				onClick: I,
 				size: "large",
 				disabled: !r || p || h,
 				...e,
 				children: /* @__PURE__ */ K(Qm, {
-					count: w,
-					overdueCount: T,
-					color: T > 0 ? "error" : "secondary",
-					sx: T === 0 ? { "& .MuiBadge-badge": { backgroundColor: "#9c27b0" } } : void 0,
+					count: E,
+					overdueCount: O,
+					color: O > 0 ? "error" : "secondary",
+					sx: O === 0 ? { "& .MuiBadge-badge": { backgroundColor: "#9c27b0" } } : void 0,
 					children: h ? /* @__PURE__ */ K(N, {
 						size: 22,
 						color: "inherit"
@@ -10399,8 +10400,8 @@ function Ch(e) {
 				vertical: "top",
 				horizontal: "right"
 			},
-			children: C.map((e) => /* @__PURE__ */ K(ue, {
-				onClick: () => j(e),
+			children: T.map((e) => /* @__PURE__ */ K(ue, {
+				onClick: () => te(e),
 				children: /* @__PURE__ */ K(ce, {
 					primary: e.workflowName,
 					secondary: i(Sh.packageCount, { count: e.packages.length })
@@ -10413,7 +10414,7 @@ function Ch(e) {
 			fullWidth: !0,
 			maxWidth: "xs",
 			children: [
-				/* @__PURE__ */ K(te, { children: i(Sh.startDialogTitle) }),
+				/* @__PURE__ */ K(ne, { children: i(Sh.startDialogTitle) }),
 				/* @__PURE__ */ q(ee, { children: [/* @__PURE__ */ K(U, {
 					variant: "body2",
 					color: "text.secondary",
@@ -10423,7 +10424,7 @@ function Ch(e) {
 					disablePadding: !0,
 					dense: !0,
 					children: x.map((e) => /* @__PURE__ */ K(se, {
-						onClick: () => k(e),
+						onClick: () => j(e),
 						disabled: h,
 						children: /* @__PURE__ */ K(ce, { primary: e.name })
 					}, e.id))
@@ -10985,7 +10986,7 @@ var Wh = () => {
 					})
 				]
 			}),
-			/* @__PURE__ */ K(ne, { sx: {
+			/* @__PURE__ */ K(I, { sx: {
 				mb: 1.5,
 				flexShrink: 0
 			} }),
@@ -11171,8 +11172,8 @@ var Wh = () => {
 				maxWidth: "sm",
 				fullWidth: !0,
 				children: [
-					/* @__PURE__ */ K(te, { children: r(Q.collisionTitle) }),
-					/* @__PURE__ */ K(ee, { children: /* @__PURE__ */ K(I, {
+					/* @__PURE__ */ K(ne, { children: r(Q.collisionTitle) }),
+					/* @__PURE__ */ K(ee, { children: /* @__PURE__ */ K(te, {
 						component: "div",
 						children: /* @__PURE__ */ q(V, {
 							spacing: 1.5,
@@ -11215,8 +11216,8 @@ var Wh = () => {
 				maxWidth: "sm",
 				fullWidth: !0,
 				children: [
-					/* @__PURE__ */ K(te, { children: r(Q.purgeTitle) }),
-					/* @__PURE__ */ K(ee, { children: /* @__PURE__ */ K(I, {
+					/* @__PURE__ */ K(ne, { children: r(Q.purgeTitle) }),
+					/* @__PURE__ */ K(ee, { children: /* @__PURE__ */ K(te, {
 						component: "div",
 						children: /* @__PURE__ */ q(V, {
 							spacing: 1.5,
@@ -11326,7 +11327,7 @@ var Jh = [], Yh = W({
 		u((t) => t.filter((t) => t !== e));
 	}, []), N = a(() => {
 		l.length !== 0 && (n(l), u([]));
-	}, [n, l]), I = a(() => {
+	}, [n, l]), te = a(() => {
 		if (!i) g([]);
 		else return v(!0), b(null), Jp(i).subscribe({
 			next(e) {
@@ -11336,7 +11337,7 @@ var Jh = [], Yh = W({
 				b(o(Yh.recentLoadFailed)), g([]), v(!1);
 			}
 		});
-	}, [o, i]), ne = a(() => {
+	}, [o, i]), I = a(() => {
 		if (!i) S([]);
 		else return w(!0), O(null), Yp(i).subscribe({
 			next(e) {
@@ -11350,18 +11351,18 @@ var Jh = [], Yh = W({
 	s(() => {
 		if (e) {
 			if (p === "recent") {
-				let e = I();
+				let e = te();
 				return () => e?.unsubscribe();
 			}
 			if (p === "unpublished") {
-				let e = ne();
+				let e = I();
 				return () => e?.unsubscribe();
 			}
 		}
 	}, [
 		p,
+		te,
 		I,
-		ne,
 		e
 	]);
 	let L = p === "search";
@@ -11372,7 +11373,7 @@ var Jh = [], Yh = W({
 		maxWidth: "lg",
 		scroll: "paper",
 		children: [
-			/* @__PURE__ */ K(te, { children: o(Yh.dialogTitle) }),
+			/* @__PURE__ */ K(ne, { children: o(Yh.dialogTitle) }),
 			/* @__PURE__ */ K(ee, {
 				dividers: !0,
 				sx: {
@@ -11463,7 +11464,7 @@ var Jh = [], Yh = W({
 									error: y,
 									selectedPaths: l,
 									onToggle: j,
-									onRefresh: I
+									onRefresh: te
 								}) : null,
 								p === "unpublished" ? /* @__PURE__ */ K(Bp, {
 									title: o(Yh.unpublishedTab),
@@ -11473,7 +11474,7 @@ var Jh = [], Yh = W({
 									error: T,
 									selectedPaths: l,
 									onToggle: j,
-									onRefresh: ne
+									onRefresh: I
 								}) : null
 							]
 						})]
@@ -11650,8 +11651,8 @@ function Qh(e) {
 			maxWidth: "sm",
 			fullWidth: !0,
 			children: [
-				/* @__PURE__ */ K(te, { children: i(Zh.confirmCurrentTitle) }),
-				/* @__PURE__ */ K(ee, { children: /* @__PURE__ */ K(I, { children: i(Zh.confirmCurrentText, {
+				/* @__PURE__ */ K(ne, { children: i(Zh.confirmCurrentTitle) }),
+				/* @__PURE__ */ K(ee, { children: /* @__PURE__ */ K(te, { children: i(Zh.confirmCurrentText, {
 					path: r ?? "",
 					strong: (e) => /* @__PURE__ */ K("strong", { children: e })
 				}) }) }),
@@ -11679,8 +11680,8 @@ function Qh(e) {
 			maxWidth: "sm",
 			fullWidth: !0,
 			children: [
-				/* @__PURE__ */ K(te, { children: i(Zh.confirmSelectedTitle, { count: S?.length ?? 0 }) }),
-				/* @__PURE__ */ K(ee, { children: /* @__PURE__ */ K(I, { children: i(Zh.confirmSelectedText) }) }),
+				/* @__PURE__ */ K(ne, { children: i(Zh.confirmSelectedTitle, { count: S?.length ?? 0 }) }),
+				/* @__PURE__ */ K(ee, { children: /* @__PURE__ */ K(te, { children: i(Zh.confirmSelectedText) }) }),
 				/* @__PURE__ */ q(F, { children: [/* @__PURE__ */ K(D, {
 					onClick: () => C(null),
 					disabled: b,
@@ -11738,7 +11739,7 @@ var eg = W({
 		fullWidth: !0,
 		sx: { zIndex: (e) => e.zIndex.modal + 20 },
 		children: [
-			/* @__PURE__ */ q(te, {
+			/* @__PURE__ */ q(ne, {
 				sx: {
 					display: "flex",
 					alignItems: "center",
@@ -11982,7 +11983,7 @@ var ug = W({
 		maxWidth: "sm",
 		fullWidth: !0,
 		children: [
-			/* @__PURE__ */ K(te, { children: i(ug.title) }),
+			/* @__PURE__ */ K(ne, { children: i(ug.title) }),
 			/* @__PURE__ */ q(ee, { children: [
 				a === "installing" && /* @__PURE__ */ q(V, {
 					direction: "row",
@@ -16441,14 +16442,14 @@ function S6(e, { connectionMode: t, connectionRadius: n, handleId: r, nodeId: i,
 	if (!j || !A) return;
 	let N = v6(i, A, r, c, t);
 	if (!N) return;
-	let P = v3(e, j), F = !1, ee = null, I = !1, te = null;
-	function ne() {
+	let P = v3(e, j), F = !1, ee = null, te = !1, ne = null;
+	function I() {
 		if (!u || !j) return;
 		let [e, t] = R4(P, j, S);
 		f({
 			x: e,
 			y: t
-		}), E = requestAnimationFrame(ne);
+		}), E = requestAnimationFrame(I);
 	}
 	let L = {
 		...N,
@@ -16487,7 +16488,7 @@ function S6(e, { connectionMode: t, connectionRadius: n, handleId: r, nodeId: i,
 			return;
 		}
 		let a = b();
-		P = v3(e, j), D = _6(Z4(P, a, !1, [1, 1]), n, c, L), F ||= (ne(), !0);
+		P = v3(e, j), D = _6(Z4(P, a, !1, [1, 1]), n, c, L), F ||= (I(), !0);
 		let s = C6(e, {
 			handle: D,
 			connectionMode: t,
@@ -16500,17 +16501,17 @@ function S6(e, { connectionMode: t, connectionRadius: n, handleId: r, nodeId: i,
 			flowId: d,
 			nodeLookup: c
 		});
-		te = s.handleDomNode, ee = s.connection, I = b6(!!D, s.isValid);
+		ne = s.handleDomNode, ee = s.connection, te = b6(!!D, s.isValid);
 		let u = c.get(i), f = u ? V3(u, L, $.Left, !0) : re.from, p = {
 			...re,
 			from: f,
-			isValid: I,
-			to: s.toHandle && I ? Q4({
+			isValid: te,
+			to: s.toHandle && te ? Q4({
 				x: s.toHandle.x,
 				y: s.toHandle.y
 			}, a) : P,
 			toHandle: s.toHandle,
-			toPosition: I && s.toHandle ? s.toHandle.position : x4[L.position],
+			toPosition: te && s.toHandle ? s.toHandle.position : x4[L.position],
 			toNode: s.toHandle ? c.get(s.toHandle.nodeId) : null,
 			pointer: P
 		};
@@ -16519,14 +16520,14 @@ function S6(e, { connectionMode: t, connectionRadius: n, handleId: r, nodeId: i,
 	function ae(e) {
 		if (!("touches" in e && e.touches.length > 0)) {
 			if (M) {
-				(D || te) && ee && I && h?.(ee);
+				(D || ne) && ee && te && h?.(ee);
 				let { inProgress: t, ...n } = re, r = {
 					...n,
 					toPosition: re.toHandle ? re.toPosition : null
 				};
 				g?.(e, r), a && v?.(e, r);
 			}
-			p(), cancelAnimationFrame(E), F = !1, I = !1, ee = null, te = null, T.removeEventListener("mousemove", ie), T.removeEventListener("mouseup", ae), T.removeEventListener("touchmove", ie), T.removeEventListener("touchend", ae);
+			p(), cancelAnimationFrame(E), F = !1, te = !1, ee = null, ne = null, T.removeEventListener("mousemove", ie), T.removeEventListener("mouseup", ae), T.removeEventListener("touchmove", ie), T.removeEventListener("touchend", ae);
 		}
 	}
 	T.addEventListener("mousemove", ie), T.addEventListener("mouseup", ae), T.addEventListener("touchmove", ie), T.addEventListener("touchend", ae);
@@ -17911,9 +17912,9 @@ function E8({ isSelecting: e, selectionKeyPressed: t, selectionMode: n = _4.Full
 		u?.(e), i(), y.setState({ nodesSelectionActive: !1 });
 	}, F = (e) => {
 		Array.isArray(r) && r?.includes(2) ? e.preventDefault() : f?.(e);
-	}, ee = p ? (e) => p(e) : void 0, I = (e) => {
+	}, ee = p ? (e) => p(e) : void 0, te = (e) => {
 		j.current &&= (e.stopPropagation(), !1);
-	}, te = (n) => {
+	}, ne = (n) => {
 		if (n.pointerType === "touch" && r !== !1 && !t) return;
 		let { domNode: i, transform: a } = y.getState();
 		if (D.current = i?.getBoundingClientRect(), !D.current) return;
@@ -17933,7 +17934,7 @@ function E8({ isSelecting: e, selectionKeyPressed: t, selectionMode: n = _4.Full
 			y: l
 		} }), s || (n.stopPropagation(), n.preventDefault());
 	};
-	function ne(e, t) {
+	function I(e, t) {
 		let { userSelectionRect: r } = y.getState();
 		if (!r) return;
 		let { transform: i, nodeLookup: a, edgeLookup: o, connectionLookup: s, triggerNodeChanges: c, triggerEdgeChanges: l, defaultEdgeOptions: u } = y.getState(), d = {
@@ -17974,7 +17975,7 @@ function E8({ isSelecting: e, selectionKeyPressed: t, selectionMode: n = _4.Full
 				return;
 			}
 			let { x: t, y: n } = M.current;
-			ne(t, n), v.current = requestAnimationFrame(L);
+			I(t, n), v.current = requestAnimationFrame(L);
 		});
 	}
 	let R = () => {
@@ -17998,7 +17999,7 @@ function E8({ isSelecting: e, selectionKeyPressed: t, selectionMode: n = _4.Full
 			if (Math.hypot(o - l.x, s - l.y) <= n) return;
 			i(), c?.(e);
 		}
-		j.current = !0, N.current ||= (L(), !0), ne(o, s);
+		j.current = !0, N.current ||= (L(), !0), I(o, s);
 	}, z = (e) => {
 		T ? e.button === 0 && (e.target?.releasePointerCapture?.(e.pointerId), !b && e.target === E.current && y.getState().userSelectionRect && P?.(e), y.setState({
 			userSelectionActive: !1,
@@ -18020,8 +18021,8 @@ function E8({ isSelecting: e, selectionKeyPressed: t, selectionMode: n = _4.Full
 		onPointerMove: T ? re : h,
 		onPointerUp: z,
 		onPointerCancel: T ? ie : void 0,
-		onPointerDownCapture: T ? te : void 0,
-		onClickCapture: T ? I : void 0,
+		onPointerDownCapture: T ? ne : void 0,
+		onClickCapture: T ? te : void 0,
 		onPointerLeave: g,
 		ref: E,
 		style: y8,
@@ -18373,7 +18374,7 @@ var Z8 = typeof window < "u" ? window : void 0, Q8 = (e) => ({
 	userSelectionActive: e.userSelectionActive
 });
 function $8({ children: e, onPaneClick: t, onPaneMouseEnter: n, onPaneMouseMove: r, onPaneMouseLeave: i, onPaneContextMenu: a, onPaneScroll: o, paneClickDistance: s, deleteKeyCode: c, selectionKeyCode: l, selectionOnDrag: u, selectionMode: d, onSelectionStart: f, onSelectionEnd: p, multiSelectionKeyCode: m, panActivationKeyCode: h, zoomActivationKeyCode: g, elementsSelectable: _, zoomOnScroll: v, zoomOnPinch: y, panOnScroll: b, panOnScrollSpeed: x, panOnScrollMode: S, zoomOnDoubleClick: C, panOnDrag: w, autoPanOnSelection: T, defaultViewport: E, translateExtent: D, minZoom: O, maxZoom: k, preventScrolling: A, onSelectionContextMenu: j, noWheelClassName: M, noPanClassName: N, disableKeyboardA11y: P, onViewportChange: F, isControlledViewport: ee }) {
-	let { nodesSelectionActive: I, userSelectionActive: te } = hb(Q8, db), ne = Wb(l, { target: Z8 }), L = Wb(h, { target: Z8 }), R = L || w, re = L || b, z = u && R !== !0, ie = ne || te || z;
+	let { nodesSelectionActive: te, userSelectionActive: ne } = hb(Q8, db), I = Wb(l, { target: Z8 }), L = Wb(h, { target: Z8 }), R = L || w, re = L || b, z = u && R !== !0, ie = I || ne || z;
 	return _8({
 		deleteKeyCode: c,
 		multiSelectionKeyCode: m
@@ -18387,7 +18388,7 @@ function $8({ children: e, onPaneClick: t, onPaneMouseEnter: n, onPaneMouseMove:
 		panOnScrollSpeed: x,
 		panOnScrollMode: S,
 		zoomOnDoubleClick: C,
-		panOnDrag: !ne && R,
+		panOnDrag: !I && R,
 		defaultViewport: E,
 		translateExtent: D,
 		minZoom: O,
@@ -18413,10 +18414,10 @@ function $8({ children: e, onPaneClick: t, onPaneMouseEnter: n, onPaneMouseMove:
 			autoPanOnSelection: T,
 			isSelecting: !!ie,
 			selectionMode: d,
-			selectionKeyPressed: ne,
+			selectionKeyPressed: I,
 			paneClickDistance: s,
 			selectionOnDrag: z,
-			children: [e, I && K(X8, {
+			children: [e, te && K(X8, {
 				onSelectionContextMenu: j,
 				noPanClassName: N,
 				disableKeyboardA11y: P
@@ -18498,7 +18499,7 @@ function ox({ id: e, onClick: t, onMouseEnter: n, onMouseMove: r, onMouseLeave: 
 		nodeClickDistance: _
 	}), M = A8();
 	if (y.hidden) return null;
-	let N = a3(y), P = J8(y), F = T || w || t || n || r || i, ee = n ? (e) => n(e, { ...b.userNode }) : void 0, I = r ? (e) => r(e, { ...b.userNode }) : void 0, te = i ? (e) => i(e, { ...b.userNode }) : void 0, ne = a ? (e) => a(e, { ...b.userNode }) : void 0, L = o ? (e) => o(e, { ...b.userNode }) : void 0, R = (n) => {
+	let N = a3(y), P = J8(y), F = T || w || t || n || r || i, ee = n ? (e) => n(e, { ...b.userNode }) : void 0, te = r ? (e) => r(e, { ...b.userNode }) : void 0, ne = i ? (e) => i(e, { ...b.userNode }) : void 0, I = a ? (e) => a(e, { ...b.userNode }) : void 0, L = o ? (e) => o(e, { ...b.userNode }) : void 0, R = (n) => {
 		let { selectNodesOnDrag: r, nodeDragThreshold: i } = O.getState();
 		T && (!r || !w || i > 0) && D8({
 			id: e,
@@ -18564,9 +18565,9 @@ function ox({ id: e, onClick: t, onMouseEnter: n, onMouseMove: r, onMouseLeave: 
 		"data-id": e,
 		"data-testid": `rf__node-${e}`,
 		onMouseEnter: ee,
-		onMouseMove: I,
-		onMouseLeave: te,
-		onContextMenu: ne,
+		onMouseMove: te,
+		onMouseLeave: ne,
+		onContextMenu: I,
 		onClick: R,
 		onDoubleClick: L,
 		onKeyDown: D ? re : void 0,
@@ -19080,7 +19081,7 @@ function Kx({ id: e, edgesFocusable: t, edgesReconnectable: n, elementsSelectabl
 	} : C;
 	let T = C.type || "default", E = y?.[T] || zx[T];
 	E === void 0 && (x?.("011", d4.error011(T)), T = "default", E = y?.default || zx.default);
-	let D = !!(C.focusable || t && C.focusable === void 0), O = h !== void 0 && (C.reconnectable || n && C.reconnectable === void 0), k = !!(C.selectable || r && C.selectable === void 0), A = d(null), [j, M] = f(!1), [N, P] = f(!1), F = gb(), { zIndex: ee = C.zIndex, sourceX: I, sourceY: te, targetX: ne, targetY: L, sourcePosition: R, targetPosition: re } = hb(a((t) => {
+	let D = !!(C.focusable || t && C.focusable === void 0), O = h !== void 0 && (C.reconnectable || n && C.reconnectable === void 0), k = !!(C.selectable || r && C.selectable === void 0), A = d(null), [j, M] = f(!1), [N, P] = f(!1), F = gb(), { zIndex: ee = C.zIndex, sourceX: te, sourceY: ne, targetX: I, targetY: L, sourcePosition: R, targetPosition: re } = hb(a((t) => {
 		let n = t.nodeLookup.get(C.source), r = t.nodeLookup.get(C.target);
 		if (!n || !r) return Bx;
 		let i = z3({
@@ -19112,7 +19113,7 @@ function Kx({ id: e, edgesFocusable: t, edgesReconnectable: n, elementsSelectabl
 		C.zIndex,
 		x
 	]), db), z = l(() => C.markerStart ? `url('#${U3(C.markerStart, v)}')` : void 0, [C.markerStart, v]), ie = l(() => C.markerEnd ? `url('#${U3(C.markerEnd, v)}')` : void 0, [C.markerEnd, v]);
-	if (C.hidden || I === null || te === null || ne === null || L === null) return null;
+	if (C.hidden || te === null || ne === null || I === null || L === null) return null;
 	let ae = (t) => {
 		let { addSelectedEdges: n, unselectNodesAndEdges: r, multiSelectionActive: a } = F.getState();
 		k && (F.setState({ nodesSelectionActive: !1 }), C.selected && a ? (r({
@@ -19182,9 +19183,9 @@ function Kx({ id: e, edgesFocusable: t, edgesReconnectable: n, elementsSelectabl
 				labelBgStyle: C.labelBgStyle,
 				labelBgPadding: C.labelBgPadding,
 				labelBgBorderRadius: C.labelBgBorderRadius,
-				sourceX: I,
-				sourceY: te,
-				targetX: ne,
+				sourceX: te,
+				sourceY: ne,
+				targetX: I,
 				targetY: L,
 				sourcePosition: R,
 				targetPosition: re,
@@ -19203,9 +19204,9 @@ function Kx({ id: e, edgesFocusable: t, edgesReconnectable: n, elementsSelectabl
 				onReconnect: h,
 				onReconnectStart: g,
 				onReconnectEnd: _,
-				sourceX: I,
-				sourceY: te,
-				targetX: ne,
+				sourceX: te,
+				sourceY: ne,
+				targetX: I,
 				targetY: L,
 				sourcePosition: R,
 				targetPosition: re,
@@ -19383,7 +19384,7 @@ function l5(e = c5) {
 function u5() {
 	gb(), d(!1), s(() => {}, []);
 }
-function d5({ nodeTypes: e, edgeTypes: t, onInit: n, onNodeClick: r, onEdgeClick: i, onNodeDoubleClick: a, onEdgeDoubleClick: o, onNodeMouseEnter: s, onNodeMouseMove: c, onNodeMouseLeave: l, onNodeContextMenu: u, onSelectionContextMenu: d, onSelectionStart: f, onSelectionEnd: p, connectionLineType: m, connectionLineStyle: h, connectionLineComponent: g, connectionLineContainerStyle: _, selectionKeyCode: v, selectionOnDrag: y, selectionMode: b, multiSelectionKeyCode: x, panActivationKeyCode: S, zoomActivationKeyCode: C, deleteKeyCode: w, onlyRenderVisibleElements: T, elementsSelectable: E, defaultViewport: D, translateExtent: O, minZoom: k, maxZoom: A, preventScrolling: j, defaultMarkerColor: M, zoomOnScroll: N, zoomOnPinch: P, panOnScroll: F, panOnScrollSpeed: ee, panOnScrollMode: I, zoomOnDoubleClick: te, panOnDrag: ne, autoPanOnSelection: L, onPaneClick: R, onPaneMouseEnter: re, onPaneMouseMove: z, onPaneMouseLeave: ie, onPaneScroll: ae, onPaneContextMenu: oe, paneClickDistance: se, nodeClickDistance: ce, onEdgeContextMenu: le, onEdgeMouseEnter: ue, onEdgeMouseMove: de, onEdgeMouseLeave: fe, reconnectRadius: pe, onReconnect: B, onReconnectStart: me, onReconnectEnd: he, noDragClassName: V, noWheelClassName: ge, noPanClassName: _e, disableKeyboardA11y: ve, nodeExtent: ye, rfId: H, viewport: be, onViewportChange: xe, nodesDraggable: Se }) {
+function d5({ nodeTypes: e, edgeTypes: t, onInit: n, onNodeClick: r, onEdgeClick: i, onNodeDoubleClick: a, onEdgeDoubleClick: o, onNodeMouseEnter: s, onNodeMouseMove: c, onNodeMouseLeave: l, onNodeContextMenu: u, onSelectionContextMenu: d, onSelectionStart: f, onSelectionEnd: p, connectionLineType: m, connectionLineStyle: h, connectionLineComponent: g, connectionLineContainerStyle: _, selectionKeyCode: v, selectionOnDrag: y, selectionMode: b, multiSelectionKeyCode: x, panActivationKeyCode: S, zoomActivationKeyCode: C, deleteKeyCode: w, onlyRenderVisibleElements: T, elementsSelectable: E, defaultViewport: D, translateExtent: O, minZoom: k, maxZoom: A, preventScrolling: j, defaultMarkerColor: M, zoomOnScroll: N, zoomOnPinch: P, panOnScroll: F, panOnScrollSpeed: ee, panOnScrollMode: te, zoomOnDoubleClick: ne, panOnDrag: I, autoPanOnSelection: L, onPaneClick: R, onPaneMouseEnter: re, onPaneMouseMove: z, onPaneMouseLeave: ie, onPaneScroll: ae, onPaneContextMenu: oe, paneClickDistance: se, nodeClickDistance: ce, onEdgeContextMenu: le, onEdgeMouseEnter: ue, onEdgeMouseMove: de, onEdgeMouseLeave: fe, reconnectRadius: pe, onReconnect: B, onReconnectStart: me, onReconnectEnd: he, noDragClassName: V, noWheelClassName: ge, noPanClassName: _e, disableKeyboardA11y: ve, nodeExtent: ye, rfId: H, viewport: be, onViewportChange: xe, nodesDraggable: Se }) {
 	return l5(e), l5(t), u5(), $x(n), t5(be), K(ex, {
 		onPaneClick: R,
 		onPaneMouseEnter: re,
@@ -19404,11 +19405,11 @@ function d5({ nodeTypes: e, edgeTypes: t, onInit: n, onNodeClick: r, onEdgeClick
 		elementsSelectable: E,
 		zoomOnScroll: N,
 		zoomOnPinch: P,
-		zoomOnDoubleClick: te,
+		zoomOnDoubleClick: ne,
 		panOnScroll: F,
 		panOnScrollSpeed: ee,
-		panOnScrollMode: I,
-		panOnDrag: ne,
+		panOnScrollMode: te,
+		panOnDrag: I,
 		autoPanOnSelection: L,
 		defaultViewport: D,
 		translateExtent: O,
@@ -19816,7 +19817,7 @@ var v5 = {
 	position: "relative",
 	zIndex: 0
 };
-function y5({ nodes: e, edges: t, defaultNodes: n, defaultEdges: r, className: i, nodeTypes: o, edgeTypes: s, onNodeClick: c, onEdgeClick: l, onInit: u, onMove: d, onMoveStart: f, onMoveEnd: p, onConnect: m, onConnectStart: h, onConnectEnd: g, onClickConnectStart: _, onClickConnectEnd: v, onNodeMouseEnter: y, onNodeMouseMove: b, onNodeMouseLeave: x, onNodeContextMenu: S, onNodeDoubleClick: C, onNodeDragStart: w, onNodeDrag: T, onNodeDragStop: E, onNodesDelete: D, onEdgesDelete: O, onDelete: k, onSelectionChange: A, onSelectionDragStart: j, onSelectionDrag: M, onSelectionDragStop: N, onSelectionContextMenu: P, onSelectionStart: F, onSelectionEnd: ee, onBeforeDelete: I, connectionMode: te, connectionLineType: ne = y4.Bezier, connectionLineStyle: L, connectionLineComponent: R, connectionLineContainerStyle: re, deleteKeyCode: z = "Backspace", selectionKeyCode: ie = "Shift", selectionOnDrag: ae = !1, selectionMode: oe = _4.Full, panActivationKeyCode: se = "Space", multiSelectionKeyCode: ce = r3() ? "Meta" : "Control", zoomActivationKeyCode: le = r3() ? "Meta" : "Control", snapToGrid: ue, snapGrid: de, onlyRenderVisibleElements: fe = !1, selectNodesOnDrag: pe, nodesDraggable: B, autoPanOnNodeFocus: me, nodesConnectable: he, nodesFocusable: V, nodeOrigin: ge = Fb, edgesFocusable: _e, edgesReconnectable: ve, elementsSelectable: ye = !0, defaultViewport: H = Ib, minZoom: be = .5, maxZoom: xe = 2, translateExtent: Se = f4, preventScrolling: Ce = !0, nodeExtent: we, defaultMarkerColor: Te = "#b1b1b7", zoomOnScroll: Ee = !0, zoomOnPinch: De = !0, panOnScroll: Oe = !1, panOnScrollSpeed: U = .5, panOnScrollMode: ke = g4.Free, zoomOnDoubleClick: Ae = !0, panOnDrag: je = !0, onPaneClick: Me, onPaneMouseEnter: Ne, onPaneMouseMove: Pe, onPaneMouseLeave: Fe, onPaneScroll: W, onPaneContextMenu: G, paneClickDistance: Ie = 1, nodeClickDistance: Le = 0, children: Re, onReconnect: ze, onReconnectStart: Be, onReconnectEnd: Ve, onEdgeContextMenu: He, onEdgeDoubleClick: Ue, onEdgeMouseEnter: We, onEdgeMouseMove: Ge, onEdgeMouseLeave: Ke, reconnectRadius: qe = 10, onNodesChange: Je, onEdgesChange: Ye, noDragClassName: Xe = "nodrag", noWheelClassName: Ze = "nowheel", noPanClassName: Qe = "nopan", fitView: $e, fitViewOptions: et, connectOnClick: tt, attributionPosition: nt, proOptions: rt, defaultEdgeOptions: it, elevateNodesOnSelect: at = !0, elevateEdgesOnSelect: ot = !1, disableKeyboardA11y: st = !1, autoPanOnConnect: ct, autoPanOnNodeDrag: lt, autoPanOnSelection: ut = !0, autoPanSpeed: dt, connectionRadius: ft, isValidConnection: pt, onError: mt, style: ht, id: gt, nodeDragThreshold: _t, connectionDragThreshold: vt, viewport: yt, onViewportChange: bt, width: xt, height: St, colorMode: Ct = "light", debug: wt, onScroll: Tt, ariaLabelConfig: Et, zIndexMode: Dt = "basic", ...Ot }, kt) {
+function y5({ nodes: e, edges: t, defaultNodes: n, defaultEdges: r, className: i, nodeTypes: o, edgeTypes: s, onNodeClick: c, onEdgeClick: l, onInit: u, onMove: d, onMoveStart: f, onMoveEnd: p, onConnect: m, onConnectStart: h, onConnectEnd: g, onClickConnectStart: _, onClickConnectEnd: v, onNodeMouseEnter: y, onNodeMouseMove: b, onNodeMouseLeave: x, onNodeContextMenu: S, onNodeDoubleClick: C, onNodeDragStart: w, onNodeDrag: T, onNodeDragStop: E, onNodesDelete: D, onEdgesDelete: O, onDelete: k, onSelectionChange: A, onSelectionDragStart: j, onSelectionDrag: M, onSelectionDragStop: N, onSelectionContextMenu: P, onSelectionStart: F, onSelectionEnd: ee, onBeforeDelete: te, connectionMode: ne, connectionLineType: I = y4.Bezier, connectionLineStyle: L, connectionLineComponent: R, connectionLineContainerStyle: re, deleteKeyCode: z = "Backspace", selectionKeyCode: ie = "Shift", selectionOnDrag: ae = !1, selectionMode: oe = _4.Full, panActivationKeyCode: se = "Space", multiSelectionKeyCode: ce = r3() ? "Meta" : "Control", zoomActivationKeyCode: le = r3() ? "Meta" : "Control", snapToGrid: ue, snapGrid: de, onlyRenderVisibleElements: fe = !1, selectNodesOnDrag: pe, nodesDraggable: B, autoPanOnNodeFocus: me, nodesConnectable: he, nodesFocusable: V, nodeOrigin: ge = Fb, edgesFocusable: _e, edgesReconnectable: ve, elementsSelectable: ye = !0, defaultViewport: H = Ib, minZoom: be = .5, maxZoom: xe = 2, translateExtent: Se = f4, preventScrolling: Ce = !0, nodeExtent: we, defaultMarkerColor: Te = "#b1b1b7", zoomOnScroll: Ee = !0, zoomOnPinch: De = !0, panOnScroll: Oe = !1, panOnScrollSpeed: U = .5, panOnScrollMode: ke = g4.Free, zoomOnDoubleClick: Ae = !0, panOnDrag: je = !0, onPaneClick: Me, onPaneMouseEnter: Ne, onPaneMouseMove: Pe, onPaneMouseLeave: Fe, onPaneScroll: W, onPaneContextMenu: G, paneClickDistance: Ie = 1, nodeClickDistance: Le = 0, children: Re, onReconnect: ze, onReconnectStart: Be, onReconnectEnd: Ve, onEdgeContextMenu: He, onEdgeDoubleClick: Ue, onEdgeMouseEnter: We, onEdgeMouseMove: Ge, onEdgeMouseLeave: Ke, reconnectRadius: qe = 10, onNodesChange: Je, onEdgesChange: Ye, noDragClassName: Xe = "nodrag", noWheelClassName: Ze = "nowheel", noPanClassName: Qe = "nopan", fitView: $e, fitViewOptions: et, connectOnClick: tt, attributionPosition: nt, proOptions: rt, defaultEdgeOptions: it, elevateNodesOnSelect: at = !0, elevateEdgesOnSelect: ot = !1, disableKeyboardA11y: st = !1, autoPanOnConnect: ct, autoPanOnNodeDrag: lt, autoPanOnSelection: ut = !0, autoPanSpeed: dt, connectionRadius: ft, isValidConnection: pt, onError: mt, style: ht, id: gt, nodeDragThreshold: _t, connectionDragThreshold: vt, viewport: yt, onViewportChange: bt, width: xt, height: St, colorMode: Ct = "light", debug: wt, onScroll: Tt, ariaLabelConfig: Et, zIndexMode: Dt = "basic", ...Ot }, kt) {
 	let At = gt || "1", jt = Hb(Ct), Mt = a((e) => {
 		e.currentTarget.scrollTo({
 			top: 0,
@@ -19879,7 +19880,7 @@ function y5({ nodes: e, edges: t, defaultNodes: n, defaultEdges: r, className: i
 					onEdgesChange: Ye,
 					snapToGrid: ue,
 					snapGrid: de,
-					connectionMode: te,
+					connectionMode: ne,
 					translateExtent: Se,
 					connectOnClick: tt,
 					defaultEdgeOptions: it,
@@ -19909,7 +19910,7 @@ function y5({ nodes: e, edges: t, defaultNodes: n, defaultEdges: r, className: i
 					selectNodesOnDrag: pe,
 					nodeDragThreshold: _t,
 					connectionDragThreshold: vt,
-					onBeforeDelete: I,
+					onBeforeDelete: te,
 					debug: wt,
 					ariaLabelConfig: Et,
 					zIndexMode: Dt
@@ -19925,7 +19926,7 @@ function y5({ nodes: e, edges: t, defaultNodes: n, defaultEdges: r, className: i
 					onNodeDoubleClick: C,
 					nodeTypes: o,
 					edgeTypes: s,
-					connectionLineType: ne,
+					connectionLineType: I,
 					connectionLineStyle: L,
 					connectionLineComponent: R,
 					connectionLineContainerStyle: re,
@@ -20277,8 +20278,8 @@ var H5 = i(V5), U5 = i(B5), W5 = 200, G5 = 150, K5 = (e) => !e.hidden, q5 = (e) 
 	};
 }, J5 = (e, t) => e.x === t.x && e.y === t.y && e.width === t.width && e.height === t.height, Y5 = (e, t) => J5(e.viewBB, t.viewBB) && J5(e.boundingRect, t.boundingRect) && e.rfId === t.rfId && e.panZoom === t.panZoom && e.translateExtent === t.translateExtent && e.flowWidth === t.flowWidth && e.flowHeight === t.flowHeight && e.ariaLabelConfig === t.ariaLabelConfig, X5 = "react-flow__minimap-desc";
 function Z5({ style: e, className: t, nodeStrokeColor: n, nodeColor: r, nodeClassName: i = "", nodeBorderRadius: o = 5, nodeStrokeWidth: c, nodeComponent: l, bgColor: u, maskColor: f, maskStrokeColor: p, maskStrokeWidth: m, position: h = "bottom-right", onClick: g, onNodeClick: _, pannable: v = !1, zoomable: y = !1, ariaLabel: b, inversePan: x, zoomStep: S = 1, offsetScale: C = 5 }) {
-	let w = gb(), T = d(null), { boundingRect: E, panZoom: D, viewBB: O, rfId: k, translateExtent: A, flowWidth: j, flowHeight: M, ariaLabelConfig: N } = hb(q5, Y5), P = e?.width ?? W5, F = e?.height ?? G5, ee = E.width / P, I = E.height / F, te = Math.max(ee, I), ne = te * P, L = te * F, R = C * te, re = E.x - (ne - E.width) / 2 - R, z = E.y - (L - E.height) / 2 - R, ie = ne + R * 2, ae = L + R * 2, oe = `${X5}-${k}`, se = d(0), ce = d();
-	se.current = te, s(() => {
+	let w = gb(), T = d(null), { boundingRect: E, panZoom: D, viewBB: O, rfId: k, translateExtent: A, flowWidth: j, flowHeight: M, ariaLabelConfig: N } = hb(q5, Y5), P = e?.width ?? W5, F = e?.height ?? G5, ee = E.width / P, te = E.height / F, ne = Math.max(ee, te), I = ne * P, L = ne * F, R = C * ne, re = E.x - (I - E.width) / 2 - R, z = E.y - (L - E.height) / 2 - R, ie = I + R * 2, ae = L + R * 2, oe = `${X5}-${k}`, se = d(0), ce = d();
+	se.current = ne, s(() => {
 		let e = w.getState().panZoom;
 		if (T.current && e) return ce.current = T6({
 			domNode: T.current,
@@ -20324,7 +20325,7 @@ function Z5({ style: e, className: t, nodeStrokeColor: n, nodeColor: r, nodeClas
 			"--xy-minimap-background-color-props": typeof u == "string" ? u : void 0,
 			"--xy-minimap-mask-background-color-props": typeof f == "string" ? f : void 0,
 			"--xy-minimap-mask-stroke-color-props": typeof p == "string" ? p : void 0,
-			"--xy-minimap-mask-stroke-width-props": typeof m == "number" ? m * te : void 0,
+			"--xy-minimap-mask-stroke-width-props": typeof m == "number" ? m * ne : void 0,
 			"--xy-minimap-node-background-color-props": typeof r == "string" ? r : void 0,
 			"--xy-minimap-node-stroke-color-props": typeof n == "string" ? n : void 0,
 			"--xy-minimap-node-stroke-width-props": typeof c == "number" ? c : void 0
@@ -21285,9 +21286,9 @@ function q7({ steps: t, flowLayout: n, flowEdgeLayout: r, initialFlowViewport: i
 		w,
 		x,
 		_
-	]), P = l(() => t.map((e) => `${e.clientKey}:${(e.transitionStepClientKeys ?? []).join(",")}:${e.actionType ?? ""}:${e.actionSuccessStepClientKey ?? e.actionSuccessStepId ?? ""}`).join("|") + `|backward=${w}`, [t, w]), F = l(() => JSON.stringify(r), [r]), [ee, I] = e.useState(N);
+	]), P = l(() => t.map((e) => `${e.clientKey}:${(e.transitionStepClientKeys ?? []).join(",")}:${e.actionType ?? ""}:${e.actionSuccessStepClientKey ?? e.actionSuccessStepId ?? ""}`).join("|") + `|backward=${w}`, [t, w]), F = l(() => JSON.stringify(r), [r]), [ee, te] = e.useState(N);
 	s(() => {
-		I((e) => {
+		te((e) => {
 			let t = new Map(e.filter((e) => e.selected).map((e) => [e.id, !0]));
 			return N.map((e) => ({
 				...e,
@@ -21321,9 +21322,9 @@ function q7({ steps: t, flowLayout: n, flowEdgeLayout: r, initialFlowViewport: i
 		t,
 		_
 	]);
-	let te = a((e) => {
+	let ne = a((e) => {
 		M((t) => Xb(e, t));
-	}, []), ne = a(() => {
+	}, []), I = a(() => {
 		C.current = !0;
 	}, []), L = a(() => {
 		C.current = !1, M((e) => (u(U7(e)), e));
@@ -21339,7 +21340,7 @@ function q7({ steps: t, flowLayout: n, flowEdgeLayout: r, initialFlowViewport: i
 		let a = i.transitionStepClientKeys ?? [];
 		a.includes(r) || m(n, [...a, r]);
 	}, [m, t]), ie = a((e) => {
-		I((t) => Zb(e, t)), e.forEach((e) => {
+		te((t) => Zb(e, t)), e.forEach((e) => {
 			if (e.type !== "remove") return;
 			let n = p7(e.id);
 			if (!n) return;
@@ -21349,7 +21350,7 @@ function q7({ steps: t, flowLayout: n, flowEdgeLayout: r, initialFlowViewport: i
 			m(n.sourceKey, i);
 		});
 	}, [m, t]), ae = a((e, t) => {
-		I((n) => n.map((n) => n.id === e ? {
+		te((n) => n.map((n) => n.id === e ? {
 			...n,
 			data: {
 				...n.data,
@@ -21406,10 +21407,10 @@ function q7({ steps: t, flowLayout: n, flowEdgeLayout: r, initialFlowViewport: i
 					edges: ee,
 					nodeTypes: k7,
 					edgeTypes: A7,
-					onNodesChange: te,
+					onNodesChange: ne,
 					onEdgesChange: ie,
 					onNodeClick: (e, t) => c(t.id),
-					onNodeDragStart: ne,
+					onNodeDragStart: I,
 					onNodeDragStop: L,
 					onConnect: z,
 					onMoveEnd: re,
@@ -21628,7 +21629,7 @@ function $7(e) {
 	}), t;
 }
 var e9 = ({ open: e, detail: t, onClose: n, onSaved: r }) => {
-	let i = cu(), { formatMessage: a } = G(), [o, c] = f(""), [u, p] = f([]), [m, h] = f({}), [g, _] = f({}), [C, w] = f(up), [T, O] = f(null), [k, A] = f(null), [j, M] = f(!1), [N, F] = f(!1), [I, te] = f(), [ne, ie] = f(null), [oe, se] = f(null), ce = _g(), [le, de] = f([]), [fe, pe] = f([]), ge = d(null), _e = l(() => k ? u.findIndex((e) => e.clientKey === k) : -1, [k, u]);
+	let i = cu(), { formatMessage: a } = G(), [o, c] = f(""), [u, p] = f([]), [m, h] = f({}), [g, _] = f({}), [C, w] = f(up), [T, O] = f(null), [k, A] = f(null), [j, M] = f(!1), [N, F] = f(!1), [te, ne] = f(), [I, ie] = f(null), [oe, se] = f(null), ce = _g(), [le, de] = f([]), [fe, pe] = f([]), ge = d(null), _e = l(() => k ? u.findIndex((e) => e.clientKey === k) : -1, [k, u]);
 	s(() => {
 		if (e && t) {
 			c(t.workflow.name || "");
@@ -21640,7 +21641,7 @@ var e9 = ({ open: e, detail: t, onClose: n, onSaved: r }) => {
 				...n
 			}), _(C7(t.workflow.flowEdgeLayout, e));
 			let r = dp(t.workflow.flowViewport) ?? up;
-			w(r), O(r), A(e[0]?.clientKey ?? null), de(Cg(t.createListeners ?? t.workflow.createListeners)), pe(Cg(t.editListeners ?? t.workflow.editListeners)), te(void 0), ie(null);
+			w(r), O(r), A(e[0]?.clientKey ?? null), de(Cg(t.createListeners ?? t.workflow.createListeners)), pe(Cg(t.editListeners ?? t.workflow.editListeners)), ne(void 0), ie(null);
 		}
 	}, [e, t]), s(() => {
 		e && i && bp(i).subscribe({
@@ -21724,7 +21725,7 @@ var e9 = ({ open: e, detail: t, onClose: n, onSaved: r }) => {
 		}
 		we(e, n);
 	}, Oe = () => {
-		o.trim() ? u.some((e) => !e.name?.trim()) ? ie(a(X7.stepNameRequired)) : u.some((e) => (e.name?.trim().length ?? 0) > 80) ? ie(a(X7.stepNameTooLong, { maxLength: 80 })) : i ? [...le, ...fe].find((e) => !e.packageNamePrefix?.trim() || !e.stepId) ? ie(a(X7.invalidEventListener)) : (ie(null), F(!0), te(void 0), yp(i, t.workflow.id, {
+		o.trim() ? u.some((e) => !e.name?.trim()) ? ie(a(X7.stepNameRequired)) : u.some((e) => (e.name?.trim().length ?? 0) > 80) ? ie(a(X7.stepNameTooLong, { maxLength: 80 })) : i ? [...le, ...fe].find((e) => !e.packageNamePrefix?.trim() || !e.stepId) ? ie(a(X7.invalidEventListener)) : (ie(null), F(!0), ne(void 0), yp(i, t.workflow.id, {
 			workflow: {
 				...t.workflow,
 				name: o.trim(),
@@ -21765,7 +21766,7 @@ var e9 = ({ open: e, detail: t, onClose: n, onSaved: r }) => {
 				F(!1), r();
 			},
 			error(e) {
-				console.error(e), F(!1), te({
+				console.error(e), F(!1), ne({
 					code: e.code,
 					message: Mf(e, a)
 				});
@@ -21894,12 +21895,12 @@ var e9 = ({ open: e, detail: t, onClose: n, onSaved: r }) => {
 						children: /* @__PURE__ */ q(V, {
 							spacing: 2,
 							children: [
-								ne && /* @__PURE__ */ K(x, {
+								I && /* @__PURE__ */ K(x, {
 									severity: "warning",
 									onClose: () => ie(null),
-									children: ne
+									children: I
 								}),
-								I && /* @__PURE__ */ K(Ie, { error: I }),
+								te && /* @__PURE__ */ K(Ie, { error: te }),
 								ke && _e >= 0 ? /* @__PURE__ */ K(E, {
 									ref: ge,
 									sx: {
@@ -22875,6 +22876,7 @@ var m9 = {
 	"de.xima.craftercms.plugin.crafterwf.activeWorkflowsToolbarButton.title": "Seitenpakete",
 	"de.xima.craftercms.plugin.crafterwf.activeWorkflowsToolbarButton.tooltipWithPackages": "{title}: {count, plural, =0 {Workflow für diese Seite starten} one {# aktives Paket auf dieser Seite} other {# aktive Pakete auf dieser Seite}}",
 	"de.xima.craftercms.plugin.crafterwf.apiError.ADD_PACKAGE_NOT_ALLOWED": "In diesem Schritt können keine Pakete angelegt werden.",
+	"de.xima.craftercms.plugin.crafterwf.apiError.COMMENT_NOT_FOUND": "Der Kommentar existiert nicht mehr.",
 	"de.xima.craftercms.plugin.crafterwf.apiError.INTERNAL_ERROR": "Bei der Anfrage ist ein unerwarteter Fehler aufgetreten.",
 	"de.xima.craftercms.plugin.crafterwf.apiError.INVALID_PARAMETER": "Der Wert {name} hat ein ungültiges Format.",
 	"de.xima.craftercms.plugin.crafterwf.apiError.MISSING_PARAMETER": "In der Anfrage fehlt der Wert {name}.",
@@ -23019,7 +23021,6 @@ var m9 = {
 	"de.xima.craftercms.plugin.crafterwf.contentAttachFeeds.recentActivity": "{action, select, CREATE {Erstellt} UPDATE {Aktualisiert} MOVE {Verschoben} other {{actionName}}}",
 	"de.xima.craftercms.plugin.crafterwf.contentAttachFeeds.recentActivityAt": "{action, select, CREATE {Erstellt} UPDATE {Aktualisiert} MOVE {Verschoben} other {{actionName}}} · {when}",
 	"de.xima.craftercms.plugin.crafterwf.contentAttachFeeds.unpublished": "Unveröffentlicht",
-	"de.xima.craftercms.plugin.crafterwf.contentCommentsPanel.loadError": "Kommentare konnten nicht geladen werden.",
 	"de.xima.craftercms.plugin.crafterwf.contentCommentsPanel.noContentInPreview": "Öffnen Sie einen Inhalt in der Vorschau, um Kommentare zu sehen.",
 	"de.xima.craftercms.plugin.crafterwf.contentCommentsPanel.pageComments": "Seitenkommentare",
 	"de.xima.craftercms.plugin.crafterwf.contentCommentsPanel.workflowCards": "Workflow-Karten",

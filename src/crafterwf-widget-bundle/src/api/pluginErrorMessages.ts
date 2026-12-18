@@ -23,6 +23,10 @@ const messages = defineMessages({
     id: 'de.xima.craftercms.plugin.crafterwf.apiError.PACKAGE_NOT_FOUND',
     defaultMessage: 'The package no longer exists.'
   },
+  COMMENT_NOT_FOUND: {
+    id: 'de.xima.craftercms.plugin.crafterwf.apiError.COMMENT_NOT_FOUND',
+    defaultMessage: 'The comment no longer exists.'
+  },
   WORKFLOW_NOT_FOUND: {
     id: 'de.xima.craftercms.plugin.crafterwf.apiError.WORKFLOW_NOT_FOUND',
     defaultMessage: 'The workflow no longer exists.'
@@ -77,6 +81,7 @@ const CODE_MESSAGES: Record<string, MessageDescriptor> = {
   MISSING_PARAMETER: messages.MISSING_PARAMETER,
   INVALID_PARAMETER: messages.INVALID_PARAMETER,
   PACKAGE_NOT_FOUND: messages.PACKAGE_NOT_FOUND,
+  COMMENT_NOT_FOUND: messages.COMMENT_NOT_FOUND,
   WORKFLOW_NOT_FOUND: messages.WORKFLOW_NOT_FOUND,
   WORKFLOW_HAS_PACKAGES: messages.WORKFLOW_HAS_PACKAGES,
   STEP_NOT_FOUND: messages.STEP_NOT_FOUND,

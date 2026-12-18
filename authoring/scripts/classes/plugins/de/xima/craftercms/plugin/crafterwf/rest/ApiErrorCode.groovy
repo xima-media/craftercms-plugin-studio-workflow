@@ -15,6 +15,8 @@ class ApiErrorCode {
     static final String INVALID_PARAMETER = 'INVALID_PARAMETER'
     /** No package with the given ID exists in the site, the ID in {@code params.workflowPackageId}. */
     static final String PACKAGE_NOT_FOUND = 'PACKAGE_NOT_FOUND'
+    /** No comment with the given ID exists in the site, the ID in {@code params.commentId}. */
+    static final String COMMENT_NOT_FOUND = 'COMMENT_NOT_FOUND'
     /** No workflow definition with the given ID exists in the site, the ID in {@code params.workflowId}. */
     static final String WORKFLOW_NOT_FOUND = 'WORKFLOW_NOT_FOUND'
     /** The workflow still holds packages and cannot be deleted, their number in {@code params.packageCount}. */

@@ -161,6 +161,50 @@ class RequestInput {
     }
 
     /**
+     * Reads a JSON body field that must hold a boolean.
+     *
+     * @param params the JSON body.
+     * @param name the field name.
+     * @return the value.
+     * @throws InvalidInputException with MISSING_PARAMETER when the field is absent or null, INVALID_PARAMETER for no boolean.
+     */
+    static boolean requireBoolean(Map params, String name) {
+        def value = params[name]
+        if (value == null) {
+            throw missing(name, "${name} is required")
+        }
+        if (!(value instanceof Boolean)) {
+            throw invalid(name, "Invalid ${name}: must be true or false")
+        }
+        return value as boolean
+    }
+
+    /**
+     * Reads a JSON body field that may hold a list of IDs, each a positive whole number.
+     *
+     * @param params the JSON body.
+     * @param name the field name.
+     * @return the IDs in the order given, empty when the field is absent or null.
+     * @throws InvalidInputException with INVALID_PARAMETER when the field is no list or an entry no positive whole number.
+     */
+    static List<Long> optionalPositiveLongList(Map params, String name) {
+        def value = params[name]
+        if (value == null) {
+            return []
+        }
+        if (!(value instanceof List)) {
+            throw invalid(name, "Invalid ${name}: must be a list")
+        }
+        return (value as List).collect { entry ->
+            def wholeNumber = entry instanceof Integer || entry instanceof Long || entry instanceof BigInteger
+            if (!wholeNumber || entry <= 0 || entry > Long.MAX_VALUE) {
+                throw invalid(name, "Invalid ${name}: every entry must be a positive whole number")
+            }
+            return entry as Long
+        }
+    }
+
+    /**
      * Reads a date or timestamp parameter in one of the formats {@link #parseDateTime} accepts.
      *
      * @param params the request parameters.

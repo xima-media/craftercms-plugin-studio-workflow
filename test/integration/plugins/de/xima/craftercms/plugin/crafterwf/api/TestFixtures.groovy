@@ -96,14 +96,25 @@ class TestFixtures {
      * @return the comment id.
      */
     String createComment(String targetType, String targetId) {
-        def created = require(api.get('comment/create', [
+        def created = require(api.postJson('comment/create', [
             targetType: targetType,
             targetId  : targetId,
             body      : "${prefix} comment"
         ]), 'create comment')
         def commentId = created.result.id as String
-        commentIds << commentId
+        archiveOnCleanup(commentId)
         return commentId
+    }
+
+    /**
+     * Archives a comment a feature created itself in {@link #cleanup}.
+     *
+     * @param commentId the comment id, null when creating the comment failed and nothing is to be archived.
+     */
+    void archiveOnCleanup(String commentId) {
+        if (commentId != null) {
+            commentIds << commentId
+        }
     }
 
     /**
@@ -123,11 +134,11 @@ class TestFixtures {
             authorUserId = authorApi.currentUserId()
         }
         def body = "${uniqueId('mention')} comment"
-        def comment = require(api.get('comment/create', [
+        def comment = require(api.postJson('comment/create', [
             targetType      : 'workflow_package',
             targetId        : packageId,
             body            : body,
-            mentionedUserIds: authorUserId as String
+            mentionedUserIds: [authorUserId]
         ]), 'create comment mentioning the author')
         if (cleanUp) {
             commentIds << (comment.result.id as String)
@@ -154,7 +165,7 @@ class TestFixtures {
     void cleanup() {
         def failures = []
         commentIds.each { id ->
-            collectFailure(failures, api.get('comment/archive', [commentId: id, archived: 'true']), "archive comment ${id}")
+            collectFailure(failures, api.postJson('comment/archive', [commentId: id, archived: true]), "archive comment ${id}")
         }
         authorNotificationIds.each { id ->
             collectFailure(failures, authorApi.get('notification/archive', [notificationId: id, archived: 'true']),

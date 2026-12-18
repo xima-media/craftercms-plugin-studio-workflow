@@ -348,7 +348,7 @@ class WorkflowPackageApiSpec extends ApiSpecification {
         TestFixtures.require(api.get('workflow-package/attach-content',
             [workflowPackageId: packageId, contentPath: TestFixtures.CONTENT_PATH]), 'attach content')
         // Not created as fixture, removing the package deletes it and cleanup could not archive it afterwards.
-        def packageComment = TestFixtures.require(api.get('comment/create',
+        def packageComment = TestFixtures.require(api.postJson('comment/create',
             [targetType: 'workflow_package', targetId: packageId, body: "${fixtures.prefix} comment"]), 'create comment')
         def contentCommentId = fixtures.createComment('content', TestFixtures.CONTENT_PATH)
 
@@ -363,8 +363,8 @@ class WorkflowPackageApiSpec extends ApiSpecification {
         def get = api.get('workflow-package/get', [workflowPackageId: packageId])
         get.status == 404
         get.error.code == 'PACKAGE_NOT_FOUND'
-        !(api.get('comment/list', [targetType: 'workflow_package', targetId: packageId, includeArchived: 'true'])
-            .result?.comments*.id ?: []).contains(packageComment.result.id)
+        api.postJson('comment/archive', [commentId: packageComment.result.id, archived: true]).error.code ==
+            'COMMENT_NOT_FOUND'
         api.get('comment/list', [targetType: 'content', targetId: TestFixtures.CONTENT_PATH]).result.comments*.id
             .contains(contentCommentId)
 

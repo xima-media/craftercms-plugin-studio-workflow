@@ -3,6 +3,8 @@ package plugins.de.xima.craftercms.plugin.crafterwf.service
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.CommentDao
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageDao
 import plugins.de.xima.craftercms.plugin.crafterwf.model.CurrentUser
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.InvalidInputException
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.NotFoundException
 import plugins.de.xima.craftercms.plugin.crafterwf.util.StudioUserSupport
 import spock.lang.Specification
 
@@ -65,5 +67,63 @@ class CommentServiceSpec extends Specification {
 
         then:
         1 * notificationService.createNotification(SITE, 8L, _, { it.startsWith("${AUTHOR_NAME} mentioned you") }, _, _)
+    }
+
+    def 'an unknown target type is rejected with INVALID_PARAMETER before anything is read or written'() {
+        when:
+        call(service)
+
+        then:
+        def e = thrown(InvalidInputException)
+        e.status == 400
+        e.code == 'INVALID_PARAMETER'
+        e.params == [name: 'targetType']
+        0 * commentDao._
+
+        where:
+        call << [
+            { CommentService s -> s.listComments(SITE, 'folder', '/site') },
+            { CommentService s -> s.createComment(SITE, 'folder', '/site', 'text', CURRENT_USER) }
+        ]
+    }
+
+    def 'a package target the site does not have is answered with PACKAGE_NOT_FOUND'() {
+        when:
+        call(service)
+
+        then:
+        def e = thrown(NotFoundException)
+        e.status == 404
+        e.code == 'PACKAGE_NOT_FOUND'
+        e.params == [workflowPackageId: 'gone']
+        0 * commentDao.insert(*_)
+
+        where:
+        call << [
+            { CommentService s -> s.listComments(SITE, 'workflow_package', 'gone') },
+            { CommentService s -> s.createComment(SITE, 'workflow_package', 'gone', 'text', CURRENT_USER) }
+        ]
+    }
+
+    def 'changing a comment the site does not have is answered with COMMENT_NOT_FOUND'() {
+        given:
+        commentDao.findById(SITE, 'gone') >> null
+
+        when:
+        call(service)
+
+        then:
+        def e = thrown(NotFoundException)
+        e.status == 404
+        e.code == 'COMMENT_NOT_FOUND'
+        e.params == [commentId: 'gone']
+        0 * commentDao.setResolved(*_)
+        0 * commentDao.setArchived(*_)
+
+        where:
+        call << [
+            { CommentService s -> s.resolveComment(SITE, 'gone', true, CURRENT_USER) },
+            { CommentService s -> s.archiveComment(SITE, 'gone', true, CURRENT_USER) }
+        ]
     }
 }
