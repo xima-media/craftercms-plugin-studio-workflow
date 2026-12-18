@@ -10,7 +10,7 @@ All endpoints use **canonical names** only. See [CANONICAL_MODEL.md](./CANONICAL
 
 Convention: required `siteId` on every call, as query parameter also for POST. Without it Studio answers 400 with its own envelope before the script runs, an empty value gets 500, so neither call gets an error body of the plugin. Authorization: [AUTHORIZATION.md](./AUTHORIZATION.md).
 
-**HTTP methods:** Endpoints that follow the [response and error contract](#response-and-error-contract) read with **GET** and change state with **POST** and a JSON body. Studio picks the method from the script name, `{endpoint}.get.groovy` or `{endpoint}.post.groovy`. Endpoints that do not follow the contract yet still run their mutations as `*.get.groovy` called with GET (the UI's deprecated `pluginPost` does so). A body that is no JSON object is answered with 400 `INVALID_PARAMETER` and `params.name = body`.
+**HTTP methods:** Endpoints that follow the [response and error contract](#response-and-error-contract) read with **GET** and change state with **POST** and a JSON body. Studio picks the method from the script name, `{endpoint}.get.groovy` or `{endpoint}.post.groovy`. Endpoints that do not follow the contract yet still run their mutations as `*.get.groovy` called with GET (the UI's deprecated `pluginPost` does so). A body that is no JSON object is answered with 400 `INVALID_PARAMETER` and `params.name = body`. A text field holding a JSON object, list or boolean is answered with 400 `INVALID_PARAMETER` and the field in `params.name`, a number is read as its text.
 
 **Script layout:** Each endpoint is a Groovy file under `authoring/scripts/rest/plugins/de/xima/craftercms/plugin/crafterwf/` named `{endpoint}.get.groovy` or `{endpoint}.post.groovy`.
 
@@ -46,7 +46,7 @@ Studio wraps every script result as `{"response": {...}, "result": ...}`. For en
 |------|------|-------|
 | 400 | A parameter is missing or has an invalid value | `MISSING_PARAMETER`, `INVALID_PARAMETER` (`params.name`) |
 | 403 | The caller lacks the permission | endpoint specific, e.g. `NOT_RESPONSIBLE_FOR_STEP` (`params.workflowStepId`) |
-| 404 | The named resource does not exist | `PACKAGE_NOT_FOUND` (`params.workflowPackageId`), `COMMENT_NOT_FOUND` (`params.commentId`), `NOTIFICATION_NOT_FOUND` (`params.notificationId`), `WORKFLOW_NOT_FOUND` (`params.workflowId`), `STEP_NOT_FOUND` (`params.workflowStepId`), `NO_WORKFLOW` |
+| 404 | The named resource does not exist | `PACKAGE_NOT_FOUND` (`params.workflowPackageId`), `ATTACHMENT_NOT_FOUND` (`params.attachmentId`), `COMMENT_NOT_FOUND` (`params.commentId`), `NOTIFICATION_NOT_FOUND` (`params.notificationId`), `WORKFLOW_NOT_FOUND` (`params.workflowId`), `STEP_NOT_FOUND` (`params.workflowStepId`), `NO_WORKFLOW` |
 | 409 | The change fails on the current state | endpoint specific, see the endpoint |
 | 500 | Anything unexpected; the cause is only in the log | `INTERNAL_ERROR` |
 | 503 | The plugin cannot serve the request until an administrator intervenes | `SCHEMA_NOT_READY` |
@@ -55,7 +55,7 @@ Studio wraps every script result as `{"response": {...}, "result": ...}`. For en
 
 Each failure writes one log line `[crafterwf] <endpoint> failed: status=… code=… site=… requestId=…`, at 500 with the stack trace. It holds no user name, user ID or request values other than the site.
 
-**Endpoints following the contract:** `workflow/board`, `workflow-package/get`, `workflow-package/create`, `workflow-package/move`, `workflow-package/remove`, `workflow-package/packages-by-content`, `comment/list`, `comment/create`, `comment/resolve`, `comment/archive`, `notification/list`, `notification/unread-count`, `notification/mark-read`, `notification/resolve`, `notification/archive`, `notification/preferences/get`, `notification/preferences/save`, `admin/workflow/get`, `admin/workflow/save`, `admin/workflow/delete`, `admin/site-roles/list`, `admin/schema/status`, `admin/schema/install`, `workflow-bypass/check`. Every other endpoint still answers any failure with Studio's generic HTTP 500.
+**Endpoints following the contract:** `workflow/board`, `workflow-package/get`, `workflow-package/create`, `workflow-package/move`, `workflow-package/remove`, `workflow-package/update-title`, `workflow-package/update-description`, `workflow-package/update-due-on`, `workflow-package/details`, `workflow-package/attach-content`, `workflow-package/remove-attachment`, `workflow-package/packages-by-content`, `comment/list`, `comment/create`, `comment/resolve`, `comment/archive`, `notification/list`, `notification/unread-count`, `notification/mark-read`, `notification/resolve`, `notification/archive`, `notification/preferences/get`, `notification/preferences/save`, `admin/workflow/get`, `admin/workflow/save`, `admin/workflow/delete`, `admin/site-roles/list`, `admin/schema/status`, `admin/schema/install`, `workflow-bypass/check`. Every other endpoint still answers any failure with Studio's generic HTTP 500.
 
 Workflow and step **definitions** are stored in the site repo as JSON ([WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md)). Admin and board APIs read/write definitions via `WorkflowDefinitionService`; `workflowId` and step `id` values are stable string slugs (for example `editorial`, `backlog`), not DB UUIDs.
 
@@ -208,26 +208,109 @@ Follows the [response and error contract](#response-and-error-contract).
 }
 ```
 
+### `workflow-package/update-title.json`
+
+Follows the [response and error contract](#response-and-error-contract). POST (`update-title.post.groovy`) with a JSON body:
+
+| Field | Description |
+|-------|-------------|
+| `workflowPackageId` | Package, required |
+| `title` | New title, required, stored trimmed, at most 512 characters |
+
+**Requires:** site member
+
+An unchanged title changes nothing, any other writes the audit entry `package_modified`.
+
+**Response:** the package with `id`, `workflowId`, `workflowStepId`, `title`, `description`, `coverColor` and `dueOn`.
+
+**Errors:** 400 `MISSING_PARAMETER` without `workflowPackageId` or for a title that is empty or only blanks, 400 `INVALID_PARAMETER` (`params.name = title`) for a title longer than 512 characters, 404 `PACKAGE_NOT_FOUND`.
+
+### `workflow-package/update-description.json`
+
+Follows the [response and error contract](#response-and-error-contract). POST (`update-description.post.groovy`) with a JSON body:
+
+| Field | Description |
+|-------|-------------|
+| `workflowPackageId` | Package, required |
+| `description` | New description, stored trimmed, at most 10,000 characters; the field is required, `""` or `null` clears the description |
+
+**Requires:** site member
+
+An unchanged description changes nothing, any other writes the audit entry `package_modified`.
+
+**Response:** the package as for [`workflow-package/update-title.json`](#workflow-packageupdate-titlejson).
+
+**Errors:** 400 `MISSING_PARAMETER` without `workflowPackageId` or without the field `description`, 400 `INVALID_PARAMETER` (`params.name = description`) for a description longer than 10,000 characters, 404 `PACKAGE_NOT_FOUND`.
+
+### `workflow-package/update-due-on.json`
+
+Follows the [response and error contract](#response-and-error-contract). POST (`update-due-on.post.groovy`) with a JSON body:
+
+| Field | Description |
+|-------|-------------|
+| `workflowPackageId` | Package, required |
+| `dueOn` | New due date, `yyyy-MM-dd` or an ISO timestamp from minutes on, a value without zone read as UTC; the field is required, `null` or `""` clears the due date |
+
+**Requires:** site member
+
+Writes the audit entry `package_modified`.
+
+**Response:** the package as for [`workflow-package/update-title.json`](#workflow-packageupdate-titlejson), `dueOn` as ISO timestamp in UTC with `Z` or `null`.
+
+**Errors:** 400 `MISSING_PARAMETER` without `workflowPackageId` or without the field `dueOn`, 400 `INVALID_PARAMETER` (`params.name = dueOn`) for a value in none of the formats, 404 `PACKAGE_NOT_FOUND`.
+
 ## Attachments
+
+### `workflow-package/details.json`
+
+Follows the [response and error contract](#response-and-error-contract). GET.
+
+| Param | Description |
+|-------|-------------|
+| `workflowPackageId` | Package, required |
+| `server` | Optional base URL of Studio for the preview links, without it `url` is the plain content path |
+
+**Requires:** site member
+
+**Response:** `{ "attachments": [{ "id": "...", "name": "...", "url": "..." }] }` in the package's order. `id` is the content reference used by [`workflow-package/remove-attachment.json`](#workflow-packageremove-attachmentjson).
+
+**Errors:** 400 `MISSING_PARAMETER` without `workflowPackageId`, 404 `PACKAGE_NOT_FOUND`.
 
 ### `workflow-package/attach-content.json`
 
-| Param | Description |
+Follows the [response and error contract](#response-and-error-contract). POST (`attach-content.post.groovy`) with a JSON body:
+
+| Field | Description |
 |-------|-------------|
-| `workflowPackageId` | Package |
-| `contentPath` | Crafter content path |
-| `displayName` | Display name |
+| `workflowPackageId` | Package, required |
+| `contentPath` | Crafter content path, required |
+| `displayName` | Optional display name, derived from the path when blank |
+| `server` | Optional base URL of Studio for the preview link in the response |
 
 **Requires:** site member
+
+Writes the audit entry `package_modified`. Content that is already attached to the package is not attached again: the existing attachment is returned unchanged and no audit entry is written.
+
+**Response:** the attachment as listed by [`workflow-package/details.json`](#workflow-packagedetailsjson).
+
+**Errors:** 400 `MISSING_PARAMETER` without `workflowPackageId` or `contentPath`, 404 `PACKAGE_NOT_FOUND`.
 
 ### `workflow-package/remove-attachment.json`
 
-| Param | Description |
+Follows the [response and error contract](#response-and-error-contract). POST (`remove-attachment.post.groovy`) with a JSON body:
+
+| Field | Description |
 |-------|-------------|
-| `workflowPackageId` | Package |
-| `attachmentId` | Content ref ID |
+| `workflowPackageId` | Package, required |
+| `attachmentId` | Content reference of this package, required |
 
 **Requires:** site member
+
+Detaches the content from the package and writes the audit entry `package_modified` with its display name.
+
+**Response:** `{ "removed": true, "attachmentId": "..." }`
+
+**Errors:** 400 `MISSING_PARAMETER` without `workflowPackageId` or `attachmentId`, 404 `PACKAGE_NOT_FOUND`, 404 `ATTACHMENT_NOT_FOUND` (`params.attachmentId`) when the package has no such attachment, also when it belongs to another package. Then nothing is deleted and no audit entry is written.
 
 ## Comments
 
