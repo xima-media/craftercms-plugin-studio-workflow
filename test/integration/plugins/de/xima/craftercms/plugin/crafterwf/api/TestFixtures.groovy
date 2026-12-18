@@ -123,7 +123,7 @@ class TestFixtures {
      *
      * @param packageId the package commented on, the notification's target.
      * @param cleanUp false when the feature removes the package, which deletes comment and notification with it.
-     * @return the notification id, read from the author's list without marking it as read.
+     * @return the notification id, read from the author's list, still unread.
      * @throws IllegalStateException when no author token is set or the author got no notification.
      */
     String notifyAuthor(String packageId, boolean cleanUp = true) {
@@ -143,8 +143,7 @@ class TestFixtures {
         if (cleanUp) {
             commentIds << (comment.result.id as String)
         }
-        def list = require(authorApi.get('notification/list', [markDisplayedAsRead: 'false']),
-            'list author notifications')
+        def list = require(authorApi.get('notification/list'), 'list author notifications')
         def notification = list.result.notifications.find { it.message?.contains(body) }
         if (notification == null) {
             throw new IllegalStateException("The author got no notification for the comment on package ${packageId}")
@@ -157,8 +156,8 @@ class TestFixtures {
     }
 
     /**
-     * Archives the comments and notifications, removes the packages and deletes the workflows, continuing past failures
-     * so one broken step does not leave the rest behind.
+     * Archives the comments and notifications, marks all unread notifications of the author as read, removes the
+     * packages and deletes the workflows, continuing past failures so one broken step does not leave the rest behind.
      *
      * @throws AssertionError listing every step that failed.
      */
@@ -168,8 +167,11 @@ class TestFixtures {
             collectFailure(failures, api.postJson('comment/archive', [commentId: id, archived: true]), "archive comment ${id}")
         }
         authorNotificationIds.each { id ->
-            collectFailure(failures, authorApi.get('notification/archive', [notificationId: id, archived: 'true']),
+            collectFailure(failures, authorApi.postJson('notification/archive', [notificationId: id, archived: true]),
                 "archive author notification ${id}")
+        }
+        if (authorApi != null) {
+            markAuthorNotificationsRead(failures)
         }
         packageIds.each { id ->
             def response = api.postJson('workflow-package/remove', [workflowPackageId: id])
@@ -184,6 +186,24 @@ class TestFixtures {
         [commentIds, authorNotificationIds, packageIds, workflowIds]*.clear()
         if (failures) {
             throw new AssertionError("Cleanup failed:\n${failures.join('\n')}")
+        }
+    }
+
+    /**
+     * Marks every unread notification of the author as read, the way the notifications panel does after showing them.
+     *
+     * @param failures collects the step that failed.
+     */
+    private void markAuthorNotificationsRead(List failures) {
+        def list = authorApi.get('notification/list', [unreadOnly: 'true', includeArchived: 'true'])
+        if (!list.success) {
+            failures << "list unread author notifications: ${list}"
+            return
+        }
+        def unreadIds = list.result.notifications*.id
+        if (unreadIds) {
+            collectFailure(failures, authorApi.postJson('notification/mark-read', [notificationIds: unreadIds]),
+                'mark author notifications as read')
         }
     }
 

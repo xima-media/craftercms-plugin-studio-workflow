@@ -77,26 +77,6 @@ class NotificationDao {
         }
     }
 
-    void setRead(String siteId, Long userId, String notificationId, boolean read) {
-        db.withSql { sql ->
-            sql.executeUpdate(
-                'UPDATE ' + db.table('wf_notification') +
-                ' SET read_b = ?, modified_on = ? WHERE site_id = ? AND user_id = ? AND id = ?',
-                [read ? 1 : 0, WorkflowDb.now(), siteId, userId, notificationId]
-            )
-        }
-    }
-
-    void markAllRead(String siteId, Long userId) {
-        db.withSql { sql ->
-            sql.executeUpdate(
-                'UPDATE ' + db.table('wf_notification') +
-                ' SET read_b = 1, modified_on = ? WHERE site_id = ? AND user_id = ? AND read_b = 0',
-                [WorkflowDb.now(), siteId, userId]
-            )
-        }
-    }
-
     void markReadByIds(String siteId, Long userId, List<String> notificationIds) {
         if (!notificationIds) {
             return

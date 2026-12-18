@@ -22,6 +22,7 @@ describe('formatPluginApiError', () => {
 
   it.each([
     ['COMMENT_NOT_FOUND', { commentId: 'c1' }, 'Der Kommentar existiert nicht mehr.'],
+    ['NOTIFICATION_NOT_FOUND', { notificationId: 'n1' }, 'Die Benachrichtigung existiert nicht mehr.'],
     ['WORKFLOW_NOT_FOUND', { workflowId: 'w1' }, 'Der Workflow existiert nicht mehr.'],
     [
       'WORKFLOW_HAS_PACKAGES',

@@ -5,6 +5,7 @@ import org.craftercms.commons.mail.impl.EmailFactoryImpl
 import org.slf4j.LoggerFactory
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.NotificationPreferenceDao
 import plugins.de.xima.craftercms.plugin.crafterwf.model.CommentTargetType
+import plugins.de.xima.craftercms.plugin.crafterwf.model.NotificationDeliveryMode
 import plugins.de.xima.craftercms.plugin.crafterwf.util.WorkflowBeanLookup
 
 /**
@@ -18,7 +19,6 @@ import plugins.de.xima.craftercms.plugin.crafterwf.util.WorkflowBeanLookup
 class NotificationEmailService {
 
     private static final def LOGGER = LoggerFactory.getLogger(NotificationEmailService)
-    private static final String MODE_IMMEDIATE = 'immediate'
     private static final String FROM_NAME = 'Crafter Workflow'
     private static final String MAIL_FROM_KEY = 'studio.mail.from.default'
     private static final String MAIL_SMTP_AUTH_KEY = 'studio.mail.smtp.auth'
@@ -66,8 +66,8 @@ class NotificationEmailService {
             )
             return
         }
-        def deliveryMode = preference.delivery_mode?.toString() ?: MODE_IMMEDIATE
-        if (deliveryMode != MODE_IMMEDIATE) {
+        def deliveryMode = preference.delivery_mode?.toString() ?: NotificationDeliveryMode.IMMEDIATE
+        if (deliveryMode != NotificationDeliveryMode.IMMEDIATE) {
             LOGGER.info(
                 '[crafterwf] Workflow notification email skipped, deliveryMode={} (only immediate sends email) ' +
                 'site={} notificationId={}',

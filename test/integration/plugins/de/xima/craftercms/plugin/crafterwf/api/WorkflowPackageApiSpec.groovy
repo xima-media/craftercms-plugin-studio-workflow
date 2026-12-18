@@ -386,8 +386,7 @@ class WorkflowPackageApiSpec extends ApiSpecification {
 
         then:
         response.success
-        !authorApi.get('notification/list', [includeArchived: 'true', markDisplayedAsRead: 'false'])
-            .result.notifications*.id.contains(notificationId)
+        !authorApi.get('notification/list', [includeArchived: 'true']).result.notifications*.id.contains(notificationId)
     }
 
     def 'removing #description is answered with #status #code'() {

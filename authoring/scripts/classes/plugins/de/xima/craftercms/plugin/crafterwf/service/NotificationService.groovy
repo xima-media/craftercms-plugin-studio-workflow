@@ -6,6 +6,10 @@ import plugins.de.xima.craftercms.plugin.crafterwf.dao.NotificationPreferenceDao
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageDao
 import plugins.de.xima.craftercms.plugin.crafterwf.model.CommentTargetType
 import plugins.de.xima.craftercms.plugin.crafterwf.model.CurrentUser
+import plugins.de.xima.craftercms.plugin.crafterwf.model.NotificationDeliveryMode
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.ApiErrorCode
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.InvalidInputException
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.NotFoundException
 
 /**
  * Creates the in-app notifications of Studio users, hands each new one to {@link NotificationEmailService} for email
@@ -33,30 +37,20 @@ class NotificationService {
     }
 
     /**
-     * Lists the notifications of the signed-in user, newest first, and optionally marks the listed unread ones as read.
+     * Lists the notifications of the signed-in user, newest first, without changing their read state.
      *
      * @param siteId the site of the notifications.
      * @param currentUser the user whose notifications are listed, required.
      * @param unreadOnly true to list only unread notifications.
      * @param includeResolved true to include resolved notifications.
      * @param includeArchived true to include archived notifications.
-     * @param markDisplayedAsRead true to mark the listed unread notifications as read, the result then shows them read.
      * @return the notifications.
      * @throws IllegalArgumentException when currentUser is null.
      */
     List<Map> listNotifications(String siteId, CurrentUser currentUser, boolean unreadOnly = false,
-                                boolean includeResolved = true, boolean includeArchived = false,
-                                boolean markDisplayedAsRead = false) {
+                                boolean includeResolved = true, boolean includeArchived = false) {
         requireCurrentUser(currentUser)
-        def userId = currentUser.id
-        def rows = notificationDao.findByUser(siteId, userId, unreadOnly, includeResolved, includeArchived)
-        if (markDisplayedAsRead) {
-            def unreadIds = rows.findAll { row -> !isTrue(row.read_b) }*.id
-            if (unreadIds) {
-                notificationDao.markReadByIds(siteId, userId, unreadIds)
-                rows = notificationDao.findByUser(siteId, userId, unreadOnly, includeResolved, includeArchived)
-            }
-        }
+        def rows = notificationDao.findByUser(siteId, currentUser.id, unreadOnly, includeResolved, includeArchived)
         return rows.collect { toDto(siteId, it) }
     }
 
@@ -130,51 +124,43 @@ class NotificationService {
      *
      * @param siteId the site of the preferences.
      * @param currentUser the user whose preferences are saved, required.
-     * @param deliveryMode how emails are delivered, may be null.
-     * @param summaryTime the time of day for summary emails, may be null.
-     * @param emailEnabled whether emails are sent at all, required.
+     * @param deliveryMode one of the {@link NotificationDeliveryMode} values, null or blank for the immediate one.
+     * @param summaryTime the time of day for summary emails, stored as it is, may be null.
+     * @param emailEnabled whether emails are sent at all.
      * @return the saved preferences.
-     * @throws IllegalArgumentException when currentUser or emailEnabled is null.
+     * @throws IllegalArgumentException when currentUser is null.
+     * @throws InvalidInputException with INVALID_PARAMETER for {@code deliveryMode} when it names no delivery mode.
      */
     Map savePreferences(String siteId, CurrentUser currentUser, String deliveryMode, String summaryTime,
-                        Boolean emailEnabled) {
+                        boolean emailEnabled) {
         requireCurrentUser(currentUser)
-        if (emailEnabled == null) {
-            throw new IllegalArgumentException('emailEnabled is required')
+        def mode = deliveryMode?.trim() ?: NotificationDeliveryMode.IMMEDIATE
+        if (!NotificationDeliveryMode.isKnown(mode)) {
+            throw new InvalidInputException(
+                ApiErrorCode.INVALID_PARAMETER, [name: 'deliveryMode'], "Unknown deliveryMode: ${mode}"
+            )
         }
-        def saved = preferenceDao.save(siteId, currentUser.id, deliveryMode, summaryTime, emailEnabled)
+        def saved = preferenceDao.save(siteId, currentUser.id, mode, summaryTime, emailEnabled)
         return toPreferenceDto(saved)
     }
 
     /**
-     * Marks one notification of the signed-in user as read or unread.
-     *
-     * @param siteId the site of the notification.
-     * @param currentUser the user who owns the notification, required.
-     * @param notificationId the notification to change.
-     * @param read true for read, false for unread.
-     * @return the updated notification.
-     * @throws IllegalArgumentException when currentUser is null or the user has no such notification.
-     */
-    Map markRead(String siteId, CurrentUser currentUser, String notificationId, boolean read) {
-        requireCurrentUser(currentUser)
-        requireNotification(siteId, currentUser, notificationId)
-        notificationDao.setRead(siteId, currentUser.id, notificationId, read)
-        return toDto(siteId, notificationDao.findById(siteId, currentUser.id, notificationId))
-    }
-
-    /**
-     * Marks all notifications of the signed-in user as read.
+     * Marks notifications of the signed-in user as read, all or none: an ID that is no notification of the user fails
+     * the call before anything changes.
      *
      * @param siteId the site of the notifications.
      * @param currentUser the user who owns the notifications, required.
-     * @return {@code updated} and the remaining {@code unreadCount}.
+     * @param notificationIds the notifications to mark, duplicates are marked once, already read ones stay read.
+     * @return the user's remaining number of unread notifications under {@code unreadCount}.
      * @throws IllegalArgumentException when currentUser is null.
+     * @throws NotFoundException with NOTIFICATION_NOT_FOUND for the first ID the user has no notification for.
      */
-    Map markAllRead(String siteId, CurrentUser currentUser) {
+    Map markRead(String siteId, CurrentUser currentUser, List<String> notificationIds) {
         requireCurrentUser(currentUser)
-        notificationDao.markAllRead(siteId, currentUser.id)
-        return [updated: true, unreadCount: countUnread(siteId, currentUser)]
+        def uniqueIds = notificationIds.unique(false)
+        uniqueIds.each { notificationId -> requireNotification(siteId, currentUser, notificationId) }
+        notificationDao.markReadByIds(siteId, currentUser.id, uniqueIds)
+        return [unreadCount: countUnread(siteId, currentUser)]
     }
 
     /**
@@ -185,7 +171,8 @@ class NotificationService {
      * @param notificationId the notification to change.
      * @param resolved true to mark it done, false to reopen it.
      * @return the updated notification.
-     * @throws IllegalArgumentException when currentUser is null or the user has no such notification.
+     * @throws IllegalArgumentException when currentUser is null.
+     * @throws NotFoundException with NOTIFICATION_NOT_FOUND when the user has no such notification.
      */
     Map resolveNotification(String siteId, CurrentUser currentUser, String notificationId, boolean resolved) {
         requireCurrentUser(currentUser)
@@ -202,7 +189,8 @@ class NotificationService {
      * @param notificationId the notification to change.
      * @param archived true to archive, false to restore.
      * @return the updated notification.
-     * @throws IllegalArgumentException when currentUser is null or the user has no such notification.
+     * @throws IllegalArgumentException when currentUser is null.
+     * @throws NotFoundException with NOTIFICATION_NOT_FOUND when the user has no such notification.
      */
     Map archiveNotification(String siteId, CurrentUser currentUser, String notificationId, boolean archived) {
         requireCurrentUser(currentUser)
@@ -212,20 +200,21 @@ class NotificationService {
     }
 
     /**
-     * Loads a notification of the signed-in user.
+     * Checks that a notification exists and belongs to the signed-in user, so that another user's counts as unknown.
      *
      * @param siteId the site of the notification.
      * @param currentUser the user who must own the notification.
-     * @param notificationId the notification to load.
-     * @return the stored notification row.
-     * @throws IllegalArgumentException when the user has no such notification.
+     * @param notificationId the notification to check.
+     * @throws NotFoundException with NOTIFICATION_NOT_FOUND when the user has no such notification.
      */
-    private Map requireNotification(String siteId, CurrentUser currentUser, String notificationId) {
-        def existing = notificationDao.findById(siteId, currentUser.id, notificationId)
-        if (!existing) {
-            throw new IllegalArgumentException("Notification not found: ${notificationId}")
+    private void requireNotification(String siteId, CurrentUser currentUser, String notificationId) {
+        if (!notificationDao.findById(siteId, currentUser.id, notificationId)) {
+            throw new NotFoundException(
+                ApiErrorCode.NOTIFICATION_NOT_FOUND,
+                [notificationId: notificationId],
+                "Notification not found: ${notificationId}"
+            )
         }
-        return existing
     }
 
     /**
@@ -252,6 +241,13 @@ class NotificationService {
         }
     }
 
+    /**
+     * Turns a stored notification into what the endpoints return, with the flags as booleans and the target labelled.
+     *
+     * @param siteId the site the notification belongs to.
+     * @param row the stored notification.
+     * @return the notification for the client.
+     */
     private Map toDto(String siteId, Map row) {
         def dto = [
             id         : row.id,
@@ -295,6 +291,12 @@ class NotificationService {
         }
     }
 
+    /**
+     * Reads a flag the database returns as boolean, number or text.
+     *
+     * @param value the stored flag, may be null.
+     * @return true for {@code true}, a non-zero number, {@code 'true'} or {@code '1'}.
+     */
     private static boolean isTrue(value) {
         if (value instanceof Boolean) {
             return value
@@ -305,11 +307,17 @@ class NotificationService {
         return value == true || value == 'true' || value == '1'
     }
 
+    /**
+     * Turns stored preferences into what the endpoints return.
+     *
+     * @param row the stored or default preferences.
+     * @return the preferences for the client, with the immediate delivery mode when none is stored.
+     */
     private static Map toPreferenceDto(Map row) {
         return [
             siteId       : row.site_id,
             userId       : row.user_id,
-            deliveryMode : row.delivery_mode ?: 'immediate',
+            deliveryMode : row.delivery_mode ?: NotificationDeliveryMode.IMMEDIATE,
             summaryTime  : row.summary_time,
             emailEnabled : isTrue(row.email_enabled),
             modifiedOn   : row.modified_on

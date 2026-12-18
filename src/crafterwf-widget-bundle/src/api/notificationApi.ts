@@ -6,8 +6,9 @@
  * @author XIMA MEDIA GmbH
  * @since 1.0.0
  */
-import { pluginGet, pluginPost } from './pluginHttp';
-import { PLUGIN_SERVICE_BASE } from './pluginApi';
+import { Observable } from 'rxjs';
+
+import { pluginApiGet, pluginApiPost } from './pluginApi';
 
 export interface WorkflowNotification {
   id: string;
@@ -28,61 +29,86 @@ export interface WorkflowNotification {
 
 export const NOTIFICATIONS_UPDATED_EVENT = 'crafterwf:notifications-updated';
 
+/** Announces that notifications changed, so the toolbar badge refreshes its count. */
 export function notifyNotificationsUpdated() {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(NOTIFICATIONS_UPDATED_EVENT));
   }
 }
 
+/**
+ * Lists the notifications of the current user, newest first, without marking any as read.
+ *
+ * @param siteId the active site
+ * @param unreadOnly true to list only unread notifications
+ * @param includeResolved false to leave out resolved notifications
+ * @param includeArchived true to include archived notifications
+ * @returns the notifications, or a `PluginApiError` with `SCHEMA_NOT_READY`
+ */
 export function listNotifications(
   siteId: string,
   unreadOnly = false,
   includeResolved = true,
-  includeArchived = false,
-  markDisplayedAsRead = true
-) {
-  const url =
-    `${PLUGIN_SERVICE_BASE}/notification/list.json?siteId=${encodeURIComponent(siteId)}` +
-    `&unreadOnly=${unreadOnly ? 'true' : 'false'}` +
-    `&includeResolved=${includeResolved ? 'true' : 'false'}` +
-    `&includeArchived=${includeArchived ? 'true' : 'false'}` +
-    `&markDisplayedAsRead=${markDisplayedAsRead ? 'true' : 'false'}`;
-  return pluginGet(url);
+  includeArchived = false
+): Observable<{ notifications: WorkflowNotification[] }> {
+  return pluginApiGet<{ notifications: WorkflowNotification[] }>(siteId, 'notification/list', {
+    unreadOnly,
+    includeResolved,
+    includeArchived
+  });
 }
 
-export function getUnreadNotificationCount(siteId: string) {
-  const url = `${PLUGIN_SERVICE_BASE}/notification/unread-count.json?siteId=${encodeURIComponent(siteId)}`;
-  return pluginGet(url);
+/**
+ * Counts the unread notifications of the current user, leaving out archived ones.
+ *
+ * @param siteId the active site
+ * @returns the count, or a `PluginApiError` with `SCHEMA_NOT_READY`
+ */
+export function getUnreadNotificationCount(siteId: string): Observable<{ unreadCount: number }> {
+  return pluginApiGet<{ unreadCount: number }>(siteId, 'notification/unread-count');
 }
 
-export function markNotificationRead(siteId: string, notificationId: string, read = true) {
-  const url =
-    `${PLUGIN_SERVICE_BASE}/notification/mark-read.json?siteId=${encodeURIComponent(siteId)}` +
-    `&notificationId=${encodeURIComponent(notificationId)}` +
-    `&read=${read ? 'true' : 'false'}`;
-  return pluginPost(url);
+/**
+ * Marks notifications of the current user as read, all or none.
+ *
+ * @param siteId the active site
+ * @param notificationIds the notifications to mark, must not be empty
+ * @returns the remaining unread count, or a `PluginApiError` with `NOTIFICATION_NOT_FOUND` for an unknown ID
+ */
+export function markNotificationsRead(siteId: string, notificationIds: string[]): Observable<{ unreadCount: number }> {
+  return pluginApiPost<{ unreadCount: number }>(siteId, 'notification/mark-read', { notificationIds });
 }
 
-export function markAllNotificationsRead(siteId: string) {
-  const url =
-    `${PLUGIN_SERVICE_BASE}/notification/mark-read.json?siteId=${encodeURIComponent(siteId)}` + '&markAll=true';
-  return pluginPost(url);
+/**
+ * Marks a notification of the current user as done or reopens it.
+ *
+ * @param siteId the active site
+ * @param notificationId the notification
+ * @param resolved true to mark it done, false to reopen it
+ * @returns the changed notification, or a `PluginApiError` with `NOTIFICATION_NOT_FOUND`
+ */
+export function resolveNotification(
+  siteId: string,
+  notificationId: string,
+  resolved: boolean
+): Observable<WorkflowNotification> {
+  return pluginApiPost<WorkflowNotification>(siteId, 'notification/resolve', { notificationId, resolved });
 }
 
-export function resolveNotification(siteId: string, notificationId: string, resolved: boolean) {
-  const url =
-    `${PLUGIN_SERVICE_BASE}/notification/resolve.json?siteId=${encodeURIComponent(siteId)}` +
-    `&notificationId=${encodeURIComponent(notificationId)}` +
-    `&resolved=${resolved ? 'true' : 'false'}`;
-  return pluginPost(url);
-}
-
-export function archiveNotification(siteId: string, notificationId: string, archived: boolean) {
-  const url =
-    `${PLUGIN_SERVICE_BASE}/notification/archive.json?siteId=${encodeURIComponent(siteId)}` +
-    `&notificationId=${encodeURIComponent(notificationId)}` +
-    `&archived=${archived ? 'true' : 'false'}`;
-  return pluginPost(url);
+/**
+ * Archives a notification of the current user or restores it from the archive.
+ *
+ * @param siteId the active site
+ * @param notificationId the notification
+ * @param archived true to archive, false to restore
+ * @returns the changed notification, or a `PluginApiError` with `NOTIFICATION_NOT_FOUND`
+ */
+export function archiveNotification(
+  siteId: string,
+  notificationId: string,
+  archived: boolean
+): Observable<WorkflowNotification> {
+  return pluginApiPost<WorkflowNotification>(siteId, 'notification/archive', { notificationId, archived });
 }
 
 export interface NotificationPreferences {
@@ -94,19 +120,30 @@ export interface NotificationPreferences {
   modifiedOn?: string | null;
 }
 
-export function getNotificationPreferences(siteId: string) {
-  const url = `${PLUGIN_SERVICE_BASE}/notification/preferences/get.json?siteId=${encodeURIComponent(siteId)}`;
-  return pluginGet(url);
+/**
+ * Reads the email preferences of the current user.
+ *
+ * @param siteId the active site
+ * @returns the preferences, defaults when none are saved, or a `PluginApiError` with `SCHEMA_NOT_READY`
+ */
+export function getNotificationPreferences(siteId: string): Observable<NotificationPreferences> {
+  return pluginApiGet<NotificationPreferences>(siteId, 'notification/preferences/get');
 }
 
+/**
+ * Saves the email preferences of the current user.
+ *
+ * @param siteId the active site
+ * @param preferences the values to save, an empty summary time is stored as none
+ * @returns the saved preferences, or a `PluginApiError` with `INVALID_PARAMETER` for an unknown delivery mode
+ */
 export function saveNotificationPreferences(
   siteId: string,
   preferences: Pick<NotificationPreferences, 'deliveryMode' | 'summaryTime' | 'emailEnabled'>
-) {
-  const url =
-    `${PLUGIN_SERVICE_BASE}/notification/preferences/save.json?siteId=${encodeURIComponent(siteId)}` +
-    `&deliveryMode=${encodeURIComponent(preferences.deliveryMode)}` +
-    `&summaryTime=${encodeURIComponent(preferences.summaryTime ?? '')}` +
-    `&emailEnabled=${preferences.emailEnabled ? 'true' : 'false'}`;
-  return pluginPost(url);
+): Observable<NotificationPreferences> {
+  return pluginApiPost<NotificationPreferences>(siteId, 'notification/preferences/save', {
+    deliveryMode: preferences.deliveryMode,
+    summaryTime: preferences.summaryTime ?? null,
+    emailEnabled: preferences.emailEnabled
+  });
 }

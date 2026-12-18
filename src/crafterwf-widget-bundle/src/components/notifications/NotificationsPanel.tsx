@@ -23,12 +23,15 @@ import {
   archiveNotification,
   getNotificationPreferences,
   listNotifications,
+  markNotificationsRead,
   NotificationPreferences,
   notifyNotificationsUpdated,
   resolveNotification,
   saveNotificationPreferences,
   WorkflowNotification
 } from '../../api/notificationApi';
+import { PluginApiError } from '../../api/pluginApi';
+import { formatPluginApiError } from '../../api/pluginErrorMessages';
 import {
   canOpenNotificationTarget,
   notificationTargetLinkLabel,
@@ -36,20 +39,9 @@ import {
   openNotificationTarget
 } from '../../utils/notificationNavigation';
 import { commonMessages } from '../../i18n/commonMessages';
+import { showStudioErrorSnack } from '../../utils/showStudioErrorSnack';
 
 const messages = defineMessages({
-  loadSettingsError: {
-    id: 'de.xima.craftercms.plugin.crafterwf.notificationsPanel.loadSettingsError',
-    defaultMessage: 'Unable to load email settings.'
-  },
-  loadNotificationsError: {
-    id: 'de.xima.craftercms.plugin.crafterwf.notificationsPanel.loadNotificationsError',
-    defaultMessage: 'Unable to load notifications.'
-  },
-  saveSettingsError: {
-    id: 'de.xima.craftercms.plugin.crafterwf.notificationsPanel.saveSettingsError',
-    defaultMessage: 'Unable to save email settings.'
-  },
   emailDelivery: {
     id: 'de.xima.craftercms.plugin.crafterwf.notificationsPanel.emailDelivery',
     defaultMessage: 'Email delivery'
@@ -121,7 +113,8 @@ function formatDate(value: string | null | undefined, locale: string): string {
 
 /**
  * ICE panel listing the current user's workflow notifications with resolve, archive and open-target actions, together
- * with the user's delivery settings for notification e-mails.
+ * with the user's delivery settings for notification e-mails. It marks the listed unread notifications as read once
+ * they are shown.
  *
  * @return the panel, showing load errors of the list and of the settings separately.
  *
@@ -143,6 +136,10 @@ const NotificationsPanel = () => {
   const [preferencesSaving, setPreferencesSaving] = useState(false);
   const [preferencesError, setPreferencesError] = useState<string | null>(null);
 
+  const showNotificationError = (failure: PluginApiError) => {
+    showStudioErrorSnack(formatPluginApiError(failure, formatMessage));
+  };
+
   const loadPreferences = useCallback(() => {
     if (!siteId) {
       setPreferences(null);
@@ -151,15 +148,14 @@ const NotificationsPanel = () => {
     setPreferencesLoading(true);
     setPreferencesError(null);
     getNotificationPreferences(siteId).subscribe({
-      next(response) {
-        setPreferences((response.response?.result as NotificationPreferences) ?? null);
+      next(result) {
+        setPreferences(result ?? null);
         setPreferencesLoading(false);
       },
-      error(e) {
-        console.error(e);
+      error(e: PluginApiError) {
         setPreferences(null);
         setPreferencesLoading(false);
-        setPreferencesError(formatMessage(messages.loadSettingsError));
+        setPreferencesError(formatPluginApiError(e, formatMessage));
       }
     });
   }, [formatMessage, siteId]);
@@ -171,15 +167,32 @@ const NotificationsPanel = () => {
     }
     setLoading(true);
     setError(null);
-    listNotifications(siteId, false, true, showArchived, true).subscribe({
-      next(response) {
-        setNotifications(response.response?.result?.notifications ?? []);
+    listNotifications(siteId, false, true, showArchived).subscribe({
+      next(result) {
+        const loaded = result.notifications ?? [];
+        setNotifications(loaded);
         setLoading(false);
-        notifyNotificationsUpdated();
+        const unreadIds = loaded.filter((notification) => !notification.read).map((notification) => notification.id);
+        if (unreadIds.length === 0) {
+          notifyNotificationsUpdated();
+          return;
+        }
+        markNotificationsRead(siteId, unreadIds).subscribe({
+          next() {
+            setNotifications((current) =>
+              current.map((notification) =>
+                unreadIds.includes(notification.id) ? { ...notification, read: true } : notification
+              )
+            );
+            notifyNotificationsUpdated();
+          },
+          error(e: PluginApiError) {
+            showStudioErrorSnack(formatPluginApiError(e, formatMessage));
+          }
+        });
       },
-      error(e) {
-        console.error(e);
-        setError(formatMessage(messages.loadNotificationsError));
+      error(e: PluginApiError) {
+        setError(formatPluginApiError(e, formatMessage));
         setNotifications([]);
         setLoading(false);
       }
@@ -205,14 +218,13 @@ const NotificationsPanel = () => {
       summaryTime: preferences.summaryTime,
       emailEnabled: preferences.emailEnabled
     }).subscribe({
-      next(response) {
-        setPreferences((response.response?.result as NotificationPreferences) ?? preferences);
+      next(result) {
+        setPreferences(result ?? preferences);
         setPreferencesSaving(false);
       },
-      error(e) {
-        console.error(e);
+      error(e: PluginApiError) {
         setPreferencesSaving(false);
-        setPreferencesError(formatMessage(messages.saveSettingsError));
+        setPreferencesError(formatPluginApiError(e, formatMessage));
       }
     });
   };
@@ -229,9 +241,7 @@ const NotificationsPanel = () => {
       next() {
         loadNotifications();
       },
-      error(e) {
-        console.error(e);
-      }
+      error: showNotificationError
     });
   };
 
@@ -240,9 +250,7 @@ const NotificationsPanel = () => {
       next() {
         loadNotifications();
       },
-      error(e) {
-        console.error(e);
-      }
+      error: showNotificationError
     });
   };
 

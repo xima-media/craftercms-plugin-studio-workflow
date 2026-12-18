@@ -205,6 +205,30 @@ class RequestInput {
     }
 
     /**
+     * Reads a JSON body field that must hold a non-empty list of IDs, each a non-blank text.
+     *
+     * @param params the JSON body.
+     * @param name the field name.
+     * @return the trimmed IDs in the order given, duplicates kept.
+     * @throws InvalidInputException with MISSING_PARAMETER if absent or empty, INVALID_PARAMETER for no list or an invalid entry.
+     */
+    static List<String> requireStringList(Map params, String name) {
+        def value = params[name]
+        if (value == null || (value instanceof List && (value as List).isEmpty())) {
+            throw missing(name, "${name} is required")
+        }
+        if (!(value instanceof List)) {
+            throw invalid(name, "Invalid ${name}: must be a list")
+        }
+        return (value as List).collect { entry ->
+            if (!(entry instanceof String) || entry.trim().isEmpty()) {
+                throw invalid(name, "Invalid ${name}: every entry must be a non-blank text")
+            }
+            return entry.trim()
+        }
+    }
+
+    /**
      * Reads a date or timestamp parameter in one of the formats {@link #parseDateTime} accepts.
      *
      * @param params the request parameters.

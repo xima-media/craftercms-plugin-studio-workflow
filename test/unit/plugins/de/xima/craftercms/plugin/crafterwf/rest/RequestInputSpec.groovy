@@ -207,6 +207,39 @@ class RequestInputSpec extends Specification {
         value << ['8', 8, ['abc'], ['8'], [0], [-1], [1.5], [null], [new BigInteger('9223372036854775808')]]
     }
 
+    def 'requireStringList returns the trimmed entries in order'() {
+        expect:
+        RequestInput.requireStringList([ids: [' a ', 'b', 'a']], 'ids') == ['a', 'b', 'a']
+    }
+
+    def 'requireStringList rejects a missing or empty list with 400 MISSING_PARAMETER'() {
+        when:
+        RequestInput.requireStringList(params, 'ids')
+
+        then:
+        def e = thrown(InvalidInputException)
+        e.status == 400
+        e.code == 'MISSING_PARAMETER'
+        e.params == [name: 'ids']
+
+        where:
+        params << [[:], [ids: null], [ids: []]]
+    }
+
+    def 'requireStringList rejects #value with 400 INVALID_PARAMETER'() {
+        when:
+        RequestInput.requireStringList([ids: value], 'ids')
+
+        then:
+        def e = thrown(InvalidInputException)
+        e.status == 400
+        e.code == 'INVALID_PARAMETER'
+        e.params == [name: 'ids']
+
+        where:
+        value << ['a', 8, [''], ['  '], [null], [8], ['a', [:]]]
+    }
+
     def 'optionalDateTime reads #value as #expected'() {
         expect:
         RequestInput.optionalDateTime([dueOn: value], 'dueOn').toInstant() == Instant.parse(expected)
