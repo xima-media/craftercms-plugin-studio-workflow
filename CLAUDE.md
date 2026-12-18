@@ -103,16 +103,20 @@ schon umgebaut sind.
 `RestEndpoint.handle` aus dem Paket `rest`, Fehler fängt es nie selbst:
 
 ```groovy
+import plugins.de.xima.craftercms.plugin.crafterwf.WorkflowContext
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.RequestInput
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.RestEndpoint
+
 return RestEndpoint.handle(response, params, 'workflow-package/get') {
-    def siteId = WorkflowContext.requireSiteId(params)
-    def workflowPackageId = RestParams.requireString(params, 'workflowPackageId')
+    def siteId = RequestInput.requireSiteId(params)
+    def workflowPackageId = RequestInput.requireString(params, 'workflowPackageId')
     def ctx = WorkflowContext.create(applicationContext)
     return ctx.packageService.getPackage(siteId, workflowPackageId, '')
 }
 ```
 
-GET nur zum Lesen, alles, was etwas ändert, als `<name>.post.groovy` mit JSON-Body. Eingaben prüfen
-`RestParams` und `WorkflowContext.requireSiteId`, den Body liest `WorkflowContext.requireJsonBody`.
+GET nur zum Lesen, alles, was etwas ändert, als `<name>.post.groovy` mit JSON-Body. Die Eingabe liest und prüft
+`RequestInput` aus dem Paket `rest`: Parameter, die Site über `requireSiteId` und den Body über `requireJsonBody`.
 
 **Fehler:** Services und Helfer werfen eine Exception aus dem Paket `rest` mit einem Code aus `ApiErrorCode`,
 den nötigen Werten in `params` und einem englischen `detail` für Entwickler. Der Rahmen setzt daraus Status
