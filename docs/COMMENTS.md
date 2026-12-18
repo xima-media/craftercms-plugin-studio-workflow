@@ -36,10 +36,11 @@ There is **no** `workflow_package_id` column. Package association is expressed o
 
 Separate from `workflow-package/*`. See [API_CONTRACT.md](./API_CONTRACT.md):
 
-- `comment/list.json` — by `targetType` + `targetId`
-- `comment/create.json`, `comment/resolve.json`, `comment/archive.json`
+- `comment/list.json` — GET, by `targetType` + `targetId`
+- `comment/create.json`, `comment/resolve.json`, `comment/archive.json` — POST with a JSON body
+- `workflow-package/packages-by-content.json` — GET, the comments of a content item and of every package holding it
 
-Legacy params `workflowPackageId`, `cardId`, `contentPath`, and `path` are resolved by `CommentService.resolveTargetParams`.
+All of them follow the response and error contract. The target is always given as `targetType` + `targetId`; `targetType` must be `workflow_package` or `content`. An unknown comment is answered with 404 `COMMENT_NOT_FOUND`.
 
 Package detail responses may **embed** comments from `workflow-package/get.json`; the same rows are listed via `comment/list.json`.
 
@@ -47,7 +48,7 @@ Package detail responses may **embed** comments from `workflow-package/get.json`
 
 | Behavior | Detail |
 |----------|--------|
-| Package validation | Create/list on `workflow_package` verifies package exists |
+| Package validation | Create/list on `workflow_package` verifies the package exists, else 404 `PACKAGE_NOT_FOUND` |
 | Content validation | No workflow or package check — path is the target |
 | Mentions | `@username` triggers in-app notification via `NotificationService` |
 | Compose UI | `CommentMentionInput` highlights `@mentions` while typing; picker inserts `@username` (stored in body) |
@@ -62,6 +63,8 @@ Package detail responses may **embed** comments from `workflow-package/get.json`
 |--------|--------|----------|
 | `contentCommentsToolbarButton` / `contentCommentsPanel` | Current preview content path | **No workflow** |
 | Package card detail (board) | `workflow_package` | Optional link to board context |
+
+The comments toolbar button and the page packages toolbar button refresh their counts every 30 seconds. When the workflow database is not installed or not up to date (`SCHEMA_NOT_READY`), they show no count and stop refreshing until Studio is reloaded; the comments panel shows the same hint as its load error.
 
 ## Related documents
 

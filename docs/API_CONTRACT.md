@@ -46,7 +46,7 @@ Studio wraps every script result as `{"response": {...}, "result": ...}`. For en
 |------|------|-------|
 | 400 | A parameter is missing or has an invalid value | `MISSING_PARAMETER`, `INVALID_PARAMETER` (`params.name`) |
 | 403 | The caller lacks the permission | endpoint specific, e.g. `NOT_RESPONSIBLE_FOR_STEP` (`params.workflowStepId`) |
-| 404 | The named resource does not exist | `PACKAGE_NOT_FOUND` (`params.workflowPackageId`), `WORKFLOW_NOT_FOUND` (`params.workflowId`), `STEP_NOT_FOUND` (`params.workflowStepId`), `NO_WORKFLOW` |
+| 404 | The named resource does not exist | `PACKAGE_NOT_FOUND` (`params.workflowPackageId`), `COMMENT_NOT_FOUND` (`params.commentId`), `WORKFLOW_NOT_FOUND` (`params.workflowId`), `STEP_NOT_FOUND` (`params.workflowStepId`), `NO_WORKFLOW` |
 | 409 | The change fails on the current state | endpoint specific, see the endpoint |
 | 500 | Anything unexpected; the cause is only in the log | `INTERNAL_ERROR` |
 | 503 | The plugin cannot serve the request until an administrator intervenes | `SCHEMA_NOT_READY` |
@@ -55,7 +55,7 @@ Studio wraps every script result as `{"response": {...}, "result": ...}`. For en
 
 Each failure writes one log line `[crafterwf] <endpoint> failed: status=… code=… site=… requestId=…`, at 500 with the stack trace. It holds no user name, user ID or request values other than the site.
 
-**Endpoints following the contract:** `workflow/board`, `workflow-package/get`, `workflow-package/create`, `workflow-package/move`, `workflow-package/remove`, `admin/workflow/get`, `admin/workflow/save`, `admin/workflow/delete`, `admin/site-roles/list`, `admin/schema/status`, `admin/schema/install`, `workflow-bypass/check`. Every other endpoint still answers any failure with Studio's generic HTTP 500.
+**Endpoints following the contract:** `workflow/board`, `workflow-package/get`, `workflow-package/create`, `workflow-package/move`, `workflow-package/remove`, `workflow-package/packages-by-content`, `comment/list`, `comment/create`, `comment/resolve`, `comment/archive`, `admin/workflow/get`, `admin/workflow/save`, `admin/workflow/delete`, `admin/site-roles/list`, `admin/schema/status`, `admin/schema/install`, `workflow-bypass/check`. Every other endpoint still answers any failure with Studio's generic HTTP 500.
 
 Workflow and step **definitions** are stored in the site repo as JSON ([WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md)). Admin and board APIs read/write definitions via `WorkflowDefinitionService`; `workflowId` and step `id` values are stable string slugs (for example `editorial`, `backlog`), not DB UUIDs.
 
@@ -233,49 +233,105 @@ Follows the [response and error contract](#response-and-error-contract).
 
 ### `comment/list.json`
 
+Follows the [response and error contract](#response-and-error-contract). GET.
+
 | Param | Description |
 |-------|-------------|
-| `targetType` | `workflow_package` \| `content` |
-| `targetId` | Package UUID or content path |
-| `workflowPackageId` | Legacy alias for package `targetId` |
-| `contentPath` | Legacy alias for content `targetId` |
+| `targetType` | `workflow_package` \| `content`, required |
+| `targetId` | Package UUID or content path, required |
 | `includeResolved` | `true` \| `false` (default: true) |
 | `includeArchived` | `true` \| `false` (default: false) |
 
 **Requires:** site member
 
+**Response:** `{ "comments": [...] }`, oldest first. Each comment holds `id`, `targetType`, `targetId`, `body`, `authorId`, `authorUsername`, `workflowStepId`, `workflowStepName`, `createdOn`, `resolved`, `resolvedOn`, `archived` and `archivedOn`.
+
+**Errors:** 400 `MISSING_PARAMETER` without `targetType` or `targetId`, 400 `INVALID_PARAMETER` (`params.name = targetType`) for any other target type, 404 `PACKAGE_NOT_FOUND` when the target is a package the site does not have.
+
 ### `comment/create.json`
 
-| Param | Description |
-|-------|-------------|
-| `targetType` | `workflow_package` \| `content` |
-| `targetId` | Package UUID or content path |
-| `workflowPackageId` | Legacy alias for package `targetId` |
-| `contentPath` | Legacy alias for content `targetId` |
-| `body` | Comment text |
-| `mentionedUserIds` | Comma-separated Studio user IDs to notify |
+Follows the [response and error contract](#response-and-error-contract). POST (`create.post.groovy`) with a JSON body:
 
-Sets `workflow_step_id` from the package’s current step when `targetType=workflow_package`. **Requires:** site member
+| Field | Description |
+|-------|-------------|
+| `targetType` | `workflow_package` \| `content`, required |
+| `targetId` | Package UUID or content path, required |
+| `body` | Comment text, required, stored trimmed |
+| `mentionedUserIds` | Optional list of Studio user IDs to notify, each a positive whole number |
+
+Sets `workflow_step_id` from the package’s current step when `targetType=workflow_package`. Besides the listed IDs, every `@username` in the text is notified; the author never is. **Requires:** site member
+
+**Response:** the stored comment, fields as in [`comment/list.json`](#commentlistjson).
+
+**Errors:** 400 `MISSING_PARAMETER` without `targetType` or `targetId` or for a text that is empty or only blanks, 400 `INVALID_PARAMETER` for an unknown `targetType` or a `mentionedUserIds` that is no list of positive whole numbers, 404 `PACKAGE_NOT_FOUND` when the target is a package the site does not have.
 
 ### `comment/resolve.json`
 
-| Param | Description |
+Follows the [response and error contract](#response-and-error-contract). POST (`resolve.post.groovy`) with a JSON body:
+
+| Field | Description |
 |-------|-------------|
-| `commentId` | Comment UUID |
-| `resolved` | `true` to resolve, `false` to reopen |
+| `commentId` | Comment UUID, required |
+| `resolved` | `true` to resolve, `false` to reopen, required as JSON boolean |
 
 **Requires:** site member
 
+**Response:** the changed comment.
+
+**Errors:** 400 `MISSING_PARAMETER` without `commentId` or `resolved`, 400 `INVALID_PARAMETER` for a `resolved` that is no boolean, 404 `COMMENT_NOT_FOUND` (`params.commentId`) when the site has no such comment.
+
 ### `comment/archive.json`
 
-| Param | Description |
+Follows the [response and error contract](#response-and-error-contract). POST (`archive.post.groovy`) with a JSON body:
+
+| Field | Description |
 |-------|-------------|
-| `commentId` | Comment UUID |
-| `archived` | `true` to archive, `false` to restore |
+| `commentId` | Comment UUID, required |
+| `archived` | `true` to archive, `false` to restore, required as JSON boolean |
 
 Archived comments are hidden from default lists and board comment counts.
 
 **Requires:** site member
+
+**Response:** the changed comment.
+
+**Errors:** 400 `MISSING_PARAMETER` without `commentId` or `archived`, 400 `INVALID_PARAMETER` for an `archived` that is no boolean, 404 `COMMENT_NOT_FOUND` (`params.commentId`) when the site has no such comment.
+
+### `workflow-package/packages-by-content.json`
+
+Follows the [response and error contract](#response-and-error-contract). GET.
+
+Lists the comments of a content item together with every package that holds it and the comments of those packages, for the preview toolbar and the comments panel.
+
+| Param | Description |
+|-------|-------------|
+| `contentPath` | Content path, required |
+| `includeResolved` | `true` \| `false` (default: true) |
+| `includeArchived` | `true` \| `false` (default: false) |
+
+**Requires:** site member
+
+**Response:**
+
+```json
+{
+  "contentPath": "/site/website/index.xml",
+  "contentComments": [],
+  "packages": [
+    {
+      "workflowPackageId": "package-uuid",
+      "workflowId": "editorial",
+      "title": "Q2 Launch",
+      "coverColor": "blue",
+      "workflowStepId": "review",
+      "dueOn": null,
+      "comments": []
+    }
+  ]
+}
+```
+
+**Errors:** 400 `MISSING_PARAMETER` without `contentPath`.
 
 ## Notifications
 

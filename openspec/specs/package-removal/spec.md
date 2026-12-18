@@ -31,7 +31,7 @@ Beim Entfernen eines Pakets SHALL das Plugin in einem Zug auch seine Content-Ref
 
 #### Scenario: Paket mit Inhalten, Kommentar und Benachrichtigung
 - **WHEN** ein Paket mit einem angehängten Inhalt, einem Kommentar am Paket und einer Benachrichtigung auf das Paket entfernt wird
-- **THEN** liefert `comment/list` für das Paket auch mit `includeArchived=true` keinen Kommentar
+- **THEN** antwortet `comment/archive` mit der ID des Kommentars mit HTTP 404 und `result.error.code` `COMMENT_NOT_FOUND`
 - **AND** `notification/list` mit `includeArchived=true` enthält keine Benachrichtigung mit dem Paket als Ziel
 - **AND** der angehängte Inhalt existiert in der Site unverändert weiter
 
