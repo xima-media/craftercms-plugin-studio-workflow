@@ -9,8 +9,9 @@ return RestEndpoint.handle(response, params, 'workflow-package/create') {
     def title = RestParams.optionalString(body, 'title', 'New Package')
     def description = RestParams.optionalString(body, 'description', '')
     def coverColor = RestParams.optionalString(body, 'coverColor', 'blue')
-    def ctx = WorkflowContext.create(applicationContext, pluginConfig, false)
-    def userId = WorkflowContext.resolveUserId(applicationContext, request)
-    def username = WorkflowContext.resolveUsername(applicationContext, request)
-    return ctx.packageService.createPackage(siteId, workflowStepId, title, description, coverColor, userId, username)
+    def ctx = WorkflowContext.create(applicationContext)
+    def currentUser = ctx.studioUserSupport.getCurrentUser()
+    return ctx.packageService.createPackage(
+        siteId, workflowStepId, title, description, coverColor, currentUser.id, currentUser.username
+    )
 }

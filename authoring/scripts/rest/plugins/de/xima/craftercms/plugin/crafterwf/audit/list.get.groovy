@@ -2,7 +2,7 @@ import plugins.de.xima.craftercms.plugin.crafterwf.WorkflowContext
 import plugins.de.xima.craftercms.plugin.crafterwf.util.RestParams
 
 def siteId = WorkflowContext.requireSiteId(params)
-def ctx = WorkflowContext.create(applicationContext, pluginConfig, false)
+def ctx = WorkflowContext.create(applicationContext)
 
 def page = RestParams.parseInt(params.page, 'page', 1)
 def pageSize = RestParams.parseInt(params.pageSize, 'pageSize', 50)

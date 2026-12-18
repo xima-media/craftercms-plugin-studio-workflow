@@ -55,30 +55,6 @@ export function getUnreadNotificationCount(siteId: string) {
   return pluginGet(url);
 }
 
-export function createNotification(
-  siteId: string,
-  title: string,
-  message: string,
-  targetType?: string,
-  targetId?: string,
-  userId?: number
-) {
-  let url =
-    `${PLUGIN_SERVICE_BASE}/notification/create.json?siteId=${encodeURIComponent(siteId)}` +
-    `&title=${encodeURIComponent(title)}` +
-    `&message=${encodeURIComponent(message)}`;
-  if (targetType) {
-    url += `&targetType=${encodeURIComponent(targetType)}`;
-  }
-  if (targetId) {
-    url += `&targetId=${encodeURIComponent(targetId)}`;
-  }
-  if (userId != null) {
-    url += `&userId=${userId}`;
-  }
-  return pluginPost(url);
-}
-
 export function markNotificationRead(siteId: string, notificationId: string, read = true) {
   const url =
     `${PLUGIN_SERVICE_BASE}/notification/mark-read.json?siteId=${encodeURIComponent(siteId)}` +

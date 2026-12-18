@@ -1,9 +1,8 @@
 import plugins.de.xima.craftercms.plugin.crafterwf.WorkflowContext
 
 def siteId = WorkflowContext.requireSiteId(params)
-def ctx = WorkflowContext.create(applicationContext, pluginConfig, false)
-def userId = WorkflowContext.resolveUserId(applicationContext)
-def username = WorkflowContext.resolveUsername(applicationContext, request)
+def ctx = WorkflowContext.create(applicationContext)
+def currentUser = ctx.studioUserSupport.getCurrentUser()
 
 def workflowPackageId = params.workflowPackageId ?: params.cardId
 def contentPath = params.contentPath ?: params.contentId
@@ -15,5 +14,5 @@ if (!workflowPackageId || !contentPath) {
 }
 
 return ctx.packageService.attachContent(
-    siteId, workflowPackageId, contentPath, displayName ?: contentPath, server, userId, username
+    siteId, workflowPackageId, contentPath, displayName ?: contentPath, server, currentUser.id, currentUser.username
 )

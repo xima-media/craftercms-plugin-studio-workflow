@@ -6,8 +6,8 @@ return RestEndpoint.handle(response, params, 'admin/workflow/save') {
     def siteId = WorkflowContext.requireSiteId(params)
     def body = WorkflowContext.requireJsonBody(request)
     def workflowId = RestParams.requireString(body, 'workflowId')
-    def ctx = WorkflowContext.create(applicationContext, pluginConfig, false)
-    def userId = WorkflowContext.resolveUserId(applicationContext, request)
+    def ctx = WorkflowContext.create(applicationContext)
+    def currentUser = ctx.studioUserSupport.getCurrentUser()
 
     def workflowFields = body.workflow ?: [name: body.name]
     // The listeners may come at the root or inside workflow, the root wins.
@@ -21,6 +21,6 @@ return RestEndpoint.handle(response, params, 'admin/workflow/save') {
     }
 
     return ctx.adminService.saveWorkflowDefinition(
-        siteId, workflowId, workflowFields, body.steps, userId, createListeners, editListeners
+        siteId, workflowId, workflowFields, body.steps, currentUser.id, createListeners, editListeners
     )
 }

@@ -105,6 +105,12 @@ class RecycleBinDao {
         }
     }
 
+    /**
+     * Stores a new recycle bin entry, in state binned unless the fields say otherwise.
+     *
+     * @param fields the column values by field name, {@code binnedByUserId} and {@code binnedByUsername} required.
+     * @return the stored entry.
+     */
     Map insert(Map fields) {
         db.withSql { sql ->
             sql.executeInsert(
@@ -126,8 +132,8 @@ class RecycleBinDao {
                     sqlString(fields.originalSandboxState),
                     sqlString(fields.state ?: RecycleBinState.BINNED),
                     fields.binnedOn ?: new Date(),
-                    fields.binnedByUserId ?: 0L,
-                    sqlString(fields.binnedByUsername ?: 'unknown')
+                    fields.binnedByUserId,
+                    sqlString(fields.binnedByUsername)
                 ]
             )
         }

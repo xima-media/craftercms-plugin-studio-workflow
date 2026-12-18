@@ -51,6 +51,19 @@ class NotificationService {
         return notificationDao.countUnread(siteId, userId)
     }
 
+    /**
+     * Stores an in-app notification for a user and then sends it by email if the user's preferences ask for it, a
+     * failing email never undoing the stored notification.
+     *
+     * @param siteId the site of the notification.
+     * @param userId the Studio user ID of the recipient, required.
+     * @param title the headline, required.
+     * @param message the body text, may be null.
+     * @param targetType the kind of target the notification links to, may be null.
+     * @param targetId the ID or path of that target, may be null.
+     * @return the stored notification.
+     * @throws IllegalArgumentException when userId is not positive or title is missing.
+     */
     Map createNotification(String siteId, Long userId, String title, String message,
                            String targetType = null, String targetId = null) {
         requireUserId(userId)
@@ -63,15 +76,15 @@ class NotificationService {
         )
         def dto = toDto(siteId, notification)
         LOGGER.info(
-            '[crafterwf] In-app notification created id={} site={} userId={} title="{}" targetType={} targetId={}',
-            dto.id, siteId, userId, trimmedTitle, targetType, targetId
+            '[crafterwf] In-app notification created id={} site={}',
+            dto.id, siteId
         )
         try {
             emailService.maybeSendNotificationEmail(siteId, userId, dto)
         } catch (Exception e) {
             LOGGER.error(
-                '[crafterwf] Unexpected error while evaluating workflow notification email id={} site={} userId={}: {}',
-                dto.id, siteId, userId, e.message, e
+                '[crafterwf] Unexpected error while evaluating workflow notification email id={} site={}',
+                dto.id, siteId, e
             )
         }
         return dto
@@ -127,7 +140,7 @@ class NotificationService {
     }
 
     private static void requireUserId(Long userId) {
-        if (userId == null) {
+        if (userId == null || userId <= 0L) {
             throw new IllegalArgumentException('userId is required')
         }
     }

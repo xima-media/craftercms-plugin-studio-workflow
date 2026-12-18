@@ -31,13 +31,24 @@ class WorkflowContentEventService {
         this.contentTypeSupport = new ContentTypeSupport(applicationContext)
     }
 
+    /**
+     * Enrolls a created or edited content item through every matching content listener of the site's workflows.
+     *
+     * @param siteId the site of the content.
+     * @param eventType the lifecycle event, only create and edit are processed.
+     * @param contentPath the content path, only paths below the site's pages and components are processed.
+     * @param contentType the content type Studio reports, re-read from the item when Studio only guesses it.
+     * @param userId the Studio user ID of the user who saved the content.
+     * @param username the name of the user who saved the content.
+     * @return one result per listener that acted or failed, empty when none matched.
+     */
     List<Map> processContentEvent(String siteId, String eventType, String contentPath, String contentType,
                                   Long userId, String username) {
         if (!siteId?.trim() || !contentPath?.trim()) {
             return []
         }
         if (!isEnrollableContentPath(contentPath)) {
-            logger.debug("Skipping workflow content event for non-content path: {}", contentPath)
+            logger.debug("Skipping workflow content event for a non-content path site={}", siteId)
             return []
         }
         def normalizedEvent = normalizeEventType(eventType)
@@ -48,8 +59,8 @@ class WorkflowContentEventService {
         def resolvedType = resolveEffectiveContentType(contentType, siteId, contentPath)
         def workflowIds = definitionService.listWorkflowIds(siteId)
         logger.info(
-            "Processing workflow content event: site={} event={} path={} contentType={} workflows={}",
-            siteId, normalizedEvent, contentPath, resolvedType, workflowIds
+            "Processing workflow content event: site={} event={} contentType={} workflows={}",
+            siteId, normalizedEvent, resolvedType, workflowIds
         )
         def results = []
         for (String workflowId in workflowIds) {
@@ -65,14 +76,14 @@ class WorkflowContentEventService {
             for (def listener in listeners) {
                 if (!EventListenerJson.matchesListener(listener, resolvedType, contentPath)) {
                     logger.info(
-                        "Listener {} skipped for {} (type={} path={}, configuredType={})",
-                        listener.id, workflowId, resolvedType, contentPath, listener.contentType
+                        "Listener {} skipped for {} (type={}, configuredType={})",
+                        listener.id, workflowId, resolvedType, listener.contentType
                     )
                     continue
                 }
                 logger.info(
-                    "Listener {} matched on {} for {}",
-                    listener.id, workflowId, contentPath
+                    "Listener {} matched on {}",
+                    listener.id, workflowId
                 )
                 try {
                     def outcome = packageService.enrollContentFromListener(
@@ -89,8 +100,8 @@ class WorkflowContentEventService {
                     }
                 } catch (Exception e) {
                     logger.warn(
-                        "Workflow listener {} on {} failed for {}: {}",
-                        listener.id, workflowId, contentPath, e.message ?: e.class.simpleName
+                        "Workflow listener {} on {} failed: {}",
+                        listener.id, workflowId, e.class.simpleName
                     )
                     results << [
                         workflowId : workflowId,

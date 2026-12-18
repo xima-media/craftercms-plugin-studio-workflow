@@ -31,39 +31,47 @@ class NotificationEmailService {
         this.preferenceDao = preferenceDao
     }
 
+    /**
+     * Sends a notification by email right away when the recipient enabled immediate email delivery, and logs every
+     * skip and failure without the recipient's data.
+     *
+     * @param siteId the site of the notification.
+     * @param userId the Studio user ID of the recipient, nothing is sent unless it is positive.
+     * @param notification the stored notification, its title becomes the subject.
+     */
     void maybeSendNotificationEmail(String siteId, Long userId, Map notification) {
         def notificationId = notification?.id
         def title = notification?.title?.toString()?.trim()
-        def targetType = notification?.targetType
-        def targetId = notification?.targetId
 
         if (!siteId || userId == null || userId <= 0L || !notification) {
             LOGGER.info(
-                '[crafterwf] Workflow notification email skipped — invalid args site={} userId={} notificationId={}',
-                siteId, userId, notificationId
+                '[crafterwf] Workflow notification email skipped, invalid args site={} notificationId={}',
+                siteId, notificationId
             )
             return
         }
 
         LOGGER.info(
             '[crafterwf] Evaluating workflow notification email (plugin direct SMTP, NOT Studio EmailMessageSender): ' +
-            'site={} userId={} notificationId={} title="{}" targetType={} targetId={}',
-            siteId, userId, notificationId, title, targetType, targetId
+            'site={} notificationId={}',
+            siteId, notificationId
         )
 
         def preference = preferenceDao.find(siteId, userId)
         if (!isTrue(preference.email_enabled)) {
             LOGGER.info(
-                '[crafterwf] Workflow notification email skipped — email disabled in user prefs site={} userId={} notificationId={}',
-                siteId, userId, notificationId
+                '[crafterwf] Workflow notification email skipped, email disabled in user prefs ' +
+                'site={} notificationId={}',
+                siteId, notificationId
             )
             return
         }
         def deliveryMode = preference.delivery_mode?.toString() ?: MODE_IMMEDIATE
         if (deliveryMode != MODE_IMMEDIATE) {
             LOGGER.info(
-                '[crafterwf] Workflow notification email skipped — deliveryMode={} (only immediate sends email) site={} userId={} notificationId={}',
-                deliveryMode, siteId, userId, notificationId
+                '[crafterwf] Workflow notification email skipped, deliveryMode={} (only immediate sends email) ' +
+                'site={} notificationId={}',
+                deliveryMode, siteId, notificationId
             )
             return
         }
@@ -71,8 +79,9 @@ class NotificationEmailService {
         def recipientEmail = resolveUserEmail(userId)
         if (!isValidRecipientEmail(recipientEmail)) {
             LOGGER.warn(
-                '[crafterwf] Workflow notification email skipped — no valid email on Studio user profile site={} userId={} notificationId={}',
-                siteId, userId, notificationId
+                '[crafterwf] Workflow notification email skipped, no valid email on Studio user profile ' +
+                'site={} notificationId={}',
+                siteId, notificationId
             )
             return
         }
@@ -80,8 +89,8 @@ class NotificationEmailService {
         def subject = title
         if (!subject) {
             LOGGER.info(
-                '[crafterwf] Workflow notification email skipped — empty title site={} userId={} notificationId={}',
-                siteId, userId, notificationId
+                '[crafterwf] Workflow notification email skipped, empty title site={} notificationId={}',
+                siteId, notificationId
             )
             return
         }
@@ -92,8 +101,9 @@ class NotificationEmailService {
         def fromAddress = resolveFromAddress()
         if (!isValidRecipientEmail(fromAddress)) {
             LOGGER.warn(
-                '[crafterwf] Workflow notification email skipped — studio.mail.from.default is missing or invalid site={} userId={} notificationId={}',
-                siteId, userId, notificationId
+                '[crafterwf] Workflow notification email skipped, studio.mail.from.default is missing or invalid ' +
+                'site={} notificationId={}',
+                siteId, notificationId
             )
             return
         }
@@ -101,8 +111,9 @@ class NotificationEmailService {
         def mailSender = resolveMailSender()
         if (!mailSender) {
             LOGGER.warn(
-                '[crafterwf] Workflow notification email skipped — mailSender bean not available site={} userId={} notificationId={}',
-                siteId, userId, notificationId
+                '[crafterwf] Workflow notification email skipped, mailSender bean not available ' +
+                'site={} notificationId={}',
+                siteId, notificationId
             )
             return
         }
@@ -110,8 +121,8 @@ class NotificationEmailService {
         def openUrl = buildOpenUrl(siteId, notification)
         def htmlBody = buildHtmlBody(siteId, notification, openUrl)
         LOGGER.info(
-            '[crafterwf] Sending workflow notification email via direct SMTP: from={} to={} userId={} site={} notificationId={} subject="{}" openUrl={}',
-            fromAddress, recipientEmail, userId, siteId, notificationId, subject, openUrl
+            '[crafterwf] Sending workflow notification email via direct SMTP: site={} notificationId={}',
+            siteId, notificationId
         )
         try {
             def emailFactory = new EmailFactoryImpl(mailSender)
@@ -126,13 +137,13 @@ class NotificationEmailService {
             )
             email.send()
             LOGGER.info(
-                '[crafterwf] Workflow notification email sent successfully: to={} userId={} site={} notificationId={}',
-                recipientEmail, userId, siteId, notificationId
+                '[crafterwf] Workflow notification email sent successfully: site={} notificationId={}',
+                siteId, notificationId
             )
         } catch (Exception e) {
             LOGGER.error(
-                '[crafterwf] Workflow notification email send failed: to={} userId={} site={} notificationId={} error={}',
-                recipientEmail, userId, siteId, notificationId, e.message, e
+                '[crafterwf] Workflow notification email send failed: site={} notificationId={}',
+                siteId, notificationId, e
             )
         }
     }
@@ -166,6 +177,12 @@ class NotificationEmailService {
         return noAuth ?: WorkflowBeanLookup.resolve(applicationContext, 'mailSender')
     }
 
+    /**
+     * Finds the email address of a Studio user, from the user record or else from the user's profile.
+     *
+     * @param userId the Studio user ID.
+     * @return a valid address, null when the user has none or the lookup fails.
+     */
     private String resolveUserEmail(Long userId) {
         if (userId == null || userId <= 0L) {
             return null
@@ -178,7 +195,7 @@ class NotificationEmailService {
             }
             return isValidRecipientEmail(email) ? email : null
         } catch (Exception e) {
-            LOGGER.trace('resolveUserEmail failed for userId {}: {}', userId, e.message)
+            LOGGER.trace('resolveUserEmail failed: {}', e.message)
         }
         return null
     }
@@ -198,6 +215,12 @@ class NotificationEmailService {
         return user
     }
 
+    /**
+     * Reads the email address from a user's Studio profile.
+     *
+     * @param username the username, may be null.
+     * @return the normalized address, null when the profile has none or cannot be read.
+     */
     private String emailFromUserProfile(String username) {
         if (!username) {
             return null
@@ -217,7 +240,7 @@ class NotificationEmailService {
             }
             return email
         } catch (Exception e) {
-            LOGGER.trace('getUserProfile failed for {}: {}', username, e.message)
+            LOGGER.trace('getUserProfile failed: {}', e.message)
             return null
         }
     }

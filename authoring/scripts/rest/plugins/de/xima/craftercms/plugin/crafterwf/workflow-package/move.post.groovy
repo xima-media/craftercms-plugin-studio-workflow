@@ -8,8 +8,9 @@ return RestEndpoint.handle(response, params, 'workflow-package/move') {
     def workflowPackageId = RestParams.requireString(body, 'workflowPackageId')
     def workflowStepId = RestParams.requireString(body, 'workflowStepId')
     def index = RestParams.parseInt(body.index, 'index', 0)
-    def ctx = WorkflowContext.create(applicationContext, pluginConfig, false)
-    def userId = WorkflowContext.resolveUserId(applicationContext, request)
-    def username = WorkflowContext.resolveUsername(applicationContext, request)
-    return ctx.packageService.movePackage(siteId, workflowPackageId, workflowStepId, index, userId, username)
+    def ctx = WorkflowContext.create(applicationContext)
+    def currentUser = ctx.studioUserSupport.getCurrentUser()
+    return ctx.packageService.movePackage(
+        siteId, workflowPackageId, workflowStepId, index, currentUser.id, currentUser.username
+    )
 }

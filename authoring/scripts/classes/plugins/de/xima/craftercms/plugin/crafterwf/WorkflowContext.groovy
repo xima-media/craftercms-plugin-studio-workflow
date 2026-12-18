@@ -24,7 +24,7 @@ import plugins.de.xima.craftercms.plugin.crafterwf.service.StepRuleService
 import plugins.de.xima.craftercms.plugin.crafterwf.service.WorkflowBypassService
 import plugins.de.xima.craftercms.plugin.crafterwf.service.WorkflowContentEventService
 import plugins.de.xima.craftercms.plugin.crafterwf.service.WorkflowStepActionService
-import plugins.de.xima.craftercms.plugin.crafterwf.util.WorkflowBeanLookup
+import plugins.de.xima.craftercms.plugin.crafterwf.util.StudioUserSupport
 
 /**
  * Factory for plugin services backed by Studio's JDBC pool.
@@ -46,9 +46,11 @@ class WorkflowContext {
     final WorkflowContentEventService contentEventService
     final WorkflowBypassService bypassService
     final RecycleBinService recycleBinService
+    final StudioUserSupport studioUserSupport
 
     /**
-     * Wires all plugin services and their DAOs onto one database connection, in the order their dependencies require.
+     * Wires all plugin services, their DAOs and the Studio user lookup onto one database connection, in the order their
+     * dependencies require.
      *
      * @param db the plugin database, already migrated.
      * @param applicationContext Studio's Spring context, passed on to the services that look up Studio beans.
@@ -67,7 +69,10 @@ class WorkflowContext {
         this.notificationService = new NotificationService(
             notificationDao, preferenceDao, emailService, packageDao
         )
-        this.commentService = new CommentService(commentDao, packageDao, definitionService, notificationService, applicationContext)
+        this.studioUserSupport = new StudioUserSupport(applicationContext)
+        this.commentService = new CommentService(
+            commentDao, packageDao, definitionService, notificationService, studioUserSupport
+        )
         this.stepRuleService = new StepRuleService(applicationContext, attachmentDao)
         this.boardService = new WorkflowBoardService(
             definitionService, packageDao, attachmentDao, stepRuleService, applicationContext
@@ -91,7 +96,13 @@ class WorkflowContext {
         )
     }
 
-    static WorkflowContext create(def applicationContext, def pluginConfig = null, boolean ignoredAutoMigrate = true) {
+    /**
+     * Migrates the plugin database to the current schema and wires all services onto it, on every call.
+     *
+     * @param applicationContext Studio's Spring context, either the script binding or a raw {@code ApplicationContext}.
+     * @return the wired services.
+     */
+    static WorkflowContext create(def applicationContext) {
         def db = new WorkflowDb(applicationContext)
         db.migrate()
         return new WorkflowContext(db, applicationContext)
@@ -139,69 +150,6 @@ class WorkflowContext {
             throw new InvalidInputException(ApiErrorCode.INVALID_PARAMETER, [name: 'body'], 'The body is no JSON object')
         }
         return body as Map
-    }
-
-    static Long resolveUserId(def applicationContext, def request = null) {
-        def username = resolveUsername(applicationContext, request)
-        def userId = resolveUserIdByUsername(applicationContext, username)
-        return userId != null ? userId : 0L
-    }
-
-    static String resolveUsername(def applicationContext, def request = null) {
-        try {
-            def fromRequest = request?.remoteUser
-            if (!fromRequest && request != null) {
-                fromRequest = request.getRemoteUser()
-            }
-            if (fromRequest instanceof String && fromRequest.trim()) {
-                return fromRequest.trim()
-            }
-        } catch (Exception ignored) {
-        }
-
-        try {
-            def securityService = WorkflowBeanLookup.resolve(applicationContext, 'securityService')
-                ?: WorkflowBeanLookup.resolve(applicationContext, 'cstudioSecurityService')
-            if (securityService != null) {
-                def current = securityService.getCurrentUser()
-                if (current instanceof String && current.trim()) {
-                    return current.trim()
-                }
-                if (current?.username) {
-                    return current.username as String
-                }
-                if (current?.name) {
-                    return current.name as String
-                }
-                def auth = securityService.getAuthentication()
-                def principal = auth?.principal
-                if (principal instanceof String && principal.trim()) {
-                    return principal.trim()
-                }
-                if (principal?.username) {
-                    return principal.username as String
-                }
-            }
-        } catch (Exception ignored) {
-        }
-        return 'unknown'
-    }
-
-    static Long resolveUserIdByUsername(def applicationContext, String username) {
-        if (!username?.trim() || username.trim() == 'unknown') {
-            return null
-        }
-        try {
-            def userService = WorkflowBeanLookup.resolve(applicationContext, 'userService')
-            if (userService != null) {
-                def user = userService.getUserByIdOrUsername(-1L, username.trim())
-                if (user?.id != null) {
-                    return user.id as Long
-                }
-            }
-        } catch (Exception ignored) {
-        }
-        return null
     }
 
     /**

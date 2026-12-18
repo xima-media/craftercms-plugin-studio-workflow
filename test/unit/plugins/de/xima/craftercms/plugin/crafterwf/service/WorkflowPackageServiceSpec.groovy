@@ -35,6 +35,22 @@ class WorkflowPackageServiceSpec extends Specification {
         stepRuleService.validateMoveToStep(*_) >> [allowed: true]
     }
 
+    def 'removing a package without the acting user deletes nothing'() {
+        given:
+        packageDao.findById(SITE, PACKAGE) >> packageIn('review')
+
+        when:
+        service.removePackage(SITE, PACKAGE, USER, username)
+
+        then:
+        thrown(IllegalArgumentException)
+        0 * packageDao.delete(*_)
+        0 * auditLogService.record(*_)
+
+        where:
+        username << [null, '  ']
+    }
+
     def 'a user move out of a step requires responsibility for that step'() {
         given:
         packageDao.findById(SITE, PACKAGE) >> packageIn('review')

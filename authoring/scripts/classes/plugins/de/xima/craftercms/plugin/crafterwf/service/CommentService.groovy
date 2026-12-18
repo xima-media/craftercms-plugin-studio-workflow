@@ -1,11 +1,11 @@
 package plugins.de.xima.craftercms.plugin.crafterwf.service
 
 import org.slf4j.LoggerFactory
-import plugins.de.xima.craftercms.plugin.crafterwf.WorkflowContext
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.CommentDao
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageDao
 import plugins.de.xima.craftercms.plugin.crafterwf.model.CommentTargetType
 import plugins.de.xima.craftercms.plugin.crafterwf.util.MentionParser
+import plugins.de.xima.craftercms.plugin.crafterwf.util.StudioUserSupport
 
 /**
  * Lists, creates, resolves and archives comments and notifies the users mentioned in them.
@@ -22,15 +22,15 @@ class CommentService {
     private final WorkflowPackageDao packageDao
     private final WorkflowDefinitionService definitionService
     private final NotificationService notificationService
-    private final def applicationContext
+    private final StudioUserSupport studioUserSupport
 
     CommentService(CommentDao commentDao, WorkflowPackageDao packageDao, WorkflowDefinitionService definitionService,
-                   NotificationService notificationService, def applicationContext) {
+                   NotificationService notificationService, StudioUserSupport studioUserSupport) {
         this.commentDao = commentDao
         this.packageDao = packageDao
         this.definitionService = definitionService
         this.notificationService = notificationService
-        this.applicationContext = applicationContext
+        this.studioUserSupport = studioUserSupport
     }
 
     List<Map> listComments(String siteId, String targetType, String targetId,
@@ -43,8 +43,24 @@ class CommentService {
             .collect { toCommentDto(siteId, it) }
     }
 
+    /**
+     * Stores a comment on a package or content item and notifies the users it mentions.
+     *
+     * @param siteId the site of the target.
+     * @param targetType the kind of target, one of {@link CommentTargetType}.
+     * @param targetId the package ID or content path.
+     * @param body the comment text, required.
+     * @param userId the Studio user ID of the author, required.
+     * @param authorUsername the author's name, required.
+     * @param mentionedUserIds the Studio user IDs the client mentions, may be null.
+     * @return the stored comment.
+     * @throws IllegalArgumentException when target, body or author is missing.
+     */
     Map createComment(String siteId, String targetType, String targetId, String body,
                       Long userId, String authorUsername, List<Long> mentionedUserIds = null) {
+        if (userId == null || userId <= 0L || !authorUsername?.trim()) {
+            throw new IllegalArgumentException('userId and authorUsername are required')
+        }
         requireTarget(targetType, targetId)
         def trimmed = body?.trim()
         if (!trimmed) {
@@ -105,6 +121,17 @@ class CommentService {
         return [targetType: targetType, targetId: targetId]
     }
 
+    /**
+     * Notifies every user mentioned in a comment, by ID or as {@code @username} in the body, except the author.
+     *
+     * @param siteId the site of the comment.
+     * @param targetType the type of the commented target, one of {@link CommentTargetType}.
+     * @param targetId the ID of the commented target, the notification's target.
+     * @param body the trimmed comment body, scanned for {@code @username} and quoted in the notification.
+     * @param authorId the Studio user ID of the author, who is never notified.
+     * @param authorUsername the author's username shown in the notification.
+     * @param mentionedUserIds the Studio user IDs the client mentioned, may be null.
+     */
     private void notifyMentionedUsers(String siteId, String targetType, String targetId, String body,
                                      Long authorId, String authorUsername, List<Long> mentionedUserIds = null) {
         def recipientIds = [] as LinkedHashSet<Long>
@@ -116,33 +143,24 @@ class CommentService {
             }
         }
         MentionParser.extractUsernames(body).each { username ->
-            def mentionedUserId = WorkflowContext.resolveUserIdByUsername(applicationContext, username)
+            def mentionedUserId = studioUserSupport.findUserIdByUsername(username)
             if (mentionedUserId != null) {
                 recipientIds << mentionedUserId
             }
         }
         if (!recipientIds) {
-            LOGGER.info(
-                '[crafterwf] Comment @mention notification skipped — no resolved recipients site={} targetType={} targetId={}',
-                siteId, targetType, targetId
-            )
+            LOGGER.info('[crafterwf] Comment @mention notification skipped, no resolved recipients site={}', siteId)
             return
         }
         def targetLabel = resolveTargetLabel(siteId, targetType, targetId)
-        def actor = authorUsername?.trim() ?: 'Someone'
+        def actor = authorUsername.trim()
         def snippet = body.length() > 120 ? body.substring(0, 117) + '...' : body
 
-        LOGGER.info(
-            '[crafterwf] Comment @mention notifying {} user(s) site={} targetType={} targetId={} author={} recipients={}',
-            recipientIds.size(), siteId, targetType, targetId, actor, recipientIds
-        )
+        LOGGER.info('[crafterwf] Comment @mention notifying {} user(s) site={}', recipientIds.size(), siteId)
 
         recipientIds.each { mentionedUserId ->
             if (mentionedUserId == authorId) {
-                LOGGER.info(
-                    '[crafterwf] Comment @mention skipped self-notification userId={} site={}',
-                    mentionedUserId, siteId
-                )
+                LOGGER.info('[crafterwf] Comment @mention skipped self-notification site={}', siteId)
                 return
             }
             try {

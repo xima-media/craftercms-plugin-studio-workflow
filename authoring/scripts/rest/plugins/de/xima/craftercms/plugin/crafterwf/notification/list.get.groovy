@@ -1,8 +1,8 @@
 import plugins.de.xima.craftercms.plugin.crafterwf.WorkflowContext
 
 def siteId = WorkflowContext.requireSiteId(params)
-def ctx = WorkflowContext.create(applicationContext, pluginConfig, false)
-def userId = WorkflowContext.resolveUserId(applicationContext, request)
+def ctx = WorkflowContext.create(applicationContext)
+def currentUser = ctx.studioUserSupport.getCurrentUser()
 
 def unreadOnly = params.unreadOnly == 'true'
 def includeResolved = params.includeResolved != 'false'
@@ -11,6 +11,6 @@ def markDisplayedAsRead = params.markDisplayedAsRead != 'false'
 
 return [
     notifications: ctx.notificationService.listNotifications(
-        siteId, userId, unreadOnly, includeResolved, includeArchived, markDisplayedAsRead
+        siteId, currentUser.id, unreadOnly, includeResolved, includeArchived, markDisplayedAsRead
     )
 ]

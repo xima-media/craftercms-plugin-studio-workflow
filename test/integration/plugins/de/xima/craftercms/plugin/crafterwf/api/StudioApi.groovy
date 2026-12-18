@@ -34,30 +34,46 @@ class StudioApi {
     }
 
     /**
-     * Creates a client from `CRAFTER_BASE_URL`, `CRAFTER_SITE_ID` and `CRAFTER_API_TOKEN` and checks that Studio accepts
-     * the token, so a broken setup fails once with a clear message instead of in every feature.
+     * Creates a client from `CRAFTER_BASE_URL`, `CRAFTER_SITE_ID` and the given token variable and checks that Studio
+     * accepts the token, so a broken setup fails once with a clear message instead of in every feature.
      *
+     * @param tokenVariable the environment variable holding the API token of the user the client acts as.
      * @return a client for the configured site.
      * @throws IllegalStateException when a variable is missing or Studio rejects the token or cannot be reached.
      */
-    static StudioApi fromEnvironment() {
-        def missing = ['CRAFTER_BASE_URL', 'CRAFTER_SITE_ID', 'CRAFTER_API_TOKEN'].findAll { !System.getenv(it)?.trim() }
+    static StudioApi fromEnvironment(String tokenVariable = 'CRAFTER_API_TOKEN') {
+        def missing = ['CRAFTER_BASE_URL', 'CRAFTER_SITE_ID', tokenVariable].findAll { !System.getenv(it)?.trim() }
         if (missing) {
             throw new IllegalStateException(
                 "Missing ${missing.join(', ')}. Set them in the plugin's .env or the environment, see .env.example.")
         }
         def api = new StudioApi(System.getenv('CRAFTER_BASE_URL').trim(), System.getenv('CRAFTER_SITE_ID').trim(),
-            System.getenv('CRAFTER_API_TOKEN').trim())
+            System.getenv(tokenVariable).trim())
         ApiResponse me
         try {
-            me = api.send(HttpRequest.newBuilder(URI.create("${api.baseUrl}/studio/api/2/users/me")).GET())
+            me = api.me()
         } catch (IOException e) {
             throw new IllegalStateException("Studio at ${api.baseUrl} cannot be reached: ${e.message}", e)
         }
         if (!me.success) {
-            throw new IllegalStateException("Studio at ${api.baseUrl} rejects the API token, ${me}")
+            throw new IllegalStateException("Studio at ${api.baseUrl} rejects the API token in ${tokenVariable}, ${me}")
         }
         return api
+    }
+
+    /**
+     * Reads the Studio user ID of the token's user from Studio's own profile endpoint, which needs no `read_users`.
+     *
+     * @return the user ID.
+     * @throws IllegalStateException when Studio answers without the user.
+     */
+    long currentUserId() {
+        def me = me()
+        def id = me.success ? (me.body as Map)?.authenticatedUser?.id : null
+        if (id == null) {
+            throw new IllegalStateException("Studio returned no user for the API token, ${me}")
+        }
+        return id as long
     }
 
     /**
@@ -132,6 +148,10 @@ class StudioApi {
             // Tomcat answers some errors with HTML, the raw text stays available for the failure message.
         }
         return new ApiResponse(status: response.statusCode(), body: body, text: text)
+    }
+
+    private ApiResponse me() {
+        return send(HttpRequest.newBuilder(URI.create("${baseUrl}/studio/api/2/users/me")).GET())
     }
 
     private static String encode(String value) {

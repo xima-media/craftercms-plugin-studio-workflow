@@ -1,5 +1,6 @@
 package plugins.de.xima.craftercms.plugin.crafterwf.api
 
+import spock.lang.Requires
 import spock.lang.Shared
 
 class WorkflowPackageApiSpec extends ApiSpecification {
@@ -341,17 +342,14 @@ class WorkflowPackageApiSpec extends ApiSpecification {
         'no step'                        | null      | 400    | 'MISSING_PARAMETER'
     }
 
-    def 'a removed package is gone with its comments and notifications, a comment on its content stays'() {
+    def 'a removed package is gone with its comments, a comment on its content stays'() {
         given:
         def packageId = fixtures.createPackage(workflow.stepIds.draft, 'removed')
         TestFixtures.require(api.get('workflow-package/attach-content',
             [workflowPackageId: packageId, contentPath: TestFixtures.CONTENT_PATH]), 'attach content')
-        // Not created as fixtures, removing the package deletes them and cleanup could not archive them afterwards.
+        // Not created as fixture, removing the package deletes it and cleanup could not archive it afterwards.
         def packageComment = TestFixtures.require(api.get('comment/create',
             [targetType: 'workflow_package', targetId: packageId, body: "${fixtures.prefix} comment"]), 'create comment')
-        def notification = TestFixtures.require(api.get('notification/create', [
-            title: "${fixtures.prefix} notification", targetType: 'workflow_package', targetId: packageId
-        ]), 'create notification')
         def contentCommentId = fixtures.createComment('content', TestFixtures.CONTENT_PATH)
 
         when:
@@ -367,7 +365,6 @@ class WorkflowPackageApiSpec extends ApiSpecification {
         get.error.code == 'PACKAGE_NOT_FOUND'
         !(api.get('comment/list', [targetType: 'workflow_package', targetId: packageId, includeArchived: 'true'])
             .result?.comments*.id ?: []).contains(packageComment.result.id)
-        !api.get('notification/list', [includeArchived: 'true']).result.notifications*.id.contains(notification.result.id)
         api.get('comment/list', [targetType: 'content', targetId: TestFixtures.CONTENT_PATH]).result.comments*.id
             .contains(contentCommentId)
 
@@ -375,6 +372,22 @@ class WorkflowPackageApiSpec extends ApiSpecification {
         def entries = api.get('audit/list', [targetType: 'package', targetId: packageId]).result.entries
         entries.find { it.operation == 'package_removed' }.note == "Removed package \"${fixtures.prefix} removed\""
         entries*.operation.contains('package_created')
+    }
+
+    @Requires(value = { ApiSpecification.hasAuthorToken() }, reason = 'needs CRAFTER_API_TOKEN_AUTHOR')
+    def 'a removed package is gone with the notifications pointing to it'() {
+        given:
+        def packageId = fixtures.createPackage(workflow.stepIds.draft, 'removed with notification')
+        // Not cleaned up as fixture, removing the package deletes comment and notification.
+        def notificationId = fixtures.notifyAuthor(packageId, false)
+
+        when:
+        def response = api.postJson('workflow-package/remove', [workflowPackageId: packageId])
+
+        then:
+        response.success
+        !authorApi.get('notification/list', [includeArchived: 'true', markDisplayedAsRead: 'false'])
+            .result.notifications*.id.contains(notificationId)
     }
 
     def 'removing #description is answered with #status #code'() {

@@ -57,6 +57,16 @@ class RecycleBinPermissionSupport {
         return hasAnyPermission(siteId, username, normalizePath(path), DELETE_PERMISSION_NAMES)
     }
 
+    /**
+     * Checks whether a user holds one of the given permissions on a path, admins always passing, by asking Studio's
+     * permission services in turn until one answers.
+     *
+     * @param siteId the site of the path.
+     * @param username the user to check.
+     * @param path the normalized content path.
+     * @param permissionNames the permissions of which one suffices.
+     * @return true when a service grants one of them, false when none answers or any input is blank.
+     */
     private boolean hasAnyPermission(String siteId, String username, String path, List<String> permissionNames) {
         if (!siteId?.trim() || !username?.trim() || !path?.trim()) {
             return false
@@ -76,7 +86,7 @@ class RecycleBinPermissionSupport {
         if (fromLegacy != null) {
             return fromLegacy
         }
-        logger.debug('Could not resolve {} for {} on {}; denying access', permissionNames, username, path)
+        logger.debug('Could not resolve {}, denying access', permissionNames)
         return false
     }
 
@@ -92,6 +102,13 @@ class RecycleBinPermissionSupport {
         }
     }
 
+    /**
+     * Checks whether a user is system admin or admin of the site, through Studio's security service.
+     *
+     * @param username the user to check.
+     * @param siteId the site.
+     * @return true for an admin, false otherwise and when the check fails.
+     */
     private boolean isSiteOrSystemAdmin(String username, String siteId) {
         def securityService = WorkflowBeanLookup.resolve(applicationContext, 'securityService')
         if (!securityService) {
@@ -107,11 +124,20 @@ class RecycleBinPermissionSupport {
                 return securityService.isSiteAdmin(username, siteId) as boolean
             }
         } catch (Exception e) {
-            logger.debug('Admin check failed for {}: {}', username, e.message)
+            logger.debug('Admin check failed: {}', e.message)
         }
         return false
     }
 
+    /**
+     * Asks Studio's security services for the user's permissions on a path.
+     *
+     * @param siteId the site of the path.
+     * @param username the user to check.
+     * @param path the normalized content path.
+     * @param permissionNames the permissions of which one suffices.
+     * @return whether one of them is granted, null when no service could answer.
+     */
     private Boolean resolveFromSecurityServicePermissions(String siteId, String username, String path,
                                                           List<String> permissionNames) {
         for (def beanName in ['cstudioSecurityService', 'securityService']) {
@@ -123,7 +149,7 @@ class RecycleBinPermissionSupport {
                 if (service.metaClass.respondsTo(service, 'getUserPermissions', String, String, String)) {
                     def perms = service.getUserPermissions(siteId, path, username)
                     def allowed = permissionGrantAllows(perms, permissionNames)
-                    logger.debug('{} getUserPermissions({}, {}) for {} => {}', beanName, path, username, perms, allowed)
+                    logger.debug('{} getUserPermissions => {}', beanName, allowed)
                     return allowed
                 }
             } catch (Exception e) {

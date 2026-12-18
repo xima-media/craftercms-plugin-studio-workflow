@@ -42,6 +42,17 @@ class WorkflowStepActionService {
         this.packageService = packageService
     }
 
+    /**
+     * Runs the action of the step a package has just entered, then moves it on to the configured success step or back
+     * to the previous step when the action fails.
+     *
+     * @param siteId the site the package belongs to.
+     * @param workflowPackageId the package that entered the step.
+     * @param userId the acting user.
+     * @param username the acting user's name for the audit log.
+     * @param previousStepId the step to revert to on failure, may be null.
+     * @return `stepActionFailed` with message and revert details, `stepActionSucceeded` and `removed` where they apply.
+     */
     Map onPackageEnteredStep(String siteId, String workflowPackageId, Long userId, String username,
                              String previousStepId = null) {
         def pkg = packageDao.findById(siteId, workflowPackageId)
@@ -85,11 +96,11 @@ class WorkflowStepActionService {
             )
         }
 
-        def actionResult = executeAction(siteId, actionType, paths, environments, workflowPackageId)
+        def actionResult = executeAction(siteId, actionType, paths, environments)
         if (!actionResult.success) {
             logger.warn(
-                'Step action {} did not complete for package {} on step {}: {}',
-                actionType, workflowPackageId, step.name, actionResult.errorMessage
+                'Step action {} did not complete on step {} site={}',
+                actionType, step.name, siteId
             )
             return failAndRevert(
                 siteId, workflowPackageId, userId, username, previousStepId, pkg, step, actionLabel,
@@ -104,19 +115,19 @@ class WorkflowStepActionService {
 
         if (actionResult.triggersOotbStudioEmail) {
             logger.info(
-                '[crafterwf] Step action {} completed for package {}. Crafter Studio may queue publish notification emails ' +
+                '[crafterwf] Step action {} completed. Crafter Studio may queue publish notification emails ' +
                 'via org.craftercms.studio.impl.v1.job.EmailMessageSender (NOT the workflow plugin). ' +
                 'Errors like "Error sending email to \'\'" without [crafterwf] prefix come from Studio site notification ' +
                 'config. site={} paths={}',
-                actionType, workflowPackageId, siteId, paths.size()
+                actionType, siteId, paths.size()
             )
         }
 
         def successStepId = step.actionSuccessStepId as String
         if (!successStepId?.trim()) {
             logger.info(
-                '[crafterwf] Step action {} succeeded for package {} but no success step is configured',
-                actionType, workflowPackageId
+                '[crafterwf] Step action {} succeeded on step {} but no success step is configured site={}',
+                actionType, step.name, siteId
             )
             return [stepActionFailed: false, stepActionSucceeded: true]
         }
@@ -260,11 +271,9 @@ class WorkflowStepActionService {
      * @param actionType a normalized publish action, any other value fails with an unsupported action message.
      * @param paths the content paths of the package, only paths below `/site/`.
      * @param environments the publishing targets of the site, with the keys `live` and `staging`.
-     * @param workflowPackageId the package, used for logging only.
      * @return `success` with `triggersOotbStudioEmail` after publishing or `errorMessage` on failure, never throws.
      */
-    private Map executeAction(String siteId, String actionType, List<String> paths, Map environments,
-                              String workflowPackageId) {
+    private Map executeAction(String siteId, String actionType, List<String> paths, Map environments) {
         def workflowService = PublishingEnvironmentSupport.resolveWorkflowService(applicationContext)
         if (!workflowService) {
             logger.error(
@@ -288,15 +297,15 @@ class WorkflowStepActionService {
             switch (actionType) {
                 case StepActionType.PUBLISH_STAGING:
                     logger.info(
-                        '[crafterwf] Invoking Studio workflowService.publish → {} for {} item(s) site={} package={}',
-                        stagingTarget, paths.size(), siteId, workflowPackageId
+                        '[crafterwf] Invoking Studio workflowService.publish to {} for {} item(s) site={}',
+                        stagingTarget, paths.size(), siteId
                     )
                     workflowService.publish(siteId, paths, deps, stagingTarget, schedule, AUTO_COMMENT)
                     return [success: true, triggersOotbStudioEmail: true]
                 case StepActionType.PUBLISH_LIVE:
                     logger.info(
-                        '[crafterwf] Invoking Studio workflowService.publish → {} for {} item(s) site={} package={}',
-                        liveTarget, paths.size(), siteId, workflowPackageId
+                        '[crafterwf] Invoking Studio workflowService.publish to {} for {} item(s) site={}',
+                        liveTarget, paths.size(), siteId
                     )
                     workflowService.publish(siteId, paths, deps, liveTarget, schedule, AUTO_COMMENT)
                     return [success: true, triggersOotbStudioEmail: true]
@@ -305,8 +314,8 @@ class WorkflowStepActionService {
             }
         } catch (Exception e) {
             logger.warn(
-                '[crafterwf] Step action {} failed for site={} package={}: {}',
-                actionType, siteId, workflowPackageId, e.message, e
+                '[crafterwf] Step action {} failed for site={}',
+                actionType, siteId, e
             )
             return [success: false, errorMessage: e.message ?: 'Step action failed unexpectedly.']
         }

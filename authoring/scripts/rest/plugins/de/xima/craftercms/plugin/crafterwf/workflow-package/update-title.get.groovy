@@ -1,9 +1,8 @@
 import plugins.de.xima.craftercms.plugin.crafterwf.WorkflowContext
 
 def siteId = WorkflowContext.requireSiteId(params)
-def ctx = WorkflowContext.create(applicationContext, pluginConfig, false)
-def userId = WorkflowContext.resolveUserId(applicationContext)
-def username = WorkflowContext.resolveUsername(applicationContext, request)
+def ctx = WorkflowContext.create(applicationContext)
+def currentUser = ctx.studioUserSupport.getCurrentUser()
 
 def workflowPackageId = params.workflowPackageId ?: params.cardId
 def title = params.title
@@ -14,4 +13,6 @@ if (title == null) {
     throw new IllegalArgumentException('title is required')
 }
 
-return ctx.packageService.updatePackageTitle(siteId, workflowPackageId as String, title as String, userId, username)
+return ctx.packageService.updatePackageTitle(
+    siteId, workflowPackageId as String, title as String, currentUser.id, currentUser.username
+)

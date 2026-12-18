@@ -254,13 +254,17 @@ class WorkflowPackageService {
      * @param siteId the site the package belongs to
      * @param workflowPackageId the package to remove
      * @param userId the acting user
-     * @param username the acting user's name for the audit log, `system` when null
+     * @param username the acting user's name for the audit log, required
      * @param stepName the step whose action removes the package, named in the audit note, null for a manual removal
      * @throws NotFoundException with PACKAGE_NOT_FOUND when the package does not exist
+     * @throws IllegalArgumentException when username is blank, before anything is deleted
      */
-    void removePackage(String siteId, String workflowPackageId, Long userId, String username = null,
+    void removePackage(String siteId, String workflowPackageId, Long userId, String username,
                        String stepName = null) {
         def title = requirePackage(siteId, workflowPackageId).title as String
+        if (!username?.trim()) {
+            throw new IllegalArgumentException('username is required')
+        }
         if (!packageDao.delete(siteId, workflowPackageId)) {
             // A concurrent removal deleted it first and has recorded the entry.
             return
@@ -268,7 +272,7 @@ class WorkflowPackageService {
         auditLogService.record(
             siteId,
             userId,
-            username ?: 'system',
+            username,
             AuditOperation.PACKAGE_REMOVED,
             AuditTargetType.PACKAGE,
             workflowPackageId,

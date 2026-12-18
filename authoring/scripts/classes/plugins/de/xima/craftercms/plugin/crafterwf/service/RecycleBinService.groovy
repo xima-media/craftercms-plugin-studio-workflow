@@ -63,7 +63,19 @@ class RecycleBinService {
         ]
     }
 
+    /**
+     * Moves content items into the recycle bin one by one, so a failing item does not stop the others.
+     *
+     * @param siteId the site the content belongs to.
+     * @param paths the content paths, blank entries ignored.
+     * @param userId the Studio user ID of the acting user, required.
+     * @param username the acting user's name, required.
+     * @return the binned items under {@code items} and the failed paths with their reason under {@code errors}.
+     * @throws IllegalArgumentException when the acting user is missing or no path is given.
+     * @throws IllegalStateException when no item could be binned, with the reason of the first failure.
+     */
     Map binPaths(String siteId, List<String> paths, Long userId, String username) {
+        requireActingUser(userId, username)
         permissionSupport.requireRecycleBinAccess(siteId, username)
         def normalized = normalizePaths(paths)
         if (!normalized) {
@@ -76,7 +88,7 @@ class RecycleBinService {
             try {
                 results << binSinglePath(siteId, originalPath, userId, username)
             } catch (Exception e) {
-                logger.warn('[crafterwf] Failed to recycle {}: {}', originalPath, e.message)
+                logger.warn('[crafterwf] Failed to recycle an item site={}: {}', siteId, e.class.simpleName)
                 errors << [path: originalPath, message: e.message ?: 'Unable to recycle item']
             }
         }
@@ -97,7 +109,20 @@ class RecycleBinService {
         ]
     }
 
+    /**
+     * Moves a binned item back to its original path and records who restored it.
+     *
+     * @param siteId the site of the item.
+     * @param id the recycle bin entry.
+     * @param userId the Studio user ID of the acting user, required.
+     * @param username the acting user's name, required.
+     * @param confirmCollision true to restore over content that now exists at the original path.
+     * @return the updated entry under {@code item}.
+     * @throws IllegalArgumentException when the acting user is missing, before anything moves.
+     * @throws IllegalStateException when the original path is taken without confirmation or the binned content is gone.
+     */
     Map restoreItem(String siteId, String id, Long userId, String username, boolean confirmCollision = false) {
+        requireActingUser(userId, username)
         permissionSupport.requireRecycleBinAccess(siteId, username)
         def row = requireBinnedItem(siteId, id)
         if (contentExists(siteId, row.originalPath) && !confirmCollision) {
@@ -118,7 +143,18 @@ class RecycleBinService {
         return [item: toDto(updated)]
     }
 
+    /**
+     * Deletes a binned item for good and records who purged it.
+     *
+     * @param siteId the site of the item.
+     * @param id the recycle bin entry.
+     * @param userId the Studio user ID of the acting user, required.
+     * @param username the acting user's name, required.
+     * @return the updated entry under {@code item}.
+     * @throws IllegalArgumentException when the acting user is missing, before anything is deleted.
+     */
     Map purgeItem(String siteId, String id, Long userId, String username) {
+        requireActingUser(userId, username)
         permissionSupport.requireRecycleBinAccess(siteId, username)
         def row = requireBinnedItem(siteId, id)
         permissionSupport.requireBinContent(siteId, username, row.binPath)
@@ -132,6 +168,20 @@ class RecycleBinService {
         )
         def updated = recycleBinDao.findById(siteId, id)
         return [item: toDto(updated)]
+    }
+
+    /**
+     * Rejects a recycle bin change without the acting user, checked before any content changes, because the entry and
+     * the audit log cannot be written without it.
+     *
+     * @param userId the Studio user ID of the acting user.
+     * @param username the acting user's name.
+     * @throws IllegalArgumentException when either is missing.
+     */
+    private static void requireActingUser(Long userId, String username) {
+        if (userId == null || userId <= 0L || !username?.trim()) {
+            throw new IllegalArgumentException('userId and username are required')
+        }
     }
 
     private Map binSinglePath(String siteId, String originalPath, Long userId, String username) {
@@ -275,6 +325,14 @@ class RecycleBinService {
         throw new IllegalStateException('Studio content delete is not available')
     }
 
+    /**
+     * Reads what the recycle bin keeps about a content item before it moves, falling back to the path's last segment as
+     * name when Studio cannot provide the item.
+     *
+     * @param siteId the site of the item.
+     * @param path the content path.
+     * @return the metadata, with null for every value Studio does not provide.
+     */
     private Map readContentMetadata(String siteId, String path) {
         def metadata = [
             internalName  : path.substring(path.lastIndexOf('/') + 1),
@@ -300,7 +358,7 @@ class RecycleBinService {
             metadata.createdOn = parseDate(item.dateCreated ?: item.createdDate ?: item.createDate)
             metadata.sandboxState = resolveSandboxStateSnapshot(item)
         } catch (Exception e) {
-            logger.debug('Could not read metadata for {}: {}', path, e.message)
+            logger.debug('Could not read content metadata: {}', e.class.simpleName)
         }
         return metadata
     }

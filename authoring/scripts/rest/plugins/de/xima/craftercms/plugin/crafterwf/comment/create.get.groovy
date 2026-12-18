@@ -2,9 +2,8 @@ import plugins.de.xima.craftercms.plugin.crafterwf.WorkflowContext
 import plugins.de.xima.craftercms.plugin.crafterwf.service.CommentService
 
 def siteId = WorkflowContext.requireSiteId(params)
-def ctx = WorkflowContext.create(applicationContext, pluginConfig, false)
-def userId = WorkflowContext.resolveUserId(applicationContext, request)
-def authorUsername = WorkflowContext.resolveUsername(applicationContext, request)
+def ctx = WorkflowContext.create(applicationContext)
+def currentUser = ctx.studioUserSupport.getCurrentUser()
 
 def target = CommentService.resolveTargetParams(params)
 def body = params.body ?: params.comment
@@ -24,5 +23,5 @@ if (params.mentionedUserIds) {
 }
 
 return ctx.commentService.createComment(
-    siteId, target.targetType, target.targetId, body, userId, authorUsername, mentionedUserIds ?: null
+    siteId, target.targetType, target.targetId, body, currentUser.id, currentUser.username, mentionedUserIds ?: null
 )

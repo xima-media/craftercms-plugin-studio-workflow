@@ -1,5 +1,6 @@
 package plugins.de.xima.craftercms.plugin.crafterwf.api
 
+import spock.lang.Requires
 import spock.lang.Shared
 
 class NotificationApiSpec extends ApiSpecification {
@@ -7,7 +8,12 @@ class NotificationApiSpec extends ApiSpecification {
     @Shared
     Map originalPreferences
 
+    @Shared
+    String packageId
+
     def setupSpec() {
+        def workflow = fixtures.createWorkflow([[key: 'draft']])
+        packageId = fixtures.createPackage(workflow.stepIds.draft)
         originalPreferences = TestFixtures.require(api.get('notification/preferences/get'), 'read preferences').result
     }
 
@@ -23,63 +29,80 @@ class NotificationApiSpec extends ApiSpecification {
         ]), 'restore preferences')
     }
 
-    def 'a created notification is listed and counted as unread'() {
+    @Requires(value = { ApiSpecification.hasAuthorToken() }, reason = 'needs CRAFTER_API_TOKEN_AUTHOR')
+    def 'a mentioned author gets the notification listed and counted as unread'() {
         given:
-        def unreadBefore = unreadCount()
-        def notificationId = fixtures.createNotification()
+        def unreadBefore = authorUnreadCount()
+        def notificationId = fixtures.notifyAuthor(packageId)
 
         when:
-        def unreadAfter = unreadCount()
+        def unreadAfter = authorUnreadCount()
 
         then:
         unreadAfter == unreadBefore + 1
 
         when:
-        def list = api.get('notification/list')
+        def list = authorApi.get('notification/list')
 
         then:
         list.success
         list.result.notifications*.id.contains(notificationId)
     }
 
-    def 'a single notification is marked as read'() {
+    @Requires(value = { ApiSpecification.hasAuthorToken() }, reason = 'needs CRAFTER_API_TOKEN_AUTHOR')
+    def 'the notification of a mentioned author is not listed for the user who mentioned them'() {
         given:
-        def notificationId = fixtures.createNotification()
+        def notificationId = fixtures.notifyAuthor(packageId)
 
         when:
-        def response = api.get('notification/mark-read', [notificationId: notificationId, read: 'true'])
+        def list = api.get('notification/list', [includeArchived: 'true', markDisplayedAsRead: 'false'])
+
+        then:
+        list.success
+        !list.result.notifications*.id.contains(notificationId)
+    }
+
+    @Requires(value = { ApiSpecification.hasAuthorToken() }, reason = 'needs CRAFTER_API_TOKEN_AUTHOR')
+    def 'a single notification is marked as read'() {
+        given:
+        def notificationId = fixtures.notifyAuthor(packageId)
+
+        when:
+        def response = authorApi.get('notification/mark-read', [notificationId: notificationId, read: 'true'])
 
         then:
         response.success
         response.result.read == true
     }
 
+    @Requires(value = { ApiSpecification.hasAuthorToken() }, reason = 'needs CRAFTER_API_TOKEN_AUTHOR')
     def 'marking all notifications as read leaves none unread'() {
         given:
-        fixtures.createNotification()
+        fixtures.notifyAuthor(packageId)
 
         when:
-        def response = api.get('notification/mark-read', [markAll: 'true', read: 'true'])
+        def response = authorApi.get('notification/mark-read', [markAll: 'true', read: 'true'])
 
         then:
         response.success
-        unreadCount() == 0
+        authorUnreadCount() == 0
     }
 
+    @Requires(value = { ApiSpecification.hasAuthorToken() }, reason = 'needs CRAFTER_API_TOKEN_AUTHOR')
     def 'a notification is resolved, reopened and archived'() {
         given:
-        def notificationId = fixtures.createNotification()
+        def notificationId = fixtures.notifyAuthor(packageId)
 
         expect:
-        api.get('notification/resolve', [notificationId: notificationId, resolved: 'true']).result.resolved == true
-        api.get('notification/resolve', [notificationId: notificationId, resolved: 'false']).result.resolved == false
+        resolve(notificationId, true).result.resolved == true
+        resolve(notificationId, false).result.resolved == false
 
         when:
-        def archive = api.get('notification/archive', [notificationId: notificationId, archived: 'true'])
+        def archive = authorApi.get('notification/archive', [notificationId: notificationId, archived: 'true'])
 
         then:
         archive.success
-        !api.get('notification/list').result.notifications*.id.contains(notificationId)
+        !authorApi.get('notification/list').result.notifications*.id.contains(notificationId)
     }
 
     def 'preferences saved with GET are read back'() {
@@ -108,7 +131,12 @@ class NotificationApiSpec extends ApiSpecification {
         !api.postJson('notification/preferences/save', [siteId: api.siteId, deliveryMode: 'immediate']).success
     }
 
-    private int unreadCount() {
-        return api.get('notification/unread-count').result.unreadCount as int
+    private ApiResponse resolve(String notificationId, boolean resolved) {
+        return authorApi.get('notification/resolve',
+            [notificationId: notificationId, resolved: String.valueOf(resolved)])
+    }
+
+    private int authorUnreadCount() {
+        return authorApi.get('notification/unread-count').result.unreadCount as int
     }
 }

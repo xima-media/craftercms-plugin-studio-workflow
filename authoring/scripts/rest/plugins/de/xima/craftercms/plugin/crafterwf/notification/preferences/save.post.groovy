@@ -7,8 +7,8 @@ if (body.__invalidJson) {
 }
 
 def siteId = WorkflowContext.requireSiteId(body.siteId ? [siteId: body.siteId] : params)
-def ctx = WorkflowContext.create(applicationContext, pluginConfig, false)
-def userId = WorkflowContext.resolveUserId(applicationContext, request)
+def ctx = WorkflowContext.create(applicationContext)
+def currentUser = ctx.studioUserSupport.getCurrentUser()
 
 def deliveryMode = body.deliveryMode ?: params.deliveryMode
 def summaryTime = body.summaryTime != null ? body.summaryTime : params.summaryTime
@@ -18,4 +18,4 @@ if (emailEnabledRaw == null) {
 }
 def emailEnabled = RestParams.parseBoolean(emailEnabledRaw)
 
-return ctx.notificationService.savePreferences(siteId, userId, deliveryMode, summaryTime, emailEnabled)
+return ctx.notificationService.savePreferences(siteId, currentUser.id, deliveryMode, summaryTime, emailEnabled)

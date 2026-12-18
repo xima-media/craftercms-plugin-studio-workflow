@@ -2,7 +2,7 @@ import plugins.de.xima.craftercms.plugin.crafterwf.WorkflowContext
 import plugins.de.xima.craftercms.plugin.crafterwf.service.CommentService
 
 def siteId = WorkflowContext.requireSiteId(params)
-def ctx = WorkflowContext.create(applicationContext, pluginConfig, false)
+def ctx = WorkflowContext.create(applicationContext)
 
 def target = CommentService.resolveTargetParams(params)
 if (!target.targetType || !target.targetId) {

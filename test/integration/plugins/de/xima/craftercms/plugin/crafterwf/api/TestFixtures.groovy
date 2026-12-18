@@ -23,13 +23,16 @@ class TestFixtures {
     final String prefix = "cwf-it-${RUN_ID}"
 
     private final StudioApi api
+    private final StudioApi authorApi
+    private Long authorUserId
     private final List<String> workflowIds = []
     private final List<String> packageIds = []
     private final List<String> commentIds = []
-    private final List<String> notificationIds = []
+    private final List<String> authorNotificationIds = []
 
-    TestFixtures(StudioApi api) {
+    TestFixtures(StudioApi api, StudioApi authorApi = null) {
         this.api = api
+        this.authorApi = authorApi
     }
 
     /**
@@ -104,17 +107,41 @@ class TestFixtures {
     }
 
     /**
-     * Creates a notification for the user of the API token and archives it in {@link #cleanup}.
+     * Notifies the author the way the plugin does, through a comment on a package that mentions the author by user ID,
+     * and archives comment and notification in {@link #cleanup} unless told otherwise.
      *
-     * @return the notification id.
+     * @param packageId the package commented on, the notification's target.
+     * @param cleanUp false when the feature removes the package, which deletes comment and notification with it.
+     * @return the notification id, read from the author's list without marking it as read.
+     * @throws IllegalStateException when no author token is set or the author got no notification.
      */
-    String createNotification() {
-        def created = require(api.get('notification/create', [
-            title  : "${prefix} notification",
-            message: 'created by integration tests'
-        ]), 'create notification')
-        def notificationId = created.result.id as String
-        notificationIds << notificationId
+    String notifyAuthor(String packageId, boolean cleanUp = true) {
+        if (authorApi == null) {
+            throw new IllegalStateException("Notifying the author needs ${ApiSpecification.AUTHOR_TOKEN_VARIABLE}")
+        }
+        if (authorUserId == null) {
+            authorUserId = authorApi.currentUserId()
+        }
+        def body = "${uniqueId('mention')} comment"
+        def comment = require(api.get('comment/create', [
+            targetType      : 'workflow_package',
+            targetId        : packageId,
+            body            : body,
+            mentionedUserIds: authorUserId as String
+        ]), 'create comment mentioning the author')
+        if (cleanUp) {
+            commentIds << (comment.result.id as String)
+        }
+        def list = require(authorApi.get('notification/list', [markDisplayedAsRead: 'false']),
+            'list author notifications')
+        def notification = list.result.notifications.find { it.message?.contains(body) }
+        if (notification == null) {
+            throw new IllegalStateException("The author got no notification for the comment on package ${packageId}")
+        }
+        def notificationId = notification.id as String
+        if (cleanUp) {
+            authorNotificationIds << notificationId
+        }
         return notificationId
     }
 
@@ -129,9 +156,9 @@ class TestFixtures {
         commentIds.each { id ->
             collectFailure(failures, api.get('comment/archive', [commentId: id, archived: 'true']), "archive comment ${id}")
         }
-        notificationIds.each { id ->
-            collectFailure(failures, api.get('notification/archive', [notificationId: id, archived: 'true']),
-                "archive notification ${id}")
+        authorNotificationIds.each { id ->
+            collectFailure(failures, authorApi.get('notification/archive', [notificationId: id, archived: 'true']),
+                "archive author notification ${id}")
         }
         packageIds.each { id ->
             def response = api.postJson('workflow-package/remove', [workflowPackageId: id])
@@ -143,7 +170,7 @@ class TestFixtures {
         workflowIds.each { id ->
             collectFailure(failures, api.postJson('admin/workflow/delete', [workflowId: id]), "delete workflow ${id}")
         }
-        [commentIds, notificationIds, packageIds, workflowIds]*.clear()
+        [commentIds, authorNotificationIds, packageIds, workflowIds]*.clear()
         if (failures) {
             throw new AssertionError("Cleanup failed:\n${failures.join('\n')}")
         }

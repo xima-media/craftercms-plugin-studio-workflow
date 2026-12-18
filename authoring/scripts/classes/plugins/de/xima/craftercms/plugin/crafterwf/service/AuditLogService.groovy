@@ -18,9 +18,25 @@ class AuditLogService {
         this.auditLogDao = auditLogDao
     }
 
+    /**
+     * Records one action of a user in the audit log.
+     *
+     * @param siteId the site the action belongs to.
+     * @param userId the Studio user ID of the acting user, may be null.
+     * @param username the acting user's name, required.
+     * @param operation the action, one of {@link plugins.de.xima.craftercms.plugin.crafterwf.model.AuditOperation}.
+     * @param targetType the kind of target, normalized by {@link AuditTargetType#normalize}.
+     * @param targetId the ID or path of the target, required.
+     * @param note a readable description of the action, may be null.
+     * @return the stored entry.
+     * @throws IllegalArgumentException when username, operation or targetId is blank.
+     */
     Map record(String siteId, Long userId, String username, String operation,
                String targetType, String targetId, String note) {
-        def safeUsername = username?.trim() ?: 'unknown'
+        def safeUsername = username?.trim()
+        if (!safeUsername) {
+            throw new IllegalArgumentException('username is required')
+        }
         def safeOperation = operation?.trim()
         if (!safeOperation) {
             throw new IllegalArgumentException('operation is required')

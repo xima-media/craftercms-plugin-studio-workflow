@@ -1,9 +1,8 @@
 import plugins.de.xima.craftercms.plugin.crafterwf.WorkflowContext
 
 def siteId = WorkflowContext.requireSiteId(params)
-def ctx = WorkflowContext.create(applicationContext, pluginConfig, false)
-def userId = WorkflowContext.resolveUserId(applicationContext, request)
-def username = WorkflowContext.resolveUsername(applicationContext, request)
+def ctx = WorkflowContext.create(applicationContext)
+def currentUser = ctx.studioUserSupport.getCurrentUser()
 
 def pathsParam = params.paths ?: params.path
 if (!pathsParam?.trim()) {
@@ -11,4 +10,4 @@ if (!pathsParam?.trim()) {
 }
 def paths = pathsParam.split(',').collect { it?.trim() }.findAll { it }
 
-return ctx.recycleBinService.binPaths(siteId, paths, userId, username)
+return ctx.recycleBinService.binPaths(siteId, paths, currentUser.id, currentUser.username)

@@ -2,6 +2,7 @@ package plugins.de.xima.craftercms.plugin.crafterwf
 
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
+
 /**
  * Invoked from site content-type controller.groovy scripts on content lifecycle events.
  *
@@ -13,6 +14,17 @@ class WorkflowContentLifecycleBridge {
 
     private static final Logger logger = LoggerFactory.getLogger(WorkflowContentLifecycleBridge)
 
+    /**
+     * Passes a created or edited content item to the plugin's content listeners on behalf of the signed-in user and
+     * logs any failure as a warning, so saving the content never fails.
+     *
+     * @param applicationContext Studio's raw {@code ApplicationContext}.
+     * @param site the site ID, the event is skipped when blank.
+     * @param path the content path, the event is skipped when blank.
+     * @param contentType the content type of the item.
+     * @param contentLifecycleOperation Studio's lifecycle operation, skipped unless it creates or updates.
+     * @param user the user Studio names in the event, unused because the signed-in user of the request is taken.
+     */
     static void handle(def applicationContext, String site, String path, String contentType,
                        def contentLifecycleOperation, def user) {
         if (!site?.trim() || !path?.trim()) {
@@ -21,34 +33,33 @@ class WorkflowContentLifecycleBridge {
         def eventType = resolveEventType(contentLifecycleOperation)
         if (!eventType) {
             logger.debug(
-                "Skipping workflow lifecycle for {} on {} (operation={})",
-                path, site, contentLifecycleOperation
+                "Skipping workflow lifecycle on {} (operation={})",
+                site, contentLifecycleOperation
             )
             return
         }
         logger.info(
-            "Workflow lifecycle event: site={} path={} operation={} eventType={} contentType={}",
-            site, path, contentLifecycleOperation, eventType, contentType
+            "Workflow lifecycle event: site={} operation={} eventType={} contentType={}",
+            site, contentLifecycleOperation, eventType, contentType
         )
         logger.info(
-            "[crafterwf] bridge event site={} path={} op={} eventType={} type={}",
-            site, path, contentLifecycleOperation, eventType, contentType
+            "[crafterwf] bridge event site={} op={} eventType={} type={}",
+            site, contentLifecycleOperation, eventType, contentType
         )
         try {
-            def ctx = WorkflowContext.create(applicationContext, null, false)
-            def username = resolveUsername(user)
-            def userId = WorkflowContext.resolveUserIdByUsername(applicationContext, username) ?: 0L
+            def ctx = WorkflowContext.create(applicationContext)
+            def currentUser = ctx.studioUserSupport.getCurrentUser()
             def results = ctx.contentEventService.processContentEvent(
-                site, eventType, path, contentType, userId, username
+                site, eventType, path, contentType, currentUser.id, currentUser.username
             )
             logger.info(
-                "Workflow lifecycle processed {} on {}: {} listener result(s)",
-                path, site, results?.size() ?: 0
+                "Workflow lifecycle processed on {}: {} listener result(s)",
+                site, results?.size() ?: 0
             )
         } catch (Exception e) {
             logger.warn(
-                "Workflow content lifecycle bridge failed for {} on {}: {}",
-                path, site, e.message ?: e.class.simpleName, e
+                "Workflow content lifecycle bridge failed on {}",
+                site, e
             )
         }
     }
@@ -72,15 +83,5 @@ class WorkflowContentLifecycleBridge {
             return 'edit'
         }
         return null
-    }
-
-    private static String resolveUsername(def user) {
-        if (user instanceof String && user.trim()) {
-            return user.trim()
-        }
-        if (user?.username) {
-            return user.username as String
-        }
-        return 'system'
     }
 }

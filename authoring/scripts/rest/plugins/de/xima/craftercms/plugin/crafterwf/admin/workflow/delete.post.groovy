@@ -6,7 +6,7 @@ return RestEndpoint.handle(response, params, 'admin/workflow/delete') {
     def siteId = WorkflowContext.requireSiteId(params)
     def body = WorkflowContext.requireJsonBody(request)
     def workflowId = RestParams.requireString(body, 'workflowId')
-    def ctx = WorkflowContext.create(applicationContext, pluginConfig, false)
+    def ctx = WorkflowContext.create(applicationContext)
     ctx.adminService.deleteWorkflow(siteId, workflowId)
     return [deleted: true, workflowId: workflowId]
 }
