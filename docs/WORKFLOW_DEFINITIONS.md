@@ -249,7 +249,7 @@ When a workflow has at least one publish step (`actionType` `publish_staging` or
 
 ## Service behavior
 
-- **`WorkflowDefinitionService`** — Reads/writes definitions via Studio `contentService` (`write`, `getContentByCommitId`, `getChildItems`, `createFolder`, `deleteContent`).
+- **`WorkflowDefinitionService`** — Lists, reads and deletes definitions via Studio's v2 `contentService` (`getChildItems`, `getContentAsResource`, `deleteContent`), writes them via `configurationService.writeConfiguration` and creates the definitions folder via `cstudioContentService.createFolder`.
 - **`WorkflowAdminService`**: lists, creates, updates, and deletes definitions.
 - **`WorkflowBoardService`** — Loads board columns from JSON; packages still come from `wf_workflow_package`.
 - **Package rows** — `workflow_id` and `workflow_step_id` store definition slugs (e.g. `editorial`, `backlog`), not DB-generated UUIDs.
@@ -260,4 +260,4 @@ When a workflow has at least one publish step (`actionType` `publish_staging` or
 - [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md)
 - [ARCHITECTURE_DIAGRAM.md](./ARCHITECTURE_DIAGRAM.md)
 - [API_CONTRACT.md](./API_CONTRACT.md)
-- [GROOVY_SANDBOX.md](./GROOVY_SANDBOX.md) — `contentService` whitelist entries
+- [GROOVY_SANDBOX.md](./GROOVY_SANDBOX.md) — Studio beans the plugin needs in `studio.scripting.allowedBeans`

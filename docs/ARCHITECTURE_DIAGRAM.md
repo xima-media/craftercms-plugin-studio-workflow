@@ -24,6 +24,7 @@ flowchart TB
 
     subgraph Services["Service layer — WorkflowContext"]
         CTX[WorkflowContext]
+        SB[StudioBeans]
         WDS[WorkflowDefinitionService]
         BS[WorkflowBoardService]
         PS[WorkflowPackageService]
@@ -52,8 +53,14 @@ flowchart TB
         SCHEMA[(wf_* runtime tables)]
     end
 
+    subgraph StudioSpring["Studio Spring beans"]
+        BEANS[dataSource, content, configuration, security, user, publish, workflow and mail services]
+    end
+
     StudioUI --> PluginREST
     PluginREST --> CTX
+    CTX --> SB
+    SB --> BEANS
     CTX --> BS & PS & CS & NS & ALS & ADM & WDS & SUS
     PS --> SRS & SAS
     WDS --> DEF
@@ -144,9 +151,13 @@ flowchart TD
     CS --> NS[NotificationService.createNotification]
     NS --> INS[INSERT wf_notification]
     INS --> UI[NotificationsPanel / bell badge]
+    NS --> ES[NotificationEmailService]
+    ES --> PREF{email_enabled and delivery_mode immediate?}
+    PREF -->|yes| SMTP[Direct send via Studio mailSender]
+    PREF -->|no| SKIP[No email]
 ```
 
-Email branch is **not implemented** — see [NOTIFICATIONS.md](./NOTIFICATIONS.md).
+The email goes out right away as plugin HTML through Studio's mail sender, not through Studio's notification queue. The `daily_summary` digest is not implemented yet — see [NOTIFICATIONS.md](./NOTIFICATIONS.md).
 
 ## Schema migrations
 
@@ -186,7 +197,7 @@ flowchart LR
     P4 --> P5[Phase 5 Tasks, removed]
     P5 --> P6[Phase 6 Audit log]
     P6 --> P7[Phase 7 Step rules and actions]
-    P7 --> P8[Phase 8 Email / RBAC DB / hooks]
+    P7 --> P8[Phase 8 Email, RBAC DB, hooks]
 ```
 
 | Phase | Status |
@@ -198,7 +209,8 @@ flowchart LR
 | 5 — Tasks | removed |
 | 6 — Audit log | ✅ |
 | 7 — Step rules, publish actions, package due dates | ✅ |
-| 8 — Email, hooks, WorkflowRole (DB) | ❌ deferred |
+| 8 — Email (immediate) | ✅ |
+| 8 — Email digest, hooks, WorkflowRole (DB) | ❌ deferred |
 
 ## Deferred (future)
 
@@ -207,11 +219,12 @@ flowchart TB
     subgraph Current["Implemented"]
         W[Workflow / Step / Package]
         N[Notifications in-app]
+        EM[Email, immediate]
         A[Audit log]
     end
 
     subgraph Deferred["Deferred"]
-        E[Email delivery]
+        E[Email daily summary]
         WR[WorkflowRole DB tables]
         WH[WorkflowHook]
     end

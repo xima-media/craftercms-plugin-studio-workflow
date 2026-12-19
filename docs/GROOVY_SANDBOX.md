@@ -4,7 +4,7 @@ Crafter Studio plugin REST scripts and classes under `config/studio/scripts/clas
 
 ## Rules used by this plugin
 
-1. **Bean lookup** — Use only `applicationContext.get('beanName')`. That maps to `ApplicationContextAccessor.get(String)`, which is on the Studio whitelist. Do **not** use `getBean`, `containsBean`, `WebApplicationContextUtils`, or `RequestContextHolder` in plugin code.
+1. **Bean lookup** — Only `StudioBeans` looks up Studio beans, each by its name in Studio 4.7.2, and every other class gets them through its constructor. For REST scripts it uses `applicationContext.get('beanName')`, which maps to `ApplicationContextAccessor.get(String)`. That call is not on Studio's own whitelist, so with the whitelist enabled it needs a site whitelist entry like every other call (see below). For the content lifecycle bridge, which passes Studio's raw `ApplicationContext`, it uses `getBean('beanName')`, allowed by the lifecycle whitelist fragment. A bean Studio does not provide fails the request: the caller gets 500 `INTERNAL_ERROR` without detail, and the server log names the missing bean. Do **not** use `containsBean`, `WebApplicationContextUtils`, or `RequestContextHolder` in plugin code.
 
 2. **JDBC** — Use Studio’s pooled `dataSource` bean and `groovy.sql.Sql` with **fully qualified** table names (`` `crafter-workflow`.wf_* ``).
 
@@ -23,7 +23,7 @@ Crafter Studio plugin REST scripts and classes under `config/studio/scripts/clas
 If **bean restriction** is enabled, add at least:
 
 ```yaml
-studio.scripting.allowedBeans: dataSource,securityService,cstudioSecurityService,userService,contentService,cstudioContentService,studio.workflowService,publishService,cstudioServicesConfig,cstudioPermissionsService,permissionService,mailSender,mailSenderNoAuth,studioConfiguration,configurationService
+studio.scripting.allowedBeans: dataSource,contentService,cstudioContentService,configurationService,cstudioSecurityService,userService,publishService,studio.workflowService,studioConfiguration,mailSender,mailSenderNoAuth,cstudioServicesConfig
 ```
 
-If **whitelist** is enabled (`studio.scripting.sandbox.whitelist.enable: true`), the plugin ships no whitelist fragment. Every call the plugin classes make outside the Studio whitelist has to be added to the site whitelist (often `config/studio/extension/groovy/whitelist`) and maintained there. Commit the site sandbox change in Studio so the whitelist reloads.
+If **whitelist** is enabled (`studio.scripting.sandbox.whitelist.enable: true`), the plugin ships only the fragment for the content lifecycle hook (`authoring/default-site/groovy/crafterwf-lifecycle-whitelist.append`, appended to Studio's whitelist at installation). Every other call the plugin classes make outside the Studio whitelist has to be added to the site whitelist (often `config/studio/extension/groovy/whitelist`) and maintained there. Commit the site sandbox change in Studio so the whitelist reloads.

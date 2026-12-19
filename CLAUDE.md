@@ -39,6 +39,9 @@ Nur `index.js`, `app.js` und `react-flow.css` liegen im Bundle-Ordner, angelegt 
 von Hand gepflegt. `react-flow.css` ist das Stylesheet von `@xyflow/react`, das der Build mitkopiert.
 Ein `delivery/`-Tier hat dieses Plugin nicht, es ist rein Authoring.
 
+Studio-Beans holt allein `StudioBeans`, über ihren Namen in Studio und ohne Ersatzweg. Alle anderen Klassen bekommen
+ihre Beans über den Konstruktor, verdrahtet in `WorkflowContext`.
+
 Studio verarbeitet aus dem Tier nur `content-types/`, `scripts/` und `static-assets/`, und genau die
 transportiert `update.sh`. Der übrige Zweig von `authoring/` ist keine Studio-Konfiguration,
 sondern eine Vorlage für die Installation, er bleibt beim Update liegen:

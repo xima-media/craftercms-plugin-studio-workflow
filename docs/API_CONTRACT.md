@@ -652,6 +652,8 @@ Returns `{ action, blocked, violations[] }`. `blocked` is true as soon as conten
 ```mermaid
 flowchart TB
     REST[REST scripts] --> CTX[WorkflowContext]
+    CTX --> SB[StudioBeans]
+    SB --> SPRING[Studio Spring beans]
     CTX --> BS[WorkflowBoardService]
     CTX --> PS[WorkflowPackageService]
     CTX --> CS[CommentService]
