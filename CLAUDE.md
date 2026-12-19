@@ -40,7 +40,8 @@ von Hand gepflegt. `react-flow.css` ist das Stylesheet von `@xyflow/react`, das 
 Ein `delivery/`-Tier hat dieses Plugin nicht, es ist rein Authoring.
 
 Studio-Beans holt allein `StudioBeans`, über ihren Namen in Studio und ohne Ersatzweg. Alle anderen Klassen bekommen
-ihre Beans über den Konstruktor, verdrahtet in `WorkflowContext`.
+ihre Beans über den Konstruktor, verdrahtet in `WorkflowContext`. Es wird einmal gebaut und von allen Requests und
+Content-Events geteilt, bis Studio die Klassen neu lädt. Was es baut, hält deshalb keinen Zustand pro Request.
 
 Studio verarbeitet aus dem Tier nur `content-types/`, `scripts/` und `static-assets/`, und genau die
 transportiert `update.sh`. Der übrige Zweig von `authoring/` ist keine Studio-Konfiguration,

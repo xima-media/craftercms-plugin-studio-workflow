@@ -76,6 +76,14 @@ flowchart TB
 
 `WorkflowPackageService` depends on `WorkflowStepActionService`, never the other way round. The step action only runs the action and returns a `StepActionOutcome`, the package service moves or removes the package.
 
+### Lifetime of `WorkflowContext`
+
+`WorkflowContext` is built once, on the first call of `create` or `createForSchemaSetup`, and then shared by every REST request and content lifecycle event of the site. Its services hold no state per request, the signed-in user is read on each call. Building it opens no database connection, so it also works before the schema is installed. A build that fails is not kept, the next call tries again.
+
+Every call of `create` goes through the schema check, which remembers only a positive result (see [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md)), so an outdated schema keeps answering 503 `SCHEMA_NOT_READY` and a migration takes effect with the next request, without a restart. `createForSchemaSetup` skips the check.
+
+The shared instance lives in a static field of the class. REST scripts and the lifecycle bridge both load the class through the site's Groovy script engine. Reloading that engine, as `update.sh` does, loads the class anew with an empty field, so the next call builds the services from the new code. The old instance stays with the old classes and is no longer reached.
+
 ## Step action chain
 
 ```mermaid
