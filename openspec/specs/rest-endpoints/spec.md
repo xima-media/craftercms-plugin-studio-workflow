@@ -8,7 +8,9 @@ Legt den Vertrag der REST-Endpunkte des Plugins fest: wie Erfolg und Fehler bean
 
 ### Requirement: Erfolgsantwort
 Jeder Endpunkt SHALL bei Erfolg mit HTTP 200 antworten und sein Ergebnis unter `result` liefern. Das Ergebnis MUST keine Felder
-enthalten, die einen Fehlschlag anzeigen.
+enthalten, die einen Fehlschlag anzeigen. Ausgenommen sind `workflow-package/move` und `workflow-package/create`: Sie MUST einen
+Fehlschlag der Schritt-Aktion in `result.stepActionError` und ein blockiertes Verschieben in `result.moveBlocked` melden, jeweils
+mit `code` und `params`.
 
 #### Scenario: Paket lesen
 - **WHEN** `workflow-package/get` mit der ID eines bestehenden Pakets aufgerufen wird
@@ -109,7 +111,7 @@ Erhält ein Endpunkt, der einen JSON-Body erwartet, einen Body, der kein gültig
 - **THEN** antwortet der Endpunkt mit HTTP 200 und `result.removed` `true`
 
 ### Requirement: Paket verschieben folgt dem Vertrag
-`workflow-package/move` SHALL per POST mit JSON-Body aufgerufen werden und nach dem Muster antworten. Ein an Übergangs- oder Inhaltsregeln gescheitertes Verschieben MUST weiterhin eine Erfolgsantwort mit `moveBlocked` sein. Ein Verschieben in einen anderen Schritt ohne Zuständigkeit für den Quell-Schritt MUST vor Übergangs- und Inhaltsregel mit HTTP 403 und dem Code `NOT_RESPONSIBLE_FOR_STEP` abgelehnt werden.
+`workflow-package/move` SHALL per POST mit JSON-Body aufgerufen werden und nach dem Muster antworten. Ein an Übergangs- oder Inhaltsregeln gescheitertes Verschieben MUST weiterhin eine Erfolgsantwort sein, mit `result.moveBlocked` aus `code` und `params`. Ein Verschieben in einen anderen Schritt ohne Zuständigkeit für den Quell-Schritt MUST vor Übergangs- und Inhaltsregel mit HTTP 403 und dem Code `NOT_RESPONSIBLE_FOR_STEP` abgelehnt werden.
 
 #### Scenario: Paket verschieben
 - **WHEN** `workflow-package/move` per POST mit Paket-ID, Ziel-Schritt und Index im Body aufgerufen wird
@@ -136,6 +138,16 @@ Erhält ein Endpunkt, der einen JSON-Body erwartet, einen Body, der kein gültig
 - **WHEN** `workflow-package/move` ein Paket in einen anderen Schritt verschieben soll und der Aufrufer keine der zuständigen Rollen des Schritts hat, in dem das Paket steht
 - **THEN** antwortet der Endpunkt mit HTTP 403, `result.error.code` `NOT_RESPONSIBLE_FOR_STEP` und `result.error.params.workflowStepId` mit der ID dieses Schritts
 - **AND** das Paket bleibt in seinem Schritt und es entsteht kein Audit-Eintrag
+
+#### Scenario: Übergang nicht erlaubt
+- **WHEN** `workflow-package/move` ein Paket auf einen Schritt verschieben soll, der nicht unter den erlaubten Übergängen seines Schritts steht
+- **THEN** antwortet der Endpunkt mit HTTP 200, `result.moveBlocked.code` `MOVE_TRANSITION_NOT_ALLOWED` und `result.moveBlocked.params.workflowStepId` mit dem Ziel-Schritt
+- **AND** das Paket bleibt in seinem Schritt
+
+#### Scenario: Inhaltsregel verletzt
+- **WHEN** `workflow-package/move` ein Paket auf einen Schritt verschieben soll, dessen Inhaltsregel einen Inhalt des Pakets nicht annimmt
+- **THEN** antwortet der Endpunkt mit HTTP 200, `result.moveBlocked.code` `MOVE_CONTENT_NOT_ALLOWED`, `result.moveBlocked.params.workflowStepId` mit dem Ziel-Schritt und `result.moveBlocked.params.contentPath` mit dem Pfad dieses Inhalts
+- **AND** das Paket bleibt in seinem Schritt
 
 ### Requirement: Board lesen folgt dem Vertrag
 `workflow/board` SHALL per GET aufgerufen werden und nach dem Muster antworten. Jeder Schritt im Ergebnis MUST `responsibleRoles` tragen und MUST NOT `roleRule` tragen. `currentUser` MUST die Rollen des Aufrufers im Projekt als `roles` tragen und MUST NOT seine Gruppen enthalten.
@@ -566,3 +578,15 @@ Zeitangaben. Ein ungültiger Wert MUST mit 400 `INVALID_PARAMETER` und seinem Na
 #### Scenario: Unbekannte Operation
 - **WHEN** `audit/list` mit `operation` `package_exploded` aufgerufen wird
 - **THEN** antwortet der Endpunkt mit HTTP 400, `INVALID_PARAMETER` und `params.name` `operation`
+
+### Requirement: Fehlschlag der Schritt-Aktion als Code
+`workflow-package/move` und `workflow-package/create` SHALL einen Fehlschlag der Schritt-Aktion als `result.stepActionError` aus `code` und `params` melden, zusammen mit `reverted` und `workflowStepId`. Die Antwort MUST keinen Text vom Server zum Fehlschlag enthalten.
+
+#### Scenario: Schritt-Aktion schlägt fehl
+- **WHEN** ein Paket auf einen Schritt verschoben wird, dessen Aktion fehlschlägt
+- **THEN** antwortet der Endpunkt mit HTTP 200, `result.stepActionError.code` nennt den Grund, `result.reverted` und `result.workflowStepId` nennen den Stand danach
+- **AND** die Antwort enthält keinen Text vom Server zum Fehlschlag
+
+#### Scenario: Schritt-Aktion beim Anlegen schlägt fehl
+- **WHEN** ein Paket auf einem Schritt angelegt wird, dessen Aktion fehlschlägt
+- **THEN** antwortet der Endpunkt mit HTTP 200, `result.stepActionError.code` nennt den Grund, `result.reverted` ist `false` und das Paket steht auf diesem Schritt

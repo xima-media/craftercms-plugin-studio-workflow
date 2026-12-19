@@ -126,7 +126,7 @@ The plugin is an **editorial coordination superset** around Crafter’s built-in
 
 ### Automatic step publish actions
 
-When a package **enters a step** with a configured `actionType` (see [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md)), `WorkflowStepActionService` calls Studio’s `workflowService.publish` **as the user who moved the package**. That uses the same publishing pipeline as if the user had triggered the action manually in Studio, including environment targets (staging/live), dependency handling, and failure messages. On failure the package can revert to the previous step; success may advance to `actionSuccessStepId`, whose own action then runs in turn. A chain that enters the same step for the third time within one move or creation stops before that step's action and reverts like a failure (see [WORKFLOW_DEFINITIONS.md § Step automated actions](./WORKFLOW_DEFINITIONS.md#step-automated-actions)).
+When a package **enters a step** with a configured `actionType` (see [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md)), `WorkflowStepActionService` calls Studio’s `workflowService.publish` **as the user who moved the package**. That uses the same publishing pipeline as if the user had triggered the action manually in Studio, including environment targets (staging/live) and dependency handling. A failure reaches the user only as a `stepActionError` code, which the board translates; Studio's reason goes only into the `package_step_action` audit entry. On failure the package can revert to the previous step; success may advance to `actionSuccessStepId`, whose own action then runs in turn. A chain that enters the same step for the third time within one move or creation stops before that step's action and reverts like a failure (see [WORKFLOW_DEFINITIONS.md § Step automated actions](./WORKFLOW_DEFINITIONS.md#step-automated-actions)).
 
 | `actionType` | Studio API |
 |--------------|------------|
@@ -222,9 +222,9 @@ This is separate from Crafter’s built-in **asset workflow** (publish states on
 
 1. Drag-and-drop or API move
 2. **Responsibility**: if the source step has `responsibleRoles`, only users with one of these roles in the site may move the package to another step. The UI disables the other columns while dragging and names the reason, the server answers 403 `NOT_RESPONSIBLE_FOR_STEP`. Reordering within a step is not checked.
-3. **Manual transitions**: if the source step defines `transitionStepIds`, only those target steps accept the drop (UI disables other columns while dragging; server rejects invalid targets)
-4. **Content rule** of the target step validated (`contentRule` from definition JSON); blocked moves return user-visible message
-5. On step change: optional **publish action** runs; audit entry and DB update
+3. **Manual transitions**: if the source step defines `transitionStepIds`, only those target steps accept the drop (UI disables other columns while dragging; server blocks invalid targets with `MOVE_TRANSITION_NOT_ALLOWED`)
+4. **Content rule** of the target step validated (`contentRule` from definition JSON); blocked moves return `MOVE_CONTENT_NOT_ALLOWED`, which the UI shows as a translated message
+5. On step change: optional **publish action** runs; audit entry and DB update. A failed action returns a code the UI shows as a translated message, naming the step the package went back to
 
 ## Configuration
 

@@ -18,7 +18,7 @@ Convention: required `siteId` on every call, as query parameter also for POST. W
 
 Every endpoint of the plugin follows this contract. Studio wraps every script result as `{"response": {...}, "result": ...}`. Only the HTTP status and `result` count: Studio's `response.code` reads `0` even for failures.
 
-**Success:** HTTP 200, the payload under `result`, without any field that signals a failure.
+**Success:** HTTP 200, the payload under `result`, without any field that signals a failure. The only exception are `workflow-package/move` and `workflow-package/create`, which report a failed step action in `stepActionError` and a blocked move in `moveBlocked` with a code, see [`workflow-package/move.json`](#workflow-packagemovejson).
 
 **Failure:** the HTTP status of the error and its body under `result.error`:
 
@@ -127,7 +127,7 @@ POST (`create.post.groovy`) with a JSON body:
 
 **Requires:** site member
 
-Creates the package at the end of the step and runs the step's `actionType` like a move onto the step. Returns the package DTO with the step action fields listed under [`workflow-package/move.json`](#workflow-packagemovejson).
+Creates the package at the end of the step and runs the step's `actionType` like a move onto the step. Returns the package DTO with the step action fields `removed`, `stepActionError` and `reverted` listed under [`workflow-package/move.json`](#workflow-packagemovejson). A new package whose own step action fails stays on that step (`reverted: false`).
 
 **Errors:** 400 `MISSING_PARAMETER` without `workflowStepId`, 404 `STEP_NOT_FOUND` for a step no workflow of the site has, 409 `ADD_PACKAGE_NOT_ALLOWED` (`params.workflowStepId`) when the step does not allow adding packages.
 
@@ -155,15 +155,28 @@ On success, returns the moved package DTO. When the target step defines an **`ac
 
 | Field | When set | Meaning |
 |-------|----------|---------|
-| `removed` | The target step, or a success step the chain of step actions leads to, has `actionType = remove_package` | `true`: the package was deleted, the response holds only `id`, `removed`, `stepActionFailed` (`false`) and `stepActionSucceeded` |
-| `stepActionFailed` | A step action failed or the move was blocked | `true` if the publish or remove action failed, the success step of a successful publish is invalid, a chain of step actions stopped at a step entered the third time, or `moveBlocked` is set |
-| `stepActionStatus` | With `stepActionFailed: true` | `failed` |
-| `stepActionSucceeded` | Only after a removal (`removed: true`) | `true`: the remove action ran successfully |
-| `stepActionMessage` / `userMessage` | With `stepActionFailed: true` | Human-readable error, the same text in both fields (Studio publish message, step action failure or rule text) |
-| `reverted` | With `stepActionFailed: true` | After a step action: `true` if the package was moved back to the step it came from. With `moveBlocked` always `true`, although the package never left its step |
+| `removed` | The target step, or a success step the chain of step actions leads to, has `actionType = remove_package` | `true`: the package was deleted, the response holds only `id` and `removed` |
+| `stepActionError` | A step action failed or the chain of step actions stopped | `{ "code": "...", "params": { ... } }`, code and params from the table below; the response holds no text about the failure |
+| `reverted` | With `stepActionError` | `true` if the package was moved back to the step it came from, `false` if it stayed on the failing step (a new package whose first step action failed) |
 | `workflowStepId` | Always, except after a removal | Resulting step id, after a move back the step the package is in now |
-| `moveBlocked` | The source step's `transitionStepIds` or the target step's `contentRule` blocked the move | `true`, the move did not occur |
-| `moveBlockedReason` | With `moveBlocked` | Why the move was rejected, the content rule text. A move blocked by `transitionStepIds` currently reports the generic content rule message as well |
+| `moveBlocked` | The source step's `transitionStepIds` or the target step's `contentRule` blocked the move | `{ "code": "...", "params": { ... } }`, the move did not occur and the package stays in its step |
+
+A failed step action and a blocked move are no error in the sense of the contract: the response is HTTP 200 with the package, the code only tells the UI which message to show. The UI translates the code like an error code; after a move back it adds the name of the step the package is in now.
+
+| Code | Field | When | `params` |
+|------|-------|------|----------|
+| `STEP_ACTION_STAGING_DISABLED` | `stepActionError` | The action publishes to staging, which the site has not enabled | `workflowStepId` |
+| `STEP_ACTION_NO_CONTENT` | `stepActionError` | The package has no publishable content, i.e. none below `/site/` | `workflowStepId` |
+| `STEP_ACTION_PUBLISH_NOT_PERMITTED` | `stepActionError` | Studio refused the publish for lack of permission (`ActionDeniedException`) | `workflowStepId` |
+| `STEP_ACTION_PUBLISH_FAILED` | `stepActionError` | Studio failed to publish for another reason | `workflowStepId` |
+| `STEP_ACTION_INVALID_SUCCESS_STEP` | `stepActionError` | The publish succeeded, but the configured success step does not exist | `workflowStepId`, `successStepId` |
+| `STEP_ACTION_REMOVE_FAILED` | `stepActionError` | Removing the package on a `remove_package` step failed | `workflowStepId` |
+| `STEP_ACTION_LOOP` | `stepActionError` | The chain of step actions entered the same step a third time and stopped there | `workflowStepId` |
+| `STEP_ACTION_FAILED` | `stepActionError` | The action failed for a reason without a code of its own | `workflowStepId` |
+| `MOVE_TRANSITION_NOT_ALLOWED` | `moveBlocked` | The target step is not among the `transitionStepIds` of the package's step | `workflowStepId` (target step) |
+| `MOVE_CONTENT_NOT_ALLOWED` | `moveBlocked` | The target step's `contentRule` rejects a content item of the package | `workflowStepId` (target step), `contentPath` |
+
+In `stepActionError`, `workflowStepId` is the step whose action failed; the top-level `workflowStepId` is the step the package is in now. The English failure reason, e.g. Studio's publish error, goes only into the `package_step_action` audit entry; the server log names only the class of Studio's exception.
 
 **Logging:** a move to another step writes audit `package_step_changed` before the step action runs. The step action then writes `package_step_action`, except a successful remove action, which writes `package_removed`. In a chain of step actions each follow-up move to a success step writes `package_step_changed` as well, and a chain stopped at a step entered the third time writes a `package_step_action` failure entry for that step (see [WORKFLOW_DEFINITIONS.md § Step automated actions](./WORKFLOW_DEFINITIONS.md#step-automated-actions)). Moving a package back after a failed action writes no entry of its own. Server logs use `[crafterwf]` prefix when invoking Studio `workflowService` (OOTB `EmailMessageSender` errors without `[crafterwf]` are separate — see [NOTIFICATIONS.md](./NOTIFICATIONS.md#email-delivery)).
 
