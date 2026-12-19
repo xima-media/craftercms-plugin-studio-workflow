@@ -90,15 +90,13 @@ class WorkflowContext {
         this.boardService = new WorkflowBoardService(
             definitionService, packageDao, attachmentDao, stepRuleService, siteRoleSupport
         )
+        def stepActionService = new WorkflowStepActionService(
+            definitionService, attachmentDao, auditLogService, publishingEnvironmentSupport, studioBeans.workflowService
+        )
         this.packageService = new WorkflowPackageService(
             packageDao, attachmentDao, commentService, definitionService, auditLogService, stepRuleService,
-            contentTypeSupport
+            contentTypeSupport, stepActionService
         )
-        def stepActionService = new WorkflowStepActionService(
-            definitionService, packageDao, attachmentDao, auditLogService, publishingEnvironmentSupport,
-            studioBeans.workflowService, packageService
-        )
-        packageService.setStepActionService(stepActionService)
         this.adminService = new WorkflowAdminService(db, packageDao, definitionService, publishingEnvironmentSupport)
         this.contentEventService = new WorkflowContentEventService(definitionService, packageService, contentTypeSupport)
         this.bypassService = new WorkflowBypassService(definitionService, attachmentDao)

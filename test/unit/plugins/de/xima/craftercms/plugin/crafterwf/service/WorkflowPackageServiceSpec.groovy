@@ -3,6 +3,7 @@ package plugins.de.xima.craftercms.plugin.crafterwf.service
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageAttachmentDao
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageDao
 import plugins.de.xima.craftercms.plugin.crafterwf.model.CurrentUser
+import plugins.de.xima.craftercms.plugin.crafterwf.model.StepActionOutcome
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.AccessDeniedException
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.ApiErrorCode
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.InvalidInputException
@@ -24,19 +25,30 @@ class WorkflowPackageServiceSpec extends Specification {
     def definitionService = Mock(WorkflowDefinitionService)
     def auditLogService = Mock(AuditLogService)
     def stepRuleService = Mock(StepRuleService)
+    def stepActionService = Mock(WorkflowStepActionService)
 
     def service = new WorkflowPackageService(
         packageDao, attachmentDao, Mock(CommentService), definitionService, auditLogService, stepRuleService,
-        Mock(ContentTypeSupport)
+        Mock(ContentTypeSupport), stepActionService
     )
 
     def reviewStep = [id: 'review', name: 'Review', responsibleRoles: ['reviewer']]
     def backlogStep = [id: 'backlog', name: 'Backlog', responsibleRoles: []]
+    def stepA = [id: 'a', name: 'A', actionType: 'publish_live']
+    def stepB = [id: 'b', name: 'B', actionType: 'publish_live']
+    def stepC = [id: 'c', name: 'C']
+
+    String packageStep = 'backlog'
+    List<List<String>> auditNotes = []
+    List<List<String>> recordedFailures = []
+    List<String> actionsRun = []
 
     def setup() {
-        definitionService.findStep(SITE, WORKFLOW, 'backlog') >> backlogStep
-        definitionService.findStep(SITE, WORKFLOW, 'review') >> reviewStep
-        definitionService.loadDefinition(SITE, WORKFLOW) >> [steps: [reviewStep, backlogStep]]
+        [backlogStep, reviewStep, stepA, stepB, stepC].each { step ->
+            definitionService.findStep(SITE, WORKFLOW, step.id) >> step
+            definitionService.findStepName(SITE, WORKFLOW, step.id) >> step.name
+        }
+        definitionService.loadDefinition(SITE, WORKFLOW) >> [steps: [reviewStep, backlogStep, stepA, stepB, stepC]]
         stepRuleService.validateMoveToStep(*_) >> [allowed: true]
     }
 
@@ -85,6 +97,7 @@ class WorkflowPackageServiceSpec extends Specification {
         packageDao.findByWorkflowAndContentPath(SITE, WORKFLOW, CONTENT_PATH) >> packageIn('review')
         packageDao.findById(SITE, PACKAGE) >> packageIn('review')
         attachmentDao.findContentRefs(SITE, PACKAGE) >> [[content_path: CONTENT_PATH]]
+        stepActionService.runEnteredStepAction(*_) >> StepActionOutcome.none()
 
         when:
         def result = service.enrollContentFromListener(
@@ -171,6 +184,245 @@ class WorkflowPackageServiceSpec extends Specification {
         def e = thrown(NotFoundException)
         e.code == ApiErrorCode.PACKAGE_NOT_FOUND
         0 * attachmentDao.findContentRefs(*_)
+    }
+
+    def 'a failing step action records the failure and moves the package back to where the user took it from'() {
+        given:
+        trackPackageMoves()
+        stepActionsReturn(a: [StepActionOutcome.failed('Publisher is down')])
+
+        when:
+        def result = service.movePackage(SITE, PACKAGE, 'a', 0, CURRENT_USER)
+
+        then:
+        packageStep == 'backlog'
+        auditNotes == [['package_step_changed', 'Moved package "Page: Home" from "Backlog" to "A"']]
+        recordedFailures == [['a', 'Publisher is down The package was moved back to the previous step.']]
+        result.stepActionFailed
+        result.stepActionMessage == 'Publisher is down The package was moved back to the previous step.'
+        result.reverted
+        result.workflowStepId == 'backlog'
+    }
+
+    def 'a failure the step action has already recorded gets no second audit entry'() {
+        given:
+        trackPackageMoves()
+        stepActionsReturn(a: [StepActionOutcome.failed('Invalid success step', true)])
+
+        when:
+        def result = service.movePackage(SITE, PACKAGE, 'a', 0, CURRENT_USER)
+
+        then:
+        recordedFailures.isEmpty()
+        packageStep == 'backlog'
+        result.reverted
+    }
+
+    def 'a failing step action on a new package leaves it in its step'() {
+        given:
+        packageStep = 'a'
+        trackPackageMoves()
+        packageDao.insertAtEnd(*_) >> packageIn('a')
+        stepA.allowAddPackage = true
+        stepActionsReturn(a: [StepActionOutcome.failed('Publisher is down')])
+
+        when:
+        def result = service.createPackageInWorkflow(SITE, WORKFLOW, 'a', 'Page: Home', '', null, CURRENT_USER)
+
+        then:
+        0 * packageDao.moveIntoStepOrder(*_)
+        recordedFailures == [['a', 'Publisher is down']]
+        result.stepActionFailed
+        !result.reverted
+        result.workflowStepId == 'a'
+    }
+
+    def 'a new package in two steps that lead to each other stops when its first step is entered the third time'() {
+        given:
+        packageStep = 'a'
+        trackPackageMoves()
+        packageDao.insertAtEnd(*_) >> packageIn('a')
+        stepA.allowAddPackage = true
+        stepActionsReturn(a: [StepActionOutcome.advance(stepB)], b: [StepActionOutcome.advance(stepA)])
+
+        when:
+        def result = service.createPackageInWorkflow(SITE, WORKFLOW, 'a', 'Page: Home', '', null, CURRENT_USER)
+
+        then:
+        actionsRun == ['a', 'b', 'a', 'b']
+        packageStep == 'b'
+        recordedFailures == [['a', 'Stopped the step actions because the package entered step "A" more than 2 times. ' +
+            'The package was moved back to the previous step.']]
+        result.stepActionFailed
+        result.reverted
+        result.workflowStepId == 'b'
+    }
+
+    def 'a failure later in the chain of a new package moves it back to the step before'() {
+        given:
+        packageStep = 'a'
+        trackPackageMoves()
+        packageDao.insertAtEnd(*_) >> packageIn('a')
+        stepA.allowAddPackage = true
+        stepActionsReturn(a: [StepActionOutcome.advance(stepB)], b: [StepActionOutcome.failed('Publisher is down')])
+
+        when:
+        def result = service.createPackageInWorkflow(SITE, WORKFLOW, 'a', 'Page: Home', '', null, CURRENT_USER)
+
+        then:
+        packageStep == 'a'
+        recordedFailures == [['b', 'Publisher is down The package was moved back to the previous step.']]
+        result.stepActionFailed
+        result.reverted
+        result.workflowStepId == 'a'
+    }
+
+    def 'a chain over two steps runs both actions and records both moves'() {
+        given:
+        trackPackageMoves()
+        stepActionsReturn(a: [StepActionOutcome.advance(stepB)], b: [StepActionOutcome.advance(stepC)],
+            c: [StepActionOutcome.none()])
+
+        when:
+        def result = service.movePackage(SITE, PACKAGE, 'a', 0, CURRENT_USER)
+
+        then:
+        actionsRun == ['a', 'b', 'c']
+        packageStep == 'c'
+        auditNotes == [
+            ['package_step_changed', 'Moved package "Page: Home" from "Backlog" to "A"'],
+            ['package_step_changed', 'Moved package "Page: Home" from "A" to "B"'],
+            ['package_step_changed', 'Moved package "Page: Home" from "B" to "C"']
+        ]
+        !result.stepActionFailed
+        result.workflowStepId == 'c'
+    }
+
+    def 'a failure in the follow-up step moves the package back to the step before it'() {
+        given:
+        trackPackageMoves()
+        stepActionsReturn(a: [StepActionOutcome.advance(stepB)], b: [StepActionOutcome.failed('Publisher is down')])
+
+        when:
+        def result = service.movePackage(SITE, PACKAGE, 'a', 0, CURRENT_USER)
+
+        then:
+        packageStep == 'a'
+        recordedFailures == [['b', 'Publisher is down The package was moved back to the previous step.']]
+        auditNotes.size() == 2
+        result.stepActionFailed
+        result.reverted
+        result.workflowStepId == 'a'
+    }
+
+    def 'a remove step as follow-up step removes the package'() {
+        given:
+        trackPackageMoves()
+        stepActionsReturn(a: [StepActionOutcome.advance(stepB)], b: [StepActionOutcome.remove()])
+
+        when:
+        def result = service.movePackage(SITE, PACKAGE, 'a', 0, CURRENT_USER)
+
+        then:
+        1 * packageDao.delete(SITE, PACKAGE) >> true
+        auditNotes.last() == ['package_removed', 'Removed package "Page: Home" automatically in step "B"']
+        result == [id: PACKAGE, removed: true, stepActionFailed: false, stepActionSucceeded: true]
+    }
+
+    def 'a failing removal records the failure and moves the package back'() {
+        given:
+        trackPackageMoves()
+        stepActionsReturn(b: [StepActionOutcome.remove()])
+        packageDao.delete(SITE, PACKAGE) >> { throw new IllegalStateException('Database unavailable') }
+
+        when:
+        def result = service.movePackage(SITE, PACKAGE, 'b', 0, CURRENT_USER)
+
+        then:
+        packageStep == 'backlog'
+        recordedFailures == [['b', 'Database unavailable The package was moved back to the previous step.']]
+        result.stepActionFailed
+        result.reverted
+        !result.removed
+    }
+
+    def 'two steps that lead to each other stop when a step is entered the third time'() {
+        given:
+        trackPackageMoves()
+        stepActionsReturn(a: [StepActionOutcome.advance(stepB)], b: [StepActionOutcome.advance(stepA)])
+
+        when:
+        def result = service.movePackage(SITE, PACKAGE, 'a', 0, CURRENT_USER)
+
+        then:
+        actionsRun == ['a', 'b', 'a', 'b']
+        packageStep == 'b'
+        auditNotes == [
+            ['package_step_changed', 'Moved package "Page: Home" from "Backlog" to "A"'],
+            ['package_step_changed', 'Moved package "Page: Home" from "A" to "B"'],
+            ['package_step_changed', 'Moved package "Page: Home" from "B" to "A"'],
+            ['package_step_changed', 'Moved package "Page: Home" from "A" to "B"'],
+            ['package_step_changed', 'Moved package "Page: Home" from "B" to "A"']
+        ]
+        recordedFailures == [['a', 'Stopped the step actions because the package entered step "A" more than 2 times. ' +
+            'The package was moved back to the previous step.']]
+        result.stepActionFailed
+        result.reverted
+        result.workflowStepId == 'b'
+    }
+
+    def 'a step entered twice in one move does not stop the chain'() {
+        given:
+        trackPackageMoves()
+        stepActionsReturn(a: [StepActionOutcome.advance(stepB), StepActionOutcome.advance(stepC)],
+            b: [StepActionOutcome.advance(stepA)], c: [StepActionOutcome.none()])
+
+        when:
+        def result = service.movePackage(SITE, PACKAGE, 'a', 0, CURRENT_USER)
+
+        then:
+        actionsRun == ['a', 'b', 'a', 'c']
+        packageStep == 'c'
+        recordedFailures.isEmpty()
+        !result.stepActionFailed
+        result.workflowStepId == 'c'
+    }
+
+    /**
+     * Lets the package DAO keep the step of the package across moves and collects every audit entry and every failure
+     * recorded through the step action service.
+     */
+    private void trackPackageMoves() {
+        packageDao.findById(SITE, PACKAGE) >> { packageIn(packageStep) }
+        packageDao.moveIntoStepOrder(SITE, PACKAGE, _, _, USER) >> { args ->
+            packageStep = args[2]
+            return packageIn(packageStep)
+        }
+        auditLogService.record(*_) >> { args ->
+            auditNotes << [args[2] as String, args[5] as String]
+            return null
+        }
+        stepActionService.recordFailure(*_) >> { args ->
+            recordedFailures << [args[3].id as String, args[4] as String]
+        }
+    }
+
+    /**
+     * Lets the step action service answer for each step with its outcomes in turn, repeating the last one, and collects
+     * the steps whose action ran.
+     *
+     * @param outcomes the outcomes per step ID, a step without an entry needs no follow-up.
+     */
+    private void stepActionsReturn(Map<String, List<StepActionOutcome>> outcomes) {
+        stepActionService.runEnteredStepAction(SITE, _, _, CURRENT_USER) >> { args ->
+            def stepId = args[2].id as String
+            actionsRun << stepId
+            def queue = outcomes[stepId]
+            if (!queue) {
+                return StepActionOutcome.none()
+            }
+            return queue.size() > 1 ? queue.remove(0) : queue[0]
+        }
     }
 
     private static Map packageIn(String stepId) {

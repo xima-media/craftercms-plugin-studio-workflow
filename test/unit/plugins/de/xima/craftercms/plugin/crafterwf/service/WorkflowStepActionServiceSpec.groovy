@@ -3,8 +3,8 @@ package plugins.de.xima.craftercms.plugin.crafterwf.service
 import org.craftercms.studio.api.v2.service.publish.PublishService
 import org.craftercms.studio.api.v2.service.workflow.WorkflowService
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageAttachmentDao
-import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageDao
 import plugins.de.xima.craftercms.plugin.crafterwf.model.CurrentUser
+import plugins.de.xima.craftercms.plugin.crafterwf.model.StepActionOutcome
 import spock.lang.Specification
 
 import java.time.ZonedDateTime
@@ -14,239 +14,163 @@ class WorkflowStepActionServiceSpec extends Specification {
     static final String SITE = 'site'
     static final String PACKAGE = 'pkg-1'
     static final CurrentUser CURRENT_USER = new CurrentUser(7L, 'alice')
+    static final Map PACKAGE_ROW = [id: PACKAGE, workflow_id: 'wf', workflow_step_id: 'live', title: 'Spring campaign']
 
     def definitionService = Mock(WorkflowDefinitionService)
-    def packageDao = Mock(WorkflowPackageDao)
     def attachmentDao = Mock(WorkflowPackageAttachmentDao)
     def auditLogService = Mock(AuditLogService)
-    def packageService = Mock(WorkflowPackageService)
     def workflowService = new WorkflowServiceStub()
     def studioWorkflowService = Stub(WorkflowService) {
         publish(*_) >> { List args -> workflowService.publish(*args) }
     }
 
     def service = new WorkflowStepActionService(
-        definitionService, packageDao, attachmentDao, auditLogService,
-        new PublishingEnvironmentSupport(Stub(PublishService)), studioWorkflowService, packageService
+        definitionService, attachmentDao, auditLogService,
+        new PublishingEnvironmentSupport(Stub(PublishService)), studioWorkflowService
     )
 
-    def 'nothing happens for a package that does not exist'() {
-        given:
-        packageDao.findById(SITE, PACKAGE) >> null
-
-        expect:
-        service.onPackageEnteredStep(SITE, PACKAGE, CURRENT_USER, 'draft') == [stepActionFailed: false]
-    }
-
-    def 'nothing happens on a step with action #actionType'() {
-        given:
-        packageOnStep([id: 'review', name: 'Review', actionType: actionType])
-
+    def 'nothing follows on a step with action #actionType'() {
         when:
-        def result = service.onPackageEnteredStep(SITE, PACKAGE, CURRENT_USER, 'draft')
+        def outcome = service.runEnteredStepAction(SITE, PACKAGE_ROW, [id: 'review', name: 'Review', actionType: actionType],
+            CURRENT_USER)
 
         then:
-        result == [stepActionFailed: false]
+        outcome.kind == StepActionOutcome.NONE
         0 * auditLogService._
-        0 * packageService._
         workflowService.calls.isEmpty()
 
         where:
         actionType << [null, 'none', 'request_publish_live']
     }
 
-    def 'nothing happens when the step cannot be found'() {
-        given:
-        packageDao.findById(SITE, PACKAGE) >> packageRow('review')
-        definitionService.findStep(SITE, 'wf', 'review') >> { throw new IllegalArgumentException('WorkflowStep not found') }
-
-        expect:
-        service.onPackageEnteredStep(SITE, PACKAGE, CURRENT_USER, 'draft') == [stepActionFailed: false]
-    }
-
-    def 'the remove action removes the package and names the step'() {
-        given:
-        packageOnStep([id: 'done', name: 'Done', actionType: 'remove_package'])
-
+    def 'the remove action asks for the removal and records nothing itself'() {
         when:
-        def result = service.onPackageEnteredStep(SITE, PACKAGE, CURRENT_USER, 'review')
+        def outcome = service.runEnteredStepAction(SITE, PACKAGE_ROW, [id: 'done', name: 'Done', actionType: 'remove_package'],
+            CURRENT_USER)
 
         then:
-        1 * packageService.removePackage(SITE, PACKAGE, CURRENT_USER, 'Done')
-        result == [stepActionFailed: false, stepActionSucceeded: true, removed: true]
+        outcome.kind == StepActionOutcome.REMOVE
+        0 * auditLogService._
     }
 
-    def 'a failing remove action moves the package back and records the failure'() {
+    def 'a publish action without content fails without an audit entry of its own'() {
         given:
-        packageOnStep([id: 'done', name: 'Done', actionType: 'remove_package'])
-        packageService.removePackage(*_) >> { throw new IllegalStateException('Database unavailable') }
-
-        when:
-        def result = service.onPackageEnteredStep(SITE, PACKAGE, CURRENT_USER, 'review')
-
-        then:
-        1 * packageService.movePackage(SITE, PACKAGE, 'review', 0, CURRENT_USER, false, false, true)
-        1 * auditLogService.record(SITE, CURRENT_USER, 'package_step_action', 'package', PACKAGE,
-            { it.contains('failed') && it.contains('Database unavailable') && it.contains('moved back') })
-        result == [
-            stepActionFailed: true,
-            message         : 'Database unavailable The package was moved back to the previous step.',
-            reverted        : true,
-            workflowStepId  : 'review'
-        ]
-    }
-
-    def 'a publish action without content fails and moves the package back'() {
-        given:
-        packageOnStep([id: 'live', name: 'Go live', actionType: 'publish_live'])
         attachmentDao.findContentRefs(SITE, PACKAGE) >> [[content_path: '/static-assets/images/logo.png']]
 
         when:
-        def result = service.onPackageEnteredStep(SITE, PACKAGE, CURRENT_USER, 'review')
+        def outcome = service.runEnteredStepAction(SITE, PACKAGE_ROW, liveStep(), CURRENT_USER)
 
         then:
-        1 * packageService.movePackage(SITE, PACKAGE, 'review', 0, CURRENT_USER, false, false, true)
-        result.stepActionFailed
-        result.reverted
-        result.message.startsWith('Package has no content attachments. Cannot run "Publish to live".')
+        outcome.kind == StepActionOutcome.FAILED
+        outcome.message == 'Package has no content attachments. Cannot run "Publish to live".'
+        !outcome.alreadyAudited
+        0 * auditLogService._
         workflowService.calls.isEmpty()
-    }
-
-    def 'a failing action stays on its step when there is no previous step'() {
-        given:
-        packageOnStep([id: 'live', name: 'Go live', actionType: 'publish_live'])
-        attachmentDao.findContentRefs(SITE, PACKAGE) >> []
-
-        when:
-        def result = service.onPackageEnteredStep(SITE, PACKAGE, CURRENT_USER, previousStepId)
-
-        then:
-        0 * packageService.movePackage(*_)
-        result == [
-            stepActionFailed: true,
-            message         : 'Package has no content attachments. Cannot run "Publish to live".',
-            reverted        : false,
-            workflowStepId  : 'live'
-        ]
-
-        where:
-        previousStepId << [null, ' ', 'live']
     }
 
     def 'publishing to staging fails when staging is not enabled'() {
         given:
-        packageOnStep([id: 'staging', name: 'Staging', actionType: 'publish_staging'])
         attachmentDao.findContentRefs(SITE, PACKAGE) >> [[content_path: '/site/website/index.xml']]
 
         when:
-        def result = service.onPackageEnteredStep(SITE, PACKAGE, CURRENT_USER, null)
+        def outcome = service.runEnteredStepAction(SITE, PACKAGE_ROW,
+            [id: 'staging', name: 'Staging', actionType: 'publish_staging'], CURRENT_USER)
 
         then:
-        result.stepActionFailed
-        result.message == 'Staging is not enabled. Cannot run "Publish to staging".'
+        outcome.kind == StepActionOutcome.FAILED
+        outcome.message == 'Staging is not enabled. Cannot run "Publish to staging".'
         workflowService.calls.isEmpty()
     }
 
     def 'a publish action publishes the site content of the package to live'() {
         given:
-        packageOnStep([id: 'live', name: 'Go live', actionType: 'publish_live'])
         attachmentDao.findContentRefs(SITE, PACKAGE) >> [
             [content_path: '/site/website/index.xml'],
             [content_path: '/static-assets/images/logo.png']
         ]
 
         when:
-        def result = service.onPackageEnteredStep(SITE, PACKAGE, CURRENT_USER, 'review')
+        def outcome = service.runEnteredStepAction(SITE, PACKAGE_ROW, liveStep(), CURRENT_USER)
 
         then:
         workflowService.calls == [[SITE, ['/site/website/index.xml'], 'live']]
         1 * auditLogService.record(SITE, CURRENT_USER, 'package_step_action', 'package', PACKAGE,
             'Automatically performed "Publish to live" for 1 content item(s) in step "Go live"')
-        0 * packageService.movePackage(*_)
-        result == [stepActionFailed: false, stepActionSucceeded: true]
+        outcome.kind == StepActionOutcome.NONE
     }
 
-    def 'a successful action moves the package on to the success step'() {
+    def 'a success step that is the step itself needs no follow-up'() {
         given:
-        packageOnStep([id: 'live', name: 'Go live', actionType: 'publish_live', actionSuccessStepId: 'done'])
-        definitionService.findStep(SITE, 'wf', 'done') >> [id: 'done', name: 'Done']
+        attachmentDao.findContentRefs(SITE, PACKAGE) >> [[content_path: '/site/website/index.xml']]
+
+        expect:
+        service.runEnteredStepAction(SITE, PACKAGE_ROW, liveStep(actionSuccessStepId: 'live'), CURRENT_USER).kind ==
+            StepActionOutcome.NONE
+    }
+
+    def 'a successful action names the success step to move on to'() {
+        given:
+        def doneStep = [id: 'done', name: 'Done']
+        definitionService.findStep(SITE, 'wf', 'done') >> doneStep
         attachmentDao.findContentRefs(SITE, PACKAGE) >> [[content_path: '/site/website/index.xml']]
 
         when:
-        def result = service.onPackageEnteredStep(SITE, PACKAGE, CURRENT_USER, 'review')
+        def outcome = service.runEnteredStepAction(SITE, PACKAGE_ROW, liveStep(actionSuccessStepId: 'done'), CURRENT_USER)
 
         then:
-        1 * packageService.movePackage(SITE, PACKAGE, 'done', 0, CURRENT_USER, true, true, true) >> [workflowStepId: 'done']
-        result == [stepActionFailed: false, stepActionSucceeded: true]
+        outcome.kind == StepActionOutcome.ADVANCE
+        outcome.targetStep == doneStep
     }
 
-    def 'a success step that removes the package reports the removal'() {
+    def 'an invalid success step fails without a second audit entry'() {
         given:
-        packageOnStep([id: 'live', name: 'Go live', actionType: 'publish_live', actionSuccessStepId: 'done'])
-        definitionService.findStep(SITE, 'wf', 'done') >> [id: 'done', name: 'Done', actionType: 'remove_package']
-        attachmentDao.findContentRefs(SITE, PACKAGE) >> [[content_path: '/site/website/index.xml']]
-        packageService.movePackage(SITE, PACKAGE, 'done', 0, CURRENT_USER, true, true, true) >>
-            [id: PACKAGE, removed: true, stepActionFailed: false, stepActionSucceeded: true]
-
-        expect:
-        service.onPackageEnteredStep(SITE, PACKAGE, CURRENT_USER, 'review') ==
-            [stepActionFailed: false, stepActionSucceeded: true, removed: true]
-    }
-
-    def 'a blocked move to the success step is reported as failure'() {
-        given:
-        packageOnStep([id: 'live', name: 'Go live', actionType: 'publish_live', actionSuccessStepId: 'done'])
-        definitionService.findStep(SITE, 'wf', 'done') >> [id: 'done', name: 'Done']
-        attachmentDao.findContentRefs(SITE, PACKAGE) >> [[content_path: '/site/website/index.xml']]
-        packageService.movePackage(SITE, PACKAGE, 'done', 0, CURRENT_USER, true, true, true) >>
-            [moveBlocked: true, moveBlockedReason: 'Role not allowed', workflowStepId: 'live']
-
-        expect:
-        service.onPackageEnteredStep(SITE, PACKAGE, CURRENT_USER, 'review') == [
-            stepActionFailed: true,
-            message         : 'Role not allowed',
-            reverted        : false,
-            workflowStepId  : 'live'
-        ]
-    }
-
-    def 'an invalid success step moves the package back without a second audit entry'() {
-        given:
-        packageOnStep([id: 'live', name: 'Go live', actionType: 'publish_live', actionSuccessStepId: 'gone'])
         definitionService.findStep(SITE, 'wf', 'gone') >> { throw new IllegalArgumentException('WorkflowStep not found') }
         attachmentDao.findContentRefs(SITE, PACKAGE) >> [[content_path: '/site/website/index.xml']]
 
         when:
-        def result = service.onPackageEnteredStep(SITE, PACKAGE, CURRENT_USER, 'review')
+        def outcome = service.runEnteredStepAction(SITE, PACKAGE_ROW, liveStep(actionSuccessStepId: 'gone'), CURRENT_USER)
 
         then:
         1 * auditLogService.record(*_)
-        1 * packageService.movePackage(SITE, PACKAGE, 'review', 0, CURRENT_USER, false, false, true)
-        result.stepActionFailed
-        result.message.startsWith('Step action completed but the configured success step is invalid.')
+        outcome.kind == StepActionOutcome.FAILED
+        outcome.message == 'Step action completed but the configured success step is invalid.'
+        outcome.alreadyAudited
     }
 
-    def 'a failing publish moves the package back with the error of Studio'() {
+    def 'a failing publish fails with the error of Studio'() {
         given:
-        packageOnStep([id: 'live', name: 'Go live', actionType: 'publish_live'])
         attachmentDao.findContentRefs(SITE, PACKAGE) >> [[content_path: '/site/website/index.xml']]
         workflowService.failure = new IllegalStateException('Publisher is down')
 
         when:
-        def result = service.onPackageEnteredStep(SITE, PACKAGE, CURRENT_USER, 'review')
+        def outcome = service.runEnteredStepAction(SITE, PACKAGE_ROW, liveStep(), CURRENT_USER)
 
         then:
-        1 * packageService.movePackage(SITE, PACKAGE, 'review', 0, CURRENT_USER, false, false, true)
-        result.message == 'Publisher is down The package was moved back to the previous step.'
+        outcome.kind == StepActionOutcome.FAILED
+        outcome.message == 'Publisher is down'
+        0 * auditLogService._
     }
 
-    private void packageOnStep(Map step) {
-        packageDao.findById(SITE, PACKAGE) >> packageRow(step.id as String)
-        definitionService.findStep(SITE, 'wf', step.id as String) >> step
+    def 'running an action without the acting user is rejected'() {
+        when:
+        service.runEnteredStepAction(SITE, PACKAGE_ROW, liveStep(), null)
+
+        then:
+        thrown(IllegalArgumentException)
+        workflowService.calls.isEmpty()
     }
 
-    private static Map packageRow(String stepId) {
-        return [id: PACKAGE, workflow_id: 'wf', workflow_step_id: stepId, title: 'Spring campaign']
+    def 'a failure is recorded with the action and the name of the step'() {
+        when:
+        service.recordFailure(SITE, CURRENT_USER, PACKAGE, liveStep(), 'Publisher is down')
+
+        then:
+        1 * auditLogService.record(SITE, CURRENT_USER, 'package_step_action', 'package', PACKAGE,
+            'Automatic step action "Publish to live" failed in step "Go live": Publisher is down')
+    }
+
+    private static Map liveStep(Map extra = [:]) {
+        return [id: 'live', name: 'Go live', actionType: 'publish_live'] + extra
     }
 
     /**

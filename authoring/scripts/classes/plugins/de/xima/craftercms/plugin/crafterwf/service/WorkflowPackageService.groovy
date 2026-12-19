@@ -1,11 +1,14 @@
 package plugins.de.xima.craftercms.plugin.crafterwf.service
 
+import org.slf4j.Logger
+import org.slf4j.LoggerFactory
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageAttachmentDao
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageDao
 import plugins.de.xima.craftercms.plugin.crafterwf.model.AuditOperation
 import plugins.de.xima.craftercms.plugin.crafterwf.model.AuditTargetType
 import plugins.de.xima.craftercms.plugin.crafterwf.model.CommentTargetType
 import plugins.de.xima.craftercms.plugin.crafterwf.model.CurrentUser
+import plugins.de.xima.craftercms.plugin.crafterwf.model.StepActionOutcome
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.AccessDeniedException
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.ApiErrorCode
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.ConflictException
@@ -17,8 +20,8 @@ import plugins.de.xima.craftercms.plugin.crafterwf.util.ContentTypeSupport
 import plugins.de.xima.craftercms.plugin.crafterwf.util.WorkflowDefinitionSupport
 
 /**
- * Manages workflow packages: creating and moving them, editing title, due date and description, attaching content and
- * removing them, each change recorded in the audit log.
+ * Manages workflow packages: creating and moving them, running the chain of step actions a package enters, editing
+ * title, due date and description, attaching content and removing them, each change recorded in the audit log.
  *
  * @author Russ Danner
  * @author XIMA MEDIA GmbH
@@ -28,6 +31,10 @@ class WorkflowPackageService {
 
     static final int TITLE_MAX_LENGTH = 512
     static final int DESCRIPTION_MAX_LENGTH = 10000
+    /** How often one move or creation may take a package into the same step, the first entry included, before actions stop. */
+    static final int MAX_STEP_ENTRIES = 2
+
+    private static final Logger logger = LoggerFactory.getLogger(WorkflowPackageService)
 
     private final WorkflowPackageDao packageDao
     private final WorkflowPackageAttachmentDao attachmentDao
@@ -36,12 +43,12 @@ class WorkflowPackageService {
     private final AuditLogService auditLogService
     private final StepRuleService stepRuleService
     private final ContentTypeSupport contentTypeSupport
-    private WorkflowStepActionService stepActionService
+    private final WorkflowStepActionService stepActionService
 
     WorkflowPackageService(WorkflowPackageDao packageDao, WorkflowPackageAttachmentDao attachmentDao,
                            CommentService commentService, WorkflowDefinitionService definitionService,
                            AuditLogService auditLogService, StepRuleService stepRuleService,
-                           ContentTypeSupport contentTypeSupport) {
+                           ContentTypeSupport contentTypeSupport, WorkflowStepActionService stepActionService) {
         this.packageDao = packageDao
         this.attachmentDao = attachmentDao
         this.commentService = commentService
@@ -49,9 +56,6 @@ class WorkflowPackageService {
         this.auditLogService = auditLogService
         this.stepRuleService = stepRuleService
         this.contentTypeSupport = contentTypeSupport
-    }
-
-    void setStepActionService(WorkflowStepActionService stepActionService) {
         this.stepActionService = stepActionService
     }
 
@@ -141,7 +145,8 @@ class WorkflowPackageService {
     }
 
     /**
-     * Creates a package at the end of a step and runs the step's action, unless the package is enrolled by the system.
+     * Creates a package at the end of a step and runs the step's action and those that follow from it, unless the package
+     * is enrolled by the system.
      *
      * @param siteId the site the workflow belongs to
      * @param workflowId the workflow of the step
@@ -181,7 +186,9 @@ class WorkflowPackageService {
                 ? "Auto-enrolled content into package \"${pkg.title}\" in step \"${step.name}\""
                 : "Created package \"${pkg.title}\" in step \"${step.name}\""
         )
-        def stepActionResult = runStepActionsIfNeeded(siteId, pkg.id as String, currentUser, !systemEnrollment, null)
+        def stepActionResult = systemEnrollment
+            ? [stepActionFailed: false]
+            : runStepActions(siteId, pkg, workflowStepId, step, null, currentUser)
         if (stepActionResult.removed) {
             return toRemovedDto(pkg.id as String, stepActionResult)
         }
@@ -189,16 +196,15 @@ class WorkflowPackageService {
     }
 
     /**
-     * Moves a package to a position in a step and, when the step changes, runs the target step's action. Step actions and
-     * listeners skip the checks of responsibility, transitions and content rule.
+     * Moves a package to a position in a step and, when the step changes, runs the target step's action and those that
+     * follow from it, see {@link #runStepActions}. Listeners skip the checks of responsibility, transitions and content
+     * rule.
      *
      * @param siteId the site the package belongs to.
      * @param workflowPackageId the package to move.
      * @param workflowStepId the target step of the package's workflow.
      * @param index the position in the target step, counted without the moved package, out of range appends.
      * @param currentUser the user who moves the package or who saved the content for a listener, required.
-     * @param executeStepActions false to move without running the target step's action.
-     * @param recordAudit false to leave out the `package_step_changed` entry.
      * @param skipTransitionCheck true to skip responsibility, transitions and content rule.
      * @return the package with the step action result, a `moveBlocked` result or only `id` and `removed` after a removal.
      * @throws IllegalArgumentException when currentUser is null.
@@ -206,7 +212,7 @@ class WorkflowPackageService {
      * @throws AccessDeniedException with NOT_RESPONSIBLE_FOR_STEP when the user is not responsible for the current step.
      */
     Map movePackage(String siteId, String workflowPackageId, String workflowStepId, int index, CurrentUser currentUser,
-                    boolean executeStepActions = true, boolean recordAudit = true, boolean skipTransitionCheck = false) {
+                    boolean skipTransitionCheck = false) {
         requireCurrentUser(currentUser)
         def pkg = requirePackage(siteId, workflowPackageId)
         def previousStepId = pkg.workflow_step_id as String
@@ -231,25 +237,11 @@ class WorkflowPackageService {
                 return toMoveBlockedDto(pkg, ruleCheck)
             }
         }
-        packageDao.moveIntoStepOrder(siteId, workflowPackageId, workflowStepId, index, currentUser.id)
+        moveIntoStep(siteId, pkg, previousStepId, workflowStepId, step, index, currentUser)
 
         def stepActionResult = [stepActionFailed: false]
         if (previousStepId != workflowStepId) {
-            // Recorded before the step action, so the audit log keeps the order even when the action fails or removes.
-            if (recordAudit) {
-                def fromName = definitionService.findStepName(siteId, workflowId, previousStepId)
-                auditLogService.record(
-                    siteId,
-                    currentUser,
-                    AuditOperation.PACKAGE_STEP_CHANGED,
-                    AuditTargetType.PACKAGE,
-                    workflowPackageId,
-                    "Moved package \"${pkg.title}\" from \"${fromName}\" to \"${step.name}\""
-                )
-            }
-            stepActionResult = runStepActionsIfNeeded(
-                siteId, workflowPackageId, currentUser, executeStepActions, previousStepId
-            )
+            stepActionResult = runStepActions(siteId, pkg, workflowStepId, step, previousStepId, currentUser)
         }
         if (stepActionResult.removed) {
             return toRemovedDto(workflowPackageId, stepActionResult)
@@ -259,23 +251,137 @@ class WorkflowPackageService {
     }
 
     /**
-     * Runs the action of the step a package has just entered, when asked to and a step action service is wired.
+     * Puts a package at a position in a step and, when the step changes, records the move in the audit log.
      *
-     * @param siteId the site the package belongs to
-     * @param workflowPackageId the package that entered the step
-     * @param currentUser the user who caused the package to enter the step
-     * @param executeStepActions false to skip the step action
-     * @param previousStepId the step the package came from, null for a new package
-     * @return the step action result, `stepActionFailed: false` when no action ran
+     * @param siteId the site the package belongs to.
+     * @param pkg the package row, `id`, `workflow_id` and `title` are read.
+     * @param fromStepId the step the package is in.
+     * @param toStepId the step to put the package in, may equal fromStepId to reorder.
+     * @param toStep the target step as stored in the definition, its name goes into the audit note.
+     * @param index the position in the target step, counted without the moved package, out of range appends.
+     * @param currentUser the user the move is recorded for.
      */
-    private Map runStepActionsIfNeeded(String siteId, String workflowPackageId, CurrentUser currentUser,
-                                       boolean executeStepActions, String previousStepId) {
-        if (executeStepActions && stepActionService) {
-            return stepActionService.onPackageEnteredStep(
-                siteId, workflowPackageId, currentUser, previousStepId
-            ) ?: [stepActionFailed: false]
+    private void moveIntoStep(String siteId, Map pkg, String fromStepId, String toStepId, Map toStep, int index,
+                              CurrentUser currentUser) {
+        def workflowPackageId = pkg.id as String
+        packageDao.moveIntoStepOrder(siteId, workflowPackageId, toStepId, index, currentUser.id)
+        if (fromStepId == toStepId) {
+            return
         }
-        return [stepActionFailed: false]
+        def fromName = definitionService.findStepName(siteId, pkg.workflow_id as String, fromStepId)
+        auditLogService.record(
+            siteId,
+            currentUser,
+            AuditOperation.PACKAGE_STEP_CHANGED,
+            AuditTargetType.PACKAGE,
+            workflowPackageId,
+            "Moved package \"${pkg.title}\" from \"${fromName}\" to \"${toStep.name}\""
+        )
+    }
+
+    /**
+     * Runs the action of the step a package has entered and follows its outcome until a step needs no follow-up: moves
+     * the package on to the success step, whose action runs next, removes it, or moves it back to the step it came from
+     * when an action fails. A package that enters the same step more than {@link #MAX_STEP_ENTRIES} times stops there
+     * without that step's action and goes back like after a failure.
+     *
+     * @param siteId the site the package belongs to.
+     * @param pkg the package row, `id`, `workflow_id` and `title` are read.
+     * @param enteredStepId the step the package has entered.
+     * @param enteredStep the entered step as stored in the definition.
+     * @param previousStepId the step the package came from, null for a new package, which stays put when its first action fails.
+     * @param currentUser the user whose move or creation started the chain, recorded in every audit entry.
+     * @return the result {@link #toPackageDto} or {@link #toRemovedDto} reads, `stepActionFailed: false` when nothing failed.
+     */
+    private Map runStepActions(String siteId, Map pkg, String enteredStepId, Map enteredStep, String previousStepId,
+                               CurrentUser currentUser) {
+        def stepId = enteredStepId
+        def step = enteredStep
+        def fromStepId = previousStepId
+        Map<String, Integer> entries = [(stepId): 1]
+        while (true) {
+            if (entries[stepId] > MAX_STEP_ENTRIES) {
+                def reason = "Stopped the step actions because the package entered step \"${step.name}\" more than " +
+                    "${MAX_STEP_ENTRIES} times."
+                return failStepAction(siteId, pkg, stepId, step, fromStepId, reason as String, true, currentUser)
+            }
+            def outcome = stepActionService.runEnteredStepAction(siteId, pkg, step, currentUser)
+            if (outcome.kind == StepActionOutcome.ADVANCE) {
+                def nextStepId = outcome.targetStep.id as String
+                moveIntoStep(siteId, pkg, stepId, nextStepId, outcome.targetStep, 0, currentUser)
+                fromStepId = stepId
+                stepId = nextStepId
+                step = outcome.targetStep
+                entries[stepId] = (entries[stepId] ?: 0) + 1
+            } else if (outcome.kind == StepActionOutcome.REMOVE) {
+                return removeInStep(siteId, pkg, stepId, step, fromStepId, currentUser)
+            } else if (outcome.kind == StepActionOutcome.FAILED) {
+                return failStepAction(
+                    siteId, pkg, stepId, step, fromStepId, outcome.message, !outcome.alreadyAudited, currentUser
+                )
+            } else {
+                return [stepActionFailed: false]
+            }
+        }
+    }
+
+    /**
+     * Removes a package that entered a remove step and treats a failed removal like a failed action, which leaves the
+     * package complete because the removal runs in one transaction.
+     *
+     * @param siteId the site the package belongs to.
+     * @param pkg the package row.
+     * @param stepId the remove step.
+     * @param step the remove step as stored in the definition, its name goes into the audit note.
+     * @param fromStepId the step the package came from, null when the package was created in this step.
+     * @param currentUser the user whose move or creation started the chain.
+     * @return `removed` and `stepActionSucceeded` true on success, otherwise the result of {@link #failStepAction}.
+     */
+    private Map removeInStep(String siteId, Map pkg, String stepId, Map step, String fromStepId, CurrentUser currentUser) {
+        try {
+            removePackage(siteId, pkg.id as String, currentUser, step.name as String)
+            logger.info('[crafterwf] Removed a package automatically in step "{}" (site={})', step.name, siteId)
+            return [stepActionFailed: false, stepActionSucceeded: true, removed: true]
+        } catch (Exception e) {
+            logger.warn(
+                '[crafterwf] Remove step action failed on step "{}" (site={}) with {}', step.name, siteId, e.class.name
+            )
+            def reason = e.message ?: 'Removing the package failed unexpectedly.'
+            return failStepAction(siteId, pkg, stepId, step, fromStepId, reason, true, currentUser)
+        }
+    }
+
+    /**
+     * Ends a chain of step actions with a failure: records it for the step and moves the package back to the step it
+     * came from, if it came from another one, without an audit entry and without running that step's action.
+     *
+     * @param siteId the site the package belongs to.
+     * @param pkg the package row.
+     * @param stepId the step whose action failed or was stopped.
+     * @param step that step as stored in the definition.
+     * @param fromStepId the step to move back to, null or blank to leave the package where it is.
+     * @param reason the failure text, extended by the move back when there is one.
+     * @param recordFailure false when the step action has already written its audit entry.
+     * @param currentUser the user whose move or creation started the chain.
+     * @return `stepActionFailed` true with `message`, `reverted` and the resulting `workflowStepId`.
+     */
+    private Map failStepAction(String siteId, Map pkg, String stepId, Map step, String fromStepId, String reason,
+                               boolean recordFailure, CurrentUser currentUser) {
+        def workflowPackageId = pkg.id as String
+        def reverted = fromStepId?.trim() && fromStepId != stepId
+        def message = reverted ? "${reason} The package was moved back to the previous step." as String : reason
+        if (recordFailure) {
+            stepActionService.recordFailure(siteId, currentUser, workflowPackageId, step, message)
+        }
+        if (reverted) {
+            packageDao.moveIntoStepOrder(siteId, workflowPackageId, fromStepId, 0, currentUser.id)
+        }
+        return [
+            stepActionFailed: true,
+            message         : message,
+            reverted        : reverted,
+            workflowStepId  : reverted ? fromStepId : stepId
+        ]
     }
 
     /**
@@ -482,7 +588,7 @@ class WorkflowPackageService {
         def moved = false
         if (currentStepId != stepId) {
             // Edited content always returns to the listener's step, so neither responsibility nor step rules apply here.
-            movePackage(siteId, packageId, stepId, 0, currentUser, true, !created, true)
+            movePackage(siteId, packageId, stepId, 0, currentUser, true)
             moved = true
         }
         def updated = packageDao.findById(siteId, packageId)
@@ -634,7 +740,9 @@ class WorkflowPackageService {
         }
         def base = server.endsWith('/') ? server[0..-2] : server
         def encodedPath = java.net.URLEncoder.encode(contentPath, 'UTF-8').replace('+', '%20')
-        return "${base}/studio/plugin%3Fsite%3D${siteId}%26type%3Dapps%26pluginId%3Dde.xima.craftercms.plugin.crafterwf%26name%3Dcrafterwf%26file%3Dapp.js%23/preview%3FcontentId%3D${encodedPath}%26siteId%3D${siteId}"
+        return "${base}/studio/plugin%3Fsite%3D${siteId}%26type%3Dapps" +
+            "%26pluginId%3Dde.xima.craftercms.plugin.crafterwf%26name%3Dcrafterwf%26file%3Dapp.js" +
+            "%23/preview%3FcontentId%3D${encodedPath}%26siteId%3D${siteId}"
     }
 
     private static String buildListenerPackageTitle(String prefix, String displayName, String contentPath) {
