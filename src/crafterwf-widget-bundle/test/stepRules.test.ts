@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
+import { MOVE_CONTENT_NOT_ALLOWED_MESSAGE } from '../src/api/pluginErrorMessages';
 import {
-  CONTENT_RULE_BLOCKED_MESSAGE,
   defaultContentRule,
   evaluateContentRule,
   evaluateStepMove,
@@ -13,7 +13,11 @@ import {
 } from '../src/stepRules';
 
 const allowed = { allowed: true };
-const contentBlocked = { allowed: false, message: CONTENT_RULE_BLOCKED_MESSAGE };
+const contentBlocked = (contentPath: string) => ({
+  allowed: false,
+  message: MOVE_CONTENT_NOT_ALLOWED_MESSAGE,
+  values: { contentPath }
+});
 
 const contentRule = (pathPatterns: string[], contentTypes: string[] = []): StepContentRule => ({
   mode: 'any',
@@ -164,24 +168,28 @@ describe('evaluateContentRule', () => {
     const rule = contentRule(['/static-assets/**'], ['/page/article']);
     expect(evaluateContentRule(rule, ['/site/a.xml', '/static-assets/b.png'], ['/page/article', ''])).toEqual(allowed);
     expect(evaluateContentRule(rule, ['/site/a.xml', '/site/b.xml'], ['/page/article', '/page/news'])).toEqual(
-      contentBlocked
+      contentBlocked('/site/b.xml')
     );
   });
 
   it('refuses the package as soon as one item matches neither path nor type', () => {
     expect(
       evaluateContentRule(contentRule(['/site/website/**']), ['/site/website/a.xml', '/site/components/b.xml'], [])
-    ).toEqual(contentBlocked);
+    ).toEqual(contentBlocked('/site/components/b.xml'));
   });
 
   it('does not match a missing content type', () => {
-    expect(evaluateContentRule(contentRule([], ['/page/article']), ['/site/a.xml'], [])).toEqual(contentBlocked);
+    expect(evaluateContentRule(contentRule([], ['/page/article']), ['/site/a.xml'], [])).toEqual(
+      contentBlocked('/site/a.xml')
+    );
   });
 });
 
 describe('evaluateStepMove', () => {
   it('refuses what the content rule refuses', () => {
-    expect(evaluateStepMove(contentRule(['/static-assets/**']), ['/site/a.xml'], [])).toEqual(contentBlocked);
+    expect(evaluateStepMove(contentRule(['/static-assets/**']), ['/site/a.xml'], [])).toEqual(
+      contentBlocked('/site/a.xml')
+    );
   });
 
   it('allows the move without a content rule', () => {

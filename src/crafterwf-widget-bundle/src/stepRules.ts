@@ -7,7 +7,9 @@
  * @since 1.0.0
  */
 
-import { defineMessages, MessageDescriptor } from 'react-intl';
+import { MessageDescriptor } from 'react-intl';
+
+import { MOVE_CONTENT_NOT_ALLOWED_MESSAGE } from './api/pluginErrorMessages';
 
 export type StepContentRuleMode = 'all' | 'any';
 
@@ -17,19 +19,12 @@ export interface StepContentRule {
   contentTypes: string[];
 }
 
-const messages = defineMessages({
-  contentRuleBlocked: {
-    id: 'de.xima.craftercms.plugin.crafterwf.stepRules.contentRuleBlocked',
-    defaultMessage: 'Content associated with package not allowed in Step'
-  }
-});
-
-export const CONTENT_RULE_BLOCKED_MESSAGE: MessageDescriptor = messages.contentRuleBlocked;
-
 /** Outcome of a rule check, with the reason to show the user when the move is refused. */
 export interface StepMoveEvaluation {
   allowed: boolean;
   message?: MessageDescriptor;
+  /** Values the message needs, the refused content path under `contentPath`. */
+  values?: Record<string, string>;
 }
 
 export function defaultContentRule(): StepContentRule {
@@ -112,6 +107,15 @@ export function isResponsibleForStep(responsibleRoles: string[] | undefined, use
   return responsibleRoles!.some((role) => userSet.has(role.toLowerCase()));
 }
 
+/**
+ * Checks a package's content against a content rule like the server does: each path has to match a path pattern or
+ * its content type one of the configured types, unless the rule is `all` or names neither.
+ *
+ * @param rule the step's content rule, undefined for none
+ * @param contentPaths the paths of the package's content
+ * @param contentTypes the content type per path, at the same position
+ * @returns allowed, or refused with the `MOVE_CONTENT_NOT_ALLOWED` message and the first refused path as `contentPath`
+ */
 export function evaluateContentRule(
   rule: StepContentRule | undefined,
   contentPaths: string[],
@@ -135,7 +139,7 @@ export function evaluateContentRule(
     const pathMatch = patterns.length ? pathMatchesAny(path, patterns) : false;
     const typeMatch = types.length && type ? types.some((configured) => contentTypeMatches(type, configured)) : false;
     if (!pathMatch && !typeMatch) {
-      return { allowed: false, message: CONTENT_RULE_BLOCKED_MESSAGE };
+      return { allowed: false, message: MOVE_CONTENT_NOT_ALLOWED_MESSAGE, values: { contentPath: path } };
     }
   }
   return { allowed: true };
@@ -147,7 +151,7 @@ export function evaluateContentRule(
  * @param contentRule the target step's content rule, undefined for none
  * @param contentPaths the paths of the package's content
  * @param contentTypes the content type per path, at the same position
- * @returns allowed, or refused with the reason to show
+ * @returns allowed, or refused with the reason to show and its values
  */
 export function evaluateStepMove(
   contentRule: StepContentRule | undefined,

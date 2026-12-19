@@ -1,10 +1,12 @@
 package plugins.de.xima.craftercms.plugin.crafterwf.service
 
+import org.craftercms.commons.security.exception.ActionDeniedException
 import org.craftercms.studio.api.v2.service.publish.PublishService
 import org.craftercms.studio.api.v2.service.workflow.WorkflowService
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageAttachmentDao
 import plugins.de.xima.craftercms.plugin.crafterwf.model.CurrentUser
 import plugins.de.xima.craftercms.plugin.crafterwf.model.StepActionOutcome
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.ApiErrorCode
 import spock.lang.Specification
 
 import java.time.ZonedDateTime
@@ -62,6 +64,8 @@ class WorkflowStepActionServiceSpec extends Specification {
 
         then:
         outcome.kind == StepActionOutcome.FAILED
+        outcome.code == ApiErrorCode.STEP_ACTION_NO_CONTENT
+        outcome.params == [workflowStepId: 'live']
         outcome.message == 'Package has no content attachments. Cannot run "Publish to live".'
         !outcome.alreadyAudited
         0 * auditLogService._
@@ -78,6 +82,8 @@ class WorkflowStepActionServiceSpec extends Specification {
 
         then:
         outcome.kind == StepActionOutcome.FAILED
+        outcome.code == ApiErrorCode.STEP_ACTION_STAGING_DISABLED
+        outcome.params == [workflowStepId: 'staging']
         outcome.message == 'Staging is not enabled. Cannot run "Publish to staging".'
         workflowService.calls.isEmpty()
     }
@@ -133,22 +139,50 @@ class WorkflowStepActionServiceSpec extends Specification {
         then:
         1 * auditLogService.record(*_)
         outcome.kind == StepActionOutcome.FAILED
+        outcome.code == ApiErrorCode.STEP_ACTION_INVALID_SUCCESS_STEP
+        outcome.params == [workflowStepId: 'live', successStepId: 'gone']
         outcome.message == 'Step action completed but the configured success step is invalid.'
         outcome.alreadyAudited
     }
 
-    def 'a failing publish fails with the error of Studio'() {
+    def 'a publish that fails with #failure.class.simpleName fails with #code and the error of Studio for the audit log'() {
         given:
         attachmentDao.findContentRefs(SITE, PACKAGE) >> [[content_path: '/site/website/index.xml']]
-        workflowService.failure = new IllegalStateException('Publisher is down')
+        workflowService.failure = failure
 
         when:
         def outcome = service.runEnteredStepAction(SITE, PACKAGE_ROW, liveStep(), CURRENT_USER)
 
         then:
         outcome.kind == StepActionOutcome.FAILED
-        outcome.message == 'Publisher is down'
+        outcome.code == code
+        outcome.params == [workflowStepId: 'live']
+        outcome.message == failure.message
         0 * auditLogService._
+
+        where:
+        failure << [
+            new IllegalStateException('Publisher is down'),
+            new ActionDeniedException('Publisher is down'),
+            new IllegalStateException('Publisher is down', new ActionDeniedException('denied'))
+        ]
+        code << [
+            ApiErrorCode.STEP_ACTION_PUBLISH_FAILED,
+            ApiErrorCode.STEP_ACTION_PUBLISH_NOT_PERMITTED,
+            ApiErrorCode.STEP_ACTION_PUBLISH_NOT_PERMITTED
+        ]
+    }
+
+    def 'an action the publish does not know fails with STEP_ACTION_FAILED without publishing'() {
+        when:
+        def result = service.executeAction(SITE, 'unknown_action', ['/site/website/index.xml'],
+            [live: 'live', staging: 'staging'])
+
+        then:
+        result.success == false
+        result.errorCode == ApiErrorCode.STEP_ACTION_FAILED
+        result.errorMessage == 'Unsupported step action: unknown_action'
+        workflowService.calls.isEmpty()
     }
 
     def 'running an action without the acting user is rejected'() {

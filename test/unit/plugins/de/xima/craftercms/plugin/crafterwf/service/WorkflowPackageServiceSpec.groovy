@@ -91,6 +91,38 @@ class WorkflowPackageServiceSpec extends Specification {
         0 * packageDao.moveIntoStepOrder(*_)
     }
 
+    def 'a move to a step the transitions of its step exclude is blocked with MOVE_TRANSITION_NOT_ALLOWED'() {
+        given:
+        backlogStep.transitionStepIds = ['review']
+        packageDao.findById(SITE, PACKAGE) >> packageIn('backlog')
+
+        when:
+        def result = service.movePackage(SITE, PACKAGE, 'c', 0, CURRENT_USER)
+
+        then:
+        result.moveBlocked == [code: ApiErrorCode.MOVE_TRANSITION_NOT_ALLOWED, params: [workflowStepId: 'c']]
+        result.workflowStepId == 'backlog'
+        0 * stepRuleService.validateMoveToStep(*_)
+        0 * packageDao.moveIntoStepOrder(*_)
+        0 * auditLogService.record(*_)
+    }
+
+    def 'a move the content rule of the target step rejects is blocked with its code and params'() {
+        given:
+        def params = [workflowStepId: 'c', contentPath: CONTENT_PATH]
+        packageDao.findById(SITE, PACKAGE) >> packageIn('backlog')
+
+        when:
+        def result = service.movePackage(SITE, PACKAGE, 'c', 0, CURRENT_USER)
+
+        then:
+        1 * stepRuleService.validateMoveToStep(SITE, stepC, PACKAGE) >>
+            [allowed: false, code: ApiErrorCode.MOVE_CONTENT_NOT_ALLOWED, params: params]
+        result.moveBlocked == [code: ApiErrorCode.MOVE_CONTENT_NOT_ALLOWED, params: params]
+        result.workflowStepId == 'backlog'
+        0 * packageDao.moveIntoStepOrder(*_)
+    }
+
     def 'a listener moves edited content back to its step whatever responsibility, transitions and content rule say'() {
         given:
         reviewStep.transitionStepIds = ['done']
@@ -189,7 +221,7 @@ class WorkflowPackageServiceSpec extends Specification {
     def 'a failing step action records the failure and moves the package back to where the user took it from'() {
         given:
         trackPackageMoves()
-        stepActionsReturn(a: [StepActionOutcome.failed('Publisher is down')])
+        stepActionsReturn(a: [publishFailed('a')])
 
         when:
         def result = service.movePackage(SITE, PACKAGE, 'a', 0, CURRENT_USER)
@@ -198,8 +230,7 @@ class WorkflowPackageServiceSpec extends Specification {
         packageStep == 'backlog'
         auditNotes == [['package_step_changed', 'Moved package "Page: Home" from "Backlog" to "A"']]
         recordedFailures == [['a', 'Publisher is down The package was moved back to the previous step.']]
-        result.stepActionFailed
-        result.stepActionMessage == 'Publisher is down The package was moved back to the previous step.'
+        result.stepActionError == [code: ApiErrorCode.STEP_ACTION_PUBLISH_FAILED, params: [workflowStepId: 'a']]
         result.reverted
         result.workflowStepId == 'backlog'
     }
@@ -207,7 +238,9 @@ class WorkflowPackageServiceSpec extends Specification {
     def 'a failure the step action has already recorded gets no second audit entry'() {
         given:
         trackPackageMoves()
-        stepActionsReturn(a: [StepActionOutcome.failed('Invalid success step', true)])
+        def params = [workflowStepId: 'a', successStepId: 'gone']
+        stepActionsReturn(a: [StepActionOutcome.failed(ApiErrorCode.STEP_ACTION_INVALID_SUCCESS_STEP, params,
+            'Invalid success step', true)])
 
         when:
         def result = service.movePackage(SITE, PACKAGE, 'a', 0, CURRENT_USER)
@@ -215,6 +248,7 @@ class WorkflowPackageServiceSpec extends Specification {
         then:
         recordedFailures.isEmpty()
         packageStep == 'backlog'
+        result.stepActionError == [code: ApiErrorCode.STEP_ACTION_INVALID_SUCCESS_STEP, params: params]
         result.reverted
     }
 
@@ -224,7 +258,7 @@ class WorkflowPackageServiceSpec extends Specification {
         trackPackageMoves()
         packageDao.insertAtEnd(*_) >> packageIn('a')
         stepA.allowAddPackage = true
-        stepActionsReturn(a: [StepActionOutcome.failed('Publisher is down')])
+        stepActionsReturn(a: [publishFailed('a')])
 
         when:
         def result = service.createPackageInWorkflow(SITE, WORKFLOW, 'a', 'Page: Home', '', null, CURRENT_USER)
@@ -232,7 +266,7 @@ class WorkflowPackageServiceSpec extends Specification {
         then:
         0 * packageDao.moveIntoStepOrder(*_)
         recordedFailures == [['a', 'Publisher is down']]
-        result.stepActionFailed
+        result.stepActionError == [code: ApiErrorCode.STEP_ACTION_PUBLISH_FAILED, params: [workflowStepId: 'a']]
         !result.reverted
         result.workflowStepId == 'a'
     }
@@ -253,7 +287,7 @@ class WorkflowPackageServiceSpec extends Specification {
         packageStep == 'b'
         recordedFailures == [['a', 'Stopped the step actions because the package entered step "A" more than 2 times. ' +
             'The package was moved back to the previous step.']]
-        result.stepActionFailed
+        result.stepActionError == [code: ApiErrorCode.STEP_ACTION_LOOP, params: [workflowStepId: 'a']]
         result.reverted
         result.workflowStepId == 'b'
     }
@@ -264,7 +298,7 @@ class WorkflowPackageServiceSpec extends Specification {
         trackPackageMoves()
         packageDao.insertAtEnd(*_) >> packageIn('a')
         stepA.allowAddPackage = true
-        stepActionsReturn(a: [StepActionOutcome.advance(stepB)], b: [StepActionOutcome.failed('Publisher is down')])
+        stepActionsReturn(a: [StepActionOutcome.advance(stepB)], b: [publishFailed('b')])
 
         when:
         def result = service.createPackageInWorkflow(SITE, WORKFLOW, 'a', 'Page: Home', '', null, CURRENT_USER)
@@ -272,7 +306,7 @@ class WorkflowPackageServiceSpec extends Specification {
         then:
         packageStep == 'a'
         recordedFailures == [['b', 'Publisher is down The package was moved back to the previous step.']]
-        result.stepActionFailed
+        result.stepActionError == [code: ApiErrorCode.STEP_ACTION_PUBLISH_FAILED, params: [workflowStepId: 'b']]
         result.reverted
         result.workflowStepId == 'a'
     }
@@ -294,14 +328,14 @@ class WorkflowPackageServiceSpec extends Specification {
             ['package_step_changed', 'Moved package "Page: Home" from "A" to "B"'],
             ['package_step_changed', 'Moved package "Page: Home" from "B" to "C"']
         ]
-        !result.stepActionFailed
+        !result.stepActionError
         result.workflowStepId == 'c'
     }
 
     def 'a failure in the follow-up step moves the package back to the step before it'() {
         given:
         trackPackageMoves()
-        stepActionsReturn(a: [StepActionOutcome.advance(stepB)], b: [StepActionOutcome.failed('Publisher is down')])
+        stepActionsReturn(a: [StepActionOutcome.advance(stepB)], b: [publishFailed('b')])
 
         when:
         def result = service.movePackage(SITE, PACKAGE, 'a', 0, CURRENT_USER)
@@ -310,7 +344,7 @@ class WorkflowPackageServiceSpec extends Specification {
         packageStep == 'a'
         recordedFailures == [['b', 'Publisher is down The package was moved back to the previous step.']]
         auditNotes.size() == 2
-        result.stepActionFailed
+        result.stepActionError == [code: ApiErrorCode.STEP_ACTION_PUBLISH_FAILED, params: [workflowStepId: 'b']]
         result.reverted
         result.workflowStepId == 'a'
     }
@@ -326,7 +360,7 @@ class WorkflowPackageServiceSpec extends Specification {
         then:
         1 * packageDao.delete(SITE, PACKAGE) >> true
         auditNotes.last() == ['package_removed', 'Removed package "Page: Home" automatically in step "B"']
-        result == [id: PACKAGE, removed: true, stepActionFailed: false, stepActionSucceeded: true]
+        result == [id: PACKAGE, removed: true]
     }
 
     def 'a failing removal records the failure and moves the package back'() {
@@ -341,7 +375,7 @@ class WorkflowPackageServiceSpec extends Specification {
         then:
         packageStep == 'backlog'
         recordedFailures == [['b', 'Database unavailable The package was moved back to the previous step.']]
-        result.stepActionFailed
+        result.stepActionError == [code: ApiErrorCode.STEP_ACTION_REMOVE_FAILED, params: [workflowStepId: 'b']]
         result.reverted
         !result.removed
     }
@@ -366,7 +400,7 @@ class WorkflowPackageServiceSpec extends Specification {
         ]
         recordedFailures == [['a', 'Stopped the step actions because the package entered step "A" more than 2 times. ' +
             'The package was moved back to the previous step.']]
-        result.stepActionFailed
+        result.stepActionError == [code: ApiErrorCode.STEP_ACTION_LOOP, params: [workflowStepId: 'a']]
         result.reverted
         result.workflowStepId == 'b'
     }
@@ -384,7 +418,7 @@ class WorkflowPackageServiceSpec extends Specification {
         actionsRun == ['a', 'b', 'a', 'c']
         packageStep == 'c'
         recordedFailures.isEmpty()
-        !result.stepActionFailed
+        !result.stepActionError
         result.workflowStepId == 'c'
     }
 
@@ -423,6 +457,10 @@ class WorkflowPackageServiceSpec extends Specification {
             }
             return queue.size() > 1 ? queue.remove(0) : queue[0]
         }
+    }
+
+    private static StepActionOutcome publishFailed(String stepId) {
+        return StepActionOutcome.failed(ApiErrorCode.STEP_ACTION_PUBLISH_FAILED, [workflowStepId: stepId], 'Publisher is down')
     }
 
     private static Map packageIn(String stepId) {

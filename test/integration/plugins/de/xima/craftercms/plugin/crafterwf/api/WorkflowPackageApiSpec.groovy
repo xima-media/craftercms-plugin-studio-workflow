@@ -19,7 +19,8 @@ class WorkflowPackageApiSpec extends ApiSpecification {
             [key: 'sorting'],
             [key: 'assets', contentRule: [mode: 'any', pathPatterns: ['/static-assets/**']]],
             [key: 'closed', allowAddPackage: false],
-            [key: 'done', actionType: 'remove_package']
+            [key: 'done', actionType: 'remove_package'],
+            [key: 'publish', actionType: 'publish_live']
         ])
     }
 
@@ -341,7 +342,7 @@ class WorkflowPackageApiSpec extends ApiSpecification {
             workflow.stepIds.review
     }
 
-    def 'a move into a step whose content rule excludes the attached content is blocked'() {
+    def 'a move into a step whose content rule excludes the attached content is blocked with MOVE_CONTENT_NOT_ALLOWED'() {
         given:
         def packageId = fixtures.createPackage(workflow.stepIds.draft, 'blocked')
         TestFixtures.require(api.postJson('workflow-package/attach-content',
@@ -353,10 +354,42 @@ class WorkflowPackageApiSpec extends ApiSpecification {
 
         then:
         response.success
-        response.result.moveBlocked == true
-        response.result.moveBlockedReason
+        response.result.moveBlocked == [code: 'MOVE_CONTENT_NOT_ALLOWED',
+                                        params: [workflowStepId: workflow.stepIds.assets, contentPath: TestFixtures.CONTENT_PATH]]
+        response.result.workflowStepId == workflow.stepIds.draft
         api.get('workflow-package/get', [workflowPackageId: packageId]).result.workflowPackage.workflowStepId ==
             workflow.stepIds.draft
+    }
+
+    def 'a package without content moved onto a publish step goes back with STEP_ACTION_NO_CONTENT'() {
+        given:
+        def packageId = fixtures.createPackage(workflow.stepIds.draft, 'publish without content')
+
+        when:
+        def response = api.postJson('workflow-package/move',
+            [workflowPackageId: packageId, workflowStepId: workflow.stepIds.publish, index: 0])
+
+        then:
+        response.success
+        response.result.stepActionError == [code: 'STEP_ACTION_NO_CONTENT', params: [workflowStepId: workflow.stepIds.publish]]
+        response.result.reverted == true
+        response.result.workflowStepId == workflow.stepIds.draft
+        api.get('workflow-package/get', [workflowPackageId: packageId]).result.workflowPackage.workflowStepId ==
+            workflow.stepIds.draft
+    }
+
+    def 'a package created on a publish step without content stays there with STEP_ACTION_NO_CONTENT'() {
+        given:
+        def publishStepId = workflow.stepIds.publish
+
+        when:
+        def result = fixtures.createPackageResult(publishStepId, 'created on publish')
+
+        then:
+        result.stepActionError == [code: 'STEP_ACTION_NO_CONTENT', params: [workflowStepId: publishStepId]]
+        result.reverted == false
+        result.workflowStepId == publishStepId
+        api.get('workflow-package/get', [workflowPackageId: result.id]).result.workflowPackage.workflowStepId == publishStepId
     }
 
     def 'moving within a step renumbers it to a gap-free sequence of 1000'() {
@@ -388,7 +421,6 @@ class WorkflowPackageApiSpec extends ApiSpecification {
         response.success
         response.result.id == packageId
         response.result.removed == true
-        response.result.stepActionFailed == false
         api.get('workflow-package/get', [workflowPackageId: packageId]).status == 404
 
         and:
@@ -443,7 +475,7 @@ class WorkflowPackageApiSpec extends ApiSpecification {
         api.get('workflow-package/get', [workflowPackageId: packageId]).result.workflowPackage.workflowStepId == steps.target
     }
 
-    def 'moving out of a step with an own responsible role into a step its transitions exclude is blocked'() {
+    def 'moving into a step the transitions exclude is blocked with MOVE_TRANSITION_NOT_ALLOWED'() {
         given:
         def steps = responsibility().stepIds
         def packageId = fixtures.createPackage(steps.own, 'own blocked')
@@ -454,7 +486,8 @@ class WorkflowPackageApiSpec extends ApiSpecification {
 
         then:
         response.success
-        response.result.moveBlocked == true
+        response.result.moveBlocked == [code: 'MOVE_TRANSITION_NOT_ALLOWED', params: [workflowStepId: steps.other]]
+        response.result.workflowStepId == steps.own
         api.get('workflow-package/get', [workflowPackageId: packageId]).result.workflowPackage.workflowStepId == steps.own
     }
 

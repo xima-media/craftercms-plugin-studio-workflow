@@ -6,7 +6,7 @@
  * @author XIMA MEDIA GmbH
  * @since 1.0.0
  */
-import { defineMessages, IntlShape, MessageDescriptor } from 'react-intl';
+import { defineMessages, IntlShape } from 'react-intl';
 import type { Observable } from 'rxjs';
 
 import { pluginApiGet, pluginApiPost } from './pluginApi';
@@ -19,16 +19,20 @@ import {
   isResponsibleForStep,
   StepContentRule
 } from '../stepRules';
-import { NOT_RESPONSIBLE_FOR_STEP_MESSAGE } from './pluginErrorMessages';
+import {
+  formatPluginErrorCode,
+  MOVE_TRANSITION_NOT_ALLOWED_MESSAGE,
+  NOT_RESPONSIBLE_FOR_STEP_MESSAGE
+} from './pluginErrorMessages';
 
 const messages = defineMessages({
-  transitionBlocked: {
-    id: 'de.xima.craftercms.plugin.crafterwf.workflowApi.transitionBlocked',
-    defaultMessage: 'Packages cannot be moved directly to that step'
+  stepActionReverted: {
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowApi.stepActionReverted',
+    defaultMessage: 'The package is back in step “{stepName}”.'
   },
-  stepActionFailed: {
-    id: 'de.xima.craftercms.plugin.crafterwf.workflowApi.stepActionFailed',
-    defaultMessage: 'The step action failed. The package was moved back to the previous step.'
+  stepActionRevertedToPreviousStep: {
+    id: 'de.xima.craftercms.plugin.crafterwf.workflowApi.stepActionRevertedToPreviousStep',
+    defaultMessage: 'The package is back in the previous step.'
   }
 });
 
@@ -49,8 +53,6 @@ export interface BoardView {
     contentRule?: StepContentRule;
     /** Empty = packages may move to any step. Non-empty = only these target step ids. */
     transitionStepIds?: string[];
-    moveBlocked?: boolean;
-    moveBlockedMessage?: string;
     cards: CardRecord[];
   }>;
   currentUsername?: string;
@@ -107,8 +109,6 @@ function normalizeContentRule(rule?: StepContentRule): StepContentRule {
   };
 }
 
-export const TRANSITION_BLOCKED_MESSAGE: MessageDescriptor = messages.transitionBlocked;
-
 /**
  * Checks whether the source step's transitions allow a move into the target step.
  *
@@ -128,7 +128,7 @@ export function isTransitionMoveAllowed(
   }
   return allowedTargets.includes(targetStepId)
     ? { allowed: true }
-    : { allowed: false, message: formatMessage(TRANSITION_BLOCKED_MESSAGE) };
+    : { allowed: false, message: formatMessage(MOVE_TRANSITION_NOT_ALLOWED_MESSAGE) };
 }
 
 /**
@@ -172,25 +172,25 @@ export function isListDropAllowedForDraggedPackage(
 /**
  * Checks whether the target step's content rule refuses a package.
  *
- * @param list the target step, a server-side `moveBlocked` flag wins over the rule
+ * @param list the target step
  * @param packageSummary the package's content paths and types, matched against the content rule
  * @param formatMessage the caller's `formatMessage`, which decides the language of the reason
- * @returns whether the move is blocked, with the server's reason as is or the translated rule reason
+ * @returns whether the move is blocked, with the translated rule reason
  */
 export function isListMoveBlockedForPackage(
-  list: Pick<BoardView['lists'][number], 'contentRule' | 'moveBlocked' | 'moveBlockedMessage'>,
+  list: Pick<BoardView['lists'][number], 'contentRule'>,
   packageSummary: { contentPaths?: string[]; contentTypes?: string[] },
   formatMessage: IntlShape['formatMessage']
 ): { blocked: boolean; message?: string } {
-  if (list.moveBlocked) {
-    return { blocked: true, message: list.moveBlockedMessage };
-  }
   const result = evaluateStepMove(
     normalizeContentRule(list.contentRule),
     packageSummary.contentPaths ?? [],
     packageSummary.contentTypes ?? []
   );
-  return { blocked: !result.allowed, message: result.message ? formatMessage(result.message) : undefined };
+  return {
+    blocked: !result.allowed,
+    message: result.message ? formatMessage(result.message, result.values) : undefined
+  };
 }
 
 /**
@@ -258,8 +258,8 @@ export function loadBoard(siteId: string, workflowId?: string): Observable<Board
  * @param title the package title
  * @param description the package description, may be empty
  * @param coverColor the card color
- * @returns the package with the step action result, only `id` and `removed` when the action removed it, or a
- *   `PluginApiError` with `STEP_NOT_FOUND` or `ADD_PACKAGE_NOT_ALLOWED`
+ * @returns the package, with `stepActionError` when a step action failed, only `id` and `removed` when one removed it,
+ *   or a `PluginApiError` with `STEP_NOT_FOUND` or `ADD_PACKAGE_NOT_ALLOWED`
  */
 export function createPackage(
   siteId: string,
@@ -284,7 +284,7 @@ export function createPackage(
  * @param workflowPackageId the package to move
  * @param workflowStepId the target step
  * @param index the position in the target step, counted without the moved package
- * @returns the package with the step action result or `moveBlocked`, only `id` and `removed` when the action removed it
+ * @returns the package, with `stepActionError` or `moveBlocked` when set, only `id` and `removed` when an action removed it
  */
 export function movePackage(
   siteId: string,
@@ -312,73 +312,59 @@ export function removePackage(siteId: string, workflowPackageId: string) {
   });
 }
 
+/** A failure reported as code with params, which the board turns into a translated message, as `move` and `create` report it. */
+export interface CodedFailure {
+  /** Error code from the table in `pluginErrorMessages.ts`. */
+  code: string;
+  /** Values the message of the code needs. */
+  params: Record<string, unknown>;
+}
+
+/** What `workflow-package/move` and `workflow-package/create` answer besides the package fields. */
 export interface PackageActionResult {
   /** The package, missing only when the call failed before the server answered with a package. */
   id?: string;
-  /** True when the step action deleted the package, the result then holds nothing else of it. */
+  /** True when a step action deleted the package, the result then holds nothing else of it. */
   removed?: boolean;
-  stepActionFailed?: boolean | number | string;
-  stepActionStatus?: string;
-  stepActionMessage?: string;
-  userMessage?: string;
-  /** Some API serializers may expose the failure text as `message`. */
-  message?: string;
+  /** True when a failed step action moved the package back to the step it came from. */
   reverted?: boolean;
+  /** The step the package is in now, after a move back the step it went back to. */
   workflowStepId?: string;
-  step_action_failed?: boolean | number | string;
-  step_action_status?: string;
-  step_action_message?: string;
-  user_message?: string;
-  moveBlocked?: boolean;
-  moveBlockedReason?: string;
-}
-
-function isStepActionFailed(result?: PackageActionResult): boolean {
-  if (!result) {
-    return false;
-  }
-  if (result.stepActionStatus === 'failed' || result.step_action_status === 'failed') {
-    return true;
-  }
-  const userMessage = (result.userMessage || result.user_message || '').trim();
-  if (userMessage.length > 0) {
-    return true;
-  }
-  const flag = result.stepActionFailed ?? result.step_action_failed;
-  if (flag === true || flag === 1 || flag === 'true') {
-    return true;
-  }
-  if (result.reverted === true) {
-    const note = (result.stepActionMessage || result.step_action_message || result.message || '').trim();
-    return note.length > 0;
-  }
-  return false;
+  /** Set when a step action failed, the code names the reason. */
+  stepActionError?: CodedFailure;
+  /** Set when transitions or content rule blocked the move, the package stayed in its step. */
+  moveBlocked?: CodedFailure;
 }
 
 /**
- * Returns the message to show when the server reports a failed step action for a package.
+ * Returns the message to show when a move or creation reports a failed step action or a blocked move, after a move
+ * back naming the step the package is in now.
  *
- * @param result the step action result of a move or create response, may be `undefined`
- * @param formatMessage the caller's `formatMessage`, used only when the server sends no text of its own
- * @return the server's message as is, else a translated generic one, or `null` when nothing failed
+ * @param result the response of a move or create, may be `undefined`
+ * @param formatMessage the caller's `formatMessage`, which decides the language
+ * @param steps the steps of the loaded board, which give the name of the step the package went back to
+ * @returns the translated message for the code, or `null` when nothing failed or was blocked
  */
 export function getStepActionFailureMessage(
   result: PackageActionResult | undefined,
-  formatMessage: IntlShape['formatMessage']
+  formatMessage: IntlShape['formatMessage'],
+  steps: Array<{ id: string; name: string }> = []
 ): string | null {
-  if (!isStepActionFailed(result)) {
+  if (result?.moveBlocked) {
+    return formatPluginErrorCode(result.moveBlocked.code, result.moveBlocked.params, formatMessage);
+  }
+  if (!result?.stepActionError) {
     return null;
   }
-  const text = (
-    result?.stepActionMessage ||
-    result?.step_action_message ||
-    result?.userMessage ||
-    result?.user_message ||
-    result?.moveBlockedReason ||
-    result?.message ||
-    ''
-  ).trim();
-  return text || formatMessage(messages.stepActionFailed);
+  const message = formatPluginErrorCode(result.stepActionError.code, result.stepActionError.params, formatMessage);
+  if (!result.reverted) {
+    return message;
+  }
+  const stepName = steps.find((step) => step.id === result.workflowStepId)?.name;
+  const revertNote = stepName
+    ? formatMessage(messages.stepActionReverted, { stepName })
+    : formatMessage(messages.stepActionRevertedToPreviousStep);
+  return `${message} ${revertNote}`;
 }
 
 /** A package as the field updates return it. */

@@ -1,8 +1,9 @@
 package plugins.de.xima.craftercms.plugin.crafterwf.rest
 
 /**
- * Error codes the plugin's REST endpoints return in {@code result.error.code}, which the frontend maps to a translated
- * message and which therefore must not change once released.
+ * Error codes the plugin's REST endpoints return in {@code result.error.code}, or for a failed step action or a blocked
+ * move in {@code result.stepActionError} or {@code result.moveBlocked}, which the frontend maps to a translated message
+ * and which therefore must not change once released.
  *
  * @author XIMA MEDIA GmbH
  * @since 1.0.0
@@ -49,6 +50,26 @@ class ApiErrorCode {
     static final String BINNED_CONTENT_MISSING = 'BINNED_CONTENT_MISSING'
     /** The site has no workflow definition at all. */
     static final String NO_WORKFLOW = 'NO_WORKFLOW'
+    /** The step's action publishes to staging, which the site has not enabled, the step in {@code params.workflowStepId}. */
+    static final String STEP_ACTION_STAGING_DISABLED = 'STEP_ACTION_STAGING_DISABLED'
+    /** The package has no publishable content below /site/ for the step in {@code params.workflowStepId} to publish. */
+    static final String STEP_ACTION_NO_CONTENT = 'STEP_ACTION_NO_CONTENT'
+    /** Studio denied the publish of the step's action for lack of permission, the step in {@code params.workflowStepId}. */
+    static final String STEP_ACTION_PUBLISH_NOT_PERMITTED = 'STEP_ACTION_PUBLISH_NOT_PERMITTED'
+    /** Studio failed to publish for the step's action for another reason, the step in {@code params.workflowStepId}. */
+    static final String STEP_ACTION_PUBLISH_FAILED = 'STEP_ACTION_PUBLISH_FAILED'
+    /** The success step configured in {@code params.successStepId} does not exist, the step in {@code params.workflowStepId}. */
+    static final String STEP_ACTION_INVALID_SUCCESS_STEP = 'STEP_ACTION_INVALID_SUCCESS_STEP'
+    /** Removing the package on the remove step in {@code params.workflowStepId} failed. */
+    static final String STEP_ACTION_REMOVE_FAILED = 'STEP_ACTION_REMOVE_FAILED'
+    /** A chain of step actions entered the step in {@code params.workflowStepId} a third time and stopped there. */
+    static final String STEP_ACTION_LOOP = 'STEP_ACTION_LOOP'
+    /** The action of the step in {@code params.workflowStepId} failed for a reason without a code of its own. */
+    static final String STEP_ACTION_FAILED = 'STEP_ACTION_FAILED'
+    /** The transitions of the package's step do not include the target step in {@code params.workflowStepId}. */
+    static final String MOVE_TRANSITION_NOT_ALLOWED = 'MOVE_TRANSITION_NOT_ALLOWED'
+    /** The content rule of the target step in {@code params.workflowStepId} rejects the content in {@code params.contentPath}. */
+    static final String MOVE_CONTENT_NOT_ALLOWED = 'MOVE_CONTENT_NOT_ALLOWED'
     /** The plugin's database schema is missing or outdated, an administrator has to install or update it. */
     static final String SCHEMA_NOT_READY = 'SCHEMA_NOT_READY'
     /** Studio's database user lacks the privileges to create or migrate the plugin's schema. */

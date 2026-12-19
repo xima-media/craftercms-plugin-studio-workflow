@@ -1,5 +1,6 @@
 package plugins.de.xima.craftercms.plugin.crafterwf.service
 
+import org.craftercms.commons.security.exception.ActionDeniedException
 import org.craftercms.studio.api.v2.service.workflow.WorkflowService
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
@@ -10,6 +11,7 @@ import plugins.de.xima.craftercms.plugin.crafterwf.model.AuditTargetType
 import plugins.de.xima.craftercms.plugin.crafterwf.model.CurrentUser
 import plugins.de.xima.craftercms.plugin.crafterwf.model.StepActionOutcome
 import plugins.de.xima.craftercms.plugin.crafterwf.model.StepActionType
+import plugins.de.xima.craftercms.plugin.crafterwf.rest.ApiErrorCode
 
 import java.time.ZonedDateTime
 
@@ -76,14 +78,17 @@ class WorkflowStepActionService {
 
         def workflowPackageId = pkg.id as String
         def actionLabel = StepActionType.displayLabel(actionType)
+        def failureParams = [workflowStepId: step.id as String]
         def environments = publishingEnvironmentSupport.resolvePublishingEnvironments(siteId)
         if (StepActionType.requiresStaging(actionType) && !environments.stagingEnabled) {
-            return StepActionOutcome.failed("Staging is not enabled. Cannot run \"${actionLabel}\".")
+            return StepActionOutcome.failed(ApiErrorCode.STEP_ACTION_STAGING_DISABLED, failureParams,
+                "Staging is not enabled. Cannot run \"${actionLabel}\".")
         }
 
         def paths = contentPaths(siteId, workflowPackageId)
         if (paths.isEmpty()) {
-            return StepActionOutcome.failed("Package has no content attachments. Cannot run \"${actionLabel}\".")
+            return StepActionOutcome.failed(ApiErrorCode.STEP_ACTION_NO_CONTENT, failureParams,
+                "Package has no content attachments. Cannot run \"${actionLabel}\".")
         }
 
         def actionResult = executeAction(siteId, actionType, paths, environments)
@@ -92,7 +97,8 @@ class WorkflowStepActionService {
                 'Step action {} did not complete on step {} site={}',
                 actionType, step.name, siteId
             )
-            return StepActionOutcome.failed((actionResult.errorMessage ?: "Step action \"${actionLabel}\" failed.") as String)
+            return StepActionOutcome.failed(actionResult.errorCode as String, failureParams,
+                (actionResult.errorMessage ?: "Step action \"${actionLabel}\" failed.") as String)
         }
 
         recordStepActionAudit(
@@ -131,13 +137,15 @@ class WorkflowStepActionService {
         if (!successStep) {
             logger.warn('Invalid success step {} configured for step {}', successStepId, step.id)
             // The success entry above already records this run, the failure gets no second one.
-            return StepActionOutcome.failed('Step action completed but the configured success step is invalid.', true)
+            return StepActionOutcome.failed(ApiErrorCode.STEP_ACTION_INVALID_SUCCESS_STEP,
+                failureParams + [successStepId: successStepId],
+                'Step action completed but the configured success step is invalid.', true)
         }
         return StepActionOutcome.advance(successStep)
     }
 
     /**
-     * Records that the action of a step failed or was not run, with the reason the user also sees.
+     * Records in the audit log that the action of a step failed or was not run, with the English reason.
      *
      * @param siteId the site the package belongs to.
      * @param currentUser the user whose move or creation started the chain.
@@ -188,10 +196,10 @@ class WorkflowStepActionService {
      * Publishes the given content paths through Studio's workflow service to the target of the action.
      *
      * @param siteId the site the package belongs to.
-     * @param actionType a normalized publish action, any other value fails with an unsupported action message.
+     * @param actionType a normalized publish action, any other value fails with {@code STEP_ACTION_FAILED}.
      * @param paths the content paths of the package, only paths below `/site/`.
      * @param environments the publishing targets of the site, with the keys `live` and `staging`.
-     * @return `success` with `triggersOotbStudioEmail` after publishing or `errorMessage` on failure, never throws.
+     * @return `success` with `triggersOotbStudioEmail` after publishing, or `errorCode` and `errorMessage`, never throws.
      */
     private Map executeAction(String siteId, String actionType, List<String> paths, Map environments) {
         def liveTarget = environments.live as String
@@ -216,14 +224,34 @@ class WorkflowStepActionService {
                     workflowService.publish(siteId, paths, deps, liveTarget, schedule, AUTO_COMMENT)
                     return [success: true, triggersOotbStudioEmail: true]
                 default:
-                    return [success: false, errorMessage: "Unsupported step action: ${actionType}"]
+                    return [success: false, errorCode: ApiErrorCode.STEP_ACTION_FAILED,
+                            errorMessage: "Unsupported step action: ${actionType}"]
             }
         } catch (Exception e) {
-            logger.warn(
-                '[crafterwf] Step action {} failed for site={}',
-                actionType, siteId, e
-            )
-            return [success: false, errorMessage: e.message ?: 'Step action failed unexpectedly.']
+            // Studio's message names content paths, so only the exception class goes into the log.
+            logger.warn('[crafterwf] Step action {} failed for site={} with {}', actionType, siteId, e.class.name)
+            def errorCode = isActionDenied(e)
+                ? ApiErrorCode.STEP_ACTION_PUBLISH_NOT_PERMITTED
+                : ApiErrorCode.STEP_ACTION_PUBLISH_FAILED
+            return [success: false, errorCode: errorCode, errorMessage: e.message ?: 'Step action failed unexpectedly.']
         }
+    }
+
+    /**
+     * Tells whether Studio refused a publish for lack of permission, which it signals with its ActionDeniedException,
+     * thrown directly or as the cause of another exception.
+     *
+     * @param failure the exception the publish threw.
+     * @return true when the exception or one of its causes is an ActionDeniedException.
+     */
+    private static boolean isActionDenied(Throwable failure) {
+        def current = failure
+        while (current != null) {
+            if (current instanceof ActionDeniedException) {
+                return true
+            }
+            current = current.cause
+        }
+        return false
     }
 }

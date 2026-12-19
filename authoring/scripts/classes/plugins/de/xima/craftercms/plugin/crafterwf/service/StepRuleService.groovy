@@ -18,9 +18,6 @@ import plugins.de.xima.craftercms.plugin.crafterwf.util.StepRuleJson
  */
 class StepRuleService {
 
-    static final String CONTENT_BLOCKED_MESSAGE =
-        'Content associated with package not allowed in Step'
-
     private final SiteRoleSupport siteRoleSupport
     private final ContentTypeSupport contentTypeSupport
     private final WorkflowPackageAttachmentDao attachmentDao
@@ -57,18 +54,15 @@ class StepRuleService {
     }
 
     /**
-     * Checks whether a step accepts a package moving into it, which only its content rule decides.
+     * Checks whether a step accepts a package moving into it, which only its content rule decides: every content path of
+     * the package has to match one of its path patterns or content types, unless the rule is `all` or names neither.
      *
      * @param siteId the site of the package.
      * @param step the target step.
      * @param workflowPackageId the package to move.
-     * @return `allowed` true, or false with the reason and the offending content as {@link #validateContentRule} builds it.
+     * @return `allowed` true, or false with `code` {@code MOVE_CONTENT_NOT_ALLOWED} and `params` naming step and content.
      */
     Map validateMoveToStep(String siteId, Map step, String workflowPackageId) {
-        return validateContentRule(siteId, step, workflowPackageId)
-    }
-
-    Map validateContentRule(String siteId, Map step, String workflowPackageId) {
         def rule = StepRuleJson.parseContentRule(step)
         if (rule.mode == 'all') {
             return [allowed: true]
@@ -93,32 +87,13 @@ class StepRuleService {
                 contentType == configured || contentType.endsWith(configured)
             } : false
             if (!pathMatch && !typeMatch) {
-                return blocked(
-                    CONTENT_BLOCKED_MESSAGE,
-                    'content',
-                    rule,
-                    contentPath,
-                    contentType
-                )
+                return [
+                    allowed: false,
+                    code   : ApiErrorCode.MOVE_CONTENT_NOT_ALLOWED,
+                    params : [workflowStepId: step.id as String, contentPath: contentPath]
+                ]
             }
         }
         return [allowed: true]
-    }
-
-    private static Map blocked(String message, String ruleType, Map rule, String contentPath = null, String contentType = null) {
-        def result = [
-            allowed      : false,
-            reason       : message,
-            userMessage  : message,
-            ruleType     : ruleType,
-            rule         : rule
-        ]
-        if (contentPath) {
-            result.contentPath = contentPath
-        }
-        if (contentType) {
-            result.contentType = contentType
-        }
-        return result
     }
 }

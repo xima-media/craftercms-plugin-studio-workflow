@@ -38,11 +38,10 @@ import {
   BoardView,
   getStepActionFailureMessage,
   isListDropAllowedForDraggedPackage,
-  PackageActionResult,
-  TRANSITION_BLOCKED_MESSAGE
+  PackageActionResult
 } from '../api/workflowApi';
 import { PluginApiError } from '../api/pluginApi';
-import { formatPluginApiError } from '../api/pluginErrorMessages';
+import { formatPluginApiError, MOVE_TRANSITION_NOT_ALLOWED_MESSAGE } from '../api/pluginErrorMessages';
 import {
   BoardFilterState,
   countBoardCards,
@@ -337,7 +336,7 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
         formatMessage
       );
       if (!dropCheck.allowed) {
-        notifyUserError(dropCheck.message || formatMessage(TRANSITION_BLOCKED_MESSAGE));
+        notifyUserError(dropCheck.message || formatMessage(MOVE_TRANSITION_NOT_ALLOWED_MESSAGE));
         return;
       }
     }
@@ -418,7 +417,7 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
   }, []);
 
   const showStepActionFailure = (result: PackageActionResult) => {
-    const message = getStepActionFailureMessage(result, formatMessage);
+    const message = getStepActionFailureMessage(result, formatMessage, state.lists ?? []);
     if (message) {
       notifyUserError(message);
     }
@@ -703,7 +702,7 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
                     )
                   : { allowed: true as const };
                 const isDropDisabled = !dropCheck.allowed;
-                const dropBlockedMessage = dropCheck.message || formatMessage(TRANSITION_BLOCKED_MESSAGE);
+                const dropBlockedMessage = dropCheck.message || formatMessage(MOVE_TRANSITION_NOT_ALLOWED_MESSAGE);
 
                 return (
                   <Paper

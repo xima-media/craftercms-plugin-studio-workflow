@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vite-plus/test';
 const ajax = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), postJSON: vi.fn() }));
 vi.mock('@craftercms/studio-ui/utils/ajax', () => ajax);
 
+import de from '../../src/i18n/translations/de.json';
 import { PLUGIN_SERVICE_BASE } from '../../src/api/pluginApi';
 import {
   archiveComment,
@@ -34,10 +35,10 @@ import {
 
 const { formatMessage } = createIntl({ locale: 'en' });
 
-const TRANSITION_BLOCKED = 'Packages cannot be moved directly to that step';
+const TRANSITION_BLOCKED = 'Packages cannot be moved directly to that step.';
 const NOT_RESPONSIBLE = 'You are not responsible for this step and cannot move packages out of it.';
-const CONTENT_BLOCKED = 'Content associated with package not allowed in Step';
-const STEP_ACTION_FAILED = 'The step action failed. The package was moved back to the previous step.';
+const CONTENT_BLOCKED = 'The content /site/website/article/index.xml is not allowed in that step.';
+const NO_CONTENT = 'The step action could not publish because the package contains no publishable content.';
 
 type BoardList = BoardView['lists'][number];
 
@@ -68,16 +69,6 @@ describe('isTransitionMoveAllowed', () => {
 });
 
 describe('isListMoveBlockedForPackage', () => {
-  it('lets the server flag win over the rules, with the server reason as is', () => {
-    expect(
-      isListMoveBlockedForPackage(
-        list('s', { moveBlocked: true, moveBlockedMessage: 'Locked by server' }),
-        article,
-        formatMessage
-      )
-    ).toEqual({ blocked: true, message: 'Locked by server' });
-  });
-
   it('does not block a step without rules', () => {
     expect(isListMoveBlockedForPackage(list('s'), article, formatMessage)).toEqual({
       blocked: false,
@@ -284,39 +275,70 @@ describe('mapBoardResponse', () => {
 });
 
 describe('getStepActionFailureMessage', () => {
+  const steps = [
+    { id: 's1', name: 'Review' },
+    { id: 's2', name: 'Publish' }
+  ];
+  const noContent = { code: 'STEP_ACTION_NO_CONTENT', params: { workflowStepId: 's2' } };
+
   it('returns null without a result', () => {
-    expect(getStepActionFailureMessage(undefined, formatMessage)).toBeNull();
+    expect(getStepActionFailureMessage(undefined, formatMessage, steps)).toBeNull();
   });
 
   it('returns null for a successful result', () => {
-    expect(getStepActionFailureMessage({ stepActionFailed: false, workflowStepId: 's2' }, formatMessage)).toBeNull();
+    expect(getStepActionFailureMessage({ id: 'p1', workflowStepId: 's2' }, formatMessage, steps)).toBeNull();
+  });
+
+  it('returns the message of the code when the package stayed where the action failed', () => {
+    const result = { id: 'p1', workflowStepId: 's2', reverted: false, stepActionError: noContent };
+
+    expect(getStepActionFailureMessage(result, formatMessage, steps)).toBe(NO_CONTENT);
+  });
+
+  it('names the step the package went back to', () => {
+    const result = { id: 'p1', workflowStepId: 's1', reverted: true, stepActionError: noContent };
+
+    expect(getStepActionFailureMessage(result, formatMessage, steps)).toBe(
+      `${NO_CONTENT} The package is back in step “Review”.`
+    );
+  });
+
+  it('names the previous step when the board does not know the step the package went back to', () => {
+    const result = { id: 'p1', workflowStepId: 'gone', reverted: true, stepActionError: noContent };
+
+    expect(getStepActionFailureMessage(result, formatMessage)).toBe(
+      `${NO_CONTENT} The package is back in the previous step.`
+    );
+  });
+
+  it('shows the German message with the step the package went back to', () => {
+    const german = createIntl({ locale: 'de', messages: de });
+    const result = {
+      id: 'p1',
+      workflowStepId: 's1',
+      reverted: true,
+      stepActionError: { code: 'STEP_ACTION_LOOP', params: { workflowStepId: 's2' } }
+    };
+
+    expect(getStepActionFailureMessage(result, german.formatMessage, steps)).toBe(
+      'Die Schritt-Aktionen wurden angehalten, weil der Workflow das Paket immer wieder zwischen denselben Schritten ' +
+        'weiterschickt. Das Paket liegt wieder im Schritt „Review“.'
+    );
   });
 
   it.each([
-    [{ stepActionStatus: 'failed', stepActionMessage: ' Publishing failed ' }],
-    [{ step_action_status: 'failed', step_action_message: 'Publishing failed' }],
-    [{ userMessage: 'Publishing failed' }],
-    [{ user_message: 'Publishing failed' }],
-    [{ stepActionFailed: true, moveBlockedReason: 'Publishing failed' }],
-    [{ reverted: true, message: 'Publishing failed' }]
-  ])('returns the server text of %j', (result) => {
-    expect(getStepActionFailureMessage(result, formatMessage)).toBe('Publishing failed');
-  });
+    [
+      { code: 'MOVE_TRANSITION_NOT_ALLOWED', params: { workflowStepId: 's2' } },
+      'Packages cannot be moved directly to that step.'
+    ],
+    [
+      { code: 'MOVE_CONTENT_NOT_ALLOWED', params: { workflowStepId: 's2', contentPath: '/site/a.xml' } },
+      'The content /site/a.xml is not allowed in that step.'
+    ]
+  ])('returns the message of a blocked move %j without naming a step', (moveBlocked, expected) => {
+    const result = { id: 'p1', workflowStepId: 's1', moveBlocked };
 
-  it('prefers the step action message over the user message', () => {
-    expect(
-      getStepActionFailureMessage({ stepActionMessage: 'Step text', userMessage: 'User text' }, formatMessage)
-    ).toBe('Step text');
-  });
-
-  it.each([[true], [1], ['true']])('accepts %j as failure flag and falls back to the generic text', (flag) => {
-    expect(getStepActionFailureMessage({ stepActionFailed: flag }, formatMessage)).toBe(STEP_ACTION_FAILED);
-    expect(getStepActionFailureMessage({ step_action_failed: flag }, formatMessage)).toBe(STEP_ACTION_FAILED);
-  });
-
-  it('does not treat a revert without text as failure', () => {
-    expect(getStepActionFailureMessage({ reverted: true }, formatMessage)).toBeNull();
-    expect(getStepActionFailureMessage({ reverted: true, message: '  ' }, formatMessage)).toBeNull();
+    expect(getStepActionFailureMessage(result, formatMessage, steps)).toBe(expected);
   });
 });
 
@@ -339,7 +361,7 @@ describe('package calls', () => {
   });
 
   it('moves a package with a JSON body', async () => {
-    ajax.postJSON.mockReturnValue(envelope({ id: 'p1', removed: true, stepActionFailed: false }));
+    ajax.postJSON.mockReturnValue(envelope({ id: 'p1', removed: true }));
 
     const result = await firstValueFrom(movePackage('site', 'p1', 's2', 3));
 

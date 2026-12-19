@@ -78,14 +78,24 @@ class TestFixtures {
      * @return the package id.
      */
     String createPackage(String stepId, String label = 'package') {
+        return createPackageResult(stepId, label).id as String
+    }
+
+    /**
+     * Creates a package on a step like {@link #createPackage} and returns what `workflow-package/create` answered.
+     *
+     * @param stepId the step, which must allow adding packages.
+     * @param label a readable part of the title.
+     * @return the unwrapped `result` of the response, the package with the outcome of the step's action.
+     */
+    Map createPackageResult(String stepId, String label = 'package') {
         def created = require(api.postJson('workflow-package/create', [
             workflowStepId: stepId,
             title         : "${prefix} ${label}",
             description   : 'created by integration tests'
         ]), 'create package')
-        def packageId = created.result.id as String
-        packageIds << packageId
-        return packageId
+        packageIds << (created.result.id as String)
+        return created.result as Map
     }
 
     /**

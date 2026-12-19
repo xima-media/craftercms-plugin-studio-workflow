@@ -71,7 +71,51 @@ describe('formatPluginApiError', () => {
       { originalPath: '/a' },
       'Unter /a liegt inzwischen anderer Inhalt. Bestätigen Sie, um trotzdem wiederherzustellen.'
     ],
-    ['BINNED_CONTENT_MISSING', { id: 'r1' }, 'Der Inhalt dieses Eintrags liegt nicht mehr im Papierkorb.']
+    ['BINNED_CONTENT_MISSING', { id: 'r1' }, 'Der Inhalt dieses Eintrags liegt nicht mehr im Papierkorb.'],
+    [
+      'STEP_ACTION_STAGING_DISABLED',
+      { workflowStepId: 's1' },
+      'Die Schritt-Aktion konnte nicht veröffentlichen, weil Staging für dieses Projekt nicht aktiviert ist.'
+    ],
+    [
+      'STEP_ACTION_NO_CONTENT',
+      { workflowStepId: 's1' },
+      'Die Schritt-Aktion konnte nicht veröffentlichen, weil das Paket keine veröffentlichbaren Inhalte enthält.'
+    ],
+    [
+      'STEP_ACTION_PUBLISH_NOT_PERMITTED',
+      { workflowStepId: 's1' },
+      'Die Schritt-Aktion konnte nicht veröffentlichen, weil Sie diese Inhalte nicht veröffentlichen dürfen.'
+    ],
+    [
+      'STEP_ACTION_PUBLISH_FAILED',
+      { workflowStepId: 's1' },
+      'Die Schritt-Aktion konnte die Inhalte des Pakets nicht veröffentlichen.'
+    ],
+    [
+      'STEP_ACTION_INVALID_SUCCESS_STEP',
+      { workflowStepId: 's1', successStepId: 's2' },
+      'Die Schritt-Aktion wurde ausgeführt, aber der Schritt, in den das Paket danach wechseln soll, ' +
+        'existiert im Workflow nicht mehr.'
+    ],
+    ['STEP_ACTION_REMOVE_FAILED', { workflowStepId: 's1' }, 'Die Schritt-Aktion konnte das Paket nicht entfernen.'],
+    [
+      'STEP_ACTION_LOOP',
+      { workflowStepId: 's1' },
+      'Die Schritt-Aktionen wurden angehalten, weil der Workflow das Paket immer wieder zwischen denselben Schritten ' +
+        'weiterschickt.'
+    ],
+    ['STEP_ACTION_FAILED', { workflowStepId: 's1' }, 'Die Schritt-Aktion ist fehlgeschlagen.'],
+    [
+      'MOVE_TRANSITION_NOT_ALLOWED',
+      { workflowStepId: 's1' },
+      'Pakete können nicht direkt in diesen Schritt verschoben werden.'
+    ],
+    [
+      'MOVE_CONTENT_NOT_ALLOWED',
+      { workflowStepId: 's1', contentPath: '/site/a.xml' },
+      'Der Inhalt /site/a.xml ist in diesem Schritt nicht zulässig.'
+    ]
   ])('shows the German message for %s', (code, params, expected) => {
     const german = createIntl({ locale: 'de', messages: de });
     const error = { status: 404, code, params, requestId: 'r1' };
@@ -106,6 +150,41 @@ describe('formatPluginErrorCode', () => {
     expect(formatPluginErrorCode('CONTENT_NOT_FOUND', { path: '/a' }, formatMessage)).toBe(
       'There is no content at /a.'
     );
+  });
+
+  it.each([
+    [
+      'STEP_ACTION_STAGING_DISABLED',
+      {},
+      'The step action could not publish because staging is not enabled for this project.'
+    ],
+    [
+      'STEP_ACTION_NO_CONTENT',
+      {},
+      'The step action could not publish because the package contains no publishable content.'
+    ],
+    [
+      'STEP_ACTION_PUBLISH_NOT_PERMITTED',
+      {},
+      'The step action could not publish because you are not allowed to publish this content.'
+    ],
+    ['STEP_ACTION_PUBLISH_FAILED', {}, 'The step action could not publish the content of the package.'],
+    [
+      'STEP_ACTION_INVALID_SUCCESS_STEP',
+      { successStepId: 's2' },
+      'The step action ran, but the step the package should move on to afterwards no longer exists in the workflow.'
+    ],
+    ['STEP_ACTION_REMOVE_FAILED', {}, 'The step action could not remove the package.'],
+    [
+      'STEP_ACTION_LOOP',
+      {},
+      'The step actions were stopped because the workflow keeps sending the package around between the same steps.'
+    ],
+    ['STEP_ACTION_FAILED', {}, 'The step action failed.'],
+    ['MOVE_TRANSITION_NOT_ALLOWED', {}, 'Packages cannot be moved directly to that step.'],
+    ['MOVE_CONTENT_NOT_ALLOWED', { contentPath: '/site/a.xml' }, 'The content /site/a.xml is not allowed in that step.']
+  ])('shows the English message for the step action or move code %s', (code, params, expected) => {
+    expect(formatPluginErrorCode(code, { workflowStepId: 's1', ...params }, formatMessage)).toBe(expected);
   });
 
   it.each([['INTERNAL_ERROR'], ['SOMETHING_NEW']])('shows the unexpected-error message for %s', (code) => {

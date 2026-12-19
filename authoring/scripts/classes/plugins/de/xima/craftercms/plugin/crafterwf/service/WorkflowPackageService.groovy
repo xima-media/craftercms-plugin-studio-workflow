@@ -130,7 +130,7 @@ class WorkflowPackageService {
      * @param coverColor the card color, may be null
      * @param currentUser the user who creates the package, required
      * @param systemEnrollment true when a content listener creates the package
-     * @return the package, or only {@code id} and {@code removed} when the step action removed it again
+     * @return the package, with {@code stepActionError} when a step action failed, or only {@code id} and {@code removed}
      * @throws IllegalArgumentException when currentUser is null
      * @throws NotFoundException with STEP_NOT_FOUND when no workflow of the site has such a step
      */
@@ -156,7 +156,7 @@ class WorkflowPackageService {
      * @param coverColor the card color, may be null
      * @param currentUser the user who creates the package, or who saved the content for a listener, required
      * @param systemEnrollment true when a content listener creates the package, which skips the add check and the step action
-     * @return the package, or only {@code id} and {@code removed} when the step action removed it again
+     * @return the package, with {@code stepActionError} when a step action failed, or only {@code id} and {@code removed}
      * @throws IllegalArgumentException when currentUser is null
      * @throws NotFoundException with STEP_NOT_FOUND when the workflow has no such step
      * @throws ConflictException with ADD_PACKAGE_NOT_ALLOWED when the step does not allow adding packages
@@ -187,10 +187,10 @@ class WorkflowPackageService {
                 : "Created package \"${pkg.title}\" in step \"${step.name}\""
         )
         def stepActionResult = systemEnrollment
-            ? [stepActionFailed: false]
+            ? [:]
             : runStepActions(siteId, pkg, workflowStepId, step, null, currentUser)
         if (stepActionResult.removed) {
-            return toRemovedDto(pkg.id as String, stepActionResult)
+            return toRemovedDto(pkg.id as String)
         }
         return toPackageDto(requirePackage(siteId, pkg.id as String), stepActionResult)
     }
@@ -206,7 +206,7 @@ class WorkflowPackageService {
      * @param index the position in the target step, counted without the moved package, out of range appends.
      * @param currentUser the user who moves the package or who saved the content for a listener, required.
      * @param skipTransitionCheck true to skip responsibility, transitions and content rule.
-     * @return the package with the step action result, a `moveBlocked` result or only `id` and `removed` after a removal.
+     * @return the package, with `stepActionError` or `moveBlocked` when set, or only `id` and `removed` after a removal.
      * @throws IllegalArgumentException when currentUser is null.
      * @throws NotFoundException with PACKAGE_NOT_FOUND or STEP_NOT_FOUND.
      * @throws AccessDeniedException with NOT_RESPONSIBLE_FOR_STEP when the user is not responsible for the current step.
@@ -225,26 +225,23 @@ class WorkflowPackageService {
             def allowedTargets = fromStep?.transitionStepIds
             if (allowedTargets instanceof List && !allowedTargets.isEmpty() &&
                 !allowedTargets.contains(workflowStepId)) {
-                return toMoveBlockedDto(pkg, [
-                    allowed: false,
-                    message: 'Packages cannot be moved directly to that step'
-                ])
+                return toMoveBlockedDto(pkg, ApiErrorCode.MOVE_TRANSITION_NOT_ALLOWED, [workflowStepId: workflowStepId])
             }
         }
         if (previousStepId != workflowStepId && !skipTransitionCheck) {
             def ruleCheck = stepRuleService.validateMoveToStep(siteId, step, workflowPackageId)
             if (!ruleCheck.allowed) {
-                return toMoveBlockedDto(pkg, ruleCheck)
+                return toMoveBlockedDto(pkg, ruleCheck.code as String, ruleCheck.params as Map)
             }
         }
         moveIntoStep(siteId, pkg, previousStepId, workflowStepId, step, index, currentUser)
 
-        def stepActionResult = [stepActionFailed: false]
+        def stepActionResult = [:]
         if (previousStepId != workflowStepId) {
             stepActionResult = runStepActions(siteId, pkg, workflowStepId, step, previousStepId, currentUser)
         }
         if (stepActionResult.removed) {
-            return toRemovedDto(workflowPackageId, stepActionResult)
+            return toRemovedDto(workflowPackageId)
         }
         def updated = packageDao.findById(siteId, workflowPackageId)
         return toPackageDto(updated, stepActionResult)
@@ -283,7 +280,7 @@ class WorkflowPackageService {
      * Runs the action of the step a package has entered and follows its outcome until a step needs no follow-up: moves
      * the package on to the success step, whose action runs next, removes it, or moves it back to the step it came from
      * when an action fails. A package that enters the same step more than {@link #MAX_STEP_ENTRIES} times stops there
-     * without that step's action and goes back like after a failure.
+     * without that step's action and goes back like after a failure with {@code STEP_ACTION_LOOP}.
      *
      * @param siteId the site the package belongs to.
      * @param pkg the package row, `id`, `workflow_id` and `title` are read.
@@ -291,7 +288,7 @@ class WorkflowPackageService {
      * @param enteredStep the entered step as stored in the definition.
      * @param previousStepId the step the package came from, null for a new package, which stays put when its first action fails.
      * @param currentUser the user whose move or creation started the chain, recorded in every audit entry.
-     * @return the result {@link #toPackageDto} or {@link #toRemovedDto} reads, `stepActionFailed: false` when nothing failed.
+     * @return `removed` after a removal, the result of {@link #failStepAction} after a failure, otherwise an empty map.
      */
     private Map runStepActions(String siteId, Map pkg, String enteredStepId, Map enteredStep, String previousStepId,
                                CurrentUser currentUser) {
@@ -303,7 +300,8 @@ class WorkflowPackageService {
             if (entries[stepId] > MAX_STEP_ENTRIES) {
                 def reason = "Stopped the step actions because the package entered step \"${step.name}\" more than " +
                     "${MAX_STEP_ENTRIES} times."
-                return failStepAction(siteId, pkg, stepId, step, fromStepId, reason as String, true, currentUser)
+                return failStepAction(siteId, pkg, stepId, step, fromStepId, ApiErrorCode.STEP_ACTION_LOOP,
+                    [workflowStepId: stepId], reason as String, true, currentUser)
             }
             def outcome = stepActionService.runEnteredStepAction(siteId, pkg, step, currentUser)
             if (outcome.kind == StepActionOutcome.ADVANCE) {
@@ -316,18 +314,17 @@ class WorkflowPackageService {
             } else if (outcome.kind == StepActionOutcome.REMOVE) {
                 return removeInStep(siteId, pkg, stepId, step, fromStepId, currentUser)
             } else if (outcome.kind == StepActionOutcome.FAILED) {
-                return failStepAction(
-                    siteId, pkg, stepId, step, fromStepId, outcome.message, !outcome.alreadyAudited, currentUser
-                )
+                return failStepAction(siteId, pkg, stepId, step, fromStepId, outcome.code, outcome.params, outcome.message,
+                    !outcome.alreadyAudited, currentUser)
             } else {
-                return [stepActionFailed: false]
+                return [:]
             }
         }
     }
 
     /**
-     * Removes a package that entered a remove step and treats a failed removal like a failed action, which leaves the
-     * package complete because the removal runs in one transaction.
+     * Removes a package that entered a remove step and treats a failed removal like a failed action with
+     * {@code STEP_ACTION_REMOVE_FAILED}, which leaves the package complete because the removal runs in one transaction.
      *
      * @param siteId the site the package belongs to.
      * @param pkg the package row.
@@ -335,19 +332,20 @@ class WorkflowPackageService {
      * @param step the remove step as stored in the definition, its name goes into the audit note.
      * @param fromStepId the step the package came from, null when the package was created in this step.
      * @param currentUser the user whose move or creation started the chain.
-     * @return `removed` and `stepActionSucceeded` true on success, otherwise the result of {@link #failStepAction}.
+     * @return `removed` true on success, otherwise the result of {@link #failStepAction}.
      */
     private Map removeInStep(String siteId, Map pkg, String stepId, Map step, String fromStepId, CurrentUser currentUser) {
         try {
             removePackage(siteId, pkg.id as String, currentUser, step.name as String)
             logger.info('[crafterwf] Removed a package automatically in step "{}" (site={})', step.name, siteId)
-            return [stepActionFailed: false, stepActionSucceeded: true, removed: true]
+            return [removed: true]
         } catch (Exception e) {
             logger.warn(
                 '[crafterwf] Remove step action failed on step "{}" (site={}) with {}', step.name, siteId, e.class.name
             )
             def reason = e.message ?: 'Removing the package failed unexpectedly.'
-            return failStepAction(siteId, pkg, stepId, step, fromStepId, reason, true, currentUser)
+            return failStepAction(siteId, pkg, stepId, step, fromStepId, ApiErrorCode.STEP_ACTION_REMOVE_FAILED,
+                [workflowStepId: stepId], reason, true, currentUser)
         }
     }
 
@@ -360,13 +358,15 @@ class WorkflowPackageService {
      * @param stepId the step whose action failed or was stopped.
      * @param step that step as stored in the definition.
      * @param fromStepId the step to move back to, null or blank to leave the package where it is.
-     * @param reason the failure text, extended by the move back when there is one.
+     * @param code the error code from {@link ApiErrorCode} the response reports.
+     * @param params the values the message of the code needs.
+     * @param reason the English failure text for the audit log, extended by the move back when there is one.
      * @param recordFailure false when the step action has already written its audit entry.
      * @param currentUser the user whose move or creation started the chain.
-     * @return `stepActionFailed` true with `message`, `reverted` and the resulting `workflowStepId`.
+     * @return `stepActionError` with `code` and `params`, `reverted` and the resulting `workflowStepId`.
      */
-    private Map failStepAction(String siteId, Map pkg, String stepId, Map step, String fromStepId, String reason,
-                               boolean recordFailure, CurrentUser currentUser) {
+    private Map failStepAction(String siteId, Map pkg, String stepId, Map step, String fromStepId, String code, Map params,
+                               String reason, boolean recordFailure, CurrentUser currentUser) {
         def workflowPackageId = pkg.id as String
         def reverted = fromStepId?.trim() && fromStepId != stepId
         def message = reverted ? "${reason} The package was moved back to the previous step." as String : reason
@@ -377,10 +377,9 @@ class WorkflowPackageService {
             packageDao.moveIntoStepOrder(siteId, workflowPackageId, fromStepId, 0, currentUser.id)
         }
         return [
-            stepActionFailed: true,
-            message         : message,
-            reverted        : reverted,
-            workflowStepId  : reverted ? fromStepId : stepId
+            stepActionError: [code: code, params: params],
+            reverted       : reverted,
+            workflowStepId : reverted ? fromStepId : stepId
         ]
     }
 
@@ -760,26 +759,27 @@ class WorkflowPackageService {
         return 'Updated package description'
     }
 
-    private static Map toMoveBlockedDto(Map pkg, Map ruleCheck) {
-        def message = ruleCheck.userMessage ?: ruleCheck.reason ?: StepRuleService.CONTENT_BLOCKED_MESSAGE
-        return [
-            id             : pkg.id,
-            workflowId     : pkg.workflow_id,
-            workflowStepId : pkg.workflow_step_id,
-            title          : pkg.title,
-            description    : pkg.description,
-            coverColor     : pkg.cover_color,
-            dueOn          : pkg.due_on,
-            moveBlocked    : true,
-            moveBlockedReason: message,
-            stepActionFailed: true,
-            stepActionStatus: 'failed',
-            stepActionMessage: message,
-            userMessage    : message,
-            reverted       : true
-        ]
+    /**
+     * Builds the response for a move the transitions or the content rule blocked, with the package where it was.
+     *
+     * @param pkg the package row, unchanged by the blocked move.
+     * @param code the error code from {@link ApiErrorCode} that names the rule.
+     * @param params the values the message of the code needs.
+     * @return the package fields with `moveBlocked` holding `code` and `params`.
+     */
+    private static Map toMoveBlockedDto(Map pkg, String code, Map params) {
+        def dto = toPackageDto(pkg)
+        dto.moveBlocked = [code: code, params: params]
+        return dto
     }
 
+    /**
+     * Builds the response for a package, with the outcome of its step actions when one failed.
+     *
+     * @param pkg the package row.
+     * @param stepActionResult the result of {@link #runStepActions}, empty when no step action ran or none failed.
+     * @return the package fields, the step from the result when it names one, and `stepActionError` and `reverted` on failure.
+     */
     private static Map toPackageDto(Map pkg, Map stepActionResult = [:]) {
         def dto = [
             id             : pkg.id,
@@ -790,12 +790,8 @@ class WorkflowPackageService {
             coverColor     : pkg.cover_color,
             dueOn          : pkg.due_on
         ]
-        if (stepActionResult.stepActionFailed) {
-            def failureMessage = stepActionResult.message as String
-            dto.stepActionFailed = true
-            dto.stepActionStatus = 'failed'
-            dto.stepActionMessage = failureMessage
-            dto.userMessage = failureMessage
+        if (stepActionResult.stepActionError) {
+            dto.stepActionError = stepActionResult.stepActionError
             dto.reverted = stepActionResult.reverted == true
         }
         return dto
@@ -805,11 +801,9 @@ class WorkflowPackageService {
      * Builds the response for a package that a step action removed, which has no row left to describe.
      *
      * @param workflowPackageId the removed package
-     * @param stepActionResult the result of the step action
-     * @return `id`, `removed` and the step action flags
+     * @return `id` and `removed`
      */
-    private static Map toRemovedDto(String workflowPackageId, Map stepActionResult) {
-        return [id: workflowPackageId, removed: true, stepActionFailed: false,
-                stepActionSucceeded: stepActionResult.stepActionSucceeded == true]
+    private static Map toRemovedDto(String workflowPackageId) {
+        return [id: workflowPackageId, removed: true]
     }
 }
