@@ -12,7 +12,8 @@ class WorkflowBoardServiceSpec extends Specification {
 
     def definitionService = Mock(WorkflowDefinitionService)
     def packageDao = Mock(WorkflowPackageDao)
-    def service = new WorkflowBoardService(definitionService, packageDao, Mock(WorkflowPackageAttachmentDao),
+    def attachmentDao = Mock(WorkflowPackageAttachmentDao)
+    def service = new WorkflowBoardService(definitionService, packageDao, attachmentDao,
         Mock(StepRuleService), Mock(SiteRoleSupport))
 
     def 'a site without any workflow is answered with NO_WORKFLOW'() {
@@ -26,5 +27,24 @@ class WorkflowBoardServiceSpec extends Specification {
         def e = thrown(NotFoundException)
         e.code == ApiErrorCode.NO_WORKFLOW
         0 * packageDao._
+    }
+
+    def 'the content of a package with mixed attachments keeps each path aligned with its type'() {
+        given:
+        attachmentDao.findContentRefs('site', 'p1') >> [
+            [content_path: '/static-assets/images/logo.png', content_type: null],
+            [content_path: '/site/website/index.xml', content_type: '/page/home'],
+            [content_path: '  ', content_type: '/page/ignored'],
+            [content_path: '/site/components/teaser.xml', content_type: '']
+        ]
+
+        when:
+        def summary = service.buildPackageAttachmentSummary('site', [[id: 'p1']])
+
+        then:
+        summary.p1 == [
+            contentPaths: ['/static-assets/images/logo.png', '/site/website/index.xml', '/site/components/teaser.xml'],
+            contentTypes: ['', '/page/home', '']
+        ]
     }
 }

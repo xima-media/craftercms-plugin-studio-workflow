@@ -80,16 +80,24 @@ class WorkflowBoardService {
         ]
     }
 
+    /**
+     * Collects per package the content paths and their stored content types, which the board checks content rules with.
+     *
+     * @param siteId the site the packages belong to.
+     * @param packages the package rows, `id` is read.
+     * @return per package ID `contentPaths` and `contentTypes` aligned by position, an empty type where none is stored.
+     */
     private Map buildPackageAttachmentSummary(String siteId, List<Map> packages) {
         def summary = [:]
         if (!attachmentDao || !packages) {
             return summary
         }
         packages.each { pkg ->
-            def refs = attachmentDao.findContentRefs(siteId, pkg.id as String)
+            // Only blank paths are dropped, the board pairs each path with the type at the same position.
+            def refs = attachmentDao.findContentRefs(siteId, pkg.id as String).findAll { (it.content_path as String)?.trim() }
             summary[pkg.id as String] = [
-                contentPaths : refs.collect { it.content_path }.findAll { it },
-                contentTypes : refs.collect { it.content_type ?: '' }.findAll { it }
+                contentPaths : refs.collect { it.content_path as String },
+                contentTypes : refs.collect { (it.content_type ?: '') as String }
             ]
         }
         return summary
