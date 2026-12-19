@@ -145,7 +145,7 @@ POST (`move.post.groovy`) with a JSON body:
 
 The move renumbers the whole target step to gap-free multiples of 1000, so `index` always resolves to exactly one order. `index` is the position the package occupies afterwards, counted over the target step **without** the moved package: moving a package from the head of `[a, b, c, d]` with `index = 2` yields `[b, c, a, d]`. A value above the step length or below zero appends. Only the moved package gets a new modification stamp and an audit entry. The source step keeps gaps.
 
-On success, returns the moved package DTO. When the target step defines an **`actionType`** (not `none`), `WorkflowStepActionService` runs **after** the move (see [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md#step-publish-actions)).
+On success, returns the moved package DTO. When the target step defines an **`actionType`** (not `none`), `WorkflowStepActionService` runs **after** the move, followed by the actions of the success steps it leads to (see [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md#step-automated-actions)).
 
 **Responsibility:** moving a package to another step requires one of the `responsibleRoles` of the step it is in, when that step has any. Without one the move is answered with 403 `NOT_RESPONSIBLE_FOR_STEP` before transitions and content rule are checked, the package stays where it is and no audit entry is written. Reordering within a step, the follow-up moves of a step action, the move back after a failed step action and the moves of a content event listener are not checked.
 
@@ -155,16 +155,17 @@ On success, returns the moved package DTO. When the target step defines an **`ac
 
 | Field | When set | Meaning |
 |-------|----------|---------|
-| `removed` | The target step has `actionType = remove_package` | `true`: the package was deleted, the response holds only `id`, `removed`, `stepActionFailed` and `stepActionSucceeded` |
-| `stepActionFailed` | Step `actionType` ran and failed | `true` if the publish or remove action failed, the package may be reverted |
-| `stepActionSucceeded` | Step action completed | `true` when action ran successfully |
-| `message` / `userMessage` | Step action or rule failure | Human-readable error (Studio publish message or rule text) |
-| `reverted` | Step action failed after move | `true` if package was moved back to the previous step |
-| `workflowStepId` | After move or revert | Resulting step id |
+| `removed` | The target step, or a success step the chain of step actions leads to, has `actionType = remove_package` | `true`: the package was deleted, the response holds only `id`, `removed`, `stepActionFailed` (`false`) and `stepActionSucceeded` |
+| `stepActionFailed` | A step action failed or the move was blocked | `true` if the publish or remove action failed, the success step of a successful publish is invalid, a chain of step actions stopped at a step entered the third time, or `moveBlocked` is set |
+| `stepActionStatus` | With `stepActionFailed: true` | `failed` |
+| `stepActionSucceeded` | Only after a removal (`removed: true`) | `true`: the remove action ran successfully |
+| `stepActionMessage` / `userMessage` | With `stepActionFailed: true` | Human-readable error, the same text in both fields (Studio publish message, step action failure or rule text) |
+| `reverted` | With `stepActionFailed: true` | After a step action: `true` if the package was moved back to the step it came from. With `moveBlocked` always `true`, although the package never left its step |
+| `workflowStepId` | Always, except after a removal | Resulting step id, after a move back the step the package is in now |
 | `moveBlocked` | The source step's `transitionStepIds` or the target step's `contentRule` blocked the move | `true`, the move did not occur |
-| `moveBlockedReason` | With `moveBlocked` | Why the move was rejected |
+| `moveBlockedReason` | With `moveBlocked` | Why the move was rejected, the content rule text. A move blocked by `transitionStepIds` currently reports the generic content rule message as well |
 
-**Logging:** a move to another step writes audit `package_step_changed` before the step action runs. The step action then writes `package_step_action`, except a successful remove action, which writes `package_removed`. Moving a package back after a failed action writes no entry of its own. Server logs use `[crafterwf]` prefix when invoking Studio `workflowService` (OOTB `EmailMessageSender` errors without `[crafterwf]` are separate — see [NOTIFICATIONS.md](./NOTIFICATIONS.md#email-delivery)).
+**Logging:** a move to another step writes audit `package_step_changed` before the step action runs. The step action then writes `package_step_action`, except a successful remove action, which writes `package_removed`. In a chain of step actions each follow-up move to a success step writes `package_step_changed` as well, and a chain stopped at a step entered the third time writes a `package_step_action` failure entry for that step (see [WORKFLOW_DEFINITIONS.md § Step automated actions](./WORKFLOW_DEFINITIONS.md#step-automated-actions)). Moving a package back after a failed action writes no entry of its own. Server logs use `[crafterwf]` prefix when invoking Studio `workflowService` (OOTB `EmailMessageSender` errors without `[crafterwf]` are separate — see [NOTIFICATIONS.md](./NOTIFICATIONS.md#email-delivery)).
 
 ### `workflow-package/remove.json`
 

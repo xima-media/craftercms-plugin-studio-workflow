@@ -159,6 +159,8 @@ Steps may set `actionType` and optional `actionSuccessStepId` (publish actions o
 
 On publish-action failure (no attachments, staging disabled, publish error), the package may revert to the previous step and the user sees the Studio error message. The revert is not subject to responsible roles, transitions or content rule. An audit entry records `package_step_action`.
 
+**Chains:** when the success step has an action of its own, it runs right after the package arrives there, and so on until a step needs no follow-up move. Each follow-up move writes `package_step_changed` like a move by the user. If an action in the chain fails, the package goes back to the step from which it entered the failing step, not to the step the user moved it from. Success steps that lead back to each other would loop forever, so a chain stops when the package enters the same step for the third time within one move or creation (the user's own move or the creation counts): that step's action does not run, the package goes back to the step before it, and the user sees a step action failure (`Stopped the step actions because the package entered step "{step}" more than 2 times. The package was moved back to the previous step.`), recorded as `package_step_action`. Actions earlier in the loop have already run, a publish step in a loop publishes twice before the chain stops. The workflow editor does not prevent such loops.
+
 **Remove action:** calls the same `WorkflowPackageService.removePackage` path as the card menu **Remove package** action (the menu is currently hidden on the board) and the `workflow-package/remove` endpoint. It deletes the package with its comments, the notifications pointing to it and its content references in one transaction; the site's content and the package's audit entries stay. It records `package_removed` with note `Removed package "{title}" automatically in step "{step}"`. There is no success step and no follow-up move. Before a drag onto such a step the board asks for confirmation and warns that the package will be deleted from the workflow for good; the workflow editor shows the same warning under the action. If the deletion fails, nothing is deleted and the package moves back to the previous step. Remove steps do **not** count as publish steps for the [workflow bypass guard](./WORKFLOW_BYPASS_GUARD.md).
 
 **Server logs (`[crafterwf]`):**
@@ -167,7 +169,7 @@ On publish-action failure (no attachments, staging disabled, publish error), the
 |-----|---------|
 | `Invoking Studio workflowService.publish` | Publish step action started |
 | `Removed a package automatically in step` | Remove step action succeeded |
-| `Remove step action failed on step` | Remove step action failed; package reverts |
+| `Remove step action failed on step` | Remove step action failed (names the exception class); package reverts |
 | `Step action … completed … Crafter Studio may queue publish notification emails` | Publish action succeeded |
 | `Step action … failed` | Action failed; package may revert |
 

@@ -66,11 +66,31 @@ flowchart TB
     WDS --> DEF
     BS --> WDS & PD
     PS --> PD & AD & CS & ALS & WDS
+    SAS --> WDS & AD & ALS
     CS --> CD & NS & WDS
     ADM --> WDS & PD
     NS --> ND & PD
     ALS --> ALD
     DAO --> SCHEMA
+```
+
+`WorkflowPackageService` depends on `WorkflowStepActionService`, never the other way round. The step action only runs the action and returns a `StepActionOutcome`, the package service moves or removes the package.
+
+## Step action chain
+
+```mermaid
+flowchart TD
+    MOVE[movePackage / createPackage: package enters step] --> COUNT{Step entered a third time in this move?}
+    COUNT -->|yes| STOP[Record failure, action does not run]
+    COUNT -->|no| RUN[WorkflowStepActionService.runEnteredStepAction]
+    RUN -->|NONE| DONE[Package stays]
+    RUN -->|ADVANCE| NEXT[Move to success step, audit package_step_changed]
+    NEXT --> COUNT
+    RUN -->|REMOVE| REMOVE[removePackage]
+    REMOVE -->|fails| FAIL
+    RUN -->|FAILED| FAIL[Record failure unless already recorded]
+    STOP --> BACK[Move back to the step it came from, if any, no audit entry]
+    FAIL --> BACK
 ```
 
 ## Studio widgets

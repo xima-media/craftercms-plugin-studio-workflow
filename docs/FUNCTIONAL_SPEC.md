@@ -126,7 +126,7 @@ The plugin is an **editorial coordination superset** around Crafter’s built-in
 
 ### Automatic step publish actions
 
-When a package **enters a step** with a configured `actionType` (see [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md)), `WorkflowStepActionService` calls Studio’s `workflowService.publish` **as the user who moved the package**. That uses the same publishing pipeline as if the user had triggered the action manually in Studio, including environment targets (staging/live), dependency handling, and failure messages. On failure the package can revert to the previous step; success may advance to `actionSuccessStepId`.
+When a package **enters a step** with a configured `actionType` (see [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md)), `WorkflowStepActionService` calls Studio’s `workflowService.publish` **as the user who moved the package**. That uses the same publishing pipeline as if the user had triggered the action manually in Studio, including environment targets (staging/live), dependency handling, and failure messages. On failure the package can revert to the previous step; success may advance to `actionSuccessStepId`, whose own action then runs in turn. A chain that enters the same step for the third time within one move or creation stops before that step's action and reverts like a failure (see [WORKFLOW_DEFINITIONS.md § Step automated actions](./WORKFLOW_DEFINITIONS.md#step-automated-actions)).
 
 | `actionType` | Studio API |
 |--------------|------------|
