@@ -165,7 +165,7 @@ See [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md).
 |----------|-------------|
 | Per-workflow role capabilities | `WorkflowRole`, `SiteRoleTemplate` (DB tables) |
 | Groovy hooks | Post-commit `package.moved` / `package.modified` scripts |
-| Email notification delivery | Preference table exists; send logic not implemented |
+| Email daily summary | Immediate email is sent (see [NOTIFICATIONS.md](./NOTIFICATIONS.md)); the `daily_summary` digest is not implemented |
 
 **Implemented (not deferred):** Step **responsibleRoles** / **contentRule** and publish **actionType** on definition JSON, enforced by `StepRuleService` and `WorkflowStepActionService`. See [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md).
 
