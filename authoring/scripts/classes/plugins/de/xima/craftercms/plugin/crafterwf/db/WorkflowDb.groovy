@@ -1,14 +1,11 @@
 package plugins.de.xima.craftercms.plugin.crafterwf.db
 
 import groovy.sql.Sql
-import org.slf4j.Logger
-import org.slf4j.LoggerFactory
-import plugins.de.xima.craftercms.plugin.crafterwf.util.WorkflowBeanLookup
+
+import javax.sql.DataSource
 
 /**
  * JDBC access via Studio's connection pool. All plugin SQL uses fully qualified table names.
- *
- * Resolves {@code dataSource} via {@link WorkflowBeanLookup} ({@code get} or {@code getBean}).
  *
  * @author Russ Danner
  * @author XIMA MEDIA GmbH
@@ -16,18 +13,21 @@ import plugins.de.xima.craftercms.plugin.crafterwf.util.WorkflowBeanLookup
  */
 class WorkflowDb {
 
-    private static final Logger logger = LoggerFactory.getLogger(WorkflowDb)
     private static final String SCHEMA_NAME = 'crafter-workflow'
-    private static final List<String> DATA_SOURCE_BEANS = ['dataSource', 'studioDataSource', 'cstudioDataSource']
 
     final String schemaName
-    /** JDBC pool — field name avoids Groovy getter recursion on {@code getDataSource()}. */
-    final Object jdbcDataSource
+    /** JDBC pool, its name avoids Groovy getter recursion on {@code getDataSource()}. */
+    final DataSource jdbcDataSource
     private final SchemaMigrator migrator
 
-    WorkflowDb(def applicationContext) {
+    /**
+     * Binds the plugin database to Studio's connection pool without opening a connection.
+     *
+     * @param dataSource Studio's {@code dataSource} bean, never null.
+     */
+    WorkflowDb(DataSource dataSource) {
         this.schemaName = SCHEMA_NAME
-        this.jdbcDataSource = resolveDataSource(applicationContext)
+        this.jdbcDataSource = dataSource
         this.migrator = new SchemaMigrator(this)
     }
 
@@ -104,41 +104,5 @@ class WorkflowDb {
 
     static Date now() {
         return new Date()
-    }
-
-    private static Object resolveDataSource(def applicationContext) {
-        if (applicationContext == null) {
-            throw new IllegalStateException('applicationContext is required for database access')
-        }
-
-        for (String beanName : DATA_SOURCE_BEANS) {
-            def bean = WorkflowBeanLookup.resolve(applicationContext, beanName)
-            if (bean != null && isJdbcDataSource(bean)) {
-                logger.debug('Using JDBC pool bean: {}', beanName)
-                return bean
-            }
-        }
-
-        throw new IllegalStateException(
-            "Studio DataSource bean not found (tried ${DATA_SOURCE_BEANS.join(', ')}). " +
-            'If studio.scripting.restrictBeans is enabled, add dataSource to studio.scripting.allowedBeans.'
-        )
-    }
-
-    private static boolean isJdbcDataSource(def bean) {
-        def conn = null
-        try {
-            conn = bean.getConnection()
-            return conn != null
-        } catch (Exception ignored) {
-            return false
-        } finally {
-            if (conn != null) {
-                try {
-                    conn.close()
-                } catch (Exception ignored) {
-                }
-            }
-        }
     }
 }

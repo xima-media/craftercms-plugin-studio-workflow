@@ -2,6 +2,8 @@ package plugins.de.xima.craftercms.plugin.crafterwf.service
 
 import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
+import org.craftercms.studio.api.v2.service.config.ConfigurationService
+import org.craftercms.studio.api.v2.service.content.ContentService
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import plugins.de.xima.craftercms.plugin.crafterwf.model.CurrentUser
@@ -11,7 +13,6 @@ import plugins.de.xima.craftercms.plugin.crafterwf.rest.InvalidInputException
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.NotFoundException
 import plugins.de.xima.craftercms.plugin.crafterwf.util.EventListenerJson
 import plugins.de.xima.craftercms.plugin.crafterwf.util.StepRuleJson
-import plugins.de.xima.craftercms.plugin.crafterwf.util.WorkflowBeanLookup
 import plugins.de.xima.craftercms.plugin.crafterwf.util.WorkflowDefinitionSupport
 
 /**
@@ -30,11 +31,24 @@ class WorkflowDefinitionService {
     static final String DEFINITIONS_ROOT = "/config/${CONFIG_MODULE}/${DEFINITIONS_PATH}"
     static final String FILE_SUFFIX = '.workflow.json'
 
-    private final def applicationContext
+    private final ContentService contentService
+    private final org.craftercms.studio.api.v1.service.content.ContentService legacyContentService
+    private final ConfigurationService configurationService
     private final JsonSlurper jsonSlurper = new JsonSlurper()
 
-    WorkflowDefinitionService(def applicationContext) {
-        this.applicationContext = applicationContext
+    /**
+     * Takes the Studio services the definition files are read and written through.
+     *
+     * @param contentService Studio's v2 content service, which lists, reads and deletes the files.
+     * @param legacyContentService Studio's v1 content service, which creates the definitions folder.
+     * @param configurationService Studio's v2 configuration service, which writes the files.
+     */
+    WorkflowDefinitionService(ContentService contentService,
+                              org.craftercms.studio.api.v1.service.content.ContentService legacyContentService,
+                              ConfigurationService configurationService) {
+        this.contentService = contentService
+        this.legacyContentService = legacyContentService
+        this.configurationService = configurationService
     }
 
     /**
@@ -315,16 +329,27 @@ class WorkflowDefinitionService {
         return new InvalidInputException(ApiErrorCode.INVALID_PARAMETER, [name: 'steps'], detail)
     }
 
+    /**
+     * Deletes the definition file of a workflow, nothing happens when it does not exist.
+     *
+     * @param siteId the site the workflow belongs to.
+     * @param workflowId the workflow to delete.
+     */
     void deleteWorkflow(String siteId, String workflowId) {
         def path = definitionPath(workflowId)
-        def contentService = requireContentService()
         if (contentService.contentExists(siteId, path)) {
             contentService.deleteContent(siteId, path, 'Delete workflow definition')
         }
     }
 
+    /**
+     * Lists the IDs of all workflows of a site from the names of their definition files, creating the definitions
+     * folder first when it is missing.
+     *
+     * @param siteId the site whose workflows are listed.
+     * @return the IDs, each once and sorted, empty when the site has none.
+     */
     List<String> listWorkflowIds(String siteId) {
-        def contentService = requireContentService()
         ensureDefinitionsFolder(siteId)
         if (!contentService.contentExists(siteId, DEFINITIONS_ROOT)) {
             return []
@@ -361,6 +386,14 @@ class WorkflowDefinitionService {
         return definition
     }
 
+    /**
+     * Loads the definition of a workflow that may not exist, replacing an {@code id} that differs from the file name
+     * with the ID taken from the file name.
+     *
+     * @param siteId the site the workflow belongs to.
+     * @param workflowId the workflow to load.
+     * @return the definition, null when the file is missing, blank or not valid JSON.
+     */
     Map tryLoadDefinition(String siteId, String workflowId) {
         def path = definitionPath(workflowId)
         def text = readDefinitionText(siteId, path)
@@ -382,7 +415,7 @@ class WorkflowDefinitionService {
             }
             return definition
         } catch (Exception e) {
-            logger.warn('Invalid workflow definition JSON at {}: {}', path, e.message ?: e.class.simpleName)
+            logger.warn('Invalid workflow definition JSON: {}', e.class.simpleName)
             return null
         }
     }
@@ -390,96 +423,84 @@ class WorkflowDefinitionService {
     /**
      * Writes the definition through Studio's configuration service so it becomes a tracked item.
      *
-     * @param siteId site the definition belongs to
-     * @param workflowId id of the workflow, also used as the file name and written into the definition
-     * @param definition definition to serialize, its id is overwritten with {@code workflowId}
-     * @param comment unused, kept for callers that pass a change comment
-     * @throws IllegalStateException if the configuration service bean is not available
+     * @param siteId the site the definition belongs to.
+     * @param workflowId the ID of the workflow, also the file name and written into the definition.
+     * @param definition the definition to serialize, its id is overwritten with {@code workflowId}.
+     * @param comment unused, kept for callers that pass a change comment.
      */
     void writeDefinition(String siteId, String workflowId, Map definition, String comment) {
         definition.id = workflowId
         ensureDefinitionsFolder(siteId)
         def json = JsonOutput.prettyPrint(JsonOutput.toJson(definition))
-        def configurationService = requireConfigurationService()
         // writing through contentService alone leaves the file without an item row, which breaks the
         // activity entry Studio writes when the definition is deleted again
         configurationService.writeConfiguration(siteId, CONFIG_MODULE, configurationPath(workflowId), null,
             new ByteArrayInputStream(json.getBytes('UTF-8')))
     }
 
+    /**
+     * Creates the definitions folder and every missing parent folder through Studio's v1 content service.
+     *
+     * @param siteId the site that gets the folder.
+     */
     void ensureDefinitionsFolder(String siteId) {
-        def contentService = requireContentService()
         if (contentService.contentExists(siteId, DEFINITIONS_ROOT)) {
             return
         }
-        def legacy = requireLegacyContentService()
         def parts = DEFINITIONS_ROOT.tokenize('/').findAll { it }
         def built = ''
         for (String name in parts) {
             def parent = built ?: '/'
             built = built ? "${built}/${name}" : "/${name}"
             if (!contentService.contentExists(siteId, built)) {
-                legacy.createFolder(siteId, parent, name)
+                legacyContentService.createFolder(siteId, parent, name)
             }
         }
     }
 
+    /**
+     * Reads a definition file through Studio's v2 content service.
+     *
+     * @param siteId the site the definition belongs to.
+     * @param path the full path of the definition file.
+     * @return the file content, null when the file does not exist or cannot be read.
+     */
     String readDefinitionText(String siteId, String path) {
-        def contentService = requireContentService()
         if (!contentService.contentExists(siteId, path)) {
             return null
         }
-        def text = readTextFromContentService(contentService, siteId, path)
-        if (text?.trim()) {
-            return text
-        }
-        text = readTextFromLegacyContentService(siteId, path)
-        if (text?.trim()) {
-            return text
-        }
-        return null
-    }
-
-    String readTextFromContentService(def contentService, String siteId, String path) {
         try {
             def resource = contentService.getContentAsResource(siteId, path)
-            return readUtf8FromResource(resource, path, 'getContentAsResource')
+            return readUtf8FromResource(resource, 'getContentAsResource')
         } catch (Exception e) {
-            logger.warn(
-                'Failed to read workflow definition at {} (getContentAsResource): {}',
-                path, e.message ?: e.class.simpleName
-            )
+            logger.warn('Failed to read workflow definition (getContentAsResource): {}', e.class.simpleName)
             return null
         }
     }
 
-    String readTextFromLegacyContentService(String siteId, String path) {
-        try {
-            def legacy = WorkflowBeanLookup.resolve(applicationContext, 'cstudioContentService')
-            if (legacy) {
-                def text = legacy.getContentAsString(siteId, path)
-                if (text?.trim()) {
-                    return text
-                }
-            }
-        } catch (Exception e) {
-            logger.warn(
-                'Failed to read workflow definition at {} (cstudioContentService): {}',
-                path, e.message ?: e.class.simpleName
-            )
-        }
-        return null
-    }
-
-    static String readUtf8FromResource(def resource, String path, String source) {
+    /**
+     * Reads a Studio resource as UTF-8 text and closes it.
+     *
+     * @param resource the resource, may be null.
+     * @param source the Studio call that returned the resource, named in the log when reading fails.
+     * @return the text, null when there is no resource or it cannot be read.
+     */
+    static String readUtf8FromResource(def resource, String source) {
         if (!resource) {
             return null
         }
         def stream = resource.inputStream
-        return readUtf8FromStream(stream, path, source)
+        return readUtf8FromStream(stream, source)
     }
 
-    static String readUtf8FromStream(def stream, String path, String source) {
+    /**
+     * Reads a stream as UTF-8 text and closes it, logging a failure without the path or the message of the exception.
+     *
+     * @param stream the stream, may be null.
+     * @param source the Studio call that returned the stream, named in the log when reading fails.
+     * @return the text, null when there is no stream or it cannot be read.
+     */
+    static String readUtf8FromStream(def stream, String source) {
         if (!stream) {
             return null
         }
@@ -487,8 +508,8 @@ class WorkflowDefinitionService {
             return stream.getText('UTF-8')
         } catch (Exception e) {
             LoggerFactory.getLogger(WorkflowDefinitionService).warn(
-                'Failed to read workflow definition stream at {} ({}): {}',
-                path, source, e.message ?: e.class.simpleName
+                'Failed to read stream ({}): {}',
+                source, e.class.simpleName
             )
             return null
         } finally {
@@ -497,30 +518,6 @@ class WorkflowDefinitionService {
             } catch (Exception ignored) {
             }
         }
-    }
-
-    def requireContentService() {
-        def service = WorkflowBeanLookup.resolve(applicationContext, 'contentService')
-        if (!service) {
-            throw new IllegalStateException('contentService bean is not available')
-        }
-        return service
-    }
-
-    def requireConfigurationService() {
-        def service = WorkflowBeanLookup.resolve(applicationContext, 'configurationService')
-        if (!service) {
-            throw new IllegalStateException('configurationService bean is not available')
-        }
-        return service
-    }
-
-    def requireLegacyContentService() {
-        def service = WorkflowBeanLookup.resolve(applicationContext, 'cstudioContentService')
-        if (!service) {
-            throw new IllegalStateException('cstudioContentService bean is not available')
-        }
-        return service
     }
 
     static String definitionPath(String workflowId) {

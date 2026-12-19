@@ -14,7 +14,6 @@ import plugins.de.xima.craftercms.plugin.crafterwf.rest.NotFoundException
 import plugins.de.xima.craftercms.plugin.crafterwf.service.AuditLogService
 import plugins.de.xima.craftercms.plugin.crafterwf.util.AttachmentDisplayName
 import plugins.de.xima.craftercms.plugin.crafterwf.util.ContentTypeSupport
-import plugins.de.xima.craftercms.plugin.crafterwf.util.WorkflowBeanLookup
 import plugins.de.xima.craftercms.plugin.crafterwf.util.WorkflowDefinitionSupport
 
 /**
@@ -37,21 +36,19 @@ class WorkflowPackageService {
     private final AuditLogService auditLogService
     private final StepRuleService stepRuleService
     private final ContentTypeSupport contentTypeSupport
-    private final def applicationContext
     private WorkflowStepActionService stepActionService
 
     WorkflowPackageService(WorkflowPackageDao packageDao, WorkflowPackageAttachmentDao attachmentDao,
                            CommentService commentService, WorkflowDefinitionService definitionService,
-                           AuditLogService auditLogService, StepRuleService stepRuleService = null,
-                           def applicationContext = null) {
+                           AuditLogService auditLogService, StepRuleService stepRuleService,
+                           ContentTypeSupport contentTypeSupport) {
         this.packageDao = packageDao
         this.attachmentDao = attachmentDao
         this.commentService = commentService
         this.definitionService = definitionService
         this.auditLogService = auditLogService
         this.stepRuleService = stepRuleService
-        this.applicationContext = applicationContext
-        this.contentTypeSupport = applicationContext ? new ContentTypeSupport(applicationContext) : null
+        this.contentTypeSupport = contentTypeSupport
     }
 
     void setStepActionService(WorkflowStepActionService stepActionService) {
@@ -192,20 +189,21 @@ class WorkflowPackageService {
     }
 
     /**
-     * Moves a package to a position in a step and, when the step changes, runs the target step's action.
+     * Moves a package to a position in a step and, when the step changes, runs the target step's action. Step actions and
+     * listeners skip the checks of responsibility, transitions and content rule.
      *
-     * @param siteId the site the package belongs to
-     * @param workflowPackageId the package to move
-     * @param workflowStepId the target step of the package's workflow
-     * @param index the position in the target step, counted without the moved package, out of range appends
-     * @param currentUser the user who moves the package, or who saved the content for a listener, required
-     * @param executeStepActions false to move without running the target step's action
-     * @param recordAudit false to leave out the `package_step_changed` entry
-     * @param skipTransitionCheck true to skip responsibility, transitions and content rule, as step actions and listeners do
-     * @return the package with the step action result, a `moveBlocked` result, or only `id` and `removed` after a removal
-     * @throws IllegalArgumentException when currentUser is null
-     * @throws NotFoundException with PACKAGE_NOT_FOUND or STEP_NOT_FOUND
-     * @throws AccessDeniedException with NOT_RESPONSIBLE_FOR_STEP when the user is not responsible for the package's current step
+     * @param siteId the site the package belongs to.
+     * @param workflowPackageId the package to move.
+     * @param workflowStepId the target step of the package's workflow.
+     * @param index the position in the target step, counted without the moved package, out of range appends.
+     * @param currentUser the user who moves the package or who saved the content for a listener, required.
+     * @param executeStepActions false to move without running the target step's action.
+     * @param recordAudit false to leave out the `package_step_changed` entry.
+     * @param skipTransitionCheck true to skip responsibility, transitions and content rule.
+     * @return the package with the step action result, a `moveBlocked` result or only `id` and `removed` after a removal.
+     * @throws IllegalArgumentException when currentUser is null.
+     * @throws NotFoundException with PACKAGE_NOT_FOUND or STEP_NOT_FOUND.
+     * @throws AccessDeniedException with NOT_RESPONSIBLE_FOR_STEP when the user is not responsible for the current step.
      */
     Map movePackage(String siteId, String workflowPackageId, String workflowStepId, int index, CurrentUser currentUser,
                     boolean executeStepActions = true, boolean recordAudit = true, boolean skipTransitionCheck = false) {
@@ -217,7 +215,7 @@ class WorkflowPackageService {
         if (previousStepId != workflowStepId && !skipTransitionCheck) {
             def definition = definitionService.loadDefinition(siteId, workflowId)
             def fromStep = WorkflowDefinitionSupport.stepLookup(definition)[previousStepId]
-            stepRuleService?.requireResponsibleForStep(siteId, fromStep)
+            stepRuleService.requireResponsibleForStep(siteId, fromStep)
             def allowedTargets = fromStep?.transitionStepIds
             if (allowedTargets instanceof List && !allowedTargets.isEmpty() &&
                 !allowedTargets.contains(workflowStepId)) {
@@ -227,7 +225,7 @@ class WorkflowPackageService {
                 ])
             }
         }
-        if (previousStepId != workflowStepId && stepRuleService && !skipTransitionCheck) {
+        if (previousStepId != workflowStepId && !skipTransitionCheck) {
             def ruleCheck = stepRuleService.validateMoveToStep(siteId, step, workflowPackageId)
             if (!ruleCheck.allowed) {
                 return toMoveBlockedDto(pkg, ruleCheck)
@@ -442,14 +440,14 @@ class WorkflowPackageService {
      * Puts a saved content item into the listener's step: finds or creates its package, attaches the item and moves the
      * package there regardless of responsibility, transitions and content rule.
      *
-     * @param siteId the site the content belongs to
-     * @param workflowId the workflow the listener belongs to
-     * @param listener the matching listener, `stepId` and `packageNamePrefix` are required
-     * @param contentPath the repository path of the saved item
-     * @param contentType the item's content type, not used for the enrollment itself
-     * @param currentUser the user who saved the item, required
-     * @return the package id and title with the flags `created`, `attached`, `moved` and, after a remove action, `removed`
-     * @throws IllegalArgumentException when currentUser is null or the listener lacks `stepId` or `packageNamePrefix`
+     * @param siteId the site the content belongs to.
+     * @param workflowId the workflow the listener belongs to.
+     * @param listener the matching listener, `stepId` and `packageNamePrefix` are required.
+     * @param contentPath the repository path of the saved item.
+     * @param contentType the item's content type, not used for the enrollment itself.
+     * @param currentUser the user who saved the item, required.
+     * @return the package id and title with the flags `created`, `attached`, `moved` and, after a remove action, `removed`.
+     * @throws IllegalArgumentException when currentUser is null or the listener lacks `stepId` or `packageNamePrefix`.
      */
     Map enrollContentFromListener(String siteId, String workflowId, Map listener, String contentPath,
                                   String contentType, CurrentUser currentUser) {
@@ -460,7 +458,7 @@ class WorkflowPackageService {
             throw new IllegalArgumentException('Listener action requires stepId and packageNamePrefix')
         }
         definitionService.findStep(siteId, workflowId, stepId)
-        def displayName = resolveContentDisplayName(siteId, contentPath)
+        def displayName = AttachmentDisplayName.normalize(null, contentPath)
         def packageTitle = buildListenerPackageTitle(prefix, displayName, contentPath)
         def pkg = packageDao.findByWorkflowAndContentPath(siteId, workflowId, contentPath)
         if (!pkg) {
@@ -507,15 +505,15 @@ class WorkflowPackageService {
      * Attaches a content item to a package and records it in the audit log, returning the existing reference unchanged
      * when the path is already attached.
      *
-     * @param siteId the site the package belongs to
-     * @param workflowPackageId the package to attach to
-     * @param contentPath the repository path of the content item
-     * @param displayName the name to show, a name derived from the path is used when blank
-     * @param previewServer base URL of Studio for the preview link, an empty value leaves the plain content path
-     * @param currentUser the user who attaches the content, or who saved it for a listener, required
-     * @return the attachment with {@code id}, {@code name} and {@code url}
-     * @throws IllegalArgumentException when currentUser is null
-     * @throws NotFoundException with PACKAGE_NOT_FOUND when the package does not exist
+     * @param siteId the site the package belongs to.
+     * @param workflowPackageId the package to attach to.
+     * @param contentPath the repository path of the content item.
+     * @param displayName the name to show, a name derived from the path is used when blank.
+     * @param previewServer base URL of Studio for the preview link, an empty value leaves the plain content path.
+     * @param currentUser the user who attaches the content or who saved it for a listener, required.
+     * @return the attachment with {@code id}, {@code name} and {@code url}.
+     * @throws IllegalArgumentException when currentUser is null.
+     * @throws NotFoundException with PACKAGE_NOT_FOUND when the package does not exist.
      */
     Map attachContent(String siteId, String workflowPackageId, String contentPath, String displayName,
                       String previewServer, CurrentUser currentUser) {
@@ -531,7 +529,7 @@ class WorkflowPackageService {
             ]
         }
         def safeName = AttachmentDisplayName.normalize(displayName, contentPath)
-        def contentType = contentTypeSupport?.resolveContentType(siteId, contentPath)
+        def contentType = contentTypeSupport.resolveContentType(siteId, contentPath)
         def ref = attachmentDao.insertContentRef(siteId, workflowPackageId, contentPath, safeName, currentUser.id, contentType)
         def pkg = requirePackage(siteId, workflowPackageId)
         auditLogService.record(
@@ -637,27 +635,6 @@ class WorkflowPackageService {
         def base = server.endsWith('/') ? server[0..-2] : server
         def encodedPath = java.net.URLEncoder.encode(contentPath, 'UTF-8').replace('+', '%20')
         return "${base}/studio/plugin%3Fsite%3D${siteId}%26type%3Dapps%26pluginId%3Dde.xima.craftercms.plugin.crafterwf%26name%3Dcrafterwf%26file%3Dapp.js%23/preview%3FcontentId%3D${encodedPath}%26siteId%3D${siteId}"
-    }
-
-    /**
-     * Resolves the name a content item is attached under, its internal name in Studio.
-     *
-     * @param contentPath the content path.
-     * @return the internal name, or a name derived from the path when Studio does not know the item.
-     */
-    private String resolveContentDisplayName(String siteId, String contentPath) {
-        try {
-            def contentService = WorkflowBeanLookup.resolve(applicationContext, 'contentService')
-            if (contentService?.metaClass?.respondsTo(contentService, 'getContent', String, String)) {
-                def item = contentService.getContent(siteId, contentPath)
-                def name = item?.internalName ?: item?.internal_name ?: item?.'internal-name'
-                if (name) {
-                    return name.toString().trim()
-                }
-            }
-        } catch (Exception ignored) {
-        }
-        return AttachmentDisplayName.normalize(null, contentPath)
     }
 
     private static String buildListenerPackageTitle(String prefix, String displayName, String contentPath) {

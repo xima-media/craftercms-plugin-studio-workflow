@@ -10,7 +10,8 @@ import spock.lang.Specification
 class WorkflowAdminServiceSpec extends Specification {
 
     WorkflowDb db = Mock()
-    def service = new WorkflowAdminService(db, Mock(WorkflowPackageDao), Mock(WorkflowDefinitionService))
+    def service = new WorkflowAdminService(db, Mock(WorkflowPackageDao), Mock(WorkflowDefinitionService),
+        Mock(PublishingEnvironmentSupport))
 
     def 'installing the schema migrates it and returns its status'() {
         given:

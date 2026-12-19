@@ -1,16 +1,19 @@
 package plugins.de.xima.craftercms.plugin.crafterwf.service
 
+import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageAttachmentDao
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageDao
 import plugins.de.xima.craftercms.plugin.crafterwf.model.CurrentUser
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.ApiErrorCode
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.NotFoundException
+import plugins.de.xima.craftercms.plugin.crafterwf.util.SiteRoleSupport
 import spock.lang.Specification
 
 class WorkflowBoardServiceSpec extends Specification {
 
     def definitionService = Mock(WorkflowDefinitionService)
     def packageDao = Mock(WorkflowPackageDao)
-    def service = new WorkflowBoardService(definitionService, packageDao)
+    def service = new WorkflowBoardService(definitionService, packageDao, Mock(WorkflowPackageAttachmentDao),
+        Mock(StepRuleService), Mock(SiteRoleSupport))
 
     def 'a site without any workflow is answered with NO_WORKFLOW'() {
         given:

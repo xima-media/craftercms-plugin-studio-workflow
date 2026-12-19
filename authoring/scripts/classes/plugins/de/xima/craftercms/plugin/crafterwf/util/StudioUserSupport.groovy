@@ -1,5 +1,6 @@
 package plugins.de.xima.craftercms.plugin.crafterwf.util
 
+import org.craftercms.studio.api.v2.service.security.UserService
 import plugins.de.xima.craftercms.plugin.crafterwf.model.CurrentUser
 
 /**
@@ -11,10 +12,10 @@ import plugins.de.xima.craftercms.plugin.crafterwf.model.CurrentUser
  */
 class StudioUserSupport {
 
-    private final def applicationContext
+    private final UserService userService
 
-    StudioUserSupport(def applicationContext) {
-        this.applicationContext = applicationContext
+    StudioUserSupport(UserService userService) {
+        this.userService = userService
     }
 
     /**
@@ -22,10 +23,10 @@ class StudioUserSupport {
      * fails when Studio cannot provide a user with a positive ID and a non-blank username.
      *
      * @return the signed-in user, never null.
-     * @throws IllegalStateException when the {@code userService} bean is missing or Studio provides no complete user.
+     * @throws IllegalStateException when Studio provides no complete user.
      */
     CurrentUser getCurrentUser() {
-        def user = requireBean('userService').getCurrentUser()
+        def user = userService.getCurrentUser()
         if (user == null) {
             throw new IllegalStateException('Studio returned no signed-in user')
         }
@@ -52,30 +53,12 @@ class StudioUserSupport {
             return null
         }
         try {
-            def userService = WorkflowBeanLookup.resolve(applicationContext, 'userService')
-            if (userService != null) {
-                def user = userService.getUserByIdOrUsername(-1L, username.trim())
-                if (user?.id != null) {
-                    return user.id as Long
-                }
+            def user = userService.getUserByIdOrUsername(-1L, username.trim())
+            if (user?.id != null) {
+                return user.id as Long
             }
         } catch (Exception ignored) {
         }
         return null
-    }
-
-    /**
-     * Looks up a Studio bean that reading the signed-in user cannot do without.
-     *
-     * @param beanName the bean name.
-     * @return the bean, never null.
-     * @throws IllegalStateException when the bean is not available.
-     */
-    private def requireBean(String beanName) {
-        def bean = WorkflowBeanLookup.resolve(applicationContext, beanName)
-        if (bean == null) {
-            throw new IllegalStateException("${beanName} bean is not available")
-        }
-        return bean
     }
 }

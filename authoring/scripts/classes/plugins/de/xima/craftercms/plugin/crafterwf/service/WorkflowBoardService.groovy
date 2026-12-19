@@ -26,13 +26,13 @@ class WorkflowBoardService {
     private final SiteRoleSupport siteRoleSupport
 
     WorkflowBoardService(WorkflowDefinitionService definitionService, WorkflowPackageDao packageDao,
-                         WorkflowPackageAttachmentDao attachmentDao = null, StepRuleService stepRuleService = null,
-                         def applicationContext = null) {
+                         WorkflowPackageAttachmentDao attachmentDao, StepRuleService stepRuleService,
+                         SiteRoleSupport siteRoleSupport) {
         this.definitionService = definitionService
         this.packageDao = packageDao
         this.attachmentDao = attachmentDao
         this.stepRuleService = stepRuleService
-        this.siteRoleSupport = applicationContext ? new SiteRoleSupport(applicationContext) : null
+        this.siteRoleSupport = siteRoleSupport
     }
 
     /**
@@ -57,7 +57,7 @@ class WorkflowBoardService {
         def resolvedWorkflowId = definition.id as String
         def steps = WorkflowDefinitionSupport.sortedSteps(definition)
         def packages = packageDao.findByWorkflow(siteId, resolvedWorkflowId)
-        def userRoles = siteRoleSupport ? siteRoleSupport.getCurrentUserRoleNames(siteId) : []
+        def userRoles = siteRoleSupport.getCurrentUserRoleNames(siteId)
 
         def packagesByStep = packages.groupBy { it.workflow_step_id?.toString() }
         def packageAttachmentSummary = buildPackageAttachmentSummary(siteId, packages)

@@ -1,11 +1,12 @@
 package plugins.de.xima.craftercms.plugin.crafterwf.util
 
+import org.craftercms.studio.api.v2.service.content.ContentService
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import plugins.de.xima.craftercms.plugin.crafterwf.service.WorkflowDefinitionService
 
 /**
- * Resolves the content type of a content path from Studio's services, the stored content XML or the path itself.
+ * Resolves the content type of a content path from the stored content XML or else from the path itself.
  *
  * @author Russ Danner
  * @author XIMA MEDIA GmbH
@@ -15,10 +16,10 @@ class ContentTypeSupport {
 
     private static final Logger logger = LoggerFactory.getLogger(ContentTypeSupport)
 
-    private final def applicationContext
+    private final ContentService contentService
 
-    ContentTypeSupport(def applicationContext) {
-        this.applicationContext = applicationContext
+    ContentTypeSupport(ContentService contentService) {
+        this.contentService = contentService
     }
 
     static boolean isUnknownPlaceholder(String contentType) {
@@ -26,6 +27,15 @@ class ContentTypeSupport {
         return value in ['/page/unknown', '/component/unknown']
     }
 
+    /**
+     * Resolves the content type of a content path: static assets by their folder, other items by the
+     * {@code content-type} element of their XML and, when that is missing, by the folder they live in, which yields only
+     * an unknown placeholder for pages and components.
+     *
+     * @param siteId the site of the content, null or blank yields null.
+     * @param contentPath the content path, null or blank yields null.
+     * @return the content type, null when nothing tells it.
+     */
     String resolveContentType(String siteId, String contentPath) {
         if (!siteId?.trim() || !contentPath?.trim()) {
             return null
@@ -34,52 +44,11 @@ class ContentTypeSupport {
         if (path.startsWith('/static-assets/')) {
             return '/asset/static'
         }
-        def fromService = resolveFromServices(siteId, path)
-        if (fromService && !isUnknownPlaceholder(fromService)) {
-            return fromService
-        }
         def fromXml = resolveFromContentXml(siteId, path)
         if (fromXml) {
             return fromXml
         }
-        if (fromService) {
-            return fromService
-        }
         return inferFromPath(path)
-    }
-
-    private String resolveFromServices(String siteId, String contentPath) {
-        def beans = [
-            'contentService',
-            'cstudioContentService',
-            'contentRepository',
-            'contentStore'
-        ]
-        for (def beanName in beans) {
-            try {
-                def service = WorkflowBeanLookup.resolve(applicationContext, beanName)
-                if (!service) {
-                    continue
-                }
-                def item = null
-                if (service.metaClass.respondsTo(service, 'getContent', String, String)) {
-                    item = service.getContent(siteId, contentPath)
-                } else if (service.metaClass.respondsTo(service, 'getItem', String, String)) {
-                    item = service.getItem(siteId, contentPath)
-                } else if (service.metaClass.respondsTo(service, 'readContent', String, String)) {
-                    item = service.readContent(siteId, contentPath)
-                }
-                if (item) {
-                    def type = item.contentTypeId ?: item.contentType ?: item['content-type'] ?: item.content_type
-                    if (type) {
-                        return type.toString().trim()
-                    }
-                }
-            } catch (Exception e) {
-                logger.debug('Could not resolve content type from {}: {}', beanName, e.message)
-            }
-        }
-        return null
     }
 
     private String resolveFromContentXml(String siteId, String contentPath) {
@@ -100,39 +69,29 @@ class ContentTypeSupport {
         return null
     }
 
+    /**
+     * Reads the XML of a content item through Studio's content service, also for a user who may not run the existence
+     * check, which needs {@code content_read} while reading the resource does not.
+     *
+     * @param siteId the site of the item.
+     * @param path the content path.
+     * @return the XML, null when the item does not exist or cannot be read.
+     */
     private String readContentXmlText(String siteId, String path) {
-        def contentService = WorkflowBeanLookup.resolve(applicationContext, 'contentService')
-        if (contentService?.metaClass?.respondsTo(contentService, 'contentExists', String, String)) {
-            try {
-                if (!contentService.contentExists(siteId, path)) {
-                    return null
-                }
-            } catch (Exception ignored) {
+        try {
+            if (!contentService.contentExists(siteId, path)) {
+                return null
             }
+        } catch (Exception e) {
+            logger.debug('contentExists failed, reading anyway: {}', e.class.simpleName)
         }
-        if (contentService?.metaClass?.respondsTo(contentService, 'getContentAsResource', String, String)) {
-            try {
-                def resource = contentService.getContentAsResource(siteId, path)
-                def text = WorkflowDefinitionService.readUtf8FromResource(resource, path, 'getContentAsResource')
-                if (text?.trim()) {
-                    return text
-                }
-            } catch (Exception e) {
-                logger.debug('Could not read content xml via getContentAsResource: {}', e.message)
-            }
+        try {
+            def resource = contentService.getContentAsResource(siteId, path)
+            return WorkflowDefinitionService.readUtf8FromResource(resource, 'getContentAsResource')
+        } catch (Exception e) {
+            logger.debug('Could not read content xml via getContentAsResource: {}', e.class.simpleName)
+            return null
         }
-        def legacy = WorkflowBeanLookup.resolve(applicationContext, 'cstudioContentService')
-        if (legacy?.metaClass?.respondsTo(legacy, 'getContentAsString', String, String)) {
-            try {
-                def text = legacy.getContentAsString(siteId, path)
-                if (text?.trim()) {
-                    return text
-                }
-            } catch (Exception e) {
-                logger.debug('Could not read content xml via cstudioContentService: {}', e.message)
-            }
-        }
-        return null
     }
 
     private static String inferFromPath(String contentPath) {

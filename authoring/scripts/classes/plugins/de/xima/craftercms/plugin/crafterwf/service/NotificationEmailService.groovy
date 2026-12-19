@@ -2,11 +2,15 @@ package plugins.de.xima.craftercms.plugin.crafterwf.service
 
 import org.craftercms.commons.mail.EmailUtils
 import org.craftercms.commons.mail.impl.EmailFactoryImpl
+import org.craftercms.studio.api.v1.service.configuration.ServicesConfig
+import org.craftercms.studio.api.v2.service.security.UserService
+import org.craftercms.studio.api.v2.service.security.internal.UserServiceInternal
+import org.craftercms.studio.api.v2.utils.StudioConfiguration
 import org.slf4j.LoggerFactory
+import org.springframework.mail.javamail.JavaMailSender
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.NotificationPreferenceDao
 import plugins.de.xima.craftercms.plugin.crafterwf.model.CommentTargetType
 import plugins.de.xima.craftercms.plugin.crafterwf.model.NotificationDeliveryMode
-import plugins.de.xima.craftercms.plugin.crafterwf.util.WorkflowBeanLookup
 
 /**
  * Emails a new notification to its recipient right away when their preferences ask for it, as custom HTML sent
@@ -23,12 +27,35 @@ class NotificationEmailService {
     private static final String MAIL_FROM_KEY = 'studio.mail.from.default'
     private static final String MAIL_SMTP_AUTH_KEY = 'studio.mail.smtp.auth'
 
-    private final def applicationContext
     private final NotificationPreferenceDao preferenceDao
+    private final UserService userService
+    private final UserServiceInternal userServiceInternal
+    private final StudioConfiguration studioConfiguration
+    private final JavaMailSender mailSender
+    private final JavaMailSender mailSenderNoAuth
+    private final ServicesConfig servicesConfig
 
-    NotificationEmailService(def applicationContext, NotificationPreferenceDao preferenceDao) {
-        this.applicationContext = applicationContext
+    /**
+     * Takes the preferences of the recipients and the Studio beans that look up the recipient and send the email.
+     *
+     * @param preferenceDao the notification preferences of the recipients.
+     * @param userService Studio's user service, which looks up the recipient.
+     * @param userServiceInternal Studio's internal user service, used only when userService is null, may be null.
+     * @param studioConfiguration Studio's configuration with sender address and SMTP authentication.
+     * @param mailSender Studio's mail sender for SMTP with authentication.
+     * @param mailSenderNoAuth Studio's mail sender for SMTP without authentication.
+     * @param servicesConfig Studio's site configuration with the authoring URL for the link in the email.
+     */
+    NotificationEmailService(NotificationPreferenceDao preferenceDao, UserService userService,
+                             UserServiceInternal userServiceInternal, StudioConfiguration studioConfiguration,
+                             JavaMailSender mailSender, JavaMailSender mailSenderNoAuth, ServicesConfig servicesConfig) {
         this.preferenceDao = preferenceDao
+        this.userService = userService
+        this.userServiceInternal = userServiceInternal
+        this.studioConfiguration = studioConfiguration
+        this.mailSender = mailSender
+        this.mailSenderNoAuth = mailSenderNoAuth
+        this.servicesConfig = servicesConfig
     }
 
     /**
@@ -108,16 +135,6 @@ class NotificationEmailService {
             return
         }
 
-        def mailSender = resolveMailSender()
-        if (!mailSender) {
-            LOGGER.warn(
-                '[crafterwf] Workflow notification email skipped, mailSender bean not available ' +
-                'site={} notificationId={}',
-                siteId, notificationId
-            )
-            return
-        }
-
         def openUrl = buildOpenUrl(siteId, notification)
         def htmlBody = buildHtmlBody(siteId, notification, openUrl)
         LOGGER.info(
@@ -125,7 +142,7 @@ class NotificationEmailService {
             siteId, notificationId
         )
         try {
-            def emailFactory = new EmailFactoryImpl(mailSender)
+            def emailFactory = new EmailFactoryImpl(resolveMailSender())
             def email = emailFactory.getEmail(
                 fromAddress,
                 [recipientEmail] as String[],
@@ -148,37 +165,26 @@ class NotificationEmailService {
         }
     }
 
+    /**
+     * Reads the sender address from Studio's configuration.
+     *
+     * @return the trimmed address, null when it is not configured.
+     */
     private String resolveFromAddress() {
-        def studioConfiguration = WorkflowBeanLookup.resolve(applicationContext, 'studioConfiguration')
-        if (!studioConfiguration) {
-            return null
-        }
-        try {
-            return normalizeEmail(studioConfiguration.getProperty(MAIL_FROM_KEY))
-        } catch (Exception e) {
-            LOGGER.trace('resolveFromAddress failed: {}', e.message)
-            return null
-        }
-    }
-
-    private Object resolveMailSender() {
-        def studioConfiguration = WorkflowBeanLookup.resolve(applicationContext, 'studioConfiguration')
-        def useAuth = false
-        if (studioConfiguration) {
-            try {
-                useAuth = isTrue(studioConfiguration.getProperty(MAIL_SMTP_AUTH_KEY))
-            } catch (Exception ignored) {
-            }
-        }
-        if (useAuth) {
-            return WorkflowBeanLookup.resolve(applicationContext, 'mailSender')
-        }
-        def noAuth = WorkflowBeanLookup.resolve(applicationContext, 'mailSenderNoAuth')
-        return noAuth ?: WorkflowBeanLookup.resolve(applicationContext, 'mailSender')
+        return normalizeEmail(studioConfiguration.getProperty(MAIL_FROM_KEY))
     }
 
     /**
-     * Finds the email address of a Studio user, from the user record or else from the user's profile.
+     * Picks Studio's mail sender that matches the configured SMTP authentication.
+     *
+     * @return the mail sender, never null.
+     */
+    private JavaMailSender resolveMailSender() {
+        return isTrue(studioConfiguration.getProperty(MAIL_SMTP_AUTH_KEY)) ? mailSender : mailSenderNoAuth
+    }
+
+    /**
+     * Finds the email address of a Studio user in the user record.
      *
      * @param userId the Studio user ID.
      * @return a valid address, null when the user has none or the lookup fails.
@@ -188,61 +194,31 @@ class NotificationEmailService {
             return null
         }
         try {
-            def user = lookupUser(userId)
-            def email = normalizeEmail(user?.email)
-            if (!email && user?.username) {
-                email = emailFromUserProfile(user.username.toString().trim())
-            }
+            def email = normalizeEmail(lookupUser(userId)?.email)
             return isValidRecipientEmail(email) ? email : null
         } catch (Exception e) {
-            LOGGER.trace('resolveUserEmail failed: {}', e.message)
+            LOGGER.trace('resolveUserEmail failed: {}', e.class.simpleName)
         }
         return null
     }
 
+    /**
+     * Looks up a Studio user by ID.
+     *
+     * @param userId the Studio user ID.
+     * @return the user, null when Studio returns none.
+     */
     private Object lookupUser(Long userId) {
-        def userService = WorkflowBeanLookup.resolve(applicationContext, 'userService')
-        if (!userService) {
-            userService = WorkflowBeanLookup.resolve(applicationContext, 'userServiceInternal')
-        }
-        if (!userService) {
+        // Falls back to the internal service, which skips read_users, until access to other users' data is decided.
+        def users = userService ?: userServiceInternal
+        if (!users) {
             return null
         }
-        def user = userService.getUserByIdOrUsername(userId, null)
+        def user = users.getUserByIdOrUsername(userId, null)
         if (!user) {
-            user = userService.getUserByIdOrUsername(userId, '')
+            user = users.getUserByIdOrUsername(userId, '')
         }
         return user
-    }
-
-    /**
-     * Reads the email address from a user's Studio profile.
-     *
-     * @param username the username, may be null.
-     * @return the normalized address, null when the profile has none or cannot be read.
-     */
-    private String emailFromUserProfile(String username) {
-        if (!username) {
-            return null
-        }
-        def securityService = WorkflowBeanLookup.resolve(applicationContext, 'securityService')
-        if (!securityService) {
-            return null
-        }
-        try {
-            def profile = securityService.getUserProfile(username)
-            if (!profile) {
-                return null
-            }
-            def email = normalizeEmail(profile.email)
-            if (!email && profile instanceof Map) {
-                email = normalizeEmail(profile.get('email'))
-            }
-            return email
-        } catch (Exception e) {
-            LOGGER.trace('getUserProfile failed: {}', e.message)
-            return null
-        }
     }
 
     private static String normalizeEmail(def value) {
@@ -291,17 +267,20 @@ class NotificationEmailService {
         page.startsWith('/') ? page : "/${page}"
     }
 
+    /**
+     * Reads the authoring URL of a site from Studio's site configuration.
+     *
+     * @param siteId the site.
+     * @return the trimmed URL, null when the site has none or it cannot be read.
+     */
     private String resolveAuthoringUrl(String siteId) {
         try {
-            def servicesConfig = WorkflowBeanLookup.resolve(applicationContext, 'cstudioServicesConfig')
-            if (servicesConfig) {
-                def url = servicesConfig.getAuthoringUrl(siteId)
-                if (url?.trim()) {
-                    return url.trim()
-                }
+            def url = servicesConfig.getAuthoringUrl(siteId)
+            if (url?.trim()) {
+                return url.trim()
             }
         } catch (Exception e) {
-            LOGGER.trace('getAuthoringUrl failed for site {}: {}', siteId, e.message)
+            LOGGER.trace('getAuthoringUrl failed for site {}: {}', siteId, e.class.simpleName)
         }
         return null
     }

@@ -1,5 +1,6 @@
 package plugins.de.xima.craftercms.plugin.crafterwf.service
 
+import org.craftercms.studio.api.v2.service.content.ContentService
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.RecycleBinDao
@@ -15,7 +16,6 @@ import plugins.de.xima.craftercms.plugin.crafterwf.rest.ConflictException
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.InvalidInputException
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.NotFoundException
 import plugins.de.xima.craftercms.plugin.crafterwf.util.RecycleBinPermissionSupport
-import plugins.de.xima.craftercms.plugin.crafterwf.util.WorkflowBeanLookup
 
 /**
  * Moves sandbox content into the recycle bin under `/recyclebin/{uuid}/` and restores or purges it again, keeping one
@@ -37,16 +37,30 @@ class RecycleBinService {
     private final RecycleBinDao recycleBinDao
     private final WorkflowPackageAttachmentDao attachmentDao
     private final AuditLogService auditLogService
+    private final ContentService contentService
+    private final org.craftercms.studio.api.v1.service.content.ContentService legacyContentService
     private final RecycleBinPermissionSupport permissionSupport
-    private final def applicationContext
 
+    /**
+     * Takes the plugin's storage and the Studio services that move, check and delete the content.
+     *
+     * @param recycleBinDao the recycle bin records.
+     * @param attachmentDao the package attachments, from which binned content is dropped.
+     * @param auditLogService the audit log every action is recorded in.
+     * @param contentService Studio's v2 content service, which deletes content.
+     * @param legacyContentService Studio's v1 content service, which checks, creates folders and moves content.
+     * @param permissionSupport decides who may use the recycle bin and bin an item.
+     */
     RecycleBinService(RecycleBinDao recycleBinDao, WorkflowPackageAttachmentDao attachmentDao,
-                      AuditLogService auditLogService, def applicationContext) {
+                      AuditLogService auditLogService, ContentService contentService,
+                      org.craftercms.studio.api.v1.service.content.ContentService legacyContentService,
+                      RecycleBinPermissionSupport permissionSupport) {
         this.recycleBinDao = recycleBinDao
         this.attachmentDao = attachmentDao
         this.auditLogService = auditLogService
-        this.applicationContext = applicationContext
-        this.permissionSupport = new RecycleBinPermissionSupport(applicationContext)
+        this.contentService = contentService
+        this.legacyContentService = legacyContentService
+        this.permissionSupport = permissionSupport
     }
 
     /**
@@ -244,8 +258,8 @@ class RecycleBinService {
     }
 
     /**
-     * Moves one content item into its own folder under the recycle bin root, stores the entry with the item's metadata,
-     * drops the item from package attachments and records the action.
+     * Moves one content item into its own folder under the recycle bin root, stores the entry named after the last path
+     * segment, drops the item from package attachments and records the action.
      *
      * @param siteId the site of the content.
      * @param originalPath the normalized content path.
@@ -266,7 +280,6 @@ class RecycleBinService {
         if (!contentExists(siteId, originalPath)) {
             throw new NotFoundException(ApiErrorCode.CONTENT_NOT_FOUND, [path: originalPath], 'No content exists at the path')
         }
-        def metadata = readContentMetadata(siteId, originalPath)
         def binId = UUID.randomUUID().toString()
         def binPath = "${RecycleBinPermissionSupport.RECYCLE_BIN_ROOT}/${binId}${originalPath}".toString()
         ensureBinUuidFolder(siteId, binId)
@@ -275,13 +288,8 @@ class RecycleBinService {
             id                    : binId,
             siteId                : siteId,
             binPath               : binPath,
-            internalName          : metadata.internalName,
+            internalName          : originalPath.substring(originalPath.lastIndexOf('/') + 1),
             originalPath          : originalPath,
-            originalLastModifier  : metadata.lastModifier,
-            originalModifiedOn    : metadata.modifiedOn,
-            originalCreatedOn     : metadata.createdOn,
-            originalCreatedBy     : metadata.createdBy,
-            originalSandboxState  : metadata.sandboxState,
             state                 : RecycleBinState.BINNED,
             binnedOn              : new Date(),
             binnedByUserId        : currentUser.id,
@@ -358,169 +366,90 @@ class RecycleBinService {
         return new InvalidInputException(ApiErrorCode.INVALID_PARAMETER, [name: name], detail)
     }
 
+    /**
+     * Creates the recycle bin root folder unless it exists, accepting a failed creation when the folder exists afterwards.
+     *
+     * @param siteId the site that gets the folder.
+     * @throws IllegalStateException when the folder cannot be created.
+     */
     private void ensureRecycleBinRoot(String siteId) {
-        def legacy = requireLegacyContentService()
         def root = RecycleBinPermissionSupport.RECYCLE_BIN_ROOT
         if (contentExists(siteId, root)) {
             return
         }
         try {
-            legacy.createFolder(siteId, '/', 'recyclebin')
+            legacyContentService.createFolder(siteId, '/', 'recyclebin')
         } catch (Exception e) {
-            logger.debug('createFolder recyclebin: {}', e.message)
+            logger.debug('createFolder recyclebin: {}', e.class.simpleName)
             if (!contentExists(siteId, root)) {
                 throw new IllegalStateException('Unable to create /recyclebin folder')
             }
         }
     }
 
+    /**
+     * Creates the folder of one recycle bin entry below the root, creating the root first when it is missing.
+     *
+     * @param siteId the site that gets the folder.
+     * @param binId the ID of the entry, which names the folder.
+     * @throws IllegalStateException when a folder cannot be created.
+     */
     private void ensureBinUuidFolder(String siteId, String binId) {
         ensureRecycleBinRoot(siteId)
         def uuidPath = "${RecycleBinPermissionSupport.RECYCLE_BIN_ROOT}/${binId}".toString()
         if (contentExists(siteId, uuidPath)) {
             return
         }
-        def legacy = requireLegacyContentService()
         try {
-            legacy.createFolder(siteId, RecycleBinPermissionSupport.RECYCLE_BIN_ROOT, binId)
+            legacyContentService.createFolder(siteId, RecycleBinPermissionSupport.RECYCLE_BIN_ROOT, binId)
         } catch (Exception e) {
-            logger.debug('createFolder recycle bin uuid {}: {}', binId, e.message)
+            logger.debug('createFolder recycle bin uuid {}: {}', binId, e.class.simpleName)
             if (!contentExists(siteId, uuidPath)) {
                 throw new IllegalStateException("Unable to create recycle bin folder ${uuidPath}")
             }
         }
     }
 
+    /**
+     * Checks through Studio's v1 content service whether content exists at a path, which unlike v2 needs no
+     * {@code content_read}, so a collision is found whatever the user may read.
+     *
+     * @param siteId the site of the content.
+     * @param path the content path.
+     * @return true when it exists, false when it does not or the check fails.
+     */
     private boolean contentExists(String siteId, String path) {
         try {
-            def v2 = WorkflowBeanLookup.resolve(applicationContext, 'contentService')
-            if (v2?.metaClass?.respondsTo(v2, 'contentExists', String, String)) {
-                return v2.contentExists(siteId, path) as boolean
-            }
-        } catch (Exception ignored) {
+            return legacyContentService.contentExists(siteId, path)
+        } catch (Exception e) {
+            logger.debug('contentExists failed: {}', e.class.simpleName)
+            return false
         }
-        try {
-            def legacy = requireLegacyContentService()
-            if (legacy.metaClass.respondsTo(legacy, 'contentExists', String, String)) {
-                return legacy.contentExists(siteId, path) as boolean
-            }
-        } catch (Exception ignored) {
-        }
-        return false
     }
 
+    /**
+     * Moves content through Studio's v1 content service, the only one that offers a move.
+     *
+     * @param siteId the site of the content.
+     * @param fromPath the current path.
+     * @param toPath the new path.
+     * @throws IllegalStateException when Studio reports no result for the move.
+     */
     private void moveContent(String siteId, String fromPath, String toPath) {
-        def legacy = requireLegacyContentService()
-        if (!legacy.metaClass.respondsTo(legacy, 'moveContent', String, String, String)) {
-            throw new IllegalStateException('Studio content move is not available')
-        }
-        def result = legacy.moveContent(siteId, fromPath, toPath)
+        def result = legacyContentService.moveContent(siteId, fromPath, toPath)
         if (!result) {
             throw new IllegalStateException("Failed to move ${fromPath} to ${toPath}")
         }
     }
 
-    private void deleteContent(String siteId, String path) {
-        def v2 = WorkflowBeanLookup.resolve(applicationContext, 'contentService')
-        if (v2?.metaClass?.respondsTo(v2, 'deleteContent', String, String, String)) {
-            v2.deleteContent(siteId, path, 'Permanently deleted from recycle bin')
-            return
-        }
-        def legacy = requireLegacyContentService()
-        if (legacy.metaClass.respondsTo(legacy, 'deleteContent', String, String, String)) {
-            legacy.deleteContent(siteId, path, 'Permanently deleted from recycle bin')
-            return
-        }
-        throw new IllegalStateException('Studio content delete is not available')
-    }
-
     /**
-     * Reads what the recycle bin keeps about a content item before it moves, falling back to the path's last segment as
-     * name when Studio cannot provide the item.
+     * Deletes content for good through Studio's v2 content service.
      *
-     * @param siteId the site of the item.
+     * @param siteId the site of the content.
      * @param path the content path.
-     * @return the metadata, with null for every value Studio does not provide.
      */
-    private Map readContentMetadata(String siteId, String path) {
-        def metadata = [
-            internalName  : path.substring(path.lastIndexOf('/') + 1),
-            lastModifier  : null,
-            modifiedOn    : null,
-            createdOn     : null,
-            createdBy     : null,
-            sandboxState  : null
-        ]
-        try {
-            def legacy = requireLegacyContentService()
-            if (!legacy.metaClass.respondsTo(legacy, 'getContent', String, String)) {
-                return metadata
-            }
-            def item = legacy.getContent(siteId, path)
-            if (!item) {
-                return metadata
-            }
-            metadata.internalName = item.internalName ?: item.name ?: item.label ?: metadata.internalName
-            metadata.lastModifier = item.userLastModifier ?: item.lastModifier ?: item.user ?: item.modifier
-            metadata.createdBy = item.userCreate ?: item.userCreator ?: item.creator ?: item.createdBy ?: item.owner
-            metadata.modifiedOn = parseDate(item.dateModified ?: item.lastModifiedDate ?: item.modifiedDate)
-            metadata.createdOn = parseDate(item.dateCreated ?: item.createdDate ?: item.createDate)
-            metadata.sandboxState = resolveSandboxStateSnapshot(item)
-        } catch (Exception e) {
-            logger.debug('Could not read content metadata: {}', e.class.simpleName)
-        }
-        return metadata
-    }
-
-    private static String resolveSandboxStateSnapshot(def item) {
-        if (!item) {
-            return null
-        }
-        def flags = [
-            deleted            : item.deleted,
-            systemProcessing   : item.systemProcessing,
-            locked             : item.locked,
-            disabled           : item.disabled,
-            submittedToLive    : item.submittedToLive,
-            submittedToStaging : item.submittedToStaging,
-            submitted          : item.submitted,
-            scheduled          : item.scheduled,
-            new                : item.new,
-            modified           : item.modified,
-            publishing         : item.publishing,
-            staged             : item.staged,
-            live               : item.live
-        ]
-        def active = flags.find { key, value -> value == true || value?.toString() == 'true' }
-        if (active) {
-            return active.key.toString()
-        }
-        if (item.state) {
-            return item.state.toString()
-        }
-        return 'unpublished'
-    }
-
-    private static Date parseDate(value) {
-        if (!value) {
-            return null
-        }
-        if (value instanceof Date) {
-            return value
-        }
-        try {
-            return javax.xml.bind.DatatypeConverter.parseDateTime(value.toString()).time
-        } catch (Exception ignored) {
-        }
-        return null
-    }
-
-    private def requireLegacyContentService() {
-        def service = WorkflowBeanLookup.resolve(applicationContext, 'cstudioContentService')
-        if (!service) {
-            throw new IllegalStateException('cstudioContentService bean is not available')
-        }
-        return service
+    private void deleteContent(String siteId, String path) {
+        contentService.deleteContent(siteId, path, 'Permanently deleted from recycle bin')
     }
 
     private static Map toDto(Map row) {

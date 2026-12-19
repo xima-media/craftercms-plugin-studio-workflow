@@ -1,9 +1,12 @@
 package plugins.de.xima.craftercms.plugin.crafterwf.service
 
+import org.craftercms.studio.api.v2.service.config.ConfigurationService
 import org.craftercms.studio.api.v2.service.security.UserService
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageAttachmentDao
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.AccessDeniedException
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.ApiErrorCode
+import plugins.de.xima.craftercms.plugin.crafterwf.util.ContentTypeSupport
+import plugins.de.xima.craftercms.plugin.crafterwf.util.SiteRoleSupport
 import spock.lang.Specification
 
 class StepRuleServiceSpec extends Specification {
@@ -11,7 +14,8 @@ class StepRuleServiceSpec extends Specification {
     static final String SITE = 'site'
 
     def userService = Mock(UserService)
-    def service = new StepRuleService([userService: userService], Mock(WorkflowPackageAttachmentDao))
+    def service = new StepRuleService(new SiteRoleSupport(userService, Stub(ConfigurationService)),
+        Stub(ContentTypeSupport), Mock(WorkflowPackageAttachmentDao))
 
     def 'a user with #userRoles is responsible for a step with #responsibleRoles'() {
         given:

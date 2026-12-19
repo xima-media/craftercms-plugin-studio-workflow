@@ -1,11 +1,11 @@
 package plugins.de.xima.craftercms.plugin.crafterwf.service
 
+import org.craftercms.studio.api.v2.service.publish.PublishService
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
-import plugins.de.xima.craftercms.plugin.crafterwf.util.WorkflowBeanLookup
 
 /**
- * Resolves a site's publishing environments and the Studio workflow service across Studio versions.
+ * Resolves the publishing environments of a site from Studio's publish service.
  *
  * @author Russ Danner
  * @author XIMA MEDIA GmbH
@@ -15,74 +15,34 @@ class PublishingEnvironmentSupport {
 
     private static final Logger logger = LoggerFactory.getLogger(PublishingEnvironmentSupport)
 
-    private static final List<String> WORKFLOW_SERVICE_BEANS = [
-        'studio.workflowService',
-        'workflowService'
-    ]
+    private final PublishService publishService
 
-    private static final List<String> PUBLISH_SERVICE_BEANS = [
-        'publishService',
-        'studio.publishService'
-    ]
-
-    private static final List<String> SERVICES_CONFIG_BEANS = [
-        'cstudioServicesConfig',
-        'servicesConfig'
-    ]
-
-    static Map resolvePublishingEnvironments(def applicationContext, String siteId) {
-        def publishService = resolveBean(applicationContext, PUBLISH_SERVICE_BEANS)
-        if (publishService) {
-            try {
-                def targets = publishService.getAvailablePublishingTargets(siteId) ?: []
-                def names = targets.collect { target ->
-                    target?.name ?: target?.environment ?: target?.toString()
-                }.findAll { it }.collect { it.toString() }
-                if (!names.isEmpty()) {
-                    return [
-                        live           : names[0],
-                        staging        : names.size() > 1 ? names[1] : null,
-                        stagingEnabled : names.size() > 1
-                    ]
-                }
-            } catch (Exception e) {
-                logger.debug('Could not resolve publishing targets from publishService for site {}: {}', siteId, e.message)
-            }
-        }
-
-        def servicesConfig = resolveBean(applicationContext, SERVICES_CONFIG_BEANS)
-        if (servicesConfig) {
-            try {
-                def live = servicesConfig.getLiveEnvironment(siteId) ?: 'live'
-                def stagingEnabled = servicesConfig.isStagingEnvironmentEnabled(siteId)
-                def staging = stagingEnabled ? (servicesConfig.getStagingEnvironment(siteId) ?: 'staging') : null
-                return [live: live, staging: staging, stagingEnabled: stagingEnabled]
-            } catch (Exception e) {
-                logger.debug('Could not resolve publishing targets from servicesConfig for site {}: {}', siteId, e.message)
-            }
-        }
-
-        return [live: 'live', staging: 'staging', stagingEnabled: false]
+    PublishingEnvironmentSupport(PublishService publishService) {
+        this.publishService = publishService
     }
 
-    static def resolveWorkflowService(def applicationContext) {
-        return resolveBean(applicationContext, WORKFLOW_SERVICE_BEANS)
-    }
-
-    private static def resolveBean(def applicationContext, List<String> beanNames) {
-        if (!applicationContext || !beanNames) {
-            return null
-        }
-
-        for (String beanName : beanNames) {
-            def bean = WorkflowBeanLookup.resolve(applicationContext, beanName)
-            if (bean) {
-                logger.debug('Resolved Spring bean: {}', beanName)
-                return bean
+    /**
+     * Names the live and staging environment of a site from the publishing targets Studio offers, live first. When Studio
+     * cannot name them, also for a user without the {@code publish} or {@code content_read} permission, the default is
+     * live {@code live} without staging.
+     *
+     * @param siteId the site whose targets are read.
+     * @return {@code live}, {@code staging} (null without staging) and {@code stagingEnabled}.
+     */
+    Map resolvePublishingEnvironments(String siteId) {
+        try {
+            def targets = publishService.getAvailablePublishingTargets(siteId) ?: []
+            def names = targets.collect { it?.name }.findAll { it }.collect { it.toString() }
+            if (!names.isEmpty()) {
+                return [
+                    live           : names[0],
+                    staging        : names.size() > 1 ? names[1] : null,
+                    stagingEnabled : names.size() > 1
+                ]
             }
+        } catch (Exception e) {
+            logger.debug('Could not resolve publishing targets from publishService for site {}: {}', siteId, e.class.simpleName)
         }
-
-        logger.debug('Spring bean not found (tried {})', beanNames.join(', '))
-        return null
+        return [live: 'live', staging: null, stagingEnabled: false]
     }
 }

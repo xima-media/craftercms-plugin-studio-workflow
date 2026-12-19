@@ -1,8 +1,13 @@
 package plugins.de.xima.craftercms.plugin.crafterwf.util
 
+import org.craftercms.studio.api.v2.service.content.ContentService
+import org.springframework.core.io.ByteArrayResource
 import spock.lang.Specification
 
 class ContentTypeSupportSpec extends Specification {
+
+    def contentService = Stub(ContentService)
+    def support = new ContentTypeSupport(contentService)
 
     def '#contentType is an unknown placeholder: #expected'() {
         expect:
@@ -16,9 +21,12 @@ class ContentTypeSupportSpec extends Specification {
         null                      || false
     }
 
-    def 'without Studio services the type of #contentPath is derived from the path as #expected'() {
+    def 'without stored content the type of #contentPath is derived from the path as #expected'() {
+        given:
+        contentService.contentExists(*_) >> false
+
         expect:
-        new ContentTypeSupport(null).resolveContentType('site', contentPath) == expected
+        support.resolveContentType('site', contentPath) == expected
 
         where:
         contentPath                           || expected
@@ -29,29 +37,37 @@ class ContentTypeSupportSpec extends Specification {
         '  '                                  || null
     }
 
-    def 'a type reported by the content service wins over the path'() {
+    def 'the content type of the stored XML wins over the path'() {
         given:
-        def contentService = new ContentServiceStub(item: [contentTypeId: '/page/entry'])
+        contentService.contentExists('site', '/site/website/index.xml') >> true
+        contentService.getContentAsResource('site', '/site/website/index.xml') >>
+            new ByteArrayResource('<page><content-type>/page/entry</content-type></page>'.getBytes('UTF-8'))
 
         expect:
-        new ContentTypeSupport([contentService: contentService]).resolveContentType('site', '/site/website/index.xml') ==
-            '/page/entry'
+        support.resolveContentType('site', '/site/website/index.xml') == '/page/entry'
+    }
+
+    def 'the stored XML is read even when the existence check is denied'() {
+        given:
+        contentService.contentExists(*_) >> { throw new IllegalStateException('content_read required') }
+        contentService.getContentAsResource('site', '/site/website/index.xml') >>
+            new ByteArrayResource('<page><content-type>/page/entry</content-type></page>'.getBytes('UTF-8'))
+
+        expect:
+        support.resolveContentType('site', '/site/website/index.xml') == '/page/entry'
+    }
+
+    def 'content that cannot be read is typed by its path'() {
+        given:
+        contentService.contentExists(*_) >> true
+        contentService.getContentAsResource(*_) >> { throw new IllegalStateException('boom') }
+
+        expect:
+        support.resolveContentType('site', '/site/website/index.xml') == '/page/unknown'
     }
 
     def 'resolveContentType is null without a site'() {
         expect:
-        new ContentTypeSupport(null).resolveContentType(' ', '/site/website/index.xml') == null
-    }
-
-    /**
-     * Stands in for Studio's content service, which the class under test finds by bean name and calls dynamically.
-     */
-    static class ContentServiceStub {
-
-        Map item
-
-        Map getContent(String siteId, String path) {
-            return item
-        }
+        support.resolveContentType(' ', '/site/website/index.xml') == null
     }
 }

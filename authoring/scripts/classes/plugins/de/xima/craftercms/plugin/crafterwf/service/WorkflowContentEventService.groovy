@@ -24,10 +24,10 @@ class WorkflowContentEventService {
 
     WorkflowContentEventService(WorkflowDefinitionService definitionService,
                                 WorkflowPackageService packageService,
-                                def applicationContext) {
+                                ContentTypeSupport contentTypeSupport) {
         this.definitionService = definitionService
         this.packageService = packageService
-        this.contentTypeSupport = new ContentTypeSupport(applicationContext)
+        this.contentTypeSupport = contentTypeSupport
     }
 
     /**

@@ -8,7 +8,7 @@ import spock.lang.Specification
 class StudioUserSupportSpec extends Specification {
 
     def userService = Mock(UserService)
-    def support = new StudioUserSupport([userService: userService])
+    def support = new StudioUserSupport(userService)
 
     def 'the signed-in user is ID and username from Studio, without the call that needs read_users'() {
         when:
@@ -37,14 +37,6 @@ class StudioUserSupportSpec extends Specification {
         'no ID'            | authenticatedUser(0L, 'author')
         'a blank username' | authenticatedUser(42L, '  ')
         'no username'      | authenticatedUser(42L, null)
-    }
-
-    def 'a missing bean is an error'() {
-        when:
-        new StudioUserSupport([:]).getCurrentUser()
-
-        then:
-        thrown(IllegalStateException)
     }
 
     private static AuthenticatedUser authenticatedUser(long id, String username) {

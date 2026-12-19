@@ -25,9 +25,10 @@ class StepRuleService {
     private final ContentTypeSupport contentTypeSupport
     private final WorkflowPackageAttachmentDao attachmentDao
 
-    StepRuleService(def applicationContext, WorkflowPackageAttachmentDao attachmentDao) {
-        this.siteRoleSupport = new SiteRoleSupport(applicationContext)
-        this.contentTypeSupport = new ContentTypeSupport(applicationContext)
+    StepRuleService(SiteRoleSupport siteRoleSupport, ContentTypeSupport contentTypeSupport,
+                    WorkflowPackageAttachmentDao attachmentDao) {
+        this.siteRoleSupport = siteRoleSupport
+        this.contentTypeSupport = contentTypeSupport
         this.attachmentDao = attachmentDao
     }
 

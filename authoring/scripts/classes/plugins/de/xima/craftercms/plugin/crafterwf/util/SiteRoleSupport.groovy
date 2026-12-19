@@ -1,19 +1,24 @@
 package plugins.de.xima.craftercms.plugin.crafterwf.util
 
+import org.craftercms.studio.api.v2.service.config.ConfigurationService
+import org.craftercms.studio.api.v2.service.security.UserService
+
 /**
  * Resolves the Studio roles of a site exactly as Studio does, from a user's groups through the site's role mapping.
- * Unlike {@link SiteGroupSupport} it has no fallback and throws on a missing bean or a failing call, because an empty
- * role list would silently grant or deny step responsibility.
+ * It has no fallback and throws on a failing call, because an empty role list would silently grant or deny step
+ * responsibility.
  *
  * @author XIMA MEDIA GmbH
  * @since 1.0.0
  */
 class SiteRoleSupport {
 
-    private final def applicationContext
+    private final UserService userService
+    private final ConfigurationService configurationService
 
-    SiteRoleSupport(def applicationContext) {
-        this.applicationContext = applicationContext
+    SiteRoleSupport(UserService userService, ConfigurationService configurationService) {
+        this.userService = userService
+        this.configurationService = configurationService
     }
 
     /**
@@ -22,10 +27,9 @@ class SiteRoleSupport {
      *
      * @param siteId the site whose role mapping applies.
      * @return the trimmed role names in Studio's order, empty when no group of the user is mapped.
-     * @throws IllegalStateException when Studio's {@code userService} bean is not available.
      */
     List<String> getCurrentUserRoleNames(String siteId) {
-        def roles = requireBean('userService').getCurrentUserSiteRoles(siteId)
+        def roles = userService.getCurrentUserSiteRoles(siteId)
         return (roles ?: []).collect { it?.toString()?.trim() }.findAll { it }
     }
 
@@ -34,26 +38,10 @@ class SiteRoleSupport {
      *
      * @param siteId the site whose role mapping is read.
      * @return the role names, each once and sorted alphabetically.
-     * @throws IllegalStateException when Studio's {@code configurationService} bean is not available.
      */
     List<String> getSiteRoleNames(String siteId) {
-        Map mappings = requireBean('configurationService').getRoleMappings(siteId) ?: [:]
+        Map mappings = configurationService.getRoleMappings(siteId) ?: [:]
         return toRoleNames(mappings.values().flatten()).unique().sort()
-    }
-
-    /**
-     * Looks up a Studio bean that role resolution cannot do without.
-     *
-     * @param beanName the bean name.
-     * @return the bean, never null.
-     * @throws IllegalStateException when the bean is not available.
-     */
-    private def requireBean(String beanName) {
-        def bean = WorkflowBeanLookup.resolve(applicationContext, beanName)
-        if (bean == null) {
-            throw new IllegalStateException("${beanName} bean is not available")
-        }
-        return bean
     }
 
     /**

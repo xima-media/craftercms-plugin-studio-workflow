@@ -1,5 +1,6 @@
 package plugins.de.xima.craftercms.plugin.crafterwf.service
 
+import org.craftercms.studio.api.v2.service.workflow.WorkflowService
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageAttachmentDao
@@ -29,17 +30,31 @@ class WorkflowStepActionService {
     private final WorkflowPackageDao packageDao
     private final WorkflowPackageAttachmentDao attachmentDao
     private final AuditLogService auditLogService
-    private final def applicationContext
+    private final PublishingEnvironmentSupport publishingEnvironmentSupport
+    private final WorkflowService workflowService
     private final WorkflowPackageService packageService
 
+    /**
+     * Takes the plugin services the step actions read and change, and Studio's workflow service that publishes.
+     *
+     * @param definitionService reads the step and its action.
+     * @param packageDao reads the package.
+     * @param attachmentDao reads the content of the package.
+     * @param auditLogService records the action.
+     * @param publishingEnvironmentSupport names the live and staging target of the site.
+     * @param workflowService Studio's v2 workflow service, which publishes the content.
+     * @param packageService moves the package on or back and removes it.
+     */
     WorkflowStepActionService(WorkflowDefinitionService definitionService, WorkflowPackageDao packageDao,
                               WorkflowPackageAttachmentDao attachmentDao, AuditLogService auditLogService,
-                              def applicationContext, WorkflowPackageService packageService) {
+                              PublishingEnvironmentSupport publishingEnvironmentSupport, WorkflowService workflowService,
+                              WorkflowPackageService packageService) {
         this.definitionService = definitionService
         this.packageDao = packageDao
         this.attachmentDao = attachmentDao
         this.auditLogService = auditLogService
-        this.applicationContext = applicationContext
+        this.publishingEnvironmentSupport = publishingEnvironmentSupport
+        this.workflowService = workflowService
         this.packageService = packageService
     }
 
@@ -84,7 +99,7 @@ class WorkflowStepActionService {
             return executeRemoveAction(siteId, workflowPackageId, currentUser, pkg, step, previousStepId, actionLabel)
         }
 
-        def environments = PublishingEnvironmentSupport.resolvePublishingEnvironments(applicationContext, siteId)
+        def environments = publishingEnvironmentSupport.resolvePublishingEnvironments(siteId)
         if (StepActionType.requiresStaging(actionType) && !environments.stagingEnabled) {
             return failAndRevert(
                 siteId, workflowPackageId, currentUser, previousStepId, pkg, step, actionLabel,
@@ -289,20 +304,6 @@ class WorkflowStepActionService {
      * @return `success` with `triggersOotbStudioEmail` after publishing or `errorMessage` on failure, never throws.
      */
     private Map executeAction(String siteId, String actionType, List<String> paths, Map environments) {
-        def workflowService = PublishingEnvironmentSupport.resolveWorkflowService(applicationContext)
-        if (!workflowService) {
-            logger.error(
-                'studio.workflowService not available (tried studio.workflowService, workflowService); ' +
-                'cannot run step actions for site {}. ' +
-                'If studio.scripting.restrictBeans is enabled, add studio.workflowService to studio.scripting.allowedBeans.',
-                siteId
-            )
-            return [
-                success     : false,
-                errorMessage: 'Publishing service is not available. Contact your administrator.'
-            ]
-        }
-
         def liveTarget = environments.live as String
         def stagingTarget = environments.staging as String
         def schedule = ZonedDateTime.now()

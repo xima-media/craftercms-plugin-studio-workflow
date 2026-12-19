@@ -1,5 +1,7 @@
 package plugins.de.xima.craftercms.plugin.crafterwf.service
 
+import org.craftercms.studio.api.v2.service.publish.PublishService
+import org.craftercms.studio.api.v2.service.workflow.WorkflowService
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageAttachmentDao
 import plugins.de.xima.craftercms.plugin.crafterwf.dao.WorkflowPackageDao
 import plugins.de.xima.craftercms.plugin.crafterwf.model.CurrentUser
@@ -19,8 +21,14 @@ class WorkflowStepActionServiceSpec extends Specification {
     def auditLogService = Mock(AuditLogService)
     def packageService = Mock(WorkflowPackageService)
     def workflowService = new WorkflowServiceStub()
+    def studioWorkflowService = Stub(WorkflowService) {
+        publish(*_) >> { List args -> workflowService.publish(*args) }
+    }
 
-    def service = newService([workflowService: workflowService])
+    def service = new WorkflowStepActionService(
+        definitionService, packageDao, attachmentDao, auditLogService,
+        new PublishingEnvironmentSupport(Stub(PublishService)), studioWorkflowService, packageService
+    )
 
     def 'nothing happens for a package that does not exist'() {
         given:
@@ -232,26 +240,6 @@ class WorkflowStepActionServiceSpec extends Specification {
         result.message == 'Publisher is down The package was moved back to the previous step.'
     }
 
-    def 'a publish action fails when Studio offers no workflow service'() {
-        given:
-        def serviceWithoutStudio = newService(null)
-        packageOnStep([id: 'live', name: 'Go live', actionType: 'publish_live'])
-        attachmentDao.findContentRefs(SITE, PACKAGE) >> [[content_path: '/site/website/index.xml']]
-
-        when:
-        def result = serviceWithoutStudio.onPackageEnteredStep(SITE, PACKAGE, CURRENT_USER, null)
-
-        then:
-        result.stepActionFailed
-        result.message == 'Publishing service is not available. Contact your administrator.'
-    }
-
-    private WorkflowStepActionService newService(def applicationContext) {
-        return new WorkflowStepActionService(
-            definitionService, packageDao, attachmentDao, auditLogService, applicationContext, packageService
-        )
-    }
-
     private void packageOnStep(Map step) {
         packageDao.findById(SITE, PACKAGE) >> packageRow(step.id as String)
         definitionService.findStep(SITE, 'wf', step.id as String) >> step
@@ -262,7 +250,7 @@ class WorkflowStepActionServiceSpec extends Specification {
     }
 
     /**
-     * Stands in for Studio's workflow service, which the service under test calls dynamically, and records each publish.
+     * Stands in for the publish of Studio's workflow service and records each publish.
      */
     static class WorkflowServiceStub {
 

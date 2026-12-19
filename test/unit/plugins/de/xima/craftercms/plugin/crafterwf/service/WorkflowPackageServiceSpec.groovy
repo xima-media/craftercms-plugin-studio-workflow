@@ -7,6 +7,7 @@ import plugins.de.xima.craftercms.plugin.crafterwf.rest.AccessDeniedException
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.ApiErrorCode
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.InvalidInputException
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.NotFoundException
+import plugins.de.xima.craftercms.plugin.crafterwf.util.ContentTypeSupport
 import spock.lang.Specification
 
 class WorkflowPackageServiceSpec extends Specification {
@@ -25,7 +26,8 @@ class WorkflowPackageServiceSpec extends Specification {
     def stepRuleService = Mock(StepRuleService)
 
     def service = new WorkflowPackageService(
-        packageDao, attachmentDao, Mock(CommentService), definitionService, auditLogService, stepRuleService
+        packageDao, attachmentDao, Mock(CommentService), definitionService, auditLogService, stepRuleService,
+        Mock(ContentTypeSupport)
     )
 
     def reviewStep = [id: 'review', name: 'Review', responsibleRoles: ['reviewer']]

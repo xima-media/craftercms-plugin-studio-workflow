@@ -11,7 +11,7 @@ class WorkflowDefinitionServiceSpec extends Specification {
     static final String WORKFLOW = 'wf'
     static final CurrentUser CURRENT_USER = new CurrentUser(1L, 'admin')
 
-    WorkflowDefinitionService service = Spy(WorkflowDefinitionService, constructorArgs: [null]) {
+    WorkflowDefinitionService service = Spy(WorkflowDefinitionService, constructorArgs: [null, null, null]) {
         loadDefinition(SITE, WORKFLOW) >> [id: WORKFLOW, name: 'Editorial', steps: [[id: 'review', name: 'Review']]]
     }
     Map written

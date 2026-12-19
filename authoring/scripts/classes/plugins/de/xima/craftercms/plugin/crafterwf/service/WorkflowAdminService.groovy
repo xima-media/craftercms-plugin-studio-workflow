@@ -22,14 +22,14 @@ class WorkflowAdminService {
     private final WorkflowDb db
     private final WorkflowPackageDao packageDao
     private final WorkflowDefinitionService definitionService
-    private final def applicationContext
+    private final PublishingEnvironmentSupport publishingEnvironmentSupport
 
-    WorkflowAdminService(WorkflowDb db, WorkflowPackageDao packageDao,
-                         WorkflowDefinitionService definitionService, def applicationContext = null) {
+    WorkflowAdminService(WorkflowDb db, WorkflowPackageDao packageDao, WorkflowDefinitionService definitionService,
+                         PublishingEnvironmentSupport publishingEnvironmentSupport) {
         this.db = db
         this.packageDao = packageDao
         this.definitionService = definitionService
-        this.applicationContext = applicationContext
+        this.publishingEnvironmentSupport = publishingEnvironmentSupport
     }
 
     Map getSchemaStatus() {
@@ -172,7 +172,7 @@ class WorkflowAdminService {
      * @return live, staging (may be null), stagingEnabled and {@code targets} with live first and staging when there is one.
      */
     Map getPublishingTargets(String siteId) {
-        def environments = PublishingEnvironmentSupport.resolvePublishingEnvironments(applicationContext, siteId)
+        def environments = publishingEnvironmentSupport.resolvePublishingEnvironments(siteId)
         def targets = [environments.live]
         if (environments.staging) {
             targets << environments.staging

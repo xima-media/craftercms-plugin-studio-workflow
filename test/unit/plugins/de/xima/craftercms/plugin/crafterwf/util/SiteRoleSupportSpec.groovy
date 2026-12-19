@@ -10,7 +10,7 @@ class SiteRoleSupportSpec extends Specification {
 
     def userService = Stub(UserService)
     def configurationService = Stub(ConfigurationService)
-    def support = new SiteRoleSupport([userService: userService, configurationService: configurationService])
+    def support = new SiteRoleSupport(userService, configurationService)
 
     def 'roles of the signed-in user are the role names Studio resolves for the site'() {
         given:
@@ -31,7 +31,7 @@ class SiteRoleSupportSpec extends Specification {
     def 'roles are never looked up through the call that needs read_users'() {
         given:
         def userServiceMock = Mock(UserService)
-        def supportWithMock = new SiteRoleSupport([userService: userServiceMock])
+        def supportWithMock = new SiteRoleSupport(userServiceMock, configurationService)
 
         when:
         supportWithMock.getCurrentUserRoleNames('site')
@@ -63,23 +63,6 @@ class SiteRoleSupportSpec extends Specification {
 
         then:
         thrown(IllegalStateException)
-    }
-
-    def 'a missing bean is an error'() {
-        given:
-        def withoutBeans = new SiteRoleSupport([:])
-
-        when:
-        call(withoutBeans)
-
-        then:
-        thrown(IllegalStateException)
-
-        where:
-        call << [
-            { SiteRoleSupport s -> s.getCurrentUserRoleNames('site') },
-            { SiteRoleSupport s -> s.getSiteRoleNames('site') }
-        ]
     }
 
     private static NormalizedRole role(String name) {
