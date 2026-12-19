@@ -29,13 +29,18 @@ import plugins.de.xima.craftercms.plugin.crafterwf.util.SiteRoleSupport
 import plugins.de.xima.craftercms.plugin.crafterwf.util.StudioUserSupport
 
 /**
- * Factory for plugin services backed by Studio's JDBC pool and the Studio beans from {@link StudioBeans}.
+ * Factory for plugin services backed by Studio's JDBC pool and the Studio beans from {@link StudioBeans}, built once and
+ * shared by all requests and content events until Studio reloads the plugin's classes.
  *
  * @author Russ Danner
  * @author XIMA MEDIA GmbH
  * @since 1.0.0
  */
 class WorkflowContext {
+
+    // Built from the first caller's context, script binding or raw ApplicationContext, both serve the same singleton
+    // beans. Reloading Studio's script engine loads this class anew, so the new class starts without an instance.
+    private static volatile WorkflowContext shared
 
     final WorkflowDb db
     final WorkflowBoardService boardService
@@ -51,7 +56,7 @@ class WorkflowContext {
     final StudioUserSupport studioUserSupport
 
     /**
-     * Wires all plugin services, their DAOs and helpers onto one database connection, in the order their dependencies
+     * Wires all plugin services, their DAOs and helpers onto the plugin database, in the order their dependencies
      * require, handing each the Studio beans it needs. A bean Studio does not provide fails the wiring.
      *
      * @param db the plugin database.
@@ -111,31 +116,61 @@ class WorkflowContext {
     }
 
     /**
-     * Wires all services onto the plugin database after making sure its schema is up to date, which every request that
-     * reads or changes plugin data goes through, except the two schema endpoints.
+     * Returns the shared services after making sure the schema is up to date, which every request that reads or changes
+     * plugin data goes through, except the two schema endpoints. Every call goes through the schema check of
+     * {@link WorkflowDb#requireReady}, also when the services already exist.
      *
      * @param applicationContext Studio's Spring context, either the script binding or a raw {@code ApplicationContext}.
-     * @return the wired services.
+     * @return the shared services.
      * @throws IllegalStateException when Studio does not provide a bean the services need.
      * @throws ServiceUnavailableException with SCHEMA_NOT_READY when the schema is missing or outdated.
      */
     static WorkflowContext create(def applicationContext) {
-        def studioBeans = new StudioBeans(applicationContext)
-        def db = new WorkflowDb(studioBeans.dataSource)
-        db.requireReady()
-        return new WorkflowContext(db, studioBeans)
+        def context = sharedContext(applicationContext)
+        context.db.requireReady()
+        return context
     }
 
     /**
-     * Wires all services without checking the schema, the only exception to {@link #create} and reserved for the
-     * endpoints {@code admin/schema/status} and {@code admin/schema/install}, which have to work on a missing schema.
+     * Returns the shared services without checking the schema, the only exception to {@link #create} and reserved for
+     * the endpoints {@code admin/schema/status} and {@code admin/schema/install}, which have to work on a missing schema.
      *
      * @param applicationContext Studio's Spring context, either the script binding or a raw {@code ApplicationContext}.
-     * @return the wired services.
+     * @return the shared services.
      * @throws IllegalStateException when Studio does not provide a bean the services need.
      */
     static WorkflowContext createForSchemaSetup(def applicationContext) {
-        def studioBeans = new StudioBeans(applicationContext)
-        return new WorkflowContext(new WorkflowDb(studioBeans.dataSource), studioBeans)
+        return sharedContext(applicationContext)
+    }
+
+    /**
+     * Discards the shared services, so the next call builds them anew. Only specs call it.
+     */
+    static void resetShared() {
+        synchronized (WorkflowContext) {
+            shared = null
+        }
+    }
+
+    /**
+     * Returns the shared services, building them on the first call without opening a database connection. A build that
+     * fails is not kept, so the next call tries again.
+     *
+     * @param applicationContext Studio's Spring context, only read when the services are built.
+     * @return the shared services.
+     * @throws IllegalStateException when Studio does not provide a bean the services need.
+     */
+    private static WorkflowContext sharedContext(def applicationContext) {
+        def context = shared
+        if (context != null) {
+            return context
+        }
+        synchronized (WorkflowContext) {
+            if (shared == null) {
+                def studioBeans = new StudioBeans(applicationContext)
+                shared = new WorkflowContext(new WorkflowDb(studioBeans.dataSource), studioBeans)
+            }
+            return shared
+        }
     }
 }
