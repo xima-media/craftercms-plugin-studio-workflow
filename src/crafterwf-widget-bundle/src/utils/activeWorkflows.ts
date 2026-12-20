@@ -8,14 +8,21 @@
  * @since 1.0.0
  */
 
+import type { IntlShape } from 'react-intl';
 import type { Dispatch } from 'redux';
 
 import { fetchSandboxItem } from '@craftercms/studio-ui/services/content';
 
 import { getWorkflow, WorkflowSummary } from '../api/adminApi';
-import { attachContent, createPackage, ContentPackageWithComments } from '../api/workflowApi';
+import {
+  attachContent,
+  createPackage,
+  ContentPackageWithComments,
+  getStepActionFailureMessage
+} from '../api/workflowApi';
 import { isValidContentPath, resolveAttachmentLabel } from './attachmentUtils';
 import { openWorkflowBoard } from './openWorkflowBoard';
+import { showStudioErrorSnack } from './showStudioErrorSnack';
 
 export const WORKFLOWS_UPDATED_EVENT = 'crafterwf:workflows-updated';
 
@@ -74,18 +81,21 @@ export function openWorkflowBoardForGroup(dispatch: Dispatch, group: WorkflowPac
 /**
  * Starts a workflow for a content item: creates a package in the first step, attaches the content and opens the board,
  * rejecting with a `PluginApiError` when a plugin call fails and with a plain `Error` when the workflow has no steps.
+ * A failed step action of the first step does not stop it, its message goes to Studio's snackbar as on the board.
  *
  * @param dispatch the Studio Redux dispatch
  * @param siteId the project
  * @param contentPath the content to put into the workflow
  * @param workflow the workflow to start
+ * @param formatMessage the caller's `formatMessage`, which decides the language of the step action message
  * @returns a promise that resolves once the board opens, also when the first step removed the new package at once.
  */
 export function startWorkflowPackageForContent(
   dispatch: Dispatch,
   siteId: string,
   contentPath: string,
-  workflow: WorkflowSummary
+  workflow: WorkflowSummary,
+  formatMessage: IntlShape['formatMessage']
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     getWorkflow(siteId, workflow.id).subscribe({
@@ -110,6 +120,10 @@ export function startWorkflowPackageForContent(
                 if (!packageId) {
                   reject(new Error('Failed to create workflow package.'));
                   return;
+                }
+                const stepActionFailure = getStepActionFailureMessage(created, formatMessage, steps);
+                if (stepActionFailure) {
+                  showStudioErrorSnack(stepActionFailure);
                 }
                 if (created.removed) {
                   // The first step removes every package that enters it, so there is nothing to attach the content to.

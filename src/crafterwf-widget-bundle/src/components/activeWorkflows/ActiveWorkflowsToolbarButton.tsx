@@ -185,7 +185,7 @@ export function ActiveWorkflowsToolbarButton(props: Record<string, unknown>) {
     setStartDialogOpen(false);
     setStarting(true);
     try {
-      await startWorkflowPackageForContent(dispatch, siteId, contentPath, workflow);
+      await startWorkflowPackageForContent(dispatch, siteId, contentPath, workflow, formatMessage);
     } catch (e) {
       console.error(e);
       showStudioErrorSnack(

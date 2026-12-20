@@ -7644,43 +7644,48 @@ function Np(e, t) {
 		openPackageId: n
 	});
 }
-function Pp(e, t, n, r) {
-	return new Promise((i, a) => {
+function Pp(e, t, n, r, i) {
+	return new Promise((a, o) => {
 		fp(t, r.id).subscribe({
-			next(o) {
-				let s = o.steps ?? [];
-				if (!s.length) {
-					a(/* @__PURE__ */ Error("This workflow has no steps."));
+			next(s) {
+				let c = s.steps ?? [];
+				if (!c.length) {
+					o(/* @__PURE__ */ Error("This workflow has no steps."));
 					return;
 				}
-				let c = [...s].sort((e, t) => (e.position ?? 0) - (t.position ?? 0))[0], l = c?.id;
-				l ? Fp(t, n).then((o) => {
-					zf(t, l, o, "", c.color || "blue").subscribe({
-						next(s) {
-							let c = s.id;
-							c ? s.removed ? (Dp(e, r.name, { workflowId: r.id }), Ap(), i()) : Kf(t, c, n, o, Mp()).subscribe({
+				let l = [...c].sort((e, t) => (e.position ?? 0) - (t.position ?? 0))[0], u = l?.id;
+				u ? Fp(t, n).then((s) => {
+					zf(t, u, s, "", l.color || "blue").subscribe({
+						next(l) {
+							let u = l.id;
+							if (!u) {
+								o(/* @__PURE__ */ Error("Failed to create workflow package."));
+								return;
+							}
+							let d = Vf(l, i, c);
+							d && ip(d), l.removed ? (Dp(e, r.name, { workflowId: r.id }), Ap(), a()) : Kf(t, u, n, s, Mp()).subscribe({
 								next() {
 									Dp(e, r.name, {
 										workflowId: r.id,
-										openPackageId: c
-									}), Ap(), i();
+										openPackageId: u
+									}), Ap(), a();
 								},
 								error(t) {
 									console.error(t), Dp(e, r.name, {
 										workflowId: r.id,
-										openPackageId: c
-									}), Ap(), a(t);
+										openPackageId: u
+									}), Ap(), o(t);
 								}
-							}) : a(/* @__PURE__ */ Error("Failed to create workflow package."));
+							});
 						},
 						error(e) {
-							a(e);
+							o(e);
 						}
 					});
-				}).catch(a) : a(/* @__PURE__ */ Error("Could not resolve the first workflow step."));
+				}).catch(o) : o(/* @__PURE__ */ Error("Could not resolve the first workflow step."));
 			},
 			error(e) {
-				console.error(e), a(e);
+				console.error(e), o(e);
 			}
 		});
 	});
@@ -10442,7 +10447,7 @@ function xh(e) {
 		if (n && r) {
 			b(!1), g(!0);
 			try {
-				await Pp(t, n, r, e);
+				await Pp(t, n, r, e, i);
 			} catch (e) {
 				console.error(e), ip(Od(e) ? zd(e, i) : i(bh.startWorkflowFailed));
 			} finally {

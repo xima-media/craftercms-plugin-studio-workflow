@@ -342,13 +342,13 @@ export interface PackageActionResult {
  *
  * @param result the response of a move or create, may be `undefined`
  * @param formatMessage the caller's `formatMessage`, which decides the language
- * @param steps the steps of the loaded board, which give the name of the step the package went back to
+ * @param steps the steps of the workflow, which give the name of the step the package went back to
  * @returns the translated message for the code, or `null` when nothing failed or was blocked
  */
 export function getStepActionFailureMessage(
   result: PackageActionResult | undefined,
   formatMessage: IntlShape['formatMessage'],
-  steps: Array<{ id: string; name: string }> = []
+  steps: Array<{ id?: string; name: string }> = []
 ): string | null {
   if (result?.moveBlocked) {
     return formatPluginErrorCode(result.moveBlocked.code, result.moveBlocked.params, formatMessage);
