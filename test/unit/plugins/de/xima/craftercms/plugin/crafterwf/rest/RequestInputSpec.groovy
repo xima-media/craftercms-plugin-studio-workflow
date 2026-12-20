@@ -36,16 +36,6 @@ class RequestInputSpec extends Specification {
         e.params == [name: 'title']
     }
 
-    def 'requireString reads the number #value as its text'() {
-        expect:
-        RequestInput.requireString([title: value], 'title') == expected
-
-        where:
-        value || expected
-        42    || '42'
-        1.5   || '1.5'
-    }
-
     def 'requireString rejects #value with 400 INVALID_PARAMETER'() {
         when:
         RequestInput.requireString([title: value], 'title')
@@ -57,7 +47,7 @@ class RequestInputSpec extends Specification {
         e.params == [name: 'title']
 
         where:
-        value << [[text: 'x'], ['x'], true, false]
+        value << [[text: 'x'], ['x'], true, false, 42, 1.5]
     }
 
     def 'optionalString rejects #value with 400 INVALID_PARAMETER'() {
@@ -70,7 +60,7 @@ class RequestInputSpec extends Specification {
         e.params == [name: 'mode']
 
         where:
-        value << [[:], [], true]
+        value << [[:], [], true, 7]
     }
 
     def 'requireField accepts a field holding #value'() {

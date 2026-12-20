@@ -53,8 +53,8 @@ class RequestInput {
      * @param params the request parameters.
      * @param name the parameter name.
      * @param message the English detail of the failure, null for a generic one naming the parameter.
-     * @return the trimmed value, a number as its text.
-     * @throws InvalidInputException with MISSING_PARAMETER if absent or blank, INVALID_PARAMETER for an object, list or boolean.
+     * @return the trimmed value.
+     * @throws InvalidInputException with MISSING_PARAMETER if absent or blank, INVALID_PARAMETER for a non-string JSON value.
      */
     static String requireString(Map params, String name, String message = null) {
         def value = textValue(params, name)
@@ -84,8 +84,8 @@ class RequestInput {
      * @param params the request parameters or the JSON body.
      * @param name the parameter name.
      * @param defaultValue the result for an absent, null or blank value.
-     * @return the trimmed value, a number as its text, or the default.
-     * @throws InvalidInputException with {@link ApiErrorCode#INVALID_PARAMETER} for a JSON object, list or boolean.
+     * @return the trimmed value or the default.
+     * @throws InvalidInputException with {@link ApiErrorCode#INVALID_PARAMETER} for a non-string JSON value.
      */
     static String optionalString(Map params, String name, String defaultValue = null) {
         def value = textValue(params, name)
@@ -96,16 +96,16 @@ class RequestInput {
     }
 
     /**
-     * Reads a value as text, refusing the JSON types that have no meaningful text form.
+     * Reads a value as text, accepting from a JSON body only a string, so a number never stands in for an ID or a text.
      *
      * @param params the request parameters or the JSON body.
      * @param name the parameter name.
      * @return the value as text, null when it is absent or null.
-     * @throws InvalidInputException with {@link ApiErrorCode#INVALID_PARAMETER} for a JSON object, list or boolean.
+     * @throws InvalidInputException with {@link ApiErrorCode#INVALID_PARAMETER} for a JSON number, object, list or boolean.
      */
     private static String textValue(Map params, String name) {
         def value = params[name]
-        if (value instanceof Map || value instanceof List || value instanceof Boolean) {
+        if (value instanceof Number || value instanceof Map || value instanceof List || value instanceof Boolean) {
             throw invalid(name, "Invalid ${name}: must be a text")
         }
         return value?.toString()
