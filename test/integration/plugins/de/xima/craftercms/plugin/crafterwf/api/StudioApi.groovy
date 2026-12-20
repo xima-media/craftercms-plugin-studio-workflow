@@ -77,6 +77,18 @@ class StudioApi {
     }
 
     /**
+     * Reads the permissions the token's user holds in the site from Studio's own endpoint, which needs no `read_users`.
+     *
+     * @return the permission names, such as `publish`, null when Studio answers without a list of them.
+     */
+    List<String> sitePermissions() {
+        def uri = URI.create("${baseUrl}/studio/api/2/users/me/sites/${encode(siteId)}/permissions")
+        def response = send(HttpRequest.newBuilder(uri).GET())
+        def permissions = response.success ? (response.body as Map)?.permissions : null
+        return permissions instanceof List ? permissions as List<String> : null
+    }
+
+    /**
      * Calls a plugin script with GET, for the scripts that exist as `*.get.groovy`.
      *
      * @param endpoint the script path below the plugin, without `.json`, e.g. `workflow/board`.

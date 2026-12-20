@@ -172,6 +172,8 @@ class WorkflowPackageApiSpec extends ApiSpecification {
         'with a blank title'    | [title: '  ']                               | 400    | 'MISSING_PARAMETER' | 'title'
         'with 513 characters'   | [title: 'x' * 513]                          | 400    | 'INVALID_PARAMETER' | 'title'
         'with an object title'  | [title: [text: 'x']]                        | 400    | 'INVALID_PARAMETER' | 'title'
+        'with a number title'   | [title: 42]                                 | 400    | 'INVALID_PARAMETER' | 'title'
+        'with a number id'      | [workflowPackageId: 42, title: 'x']         | 400    | 'INVALID_PARAMETER' | 'workflowPackageId'
         'without a package id'  | [workflowPackageId: MISSING, title: 'x']    | 400    | 'MISSING_PARAMETER' | 'workflowPackageId'
         'of an unknown package' | [workflowPackageId: UNKNOWN_ID, title: 'x'] | 404    | 'PACKAGE_NOT_FOUND' | null
     }
@@ -390,6 +392,27 @@ class WorkflowPackageApiSpec extends ApiSpecification {
         result.reverted == false
         result.workflowStepId == publishStepId
         api.get('workflow-package/get', [workflowPackageId: result.id]).result.workflowPackage.workflowStepId == publishStepId
+    }
+
+    @Requires(value = { WorkflowPackageApiSpec.authorLacksPublish() }, reason = 'needs CRAFTER_API_TOKEN_AUTHOR without publish')
+    def 'a package the author moves onto a publish step goes back with STEP_ACTION_PUBLISH_NOT_PERMITTED'() {
+        given:
+        def packageId = fixtures.createPackage(workflow.stepIds.draft, 'publish not permitted')
+        TestFixtures.require(api.postJson('workflow-package/attach-content',
+            [workflowPackageId: packageId, contentPath: TestFixtures.CONTENT_PATH]), 'attach content')
+
+        when:
+        def response = authorApi.postJson('workflow-package/move',
+            [workflowPackageId: packageId, workflowStepId: workflow.stepIds.publish, index: 0])
+
+        then:
+        response.success
+        response.result.stepActionError == [code: 'STEP_ACTION_PUBLISH_NOT_PERMITTED',
+                                            params: [workflowStepId: workflow.stepIds.publish]]
+        response.result.reverted == true
+        response.result.workflowStepId == workflow.stepIds.draft
+        api.get('workflow-package/get', [workflowPackageId: packageId]).result.workflowPackage.workflowStepId ==
+            workflow.stepIds.draft
     }
 
     def 'moving within a step renumbers it to a gap-free sequence of 1000'() {
@@ -691,5 +714,19 @@ class WorkflowPackageApiSpec extends ApiSpecification {
 
     private int auditTotal(String packageId) {
         return api.get('audit/list', [targetType: 'package', targetId: packageId]).result.total as int
+    }
+
+    /**
+     * Tells whether the author token is set and its user lacks `publish` in the site, the condition of the feature whose
+     * publish Studio must refuse, so that no run ever publishes content.
+     *
+     * @return true when the author holds no `publish` permission, false when Studio does not list the permissions.
+     */
+    static boolean authorLacksPublish() {
+        if (!hasAuthorToken()) {
+            return false
+        }
+        def permissions = StudioApi.fromEnvironment(AUTHOR_TOKEN_VARIABLE).sitePermissions()
+        return permissions != null && !permissions.contains('publish')
     }
 }
