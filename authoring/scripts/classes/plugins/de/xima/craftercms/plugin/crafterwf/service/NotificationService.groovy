@@ -49,7 +49,7 @@ class NotificationService {
      */
     List<Map> listNotifications(String siteId, CurrentUser currentUser, boolean unreadOnly = false,
                                 boolean includeResolved = true, boolean includeArchived = false) {
-        requireCurrentUser(currentUser)
+        CurrentUser.require(currentUser)
         def rows = notificationDao.findByUser(siteId, currentUser.id, unreadOnly, includeResolved, includeArchived)
         return rows.collect { toDto(siteId, it) }
     }
@@ -63,7 +63,7 @@ class NotificationService {
      * @throws IllegalArgumentException when currentUser is null.
      */
     int countUnread(String siteId, CurrentUser currentUser) {
-        requireCurrentUser(currentUser)
+        CurrentUser.require(currentUser)
         return notificationDao.countUnread(siteId, currentUser.id)
     }
 
@@ -115,7 +115,7 @@ class NotificationService {
      * @throws IllegalArgumentException when currentUser is null.
      */
     Map getPreferences(String siteId, CurrentUser currentUser) {
-        requireCurrentUser(currentUser)
+        CurrentUser.require(currentUser)
         return toPreferenceDto(preferenceDao.find(siteId, currentUser.id))
     }
 
@@ -133,7 +133,7 @@ class NotificationService {
      */
     Map savePreferences(String siteId, CurrentUser currentUser, String deliveryMode, String summaryTime,
                         boolean emailEnabled) {
-        requireCurrentUser(currentUser)
+        CurrentUser.require(currentUser)
         def mode = deliveryMode?.trim() ?: NotificationDeliveryMode.IMMEDIATE
         if (!NotificationDeliveryMode.isKnown(mode)) {
             throw new InvalidInputException(
@@ -156,7 +156,7 @@ class NotificationService {
      * @throws NotFoundException with NOTIFICATION_NOT_FOUND for the first ID the user has no notification for.
      */
     Map markRead(String siteId, CurrentUser currentUser, List<String> notificationIds) {
-        requireCurrentUser(currentUser)
+        CurrentUser.require(currentUser)
         def uniqueIds = notificationIds.unique(false)
         uniqueIds.each { notificationId -> requireNotification(siteId, currentUser, notificationId) }
         notificationDao.markReadByIds(siteId, currentUser.id, uniqueIds)
@@ -175,7 +175,7 @@ class NotificationService {
      * @throws NotFoundException with NOTIFICATION_NOT_FOUND when the user has no such notification.
      */
     Map resolveNotification(String siteId, CurrentUser currentUser, String notificationId, boolean resolved) {
-        requireCurrentUser(currentUser)
+        CurrentUser.require(currentUser)
         requireNotification(siteId, currentUser, notificationId)
         notificationDao.setResolved(siteId, currentUser.id, notificationId, resolved)
         return toDto(siteId, notificationDao.findById(siteId, currentUser.id, notificationId))
@@ -193,7 +193,7 @@ class NotificationService {
      * @throws NotFoundException with NOTIFICATION_NOT_FOUND when the user has no such notification.
      */
     Map archiveNotification(String siteId, CurrentUser currentUser, String notificationId, boolean archived) {
-        requireCurrentUser(currentUser)
+        CurrentUser.require(currentUser)
         requireNotification(siteId, currentUser, notificationId)
         notificationDao.setArchived(siteId, currentUser.id, notificationId, archived)
         return toDto(siteId, notificationDao.findById(siteId, currentUser.id, notificationId))
@@ -217,17 +217,6 @@ class NotificationService {
         }
     }
 
-    /**
-     * Rejects a missing signed-in user.
-     *
-     * @param currentUser the user to check.
-     * @throws IllegalArgumentException when currentUser is null.
-     */
-    private static void requireCurrentUser(CurrentUser currentUser) {
-        if (currentUser == null) {
-            throw new IllegalArgumentException('currentUser is required')
-        }
-    }
 
     /**
      * Rejects a recipient ID that cannot belong to a Studio user.

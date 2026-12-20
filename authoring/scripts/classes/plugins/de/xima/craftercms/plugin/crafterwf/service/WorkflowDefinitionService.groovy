@@ -222,9 +222,7 @@ class WorkflowDefinitionService {
     Map saveWorkflowDefinition(String siteId, String workflowId, Map workflowFields, List stepsInput,
                                CurrentUser currentUser, Closure reassignPackagesFn, List createListenersInput = null,
                                List editListenersInput = null) {
-        if (currentUser == null) {
-            throw new IllegalArgumentException('currentUser is required')
-        }
+        CurrentUser.require(currentUser)
         def existing = loadDefinition(siteId, workflowId)
         def existingLookup = WorkflowDefinitionSupport.stepLookup(existing)
         def existingIds = existingLookup.keySet() as Set

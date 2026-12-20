@@ -65,9 +65,7 @@ class WorkflowStepActionService {
      * @throws IllegalArgumentException when currentUser is null.
      */
     StepActionOutcome runEnteredStepAction(String siteId, Map pkg, Map step, CurrentUser currentUser) {
-        if (currentUser == null) {
-            throw new IllegalArgumentException('currentUser is required')
-        }
+        CurrentUser.require(currentUser)
         def actionType = WorkflowDefinitionSupport.resolveActionType(step)
         if (!actionType || actionType == StepActionType.NONE) {
             return StepActionOutcome.none()

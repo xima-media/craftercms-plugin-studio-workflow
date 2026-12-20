@@ -47,9 +47,7 @@ class WorkflowBoardService {
      * @throws NotFoundException with WORKFLOW_NOT_FOUND for an unknown workflow, with NO_WORKFLOW when the site has none.
      */
     Map getBoard(String siteId, String workflowId, CurrentUser currentUser) {
-        if (currentUser == null) {
-            throw new IllegalArgumentException('currentUser is required')
-        }
+        CurrentUser.require(currentUser)
         def definition = definitionService.resolveWorkflow(siteId, workflowId)
         if (!definition) {
             throw new NotFoundException(ApiErrorCode.NO_WORKFLOW, [:], 'The site has no workflow definition')

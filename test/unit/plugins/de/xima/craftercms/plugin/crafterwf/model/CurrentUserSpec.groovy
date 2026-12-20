@@ -34,4 +34,21 @@ class CurrentUserSpec extends Specification {
         'an empty username' | 42L  | ''
         'a blank username'  | 42L  | '  '
     }
+
+    def 'require accepts a user'() {
+        when:
+        CurrentUser.require(new CurrentUser(42L, 'author'))
+
+        then:
+        noExceptionThrown()
+    }
+
+    def 'require rejects a missing user'() {
+        when:
+        CurrentUser.require(null)
+
+        then:
+        def error = thrown(IllegalArgumentException)
+        error.message == 'currentUser is required'
+    }
 }

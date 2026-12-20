@@ -81,8 +81,8 @@ class WorkflowContext {
         def auditLogDao = new AuditLogDao(db)
         this.auditLogService = new AuditLogService(auditLogDao)
         def emailService = new NotificationEmailService(
-            preferenceDao, studioBeans.userService, studioBeans.userServiceInternal, studioBeans.studioConfiguration,
-            studioBeans.mailSender, studioBeans.mailSenderNoAuth, studioBeans.servicesConfig
+            preferenceDao, studioBeans.userService, studioBeans.studioConfiguration, studioBeans.mailSender,
+            studioBeans.mailSenderNoAuth, studioBeans.servicesConfig
         )
         this.notificationService = new NotificationService(
             notificationDao, preferenceDao, emailService, packageDao

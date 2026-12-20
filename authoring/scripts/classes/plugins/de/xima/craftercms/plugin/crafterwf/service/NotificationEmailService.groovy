@@ -4,7 +4,6 @@ import org.craftercms.commons.mail.EmailUtils
 import org.craftercms.commons.mail.impl.EmailFactoryImpl
 import org.craftercms.studio.api.v1.service.configuration.ServicesConfig
 import org.craftercms.studio.api.v2.service.security.UserService
-import org.craftercms.studio.api.v2.service.security.internal.UserServiceInternal
 import org.craftercms.studio.api.v2.utils.StudioConfiguration
 import org.slf4j.LoggerFactory
 import org.springframework.mail.javamail.JavaMailSender
@@ -29,7 +28,6 @@ class NotificationEmailService {
 
     private final NotificationPreferenceDao preferenceDao
     private final UserService userService
-    private final UserServiceInternal userServiceInternal
     private final StudioConfiguration studioConfiguration
     private final JavaMailSender mailSender
     private final JavaMailSender mailSenderNoAuth
@@ -40,18 +38,16 @@ class NotificationEmailService {
      *
      * @param preferenceDao the notification preferences of the recipients.
      * @param userService Studio's user service, which looks up the recipient.
-     * @param userServiceInternal Studio's internal user service, used only when userService is null, may be null.
      * @param studioConfiguration Studio's configuration with sender address and SMTP authentication.
      * @param mailSender Studio's mail sender for SMTP with authentication.
      * @param mailSenderNoAuth Studio's mail sender for SMTP without authentication.
      * @param servicesConfig Studio's site configuration with the authoring URL for the link in the email.
      */
     NotificationEmailService(NotificationPreferenceDao preferenceDao, UserService userService,
-                             UserServiceInternal userServiceInternal, StudioConfiguration studioConfiguration,
-                             JavaMailSender mailSender, JavaMailSender mailSenderNoAuth, ServicesConfig servicesConfig) {
+                             StudioConfiguration studioConfiguration, JavaMailSender mailSender,
+                             JavaMailSender mailSenderNoAuth, ServicesConfig servicesConfig) {
         this.preferenceDao = preferenceDao
         this.userService = userService
-        this.userServiceInternal = userServiceInternal
         this.studioConfiguration = studioConfiguration
         this.mailSender = mailSender
         this.mailSenderNoAuth = mailSenderNoAuth
@@ -209,14 +205,9 @@ class NotificationEmailService {
      * @return the user, null when Studio returns none.
      */
     private Object lookupUser(Long userId) {
-        // Falls back to the internal service, which skips read_users, until access to other users' data is decided.
-        def users = userService ?: userServiceInternal
-        if (!users) {
-            return null
-        }
-        def user = users.getUserByIdOrUsername(userId, null)
+        def user = userService.getUserByIdOrUsername(userId, null)
         if (!user) {
-            user = users.getUserByIdOrUsername(userId, '')
+            user = userService.getUserByIdOrUsername(userId, '')
         }
         return user
     }

@@ -6,7 +6,6 @@ import org.craftercms.studio.api.v1.service.security.SecurityService
 import org.craftercms.studio.api.v2.service.config.ConfigurationService
 import org.craftercms.studio.api.v2.service.publish.PublishService
 import org.craftercms.studio.api.v2.service.security.UserService
-import org.craftercms.studio.api.v2.service.security.internal.UserServiceInternal
 import org.craftercms.studio.api.v2.service.workflow.WorkflowService
 import org.craftercms.studio.api.v2.utils.StudioConfiguration
 import org.springframework.beans.factory.NoSuchBeanDefinitionException
@@ -29,7 +28,6 @@ class WorkflowContextSpec extends Specification {
         configurationService: Stub(ConfigurationService),
         cstudioSecurityService: Stub(SecurityService),
         userService: Stub(UserService),
-        userServiceInternal: Stub(UserServiceInternal),
         publishService: Stub(PublishService),
         'studio.workflowService': Stub(WorkflowService),
         studioConfiguration: Stub(StudioConfiguration),

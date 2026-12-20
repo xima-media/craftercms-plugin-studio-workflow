@@ -30,4 +30,16 @@ class CurrentUser {
         this.id = id
         this.username = trimmedUsername
     }
+
+    /**
+     * Guards a service call that acts on behalf of a user, so it never runs without one.
+     *
+     * @param currentUser the user passed to the service.
+     * @throws IllegalArgumentException when currentUser is null.
+     */
+    static void require(CurrentUser currentUser) {
+        if (currentUser == null) {
+            throw new IllegalArgumentException('currentUser is required')
+        }
+    }
 }

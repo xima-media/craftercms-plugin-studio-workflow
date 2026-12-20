@@ -43,9 +43,7 @@ class WorkflowContentEventService {
      */
     List<Map> processContentEvent(String siteId, String eventType, String contentPath, String contentType,
                                   CurrentUser currentUser) {
-        if (currentUser == null) {
-            throw new IllegalArgumentException('currentUser is required')
-        }
+        CurrentUser.require(currentUser)
         if (!siteId?.trim() || !contentPath?.trim()) {
             return []
         }

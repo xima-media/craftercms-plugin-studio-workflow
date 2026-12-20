@@ -75,9 +75,7 @@ class CommentService {
      */
     Map createComment(String siteId, String targetType, String targetId, String body,
                       CurrentUser currentUser, List<Long> mentionedUserIds = null) {
-        if (currentUser == null) {
-            throw new IllegalArgumentException('currentUser is required')
-        }
+        CurrentUser.require(currentUser)
         requireKnownTargetType(targetType)
         def trimmed = body.trim()
 
@@ -108,9 +106,7 @@ class CommentService {
      * @throws NotFoundException with COMMENT_NOT_FOUND when the site has no such comment.
      */
     Map resolveComment(String siteId, String commentId, boolean resolved, CurrentUser currentUser) {
-        if (currentUser == null) {
-            throw new IllegalArgumentException('currentUser is required')
-        }
+        CurrentUser.require(currentUser)
         requireComment(siteId, commentId)
         commentDao.setResolved(siteId, commentId, resolved, currentUser.id)
         return toCommentDto(siteId, commentDao.findById(siteId, commentId))
@@ -128,9 +124,7 @@ class CommentService {
      * @throws NotFoundException with COMMENT_NOT_FOUND when the site has no such comment.
      */
     Map archiveComment(String siteId, String commentId, boolean archived, CurrentUser currentUser) {
-        if (currentUser == null) {
-            throw new IllegalArgumentException('currentUser is required')
-        }
+        CurrentUser.require(currentUser)
         requireComment(siteId, commentId)
         commentDao.setArchived(siteId, commentId, archived, currentUser.id)
         return toCommentDto(siteId, commentDao.findById(siteId, commentId))

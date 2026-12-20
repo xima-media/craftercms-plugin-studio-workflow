@@ -123,9 +123,7 @@ class WorkflowAdminService {
      */
     Map saveWorkflowDefinition(String siteId, String workflowId, Map workflowFields, def stepsInput,
                                CurrentUser currentUser, List createListeners = null, List editListeners = null) {
-        if (currentUser == null) {
-            throw new IllegalArgumentException('currentUser is required')
-        }
+        CurrentUser.require(currentUser)
         definitionService.loadDefinition(siteId, workflowId)
         if (!(stepsInput instanceof List) || stepsInput.isEmpty()) {
             throw WorkflowDefinitionService.invalidSteps('At least one workflow step is required')

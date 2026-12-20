@@ -41,9 +41,7 @@ class AuditLogService {
      */
     Map record(String siteId, CurrentUser currentUser, String operation,
                String targetType, String targetId, String note) {
-        if (currentUser == null) {
-            throw new IllegalArgumentException('currentUser is required')
-        }
+        CurrentUser.require(currentUser)
         def safeOperation = operation?.trim()
         if (!safeOperation) {
             throw new IllegalArgumentException('operation is required')

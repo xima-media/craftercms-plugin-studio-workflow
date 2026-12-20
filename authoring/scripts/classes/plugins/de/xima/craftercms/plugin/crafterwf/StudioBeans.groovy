@@ -5,7 +5,6 @@ import org.craftercms.studio.api.v1.service.security.SecurityService
 import org.craftercms.studio.api.v2.service.config.ConfigurationService
 import org.craftercms.studio.api.v2.service.publish.PublishService
 import org.craftercms.studio.api.v2.service.security.UserService
-import org.craftercms.studio.api.v2.service.security.internal.UserServiceInternal
 import org.craftercms.studio.api.v2.service.workflow.WorkflowService
 import org.craftercms.studio.api.v2.utils.StudioConfiguration
 import org.springframework.beans.BeansException
@@ -99,26 +98,6 @@ class StudioBeans {
      */
     UserService getUserService() {
         return (UserService) requireBean('userService')
-    }
-
-    /**
-     * Looks up Studio's internal user service, which reads users without checking the signed-in user's permissions.
-     * Unlike every other bean it may be missing, because whether the plugin reads other users' data this way is still
-     * open and the notification email only falls back to it.
-     *
-     * @return the internal user service, null when Studio does not provide it.
-     */
-    UserServiceInternal getUserServiceInternal() {
-        if (!resolvedBeans.containsKey('userServiceInternal')) {
-            def bean = null
-            try {
-                bean = lookup('userServiceInternal')
-            } catch (BeansException ignored) {
-                // A missing bean is reported as null, see the doc above.
-            }
-            resolvedBeans.userServiceInternal = bean
-        }
-        return (UserServiceInternal) resolvedBeans.userServiceInternal
     }
 
     /**

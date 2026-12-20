@@ -136,7 +136,7 @@ class WorkflowPackageService {
      */
     Map createPackage(String siteId, String workflowStepId, String title, String description,
                       String coverColor, CurrentUser currentUser, boolean systemEnrollment = false) {
-        requireCurrentUser(currentUser)
+        CurrentUser.require(currentUser)
         def located = definitionService.findStepByIdInSite(siteId, workflowStepId)
         return createPackageInWorkflow(
             siteId, located.workflowId as String, workflowStepId, title, description,
@@ -164,7 +164,7 @@ class WorkflowPackageService {
     Map createPackageInWorkflow(String siteId, String workflowId, String workflowStepId, String title,
                                 String description, String coverColor, CurrentUser currentUser,
                                 boolean systemEnrollment = false) {
-        requireCurrentUser(currentUser)
+        CurrentUser.require(currentUser)
         def step = definitionService.findStep(siteId, workflowId, workflowStepId)
         if (!systemEnrollment && !WorkflowDefinitionSupport.allowsAddPackage(step)) {
             throw new ConflictException(
@@ -213,7 +213,7 @@ class WorkflowPackageService {
      */
     Map movePackage(String siteId, String workflowPackageId, String workflowStepId, int index, CurrentUser currentUser,
                     boolean skipTransitionCheck = false) {
-        requireCurrentUser(currentUser)
+        CurrentUser.require(currentUser)
         def pkg = requirePackage(siteId, workflowPackageId)
         def previousStepId = pkg.workflow_step_id as String
         def workflowId = pkg.workflow_id as String
@@ -395,7 +395,7 @@ class WorkflowPackageService {
      * @throws NotFoundException with PACKAGE_NOT_FOUND when the package does not exist
      */
     void removePackage(String siteId, String workflowPackageId, CurrentUser currentUser, String stepName = null) {
-        requireCurrentUser(currentUser)
+        CurrentUser.require(currentUser)
         def title = requirePackage(siteId, workflowPackageId).title as String
         if (!packageDao.delete(siteId, workflowPackageId)) {
             // A concurrent removal deleted it first and has recorded the entry.
@@ -426,7 +426,7 @@ class WorkflowPackageService {
      * @throws NotFoundException with PACKAGE_NOT_FOUND when the package does not exist
      */
     Map updatePackageTitle(String siteId, String workflowPackageId, String title, CurrentUser currentUser) {
-        requireCurrentUser(currentUser)
+        CurrentUser.require(currentUser)
         def trimmed = title?.trim()
         if (!trimmed) {
             throw new InvalidInputException(ApiErrorCode.MISSING_PARAMETER, [name: 'title'], 'Package title is required')
@@ -465,7 +465,7 @@ class WorkflowPackageService {
      * @throws NotFoundException with PACKAGE_NOT_FOUND when the package does not exist
      */
     Map updatePackageDueOn(String siteId, String workflowPackageId, Date dueOn, CurrentUser currentUser) {
-        requireCurrentUser(currentUser)
+        CurrentUser.require(currentUser)
         requirePackage(siteId, workflowPackageId)
         packageDao.updateDueOn(siteId, workflowPackageId, dueOn, currentUser.id)
         auditLogService.record(
@@ -493,7 +493,7 @@ class WorkflowPackageService {
      * @throws NotFoundException with PACKAGE_NOT_FOUND when the package does not exist
      */
     Map updatePackageDescription(String siteId, String workflowPackageId, String description, CurrentUser currentUser) {
-        requireCurrentUser(currentUser)
+        CurrentUser.require(currentUser)
         def normalized = description?.trim() ?: ''
         if (normalized.length() > DESCRIPTION_MAX_LENGTH) {
             throw new InvalidInputException(
@@ -556,7 +556,7 @@ class WorkflowPackageService {
      */
     Map enrollContentFromListener(String siteId, String workflowId, Map listener, String contentPath,
                                   String contentType, CurrentUser currentUser) {
-        requireCurrentUser(currentUser)
+        CurrentUser.require(currentUser)
         def stepId = listener?.stepId?.toString()?.trim()
         def prefix = listener?.packageNamePrefix?.toString()?.trim()
         if (!stepId || !prefix) {
@@ -622,7 +622,7 @@ class WorkflowPackageService {
      */
     Map attachContent(String siteId, String workflowPackageId, String contentPath, String displayName,
                       String previewServer, CurrentUser currentUser) {
-        requireCurrentUser(currentUser)
+        CurrentUser.require(currentUser)
         requirePackage(siteId, workflowPackageId)
         def refs = attachmentDao.findContentRefs(siteId, workflowPackageId)
         if (refs.any { (it.content_path as String) == contentPath }) {
@@ -663,7 +663,7 @@ class WorkflowPackageService {
      * @throws NotFoundException with PACKAGE_NOT_FOUND, or ATTACHMENT_NOT_FOUND before anything is deleted or recorded
      */
     void removeAttachment(String siteId, String workflowPackageId, String attachmentId, CurrentUser currentUser) {
-        requireCurrentUser(currentUser)
+        CurrentUser.require(currentUser)
         def pkg = requirePackage(siteId, workflowPackageId)
         def ref = attachmentDao.findContentRefInPackage(siteId, workflowPackageId, attachmentId)
         if (!ref) {
@@ -695,17 +695,6 @@ class WorkflowPackageService {
         )
     }
 
-    /**
-     * Rejects a package change without the signed-in user, before anything changes.
-     *
-     * @param currentUser the user to check
-     * @throws IllegalArgumentException when currentUser is null
-     */
-    private static void requireCurrentUser(CurrentUser currentUser) {
-        if (currentUser == null) {
-            throw new IllegalArgumentException('currentUser is required')
-        }
-    }
 
     /**
      * Loads a package the caller expects to exist.

@@ -2,7 +2,6 @@ package plugins.de.xima.craftercms.plugin.crafterwf
 
 import org.craftercms.commons.spring.context.ApplicationContextAccessor
 import org.craftercms.studio.api.v2.service.security.UserService
-import org.craftercms.studio.api.v2.service.security.internal.UserServiceInternal
 import org.craftercms.studio.api.v2.service.workflow.WorkflowService
 import org.springframework.beans.factory.NoSuchBeanDefinitionException
 import org.springframework.context.ApplicationContext
@@ -77,23 +76,6 @@ class StudioBeansSpec extends Specification {
         then:
         def e = thrown(IllegalStateException)
         e.message.contains("'dataSource'")
-    }
-
-    def 'the internal user service is null when Studio does not have it'() {
-        given:
-        springContext.getBean('userServiceInternal') >> { throw new NoSuchBeanDefinitionException('userServiceInternal') }
-
-        expect:
-        new StudioBeans(springContext).userServiceInternal == null
-    }
-
-    def 'the internal user service is returned when Studio has it'() {
-        given:
-        def internal = Stub(UserServiceInternal)
-        springContext.getBean('userServiceInternal') >> internal
-
-        expect:
-        new StudioBeans(springContext).userServiceInternal.is(internal)
     }
 
     def 'a context is required'() {

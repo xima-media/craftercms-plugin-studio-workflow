@@ -72,7 +72,7 @@ class RecycleBinService {
      * @throws IllegalArgumentException when currentUser is null.
      */
     Map canAccess(String siteId, CurrentUser currentUser) {
-        requireCurrentUser(currentUser)
+        CurrentUser.require(currentUser)
         return [allowed: permissionSupport.canAccessRecycleBin(siteId, currentUser)]
     }
 
@@ -95,7 +95,7 @@ class RecycleBinService {
     Map listItems(String siteId, CurrentUser currentUser, String state = RecycleBinState.BINNED,
                   int page = 1, int pageSize = 10, String sortBy = 'binnedOn',
                   String sortOrder = 'desc', String q = null) {
-        requireCurrentUser(currentUser)
+        CurrentUser.require(currentUser)
         permissionSupport.requireRecycleBinAccess(siteId, currentUser)
         requireAllowed('state', state, RecycleBinState.VALUES)
         if (page < 1) {
@@ -129,7 +129,7 @@ class RecycleBinService {
      * @throws ApiException the failure of the first path when no path could be binned, any other exception unchanged.
      */
     Map binPaths(String siteId, List<String> paths, CurrentUser currentUser) {
-        requireCurrentUser(currentUser)
+        CurrentUser.require(currentUser)
         permissionSupport.requireRecycleBinAccess(siteId, currentUser)
         def normalized = normalizePaths(paths)
         if (!normalized) {
@@ -169,7 +169,7 @@ class RecycleBinService {
      * @throws ConflictException with RECYCLE_BIN_ITEM_NOT_BINNED when the entry was already restored or purged.
      */
     Map checkRestore(String siteId, String id, CurrentUser currentUser) {
-        requireCurrentUser(currentUser)
+        CurrentUser.require(currentUser)
         permissionSupport.requireRecycleBinAccess(siteId, currentUser)
         def row = requireBinnedItem(siteId, id)
         def collision = contentExists(siteId, row.originalPath)
@@ -194,7 +194,7 @@ class RecycleBinService {
      * @throws ConflictException with RECYCLE_BIN_ITEM_NOT_BINNED, RESTORE_PATH_TAKEN or BINNED_CONTENT_MISSING.
      */
     Map restoreItem(String siteId, String id, CurrentUser currentUser, boolean confirmCollision = false) {
-        requireCurrentUser(currentUser)
+        CurrentUser.require(currentUser)
         permissionSupport.requireRecycleBinAccess(siteId, currentUser)
         def row = requireBinnedItem(siteId, id)
         if (contentExists(siteId, row.originalPath) && !confirmCollision) {
@@ -228,7 +228,7 @@ class RecycleBinService {
      * @throws ConflictException with RECYCLE_BIN_ITEM_NOT_BINNED when the entry was already restored or purged.
      */
     Map purgeItem(String siteId, String id, CurrentUser currentUser) {
-        requireCurrentUser(currentUser)
+        CurrentUser.require(currentUser)
         permissionSupport.requireRecycleBinAccess(siteId, currentUser)
         def row = requireBinnedItem(siteId, id)
         permissionSupport.requireBinContent(siteId, currentUser, row.binPath)
@@ -244,18 +244,6 @@ class RecycleBinService {
         return [item: toDto(updated)]
     }
 
-    /**
-     * Rejects a recycle bin request without the signed-in user, checked before any content changes, because the entry
-     * and the audit log cannot be written without it.
-     *
-     * @param currentUser the user to check.
-     * @throws IllegalArgumentException when currentUser is null.
-     */
-    private static void requireCurrentUser(CurrentUser currentUser) {
-        if (currentUser == null) {
-            throw new IllegalArgumentException('currentUser is required')
-        }
-    }
 
     /**
      * Moves one content item into its own folder under the recycle bin root, stores the entry named after the last path
