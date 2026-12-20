@@ -106,7 +106,7 @@ flowchart TB
 | **Notification** | In-app alert to a Studio user |
 | **AuditLogEntry** | Append-only record of package actions |
 
-**Deferred:** WorkflowRole (DB tables), WorkflowHook, email notification delivery. Step **responsibleRoles** / **contentRule** live in definition JSON, see [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md).
+**Deferred:** WorkflowRole (DB tables), WorkflowHook, daily email digest. Step **responsibleRoles** / **contentRule** live in definition JSON, see [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md).
 
 See [CANONICAL_MODEL.md](./CANONICAL_MODEL.md) and [ARCHITECTURE_DIAGRAM.md](./ARCHITECTURE_DIAGRAM.md).
 

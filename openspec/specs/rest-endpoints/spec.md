@@ -446,12 +446,18 @@ Erhält ein Endpunkt, der einen JSON-Body erwartet, einen Body, der kein gültig
 - **AND** der Anhang von Paket B besteht weiter und das Audit-Log enthält keinen neuen Eintrag
 
 ### Requirement: Textfelder nehmen nur Text an
-Jeder Endpunkt SHALL ein Textfeld, das ein JSON-Objekt, eine Liste oder einen Boolean enthält, mit HTTP 400, `INVALID_PARAMETER`
-und dem Feld in `params.name` ablehnen. Eine Zahl MUST als ihr Text gelesen werden.
+Jeder Endpunkt SHALL in einem Textfeld, das er direkt aus dem JSON-Body liest, IDs eingeschlossen, nur einen JSON-String
+annehmen. Enthält es eine Zahl, ein JSON-Objekt, eine Liste oder einen Boolean, MUST der Endpunkt mit HTTP 400,
+`INVALID_PARAMETER` und dem Feld in `params.name` antworten. Die Workflow-Definition in `admin/workflow/save` fällt nicht
+darunter, ihre Textwerte MUST der Endpunkt als ihren Text lesen, wie `docs/API_CONTRACT.md` es für diesen Endpunkt beschreibt.
 
 #### Scenario: Titel als Objekt
 - **WHEN** `workflow-package/update-title` mit `title` `{"text": "x"}` aufgerufen wird
 - **THEN** antwortet der Endpunkt mit HTTP 400, `INVALID_PARAMETER` und `params.name` `title`
+
+#### Scenario: Paket-ID als Zahl
+- **WHEN** `workflow-package/update-title` mit `workflowPackageId` als JSON-Zahl aufgerufen wird
+- **THEN** antwortet der Endpunkt mit HTTP 400, `INVALID_PARAMETER` und `params.name` `workflowPackageId`
 
 ### Requirement: Papierkorb lesen folgt dem Vertrag
 `recycle-bin/can-access`, `recycle-bin/list` und `recycle-bin/check-restore` SHALL nach dem Vertrag antworten. `list` und

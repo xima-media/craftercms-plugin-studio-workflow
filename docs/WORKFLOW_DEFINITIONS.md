@@ -75,7 +75,7 @@ Workflow definitions may declare `createListeners` and `editListeners`. Each lis
 
 **Action (per matching listener):**
 
-1. Find a package in this workflow that already contains the content path, or whose title matches `{packageNamePrefix}{displayName}`.
+1. Find a package in this workflow that already contains the content path, or whose title matches `{packageNamePrefix}{name}`. `{name}` is derived from the content path: its last segment, or the folder name for an `index.xml` or `index.html` (`/site/website/about/index.xml` → `about`). The same name labels the attached item.
 2. If none exists, create a package in `stepId` (bypasses `allowAddPackage`) and attach the content item.
 3. If the package is not already in `stepId`, move it there (step publish actions run on move). The move ignores the [responsible roles](#responsible-roles) and [manual move transitions](#manual-move-transitions) of the package's current step and the content rule of `stepId`: edited content always returns to `stepId`, whoever edited it.
 

@@ -175,7 +175,7 @@ Separate Tools panel widget for commenting on the currently selected content ite
 
 ![Recycle bin dialog](./images/recycle-bin-dialog.png)
 
-Preview toolbar **Recycle bin** menu (visible only with **Write** on `/recyclebin`):
+Preview toolbar **Recycle bin** menu (visible only with recycle bin access, see [RECYCLE_BIN.md](./RECYCLE_BIN.md#authorization)):
 
 - Put current preview page in recycle bin (confirm)
 - Select items via search / recent activity (confirm)
@@ -250,7 +250,7 @@ This is separate from Crafter’s built-in **asset workflow** (publish states on
 - Mandatory content lifecycle workflow (100% page enrollment, content locks, publication gates)
 - Content-item status machine (Draft / In Review / Approved on every page)
 - Four-Eyes Principle enforcement
-- Email notification delivery (designed, not shipped)
+- Daily email digest (designed, not shipped)
 - Groovy hooks invocation, per-workflow WorkflowRole DB tables
 
 ## Related documents

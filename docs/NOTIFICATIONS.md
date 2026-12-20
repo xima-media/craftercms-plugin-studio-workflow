@@ -97,7 +97,7 @@ Configure SMTP in Studio global config, e.g. `studio.mail.host`, `studio.mail.po
 
 **Not workflow plugin mail:** `org.craftercms.studio.impl.v1.job.EmailMessageSender` errors (e.g. `Error sending email to ''`) without `[crafterwf]` in the same window come from OOTB publish notifications, often after workflow step actions call `workflowService.publish`.
 
-## Planned email flow
+## Email flow
 
 ```mermaid
 flowchart TD
@@ -107,7 +107,7 @@ flowchart TD
     D -->|no| E[Done]
     D -->|yes| F{delivery_mode}
     F -->|immediate| G[Send via mailSender + EmailFactoryImpl]
-    F -->|daily_summary| H[Queue for digest job — not yet implemented]
+    F -->|daily_summary| H[Skipped, digest not implemented]
 ```
 
 ## Related documents

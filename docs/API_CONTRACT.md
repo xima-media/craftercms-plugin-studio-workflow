@@ -10,7 +10,7 @@ All endpoints use **canonical names** only. See [CANONICAL_MODEL.md](./CANONICAL
 
 Convention: required `siteId` on every call, as query parameter also for POST. Without it Studio answers 400 with its own envelope before the script runs, an empty value gets 500, so neither call gets an error body of the plugin. Authorization: [AUTHORIZATION.md](./AUTHORIZATION.md).
 
-**HTTP methods:** Endpoints read with **GET** and change state with **POST** and a JSON body. Studio picks the method from the script name, `{endpoint}.get.groovy` or `{endpoint}.post.groovy`, so a GET to an endpoint that changes state runs no script. A body that is no JSON object is answered with 400 `INVALID_PARAMETER` and `params.name = body`. A text field holding a JSON object, list or boolean is answered with 400 `INVALID_PARAMETER` and the field in `params.name`, a number is read as its text.
+**HTTP methods:** Endpoints read with **GET** and change state with **POST** and a JSON body. Studio picks the method from the script name, `{endpoint}.get.groovy` or `{endpoint}.post.groovy`, so a GET to an endpoint that changes state runs no script. A body that is no JSON object is answered with 400 `INVALID_PARAMETER` and `params.name = body`. A text field an endpoint reads directly from the body, IDs included, accepts only a JSON string. A number, object, list or boolean in it is answered with 400 `INVALID_PARAMETER` and the field in `params.name`. The workflow definition sent to `admin/workflow/save` is normalized instead, see [`admin/workflow/save.post.json`](#adminworkflowsavepostjson).
 
 **Script layout:** Each endpoint is a Groovy file under `authoring/scripts/rest/plugins/de/xima/craftercms/plugin/crafterwf/` named `{endpoint}.get.groovy` or `{endpoint}.post.groovy`.
 
@@ -620,6 +620,8 @@ POST with the JSON body `{ workflowId, workflow, steps, createListeners, editLis
 
 See [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md) for field semantics.
 
+**Normalization:** inside `workflow`, `steps` and the listeners, text values such as names, step ids, `actionSuccessStepId`, `transitionStepIds` and the listener fields are read as their text and trimmed, `color` is read as its text without trimming, so a number is stored as a string. Only `workflowId` is read as a request field and takes only a JSON string.
+
 **Response:** the saved workflow as `admin/workflow/get.json` returns it.
 
 **Errors:** 400 `MISSING_PARAMETER` without `workflowId`, 400 `INVALID_PARAMETER` with `params.name = steps` when `steps` is missing, empty or no list, a step has no name or its `responsibleRoles` is no list, 404 `WORKFLOW_NOT_FOUND`. A rejected save leaves the definition unchanged.
@@ -690,7 +692,7 @@ See [ARCHITECTURE_DIAGRAM.md](./ARCHITECTURE_DIAGRAM.md) for the full implementa
 
 ## Recycle bin
 
-See [RECYCLE_BIN.md](./RECYCLE_BIN.md). Every endpoint except `can-access` requires **Write** on `/recyclebin` (site admins always allowed) and answers a user without it with 403 `RECYCLE_BIN_ACCESS_DENIED`. A recycle bin entry is called item below, its fields are `id`, `siteId`, `binPath`, `internalName`, `originalPath`, `originalLastModifier`, `originalModifiedOn`, `originalCreatedOn`, `originalCreatedBy`, `originalSandboxState`, `state` (`binned` \| `restored` \| `purged`), `binnedOn`, `binnedByUserId`, `binnedByUsername`, `restoredOn`, `restoredByUserId`, `restoredByUsername`, `purgedOn`, `purgedByUserId` and `purgedByUsername`.
+See [RECYCLE_BIN.md](./RECYCLE_BIN.md). Every endpoint except `can-access` requires recycle bin access: on `/recyclebin`, any permission named `write` or ending in `_write` or `_delete`, from Studio's site and global permission mappings, without an admin exception in the plugin. A user without it is answered with 403 `RECYCLE_BIN_ACCESS_DENIED`. Delete on a path below means any permission named `delete` or ending in `_write` or `_delete`. A recycle bin entry is called item below, its fields are `id`, `siteId`, `binPath`, `internalName`, `originalPath`, `originalLastModifier`, `originalModifiedOn`, `originalCreatedOn`, `originalCreatedBy`, `originalSandboxState`, `state` (`binned` \| `restored` \| `purged`), `binnedOn`, `binnedByUserId`, `binnedByUsername`, `restoredOn`, `restoredByUserId`, `restoredByUsername`, `purgedOn`, `purgedByUserId` and `purgedByUsername`.
 
 ### `recycle-bin/can-access.json`
 
@@ -739,7 +741,7 @@ POST (`bin.post.groovy`) with a JSON body:
 |-------|-------------|
 | `paths` | List of sandbox paths, required, not empty, each a non-blank text; a missing leading slash is added, duplicates are binned once |
 
-Moves each path on its own, a failing path does not stop the others. **Requires:** Write on `/recyclebin` and Delete (or Write) on each path
+Moves each path on its own, a failing path does not stop the others. **Requires:** recycle bin access and Delete on each path
 
 **Response:** `{ items, errors }`, the binned items and one entry `{ path, code, params }` per path that failed while others were binned, with the codes listed below or `INTERNAL_ERROR`. `errors` is empty when every path was binned.
 
@@ -766,7 +768,7 @@ POST (`purge.post.groovy`) with a JSON body:
 |-------|-------------|
 | `id` | Item id, required |
 
-Permanently deletes sandbox content at `binPath` and records `purgedOn` / `purgedBy*`. **Requires:** Write on `/recyclebin` and Delete on `binPath`
+Permanently deletes sandbox content at `binPath` and records `purgedOn` / `purgedBy*`. **Requires:** recycle bin access and Delete on `binPath`
 
 **Response:** `{ item }` with `state: 'purged'`.
 

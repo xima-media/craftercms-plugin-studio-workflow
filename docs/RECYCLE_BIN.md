@@ -1,6 +1,6 @@
 # Recycle Bin
 
-Soft-delete for sandbox content: items are **moved** under `/recyclebin/{uuid}/…` in the site repository and tracked in MariaDB. Authors with **write permission on `/recyclebin`** can use the toolbar and REST API.
+Soft-delete for sandbox content: items are **moved** under `/recyclebin/{uuid}/…` in the site repository and tracked in MariaDB. Users with **recycle bin access** (see [Authorization](#authorization)) can use the toolbar and REST API.
 
 ## Repository layout
 
@@ -44,16 +44,19 @@ Any sandbox item may be binned: pages, components, templates, scripts, static as
 
 ## Authorization
 
-Uses **Crafter Studio content permissions** on `/recyclebin` (no plugin permission tables). Requires **`content_write`** (or matching `.*` permission mapping); site admins always allowed.
+Uses **Crafter Studio content permissions** (no plugin permission tables), as Studio resolves them for a path from the site's and the global permission mappings (regex rules like `.*` apply). The plugin has no admin exception.
+
+- **Recycle bin access:** on `/recyclebin`, any permission named `write` or ending in `_write` or `_delete` (e.g. `content_write`, `content_delete`).
+- **Delete on a path:** any permission named `delete` or ending in `_write` or `_delete` (e.g. `content_delete`, `content_write`).
 
 | Action | Required permission |
 |--------|---------------------|
-| See toolbar / call recycle-bin API | **`content_write`** on `/recyclebin` (regex rules like `.*` apply via Studio permission mappings; site admins always allowed) |
-| Bin an item | `content_write` on `/recyclebin` **and** `content_delete` or `content_write` on the **source** path |
-| Restore | Write on `/recyclebin` |
-| Permanently delete (purge) | Write on `/recyclebin` **and** `content_delete` on the **binned** path |
+| See toolbar / call recycle-bin API | Recycle bin access |
+| Bin an item | Recycle bin access **and** Delete on the **source** path |
+| Restore | Recycle bin access |
+| Permanently delete (purge) | Recycle bin access **and** Delete on the **binned** path |
 
-Configure in site **Permission Mappings** so editorial roles have `Write` on `/recyclebin` and `/recyclebin/*`. Users without access do not see the toolbar button.
+Configure in site **Permission Mappings** a rule with the regex `/recyclebin(/.*)?` that gives editorial roles `content_write` (or `content_write` and `content_delete`). Studio matches the regex against the whole path: it covers `/recyclebin` itself for access and the binned paths `/recyclebin/{uuid}/…` for purging, which takes Delete on the binned path. A plain `write` grants access but not Delete. Users without access do not see the toolbar button.
 
 ## Studio UI
 
@@ -104,7 +107,7 @@ Parameters, bodies and error codes per endpoint are in [API_CONTRACT.md](./API_C
 
 **`sortBy` values:** `binnedOn`, `internalName`, `originalPath`, `originalModifiedOn`, `originalCreatedOn`, `originalLastModifier`, `binnedByUsername`
 
-All endpoints except `can-access` require recycle-bin write access and answer 403 `RECYCLE_BIN_ACCESS_DENIED` without it. When some paths of a `bin` call fail, the others are still binned and the failed ones are listed with their error code; when all fail, the call fails with the error of the first path.
+All endpoints except `can-access` require recycle bin access and answer 403 `RECYCLE_BIN_ACCESS_DENIED` without it. When some paths of a `bin` call fail, the others are still binned and the failed ones are listed with their error code; when all fail, the call fails with the error of the first path.
 
 ## Side effects
 
@@ -136,8 +139,8 @@ When purged:
 
 | # | Test | Expected |
 |---|------|----------|
-| T1 | `can-access` as user **without** `/recyclebin` write | `{ allowed: false }` |
-| T2 | `can-access` as user **with** write or site admin | `{ allowed: true }` |
+| T1 | `can-access` as user **without** recycle bin access | `{ allowed: false }` |
+| T2 | `can-access` as user **with** recycle bin access | `{ allowed: true }` |
 | T3 | `list` on empty site | `{ items: [] }` |
 | T4 | `bin` test page path | `{ items: [{ id, binPath, originalPath, state: 'binned' }] }`; sandbox file under `/recyclebin/{uuid}/…` |
 | T5 | `bin` same path again (already binned) | 409 `RECYCLE_BIN_ALREADY_BINNED` |

@@ -8,6 +8,7 @@ Cross-cutting features beyond the core workflow aggregate.
 |---------|----------|--------|
 | **Comments** | [COMMENTS.md](./COMMENTS.md) | ✅ Package + content targets; independent of workflow |
 | **Notifications (in-app)** | [NOTIFICATIONS.md](./NOTIFICATIONS.md) | ✅ Bell widget, panel, @mention trigger |
+| **Immediate email** | [NOTIFICATIONS.md](./NOTIFICATIONS.md) | ✅ `email_enabled` + `immediate` via direct SMTP |
 | **Audit log** | [AUDIT_LOG.md](./AUDIT_LOG.md) | ✅ Package events; Project Tools tab |
 | **Step rules** | [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md) | ✅ JSON `responsibleRoles` / `contentRule`; enforced on move |
 | **Step publish actions** | [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md) | ✅ `actionType` on steps; runs on package move |
@@ -20,25 +21,30 @@ flowchart TB
     subgraph Implemented["Implemented"]
         CM[Comments]
         N[Notifications in-app]
+        IE[Immediate email]
         A[Audit log]
         SR[Step rules JSON]
         SA[Step publish actions]
         EL[Content event listeners]
+        BG[Workflow bypass guard]
+        RB[Recycle bin]
     end
 
     subgraph Deferred["Deferred"]
-        E[Email delivery]
+        E[Daily email digest]
         H[Groovy hooks]
         WR[WorkflowRole DB]
     end
 
     CORE[Core workflow model] --> CM
     CORE --> N
+    N --> IE
     CORE --> A
     CORE --> EL
+    CORE --> BG
+    CORE --> RB
     N -.-> E
     CORE -.-> H
-    CORE -.-> R
     CORE -.-> WR
 ```
 
