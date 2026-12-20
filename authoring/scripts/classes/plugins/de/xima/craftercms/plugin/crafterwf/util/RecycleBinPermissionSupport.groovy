@@ -39,7 +39,8 @@ class RecycleBinPermissionSupport {
     }
 
     /**
-     * Checks whether the signed-in user may open the recycle bin, which takes write permission on its root folder.
+     * Checks whether the signed-in user may open the recycle bin, which takes a permission named {@code write} or ending in
+     * {@code _write} or {@code _delete} on its root folder.
      *
      * @param siteId the site of the recycle bin.
      * @param currentUser the user to check, null is never allowed.
@@ -124,7 +125,7 @@ class RecycleBinPermissionSupport {
     void requireRecycleBinAccess(String siteId, CurrentUser currentUser) {
         if (!canAccessRecycleBin(siteId, currentUser)) {
             throw new AccessDeniedException(ApiErrorCode.RECYCLE_BIN_ACCESS_DENIED, null,
-                "Write permission on ${RECYCLE_BIN_ROOT} is required".toString())
+                "A permission named write or ending in _write or _delete on ${RECYCLE_BIN_ROOT} is required".toString())
         }
     }
 
