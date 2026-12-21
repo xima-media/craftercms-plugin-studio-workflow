@@ -35,6 +35,7 @@ flowchart TB
         SRS[StepRuleService]
         SAS[WorkflowStepActionService]
         SUS[StudioUserSupport]
+        RBS[RecycleBinService]
     end
 
     subgraph Repo["Site sandbox"]
@@ -55,13 +56,14 @@ flowchart TB
 
     subgraph StudioSpring["Studio Spring beans"]
         BEANS[dataSource, content, configuration, security, user, publish, workflow and mail services]
+        SEC[cstudioSecurityService]
     end
 
     StudioUI --> PluginREST
     PluginREST --> CTX
     CTX --> SB
     SB --> BEANS
-    CTX --> BS & PS & CS & NS & ALS & ADM & WDS & SUS
+    CTX --> BS & PS & CS & NS & ALS & ADM & WDS & SUS & RBS
     PS --> SRS & SAS
     WDS --> DEF
     BS --> WDS & PD
@@ -71,6 +73,8 @@ flowchart TB
     ADM --> WDS & PD
     NS --> ND & PD
     ALS --> ALD
+    BS & ALS & CS & RBS --> SUS
+    SUS --> SEC
     DAO --> SCHEMA
 ```
 

@@ -54,6 +54,7 @@ Package detail responses may **embed** comments from `workflow-package/get.json`
 | Compose UI | `CommentMentionInput` highlights `@mentions` while typing; picker inserts `@username` (stored in body) |
 | Display UI | Submitted comments render mentions as bold blue display names (`CommentBodyWithMentions`) |
 | Step name in DTO | Enriched from definition JSON when snapshot columns are set |
+| Author in DTO | `author` as a [person](./API_CONTRACT.md#persons), resolved from `author_username` once per list, without `read_users` |
 
 ## UI
 

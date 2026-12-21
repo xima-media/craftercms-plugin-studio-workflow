@@ -58,7 +58,7 @@ Paginated, filterable search for site administrators and Project Tools. GET.
 | `from`, `to` | Inclusive date range on `created_on`, formats see [API_CONTRACT.md](./API_CONTRACT.md#auditlistjson) |
 | `page` | Page number, at least 1 (default 1) |
 | `pageSize` | Page size, 1 to 200 (default 50) |
-| `sortBy` | `createdOn` (default), `username`, `operation`, `note` |
+| `sortBy` | `createdOn` (default), `username` (by display name, see [API_CONTRACT.md](./API_CONTRACT.md#persons)), `operation`, `note` |
 | `sortOrder` | `asc` \| `desc` (default `desc`) |
 
 Values are compared exactly, e.g. `PACKAGE_CREATED` is no valid `operation`. An invalid value is answered with 400 `INVALID_PARAMETER` and its name in `params.name`.
@@ -72,7 +72,7 @@ Values are compared exactly, e.g. `PACKAGE_CREATED` is no valid `operation`. An 
       "id": "uuid",
       "siteId": "workflow",
       "userId": 42,
-      "username": "editor",
+      "user": { "username": "editor", "firstName": "Erika", "lastName": "Editor" },
       "operation": "package_step_changed",
       "targetType": "package",
       "targetId": "package-uuid",
@@ -88,6 +88,8 @@ Values are compared exactly, e.g. `PACKAGE_CREATED` is no valid `operation`. An 
   "hasPreviousPage": false
 }
 ```
+
+`user` is the acting user as a [person](./API_CONTRACT.md#persons), with first and last name from Studio at the time of the request. The filter `username` takes the stored username, the sort value `username` sorts by [display name](./API_CONTRACT.md#persons) across all pages.
 
 ## UI
 

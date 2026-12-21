@@ -81,10 +81,20 @@ Crafter workflow state (`availableActionsMap`) is read by the bypass guard from 
 - Tools panel button opens kanban dialog
 - Multiple workflows per site via widget `workflowId` or default workflow
 - Drag-and-drop **WorkflowPackages** between **WorkflowSteps**
-- Package detail: description, attachments, comments
+- Package card with the creator's avatar, the creator's name as its tooltip
+- Package details dialog, see below
 - Filter bar with two combinable toggles, **My packages** (creator is the signed-in user) and **My responsibility** (one of the step's responsible roles is a Studio role of the signed-in user in the site, a step without responsible roles never matches), plus the board reload button
 
 The two toggles are combined additively: a package stays visible as soon as one active toggle matches it. Steps without a match stay visible, only their cards are filtered, and steps the user is responsible for are marked at their header. The toggle state is kept per project and workflow in `localStorage`.
+
+**Package details.** A click on a package opens a wide dialog in Studio's dialog frame. Its header shows the step the package lies in as a chip in the step's color and closes the dialog with its close button, as do Escape and a click on the backdrop. On laptop width and above the body has two columns and only the main column scrolls:
+
+- **Main column** (two thirds): title, description, related content grouped by content type, documents and assets, then the tabs **Comments (n)** and **History**. A comment started and left for the history tab is still there on return. The history loads when its tab is chosen.
+- **Side column** (one third): a **Details** card with the creator's avatar and name, **Unknown** when no creator is stored.
+
+On narrow screens the side column moves below the main column. Title and description are edited in place: tinted grey on hover, a click or Enter turns them into an input with save and cancel buttons, Escape cancels without closing the dialog. Enter saves the title, an empty title keeps the previous one. An empty description is saved and removes it. Closing the dialog while title or description is open with a changed value asks first whether to discard the change.
+
+Every user the plugin shows, creators, comment authors and the users in history, audit log and recycle bin, appears with avatar and first and last name from Studio, the username alone when Studio has no name for the user.
 
 Comments shown in package detail are loaded via `CommentService` by target — not stored on the package row. The same comment rows are available from standalone widgets without opening the board.
 
@@ -96,11 +106,11 @@ Comments shown in package detail are loaded via `CommentService` by target — n
 | Move | Drag or API; renumbers the target step to gap-free multiples of 1000; audit `package_step_changed` when step changes |
 | Remove | Deletes the package for good with its content refs and the comments and notifications on it; comments on the content and audit entries stay; audit `package_removed`. Through a step with the action **Remove package** (the board asks for confirmation before the move) or [`workflow-package/remove.json`](./API_CONTRACT.md#workflow-packageremovejson); the menu item **Remove package** of the package action menu asks for confirmation, but the menu is currently hidden on the board |
 | Due date | Optional; stored as a UTC instant and delivered as ISO 8601 with `Z`; entered and shown in the browser's local time, but currently hidden on the board and set only through the API; `workflow-package/update-due-on` accepts `yyyy-MM-dd` or an ISO timestamp from minutes on, reading values without a zone as UTC; audit `package_modified` |
-| View details | Description, content refs, comments |
+| View details | Title, description, content refs, comments, history and creator, see [C1](#c1--workflow-board-presentation) |
 
 ### C3 — Content attachments
 
-The package action menu is currently hidden on the board (`SHOW_PACKAGE_ACTIONS` in `BoardCard.tsx`), so content is attached only through [`workflow-package/attach-content.json`](./API_CONTRACT.md#workflow-packageattach-contentjson). When shown, the menu offers:
+The package action menu is currently hidden on the board (`SHOW_PACKAGE_ACTIONS` in `PackageDetailsDialog.tsx`), so content is attached only through [`workflow-package/attach-content.json`](./API_CONTRACT.md#workflow-packageattach-contentjson). When shown, the menu offers:
 
 1. **New page** — new-content dialog; on save, attach to package
 2. **New component** — same, rooted at `/site/components`
@@ -240,6 +250,7 @@ This is separate from Crafter’s built-in **asset workflow** (publish states on
 | Studio site roles | Site membership (admin for workflow config), responsibility for steps through `responsibleRoles` |
 | `availableActionsMap` | Bypass guard: tells publishing from submitting |
 | `userService` | ID, username and site roles of the signed-in user, without `read_users`. Resolving `@username` mentions to user IDs needs `read_users` and works for admins only |
+| `cstudioSecurityService.getUserProfile` | First and last name of the users the plugin's responses name, without `read_users` |
 | `configurationService` | The site's role mapping, which offers the roles for `responsibleRoles` |
 | Plugin REST scripts | All workflow operations |
 | MariaDB | Schema `` `crafter-workflow` `` |

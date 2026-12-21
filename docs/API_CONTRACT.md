@@ -55,6 +55,18 @@ Every endpoint of the plugin follows this contract. Studio wraps every script re
 
 Each failure writes one log line `[crafterwf] <endpoint> failed: status=… code=… site=… requestId=…`, at 500 with the stack trace. It holds no user name, user ID or request values other than the site.
 
+## Persons
+
+Wherever a response names a user, it carries a person object instead of the bare username:
+
+```json
+{ "username": "jdoe", "firstName": "Jane", "lastName": "Doe" }
+```
+
+First and last name come from Studio at the time of the request, through `cstudioSecurityService.getUserProfile`, which needs no `read_users`, so every caller with access to the project gets them. A response never holds an email address. A username Studio no longer knows, for example of a deleted user, keeps `firstName` and `lastName` as `null` and the response still succeeds. A field whose user is not stored is `null`. Each distinct username is looked up once per list in a response. Filters take the username.
+
+Sorting by a user column sorts by display name across all pages: first and last name, the username when Studio has none, compared ignoring case, the username deciding between equal names. Entries without a user come first ascending and last descending, entries of one user newest first. The `sortBy` values keep naming the column, e.g. `username`.
+
 Workflow and step **definitions** are stored in the site repo as JSON ([WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md)). Admin and board APIs read/write definitions via `WorkflowDefinitionService`; `workflowId` and step `id` values are stable string slugs (for example `editorial`, `backlog`), not DB UUIDs.
 
 ## Workflow and WorkflowSteps
@@ -98,7 +110,7 @@ Load full kanban view: one **Workflow**, ordered **WorkflowSteps**, and the **Wo
           "description": "...",
           "position": 1.0,
           "coverColor": "blue",
-          "createdByUsername": "author",
+          "createdBy": { "username": "author", "firstName": "Alex", "lastName": "Author" },
           "attachmentCount": 3,
           "commentCount": 2
         }
@@ -108,7 +120,7 @@ Load full kanban view: one **Workflow**, ordered **WorkflowSteps**, and the **Wo
 }
 ```
 
-`currentUser.roles` holds the roles Studio resolves for the caller from their groups and the site's role mapping, every role of the mapping for a system admin. Each step also carries `actionType`, `allowAddPackage`, `contentRule` and `transitionStepIds` as described in [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md).
+`createdBy` is the creator of the package as a [person](#persons), `null` when none is stored. `currentUser.roles` holds the roles Studio resolves for the caller from their groups and the site's role mapping, every role of the mapping for a system admin. Each step also carries `actionType`, `allowAddPackage`, `contentRule` and `transitionStepIds` as described in [WORKFLOW_DEFINITIONS.md](./WORKFLOW_DEFINITIONS.md).
 
 **Errors:** 404 `WORKFLOW_NOT_FOUND` for an unknown `workflowId`, 404 `NO_WORKFLOW` without `workflowId` when the site has no workflow definition.
 
@@ -339,7 +351,7 @@ GET.
 
 **Requires:** site member
 
-**Response:** `{ "comments": [...] }`, oldest first. Each comment holds `id`, `targetType`, `targetId`, `body`, `authorId`, `authorUsername`, `workflowStepId`, `workflowStepName`, `createdOn`, `resolved`, `resolvedOn`, `archived` and `archivedOn`.
+**Response:** `{ "comments": [...] }`, oldest first. Each comment holds `id`, `targetType`, `targetId`, `body`, `authorId`, `author` (a [person](#persons)), `workflowStepId`, `workflowStepName`, `createdOn`, `resolved`, `resolvedOn`, `archived` and `archivedOn`.
 
 **Errors:** 400 `MISSING_PARAMETER` without `targetType` or `targetId`, 400 `INVALID_PARAMETER` (`params.name = targetType`) for any other target type, 404 `PACKAGE_NOT_FOUND` when the target is a package the site does not have.
 
@@ -542,12 +554,12 @@ GET.
 | `from`, `to` | Inclusive date range; `yyyy-MM-dd` or an ISO timestamp from minutes on, values without a zone read as UTC; a date alone means midnight UTC, so `to=2026-12-20` excludes that day |
 | `page` | 1-based page, at least 1 (default: 1) |
 | `pageSize` | Entries per page, 1 to 200 (default: 50) |
-| `sortBy` | `createdOn` (default), `username`, `operation`, `note` |
+| `sortBy` | `createdOn` (default), `username`, `operation`, `note`; `username` sorts by [display name](#persons) |
 | `sortOrder` | `asc` \| `desc` (default: `desc`) |
 
 Values are compared exactly, e.g. `PACKAGE_CREATED` is no valid `operation`.
 
-**Response:** `{ entries, total, page, pageSize, totalPages, hasNextPage, hasPreviousPage }`
+**Response:** `{ entries, total, page, pageSize, totalPages, hasNextPage, hasPreviousPage }`, each entry with `id`, `siteId`, `userId`, `user` (a [person](#persons)), `operation`, `targetType`, `targetId`, `note` and `createdOn`.
 
 **Errors:** 400 `INVALID_PARAMETER` (`params.name`) for a value outside the ones above or a `from` or `to` in another format, 503 `SCHEMA_NOT_READY`.
 
@@ -692,7 +704,7 @@ See [ARCHITECTURE_DIAGRAM.md](./ARCHITECTURE_DIAGRAM.md) for the full implementa
 
 ## Recycle bin
 
-See [RECYCLE_BIN.md](./RECYCLE_BIN.md). Every endpoint except `can-access` requires recycle bin access: on `/recyclebin`, any permission named `write` or ending in `_write` or `_delete`, from Studio's site and global permission mappings, without an admin exception in the plugin. A user without it is answered with 403 `RECYCLE_BIN_ACCESS_DENIED`. Delete on a path below means any permission named `delete` or ending in `_write` or `_delete`. A recycle bin entry is called item below, its fields are `id`, `siteId`, `binPath`, `internalName`, `originalPath`, `originalLastModifier`, `originalModifiedOn`, `originalCreatedOn`, `originalCreatedBy`, `originalSandboxState`, `state` (`binned` \| `restored` \| `purged`), `binnedOn`, `binnedByUserId`, `binnedByUsername`, `restoredOn`, `restoredByUserId`, `restoredByUsername`, `purgedOn`, `purgedByUserId` and `purgedByUsername`.
+See [RECYCLE_BIN.md](./RECYCLE_BIN.md). Every endpoint except `can-access` requires recycle bin access: on `/recyclebin`, any permission named `write` or ending in `_write` or `_delete`, from Studio's site and global permission mappings, without an admin exception in the plugin. A user without it is answered with 403 `RECYCLE_BIN_ACCESS_DENIED`. Delete on a path below means any permission named `delete` or ending in `_write` or `_delete`. A recycle bin entry is called item below, its fields are `id`, `siteId`, `binPath`, `internalName`, `originalPath`, `originalLastModifier`, `originalModifiedOn`, `originalCreatedOn`, `originalCreatedBy`, `originalSandboxState`, `state` (`binned` \| `restored` \| `purged`), `binnedOn`, `binnedByUserId`, `binnedBy`, `restoredOn`, `restoredByUserId`, `restoredBy`, `purgedOn`, `purgedByUserId` and `purgedBy`. `originalLastModifier`, `originalCreatedBy`, `binnedBy`, `restoredBy` and `purgedBy` are [persons](#persons).
 
 ### `recycle-bin/can-access.json`
 
@@ -711,7 +723,7 @@ GET.
 | `state` | `binned` \| `restored` \| `purged` (default: `binned`) |
 | `page` | 1-based page, at least 1 (default: 1) |
 | `pageSize` | Items per page, 1 to 100 (default: 10) |
-| `sortBy` | `binnedOn` (default), `internalName`, `originalPath`, `originalModifiedOn`, `originalCreatedOn`, `originalLastModifier`, `binnedByUsername` |
+| `sortBy` | `binnedOn` (default), `internalName`, `originalPath`, `originalModifiedOn`, `originalCreatedOn`, `originalLastModifier`, `binnedByUsername`; the last two sort by [display name](#persons) |
 | `sortOrder` | `asc` \| `desc` (default: `desc`) |
 | `q` | Optional keyword; matches name, paths, users, sandbox state, and date strings |
 

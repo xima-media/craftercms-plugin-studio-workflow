@@ -75,9 +75,9 @@ Recycle bin dialog columns and actions:
 | Column / control | Description |
 |------------------|-------------|
 | **Name** | Internal name + original path |
-| **Created** | `original_created_by` + `original_created_on` |
-| **Last modified** | `original_last_modifier` + `original_modified_on` |
-| **Binned** | `binned_by_username` + `binned_on` |
+| **Created** | Avatar and name of `original_created_by` + `original_created_on` |
+| **Last modified** | Avatar and name of `original_last_modifier` + `original_modified_on` |
+| **Binned** | Avatar and name of `binned_by_username` + `binned_on` |
 | **Last state** | Sandbox state chip at bin time (`original_sandbox_state`) |
 | **Filter** | Keyword search across name, paths, users, sandbox state, and date strings |
 | **Sort / order** | Sort by name, created, last modified, or binned; asc/desc |
@@ -106,6 +106,8 @@ Parameters, bodies and error codes per endpoint are in [API_CONTRACT.md](./API_C
 | `purge.json?siteId=` | POST `{ id }` | Permanently delete binned sandbox content; row `state=purged` |
 
 **`sortBy` values:** `binnedOn`, `internalName`, `originalPath`, `originalModifiedOn`, `originalCreatedOn`, `originalLastModifier`, `binnedByUsername`
+
+The users of an item come as [persons](./API_CONTRACT.md#persons) under `originalCreatedBy`, `originalLastModifier`, `binnedBy`, `restoredBy` and `purgedBy`. Sorting by `originalLastModifier` and `binnedByUsername` follows the [display name](./API_CONTRACT.md#persons) across all pages, the keyword filter `q` matches the stored usernames.
 
 All endpoints except `can-access` require recycle bin access and answer 403 `RECYCLE_BIN_ACCESS_DENIED` without it. When some paths of a `bin` call fail, the others are still binned and the failed ones are listed with their error code; when all fail, the call fails with the error of the first path.
 
