@@ -847,6 +847,7 @@ const Board = ({ boardId, workflowId: workflowIdProp, openPackageId: initialOpen
                                     <Box sx={{ py: 0.25 }}>
                                       <BoardCard
                                         card={card}
+                                        step={list}
                                         detailsOpen={openPackageId === card.id}
                                         onDetailsOpen={() => setOpenPackageId(card.id)}
                                         onDetailsClose={() => setOpenPackageId(null)}

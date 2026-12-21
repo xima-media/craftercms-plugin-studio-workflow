@@ -9,7 +9,7 @@ import { fetchAll as fetchAllUsers } from '@craftercms/studio-ui/services/users'
 
 import { WorkflowComment } from '../../api/workflowApi';
 import { extractMentionedUserIds } from '../../utils/mentionUtils';
-import { UserAvatarFromUsername, userDisplayName } from '../users/studioUserDisplay';
+import { UserAvatarLabel, userDisplayName } from '../users/studioUserDisplay';
 import CommentBodyWithMentions from './CommentBodyWithMentions';
 import CommentMentionInput, { MentionUserOption } from './CommentMentionInput';
 import { commonMessages } from '../../i18n/commonMessages';
@@ -24,14 +24,6 @@ const messages = defineMessages({
   noCommentsYet: {
     id: 'de.xima.craftercms.plugin.crafterwf.commentsSection.noCommentsYet',
     defaultMessage: 'No comments yet.'
-  },
-  userWithId: {
-    id: 'de.xima.craftercms.plugin.crafterwf.commentsSection.userWithId',
-    defaultMessage: 'User #{userId}'
-  },
-  unknownAuthor: {
-    id: 'de.xima.craftercms.plugin.crafterwf.commentsSection.unknownAuthor',
-    defaultMessage: 'Unknown'
   }
 });
 
@@ -90,13 +82,15 @@ const CommentsSection = ({
   const [commentDraft, setCommentDraft] = useState('');
   const [mentionUsers, setMentionUsers] = useState<MentionUserOption[]>(mentionUsersProp ?? []);
   const [mentionUsersLoading, setMentionUsersLoading] = useState(false);
+  // Only whether comments can be added matters, a new callback on each render must not reload the users.
+  const canAddComment = Boolean(onAddComment);
 
   useEffect(() => {
     if (mentionUsersProp) {
       setMentionUsers(mentionUsersProp);
       return;
     }
-    if (!onAddComment) {
+    if (!canAddComment) {
       return;
     }
     setMentionUsersLoading(true);
@@ -119,7 +113,7 @@ const CommentsSection = ({
         setMentionUsersLoading(false);
       }
     });
-  }, [mentionUsersProp, onAddComment]);
+  }, [mentionUsersProp, canAddComment]);
 
   const handleSubmitComment = () => {
     const body = commentDraft.trim();
@@ -159,16 +153,18 @@ const CommentsSection = ({
               }}
             >
               <Stack direction="row" spacing={0.75} alignItems="center" flexWrap="wrap" sx={{ mb: 0.5 }}>
-                <UserAvatarFromUsername
-                  username={comment.authorUsername || (comment.authorId ? `user-${comment.authorId}` : 'unknown')}
-                  label={
-                    comment.authorUsername ||
-                    (comment.authorId
-                      ? formatMessage(messages.userWithId, { userId: String(comment.authorId) })
-                      : formatMessage(messages.unknownAuthor))
-                  }
-                  size={22}
-                />
+                {comment.author ? (
+                  <UserAvatarLabel
+                    user={comment.author}
+                    label={userDisplayName(comment.author)}
+                    size={22}
+                    typographyVariant="caption"
+                  />
+                ) : (
+                  <Typography variant="caption" color="text.secondary">
+                    {formatMessage(commonMessages.unknownUser)}
+                  </Typography>
+                )}
                 {comment.resolved && (
                   <Chip
                     label={formatMessage(commonMessages.resolved)}

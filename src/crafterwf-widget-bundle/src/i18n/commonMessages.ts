@@ -99,6 +99,10 @@ export const commonMessages = defineMessages({
     id: 'de.xima.craftercms.plugin.crafterwf.common.addDueDate',
     defaultMessage: 'Add due date'
   },
+  unknownUser: {
+    id: 'de.xima.craftercms.plugin.crafterwf.common.unknownUser',
+    defaultMessage: 'Unknown'
+  },
   unknownError: {
     id: 'de.xima.craftercms.plugin.crafterwf.common.unknownError',
     defaultMessage: 'Unknown Error. Check browser console.'

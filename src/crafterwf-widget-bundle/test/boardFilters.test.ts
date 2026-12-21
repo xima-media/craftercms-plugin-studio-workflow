@@ -13,8 +13,8 @@ import {
 
 const ME = 'author';
 
-function card(id: string, createdByUsername?: string) {
-  return { id, createdByUsername };
+function card(id: string, creatorUsername?: string) {
+  return { id, createdBy: creatorUsername === undefined ? null : { username: creatorUsername } };
 }
 
 function step(id: string, responsibleRoles: string[] | undefined, cards: ReturnType<typeof card>[]) {

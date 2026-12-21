@@ -10,6 +10,7 @@
 import { Observable } from 'rxjs';
 
 import { pluginApiGet, pluginApiPost } from './pluginApi';
+import type { Person } from '../components/users/studioUserDisplay';
 
 export const RECYCLE_BIN_UPDATED_EVENT = 'crafterwf-recycle-bin-updated';
 
@@ -30,21 +31,21 @@ export interface RecycleBinItem {
   binPath: string;
   internalName?: string | null;
   originalPath: string;
-  originalLastModifier?: string | null;
+  originalLastModifier?: Person | null;
   originalModifiedOn?: string | null;
   originalCreatedOn?: string | null;
-  originalCreatedBy?: string | null;
+  originalCreatedBy?: Person | null;
   originalSandboxState?: string | null;
   state: 'binned' | 'restored' | 'purged';
   binnedOn?: string | null;
   binnedByUserId?: number;
-  binnedByUsername?: string | null;
+  binnedBy?: Person | null;
   restoredOn?: string | null;
   restoredByUserId?: number | null;
-  restoredByUsername?: string | null;
+  restoredBy?: Person | null;
   purgedOn?: string | null;
   purgedByUserId?: number | null;
-  purgedByUsername?: string | null;
+  purgedBy?: Person | null;
 }
 
 export interface RecycleBinListResult {

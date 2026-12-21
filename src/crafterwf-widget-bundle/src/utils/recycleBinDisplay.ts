@@ -1,5 +1,5 @@
 /**
- * Formatting of recycle bin entries for display: dates, user and date pairs, sandbox state labels, item names and paths
+ * Formatting of recycle bin entries for display: dates, sandbox state labels, item names and paths
  * that could not be binned.
  *
  * @author Russ Danner
@@ -108,12 +108,6 @@ export function formatRecycleBinDate(value?: string | null): string {
     return value;
   }
   return date.toLocaleString(getStudioLocale());
-}
-
-export function formatRecycleBinUserDate(username?: string | null, date?: string | null): string {
-  const who = username?.trim() || '—';
-  const when = formatRecycleBinDate(date);
-  return `${who} · ${when}`;
 }
 
 /**

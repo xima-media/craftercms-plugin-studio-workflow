@@ -11,6 +11,7 @@ import type { Observable } from 'rxjs';
 
 import { pluginApiGet, pluginApiPost } from './pluginApi';
 import CardRecord from '../types/CardRecord';
+import type { Person } from '../components/users/studioUserDisplay';
 import { normalizeStepActionType, StepActionType } from '../stepActions';
 import {
   defaultContentRule,
@@ -66,7 +67,8 @@ export interface BoardStepPackageApi {
   description?: string;
   position: number;
   coverColor?: string;
-  createdByUsername?: string;
+  /** The creator, null when none is stored. */
+  createdBy?: Person | null;
   attachmentCount: number;
   commentCount: number;
   dueOn?: string;
@@ -224,7 +226,7 @@ export function mapBoardResponse(result: BoardApiResponse): BoardView {
           name: pkg.title,
           desc: pkg.description || '',
           dueOn: pkg.dueOn,
-          createdByUsername: pkg.createdByUsername,
+          createdBy: pkg.createdBy ?? null,
           url: null,
           cover: { color: pkg.coverColor || 'blue' },
           badges: {
@@ -534,7 +536,8 @@ export interface WorkflowComment {
   targetType: CommentTargetType;
   body: string;
   authorId?: number;
-  authorUsername?: string;
+  /** The author, null when none is stored. */
+  author?: Person | null;
   workflowStepId?: string;
   workflowStepName?: string;
   createdOn?: string;

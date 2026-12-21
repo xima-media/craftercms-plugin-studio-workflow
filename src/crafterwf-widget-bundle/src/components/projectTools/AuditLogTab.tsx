@@ -32,6 +32,7 @@ import { AuditLogEntry, AuditLogSearchParams, searchAuditLog } from '../../api/a
 import { PluginApiError } from '../../api/pluginApi';
 import { formatPluginApiError } from '../../api/pluginErrorMessages';
 import { commonMessages } from '../../i18n/commonMessages';
+import { UserAvatarLabel, userDisplayName } from '../users/studioUserDisplay';
 
 export interface AuditLogTabProps {
   schemaReady: boolean;
@@ -340,7 +341,18 @@ const AuditLogTab = ({ schemaReady }: AuditLogTabProps) => {
                         <TableCell sx={{ whiteSpace: 'nowrap' }}>
                           {formatTimestamp(formatDate, entry.createdOn)}
                         </TableCell>
-                        <TableCell>{entry.username}</TableCell>
+                        <TableCell>
+                          {entry.user ? (
+                            <UserAvatarLabel
+                              user={entry.user}
+                              label={userDisplayName(entry.user)}
+                              size={22}
+                              typographyVariant="body2"
+                            />
+                          ) : (
+                            formatMessage(commonMessages.unknownUser)
+                          )}
+                        </TableCell>
                         <TableCell>{formatAuditValue(OPERATION_OPTIONS, entry.operation, formatMessage)}</TableCell>
                         <TableCell>{formatAuditValue(TARGET_TYPE_OPTIONS, entry.targetType, formatMessage)}</TableCell>
                         <TableCell

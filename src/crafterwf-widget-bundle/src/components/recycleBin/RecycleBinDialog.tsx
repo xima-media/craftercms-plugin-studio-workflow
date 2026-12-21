@@ -56,11 +56,8 @@ import {
   RecycleBinSortOrder,
   restoreRecycleBinItem
 } from '../../api/recycleBinApi';
-import {
-  displayRecycleBinName,
-  formatRecycleBinUserDate,
-  formatSandboxStateLabel
-} from '../../utils/recycleBinDisplay';
+import { displayRecycleBinName, formatRecycleBinDate, formatSandboxStateLabel } from '../../utils/recycleBinDisplay';
+import { Person, UserAvatarLabel, userDisplayName } from '../users/studioUserDisplay';
 import { emitStudioDeleteContentEvent, emitStudioMoveContentEvent } from '../../utils/studioContentEvents';
 import { showStudioErrorSnack } from '../../utils/showStudioErrorSnack';
 
@@ -203,11 +200,24 @@ const SORT_COLUMNS: Array<{ id: RecycleBinSortField; label: MessageDescriptor }>
   { id: 'binnedOn', label: messages.columnBinned }
 ];
 
-function MetadataCell({ username, date }: { username?: string | null; date?: string | null }) {
+/**
+ * Table cell content naming who did something to an entry and when, with the user's avatar and name.
+ *
+ * @param props the user, null when none is stored, and the ISO timestamp.
+ */
+function MetadataCell({ person, date }: { person?: Person | null; date?: string | null }) {
+  const { formatMessage } = useIntl();
   return (
-    <Typography variant="caption" component="div" sx={{ whiteSpace: 'nowrap' }}>
-      {formatRecycleBinUserDate(username, date)}
-    </Typography>
+    <Stack spacing={0.25} sx={{ minWidth: 0 }}>
+      {person ? (
+        <UserAvatarLabel user={person} label={userDisplayName(person)} size={20} typographyVariant="caption" />
+      ) : (
+        <Typography variant="caption">{formatMessage(commonMessages.unknownUser)}</Typography>
+      )}
+      <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
+        {formatRecycleBinDate(date)}
+      </Typography>
+    </Stack>
   );
 }
 
@@ -541,13 +551,13 @@ const RecycleBinDialog = () => {
                       </Typography>
                     </TableCell>
                     <TableCell>
-                      <MetadataCell username={item.originalCreatedBy} date={item.originalCreatedOn} />
+                      <MetadataCell person={item.originalCreatedBy} date={item.originalCreatedOn} />
                     </TableCell>
                     <TableCell>
-                      <MetadataCell username={item.originalLastModifier} date={item.originalModifiedOn} />
+                      <MetadataCell person={item.originalLastModifier} date={item.originalModifiedOn} />
                     </TableCell>
                     <TableCell>
-                      <MetadataCell username={item.binnedByUsername} date={item.binnedOn} />
+                      <MetadataCell person={item.binnedBy} date={item.binnedOn} />
                     </TableCell>
                     <TableCell>
                       <Chip

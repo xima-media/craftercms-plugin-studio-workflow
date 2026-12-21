@@ -37,11 +37,11 @@ export function isBoardFilterActive(filters: BoardFilterState): boolean {
  *
  * @param currentUsername signed-in user, an empty or missing name never matches.
  */
-export function isOwnPackage(card: Pick<CardRecord, 'createdByUsername'>, currentUsername?: string): boolean {
-  if (!currentUsername || !card.createdByUsername) {
+export function isOwnPackage(card: Pick<CardRecord, 'createdBy'>, currentUsername?: string): boolean {
+  if (!currentUsername || !card.createdBy?.username) {
     return false;
   }
-  return card.createdByUsername === currentUsername;
+  return card.createdBy.username === currentUsername;
 }
 
 /**
@@ -60,7 +60,7 @@ export function isOwnResponsibilityStep(step: { responsibleRoles?: string[] }, c
  *
  * @returns true when no filter is active, otherwise true as soon as one active filter matches.
  */
-export function isCardVisible<C extends Pick<CardRecord, 'createdByUsername'>>(
+export function isCardVisible<C extends Pick<CardRecord, 'createdBy'>>(
   card: C,
   step: { responsibleRoles?: string[] },
   filters: BoardFilterState,
@@ -81,7 +81,7 @@ export function isCardVisible<C extends Pick<CardRecord, 'createdByUsername'>>(
  *
  * @returns the same lists in the same order, each with its cards reduced to the visible ones.
  */
-export function filterBoardLists<C extends Pick<CardRecord, 'createdByUsername'>, L extends BoardFilterStep<C>>(
+export function filterBoardLists<C extends Pick<CardRecord, 'createdBy'>, L extends BoardFilterStep<C>>(
   lists: L[],
   filters: BoardFilterState,
   currentUsername: string | undefined,

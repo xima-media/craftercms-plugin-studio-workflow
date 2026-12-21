@@ -8,6 +8,7 @@
  */
 import type { Observable } from 'rxjs';
 import { pluginApiGet } from './pluginApi';
+import type { Person } from '../components/users/studioUserDisplay';
 
 /**
  * Known kinds of object an audit entry refers to; the server may send others, which {@link AuditLogEntry} keeps as plain
@@ -25,7 +26,8 @@ export interface AuditLogEntry {
   id: string;
   siteId: string;
   userId?: number;
-  username: string;
+  /** The acting user, null when none is stored. */
+  user: Person | null;
   // `string & {}` keeps unknown values from the server while editors still suggest the known ones.
   operation: AuditOperation | (string & {});
   targetType: AuditTargetType | (string & {});

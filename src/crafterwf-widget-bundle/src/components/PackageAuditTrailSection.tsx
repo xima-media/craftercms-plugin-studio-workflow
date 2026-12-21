@@ -2,9 +2,6 @@ import * as React from 'react';
 import { useCallback, useEffect, useState } from 'react';
 
 import {
-  Accordion,
-  AccordionDetails,
-  AccordionSummary,
   Box,
   CircularProgress,
   Paper,
@@ -18,14 +15,13 @@ import {
   TableSortLabel,
   Typography
 } from '@mui/material';
-import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
 import { defineMessages, IntlShape, useIntl } from 'react-intl';
 
 import useActiveSiteId from '@craftercms/studio-ui/hooks/useActiveSiteId';
 import { AuditLogEntry, AuditLogSearchParams, listPackageAuditLog } from '../api/auditApi';
 import { PluginApiError } from '../api/pluginApi';
 import { formatPluginApiError } from '../api/pluginErrorMessages';
-import { UserAvatarFromUsername } from './users/studioUserDisplay';
+import { UserAvatarLabel, userDisplayName } from './users/studioUserDisplay';
 import { commonMessages } from '../i18n/commonMessages';
 
 type SortableColumn = NonNullable<AuditLogSearchParams['sortBy']>;
@@ -36,10 +32,6 @@ const messages = defineMessages({
   rowsPerPage: {
     id: 'de.xima.craftercms.plugin.crafterwf.packageAuditTrailSection.rowsPerPage',
     defaultMessage: 'Rows:'
-  },
-  auditTrail: {
-    id: 'de.xima.craftercms.plugin.crafterwf.packageAuditTrailSection.auditTrail',
-    defaultMessage: 'Audit trail'
   },
   packageAuditTrail: {
     id: 'de.xima.craftercms.plugin.crafterwf.packageAuditTrailSection.packageAuditTrail',
@@ -60,10 +52,6 @@ const messages = defineMessages({
   noEntries: {
     id: 'de.xima.craftercms.plugin.crafterwf.packageAuditTrailSection.noEntries',
     defaultMessage: 'No audit entries for this package.'
-  },
-  unknownUser: {
-    id: 'de.xima.craftercms.plugin.crafterwf.packageAuditTrailSection.unknownUser',
-    defaultMessage: 'unknown'
   }
 });
 
@@ -102,7 +90,7 @@ export interface PackageAuditTrailSectionProps {
 }
 
 /**
- * Collapsible, sortable and paginated audit trail of one package, loaded only while expanded.
+ * Sortable and paginated audit trail of one package, loaded on mount and again whenever `refreshKey` changes.
  *
  * @param props the package and a reload trigger, see {@link PackageAuditTrailSectionProps}.
  * @return the section, showing an error state instead of the table when loading fails.
@@ -114,7 +102,6 @@ export interface PackageAuditTrailSectionProps {
 const PackageAuditTrailSection = ({ packageId, refreshKey = 0 }: PackageAuditTrailSectionProps) => {
   const siteId = useActiveSiteId();
   const { formatMessage, formatDate } = useIntl();
-  const [expanded, setExpanded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [entries, setEntries] = useState<AuditLogEntry[]>([]);
   const [total, setTotal] = useState(0);
@@ -147,7 +134,6 @@ const PackageAuditTrailSection = ({ packageId, refreshKey = 0 }: PackageAuditTra
   }, [siteId, packageId, page, pageSize, sortBy, sortOrder, refreshKey, formatMessage]);
 
   useEffect(() => {
-    setExpanded(false);
     setPage(0);
     setPageSize(DEFAULT_PAGE_SIZE);
     setSortBy('createdOn');
@@ -158,18 +144,8 @@ const PackageAuditTrailSection = ({ packageId, refreshKey = 0 }: PackageAuditTra
   }, [packageId]);
 
   useEffect(() => {
-    if (!expanded) {
-      return;
-    }
     loadEntries();
-  }, [expanded, loadEntries]);
-
-  const handleAccordionChange = (_event: React.SyntheticEvent, isExpanded: boolean) => {
-    setExpanded(isExpanded);
-    if (isExpanded) {
-      setPage(0);
-    }
-  };
+  }, [loadEntries]);
 
   const handleSort = (column: SortableColumn) => {
     setPage(0);
@@ -194,129 +170,106 @@ const PackageAuditTrailSection = ({ packageId, refreshKey = 0 }: PackageAuditTra
     </TableSortLabel>
   );
 
-  return (
-    <Accordion
-      expanded={expanded}
-      onChange={handleAccordionChange}
-      disableGutters
-      sx={{
-        border: 1,
-        borderColor: 'divider',
-        borderRadius: '8px !important',
-        '&:before': { display: 'none' },
-        overflow: 'hidden',
-        bgcolor: 'background.paper'
-      }}
-    >
-      <AccordionSummary
-        expandIcon={<ExpandMoreRoundedIcon />}
-        sx={{ minHeight: 44, '& .MuiAccordionSummary-content': { my: 0.5 } }}
-      >
-        <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-          {formatMessage(messages.auditTrail)}
-        </Typography>
-      </AccordionSummary>
-      <AccordionDetails sx={{ pt: 0, px: 1.5, pb: 1.5 }}>
-        {error ? (
-          <Typography variant="body2" color="error" sx={{ py: 0.5 }}>
-            {error}
-          </Typography>
-        ) : (
-          <Paper variant="outlined" sx={{ overflow: 'hidden' }}>
-            <TableContainer>
-              <Table size="small" aria-label={formatMessage(messages.packageAuditTrail)}>
-                <TableHead>
-                  <TableRow sx={{ bgcolor: 'action.hover' }}>
-                    <TableCell sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
-                      {renderSortLabel('createdOn', formatMessage(messages.date))}
-                    </TableCell>
-                    <TableCell sx={{ fontWeight: 600 }}>
-                      {renderSortLabel('username', formatMessage(commonMessages.user))}
-                    </TableCell>
-                    <TableCell sx={{ fontWeight: 600 }}>
-                      {renderSortLabel('operation', formatMessage(messages.operation))}
-                    </TableCell>
-                    <TableCell sx={{ fontWeight: 600, width: '50%' }}>
-                      {renderSortLabel('note', formatMessage(messages.note))}
-                    </TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {loading && entries.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={4} align="center" sx={{ py: 3 }}>
-                        <CircularProgress size={22} />
-                      </TableCell>
-                    </TableRow>
-                  ) : entries.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={4} align="center" sx={{ py: 3 }}>
-                        <Typography variant="body2" color="text.secondary">
-                          {formatMessage(messages.noEntries)}
-                        </Typography>
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    entries.map((entry) => (
-                      <TableRow key={entry.id} hover>
-                        <TableCell sx={{ whiteSpace: 'nowrap', verticalAlign: 'top' }}>
-                          {formatEntryDate(entry.createdOn, formatDate)}
-                        </TableCell>
-                        <TableCell sx={{ verticalAlign: 'top' }}>
-                          {entry.username ? (
-                            <UserAvatarFromUsername username={entry.username} size={22} />
-                          ) : (
-                            formatMessage(messages.unknownUser)
-                          )}
-                        </TableCell>
-                        <TableCell sx={{ textTransform: 'capitalize', verticalAlign: 'top' }}>
-                          {formatOperation(entry.operation)}
-                        </TableCell>
-                        <TableCell
-                          sx={{
-                            verticalAlign: 'top',
-                            whiteSpace: 'pre-wrap',
-                            wordBreak: 'break-word'
-                          }}
-                        >
-                          {entry.note || '—'}
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </TableContainer>
-            <TablePagination
-              component="div"
-              count={total}
-              page={page}
-              onPageChange={(_, nextPage) => setPage(nextPage)}
-              rowsPerPage={pageSize}
-              onRowsPerPageChange={(event) => {
-                setPageSize(parseInt(event.target.value, 10));
-                setPage(0);
-              }}
-              rowsPerPageOptions={[5, 10, 25]}
-              labelRowsPerPage={formatMessage(messages.rowsPerPage)}
-              labelDisplayedRows={({ from, to, count }) =>
-                formatMessage(commonMessages.displayedRows, { from, to, count })
-              }
-              sx={{
-                borderTop: 1,
-                borderColor: 'divider',
-                '.MuiTablePagination-toolbar': { minHeight: 44, px: 1 }
-              }}
-            />
-            {loading && entries.length > 0 && (
-              <Box sx={{ display: 'flex', justifyContent: 'center', py: 0.75, borderTop: 1, borderColor: 'divider' }}>
-                <CircularProgress size={18} />
-              </Box>
+  return error ? (
+    <Typography variant="body2" color="error" sx={{ py: 0.5 }}>
+      {error}
+    </Typography>
+  ) : (
+    <Paper variant="outlined" sx={{ overflow: 'hidden' }}>
+      <TableContainer>
+        <Table size="small" aria-label={formatMessage(messages.packageAuditTrail)}>
+          <TableHead>
+            <TableRow sx={{ bgcolor: 'action.hover' }}>
+              <TableCell sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
+                {renderSortLabel('createdOn', formatMessage(messages.date))}
+              </TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>
+                {renderSortLabel('username', formatMessage(commonMessages.user))}
+              </TableCell>
+              <TableCell sx={{ fontWeight: 600 }}>
+                {renderSortLabel('operation', formatMessage(messages.operation))}
+              </TableCell>
+              <TableCell sx={{ fontWeight: 600, width: '50%' }}>
+                {renderSortLabel('note', formatMessage(messages.note))}
+              </TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {loading && entries.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={4} align="center" sx={{ py: 3 }}>
+                  <CircularProgress size={22} />
+                </TableCell>
+              </TableRow>
+            ) : entries.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={4} align="center" sx={{ py: 3 }}>
+                  <Typography variant="body2" color="text.secondary">
+                    {formatMessage(messages.noEntries)}
+                  </Typography>
+                </TableCell>
+              </TableRow>
+            ) : (
+              entries.map((entry) => (
+                <TableRow key={entry.id} hover>
+                  <TableCell sx={{ whiteSpace: 'nowrap', verticalAlign: 'top' }}>
+                    {formatEntryDate(entry.createdOn, formatDate)}
+                  </TableCell>
+                  <TableCell sx={{ verticalAlign: 'top' }}>
+                    {entry.user ? (
+                      <UserAvatarLabel
+                        user={entry.user}
+                        label={userDisplayName(entry.user)}
+                        size={22}
+                        typographyVariant="caption"
+                      />
+                    ) : (
+                      formatMessage(commonMessages.unknownUser)
+                    )}
+                  </TableCell>
+                  <TableCell sx={{ textTransform: 'capitalize', verticalAlign: 'top' }}>
+                    {formatOperation(entry.operation)}
+                  </TableCell>
+                  <TableCell
+                    sx={{
+                      verticalAlign: 'top',
+                      whiteSpace: 'pre-wrap',
+                      wordBreak: 'break-word'
+                    }}
+                  >
+                    {entry.note || '—'}
+                  </TableCell>
+                </TableRow>
+              ))
             )}
-          </Paper>
-        )}
-      </AccordionDetails>
-    </Accordion>
+          </TableBody>
+        </Table>
+      </TableContainer>
+      <TablePagination
+        component="div"
+        count={total}
+        page={page}
+        onPageChange={(_, nextPage) => setPage(nextPage)}
+        rowsPerPage={pageSize}
+        onRowsPerPageChange={(event) => {
+          setPageSize(parseInt(event.target.value, 10));
+          setPage(0);
+        }}
+        rowsPerPageOptions={[5, 10, 25]}
+        labelRowsPerPage={formatMessage(messages.rowsPerPage)}
+        labelDisplayedRows={({ from, to, count }) => formatMessage(commonMessages.displayedRows, { from, to, count })}
+        sx={{
+          borderTop: 1,
+          borderColor: 'divider',
+          '.MuiTablePagination-toolbar': { minHeight: 44, px: 1 }
+        }}
+      />
+      {loading && entries.length > 0 && (
+        <Box sx={{ display: 'flex', justifyContent: 'center', py: 0.75, borderTop: 1, borderColor: 'divider' }}>
+          <CircularProgress size={18} />
+        </Box>
+      )}
+    </Paper>
   );
 };
 

@@ -193,7 +193,7 @@ describe('mapBoardResponse', () => {
             description: 'All pages',
             position: 0,
             coverColor: 'red',
-            createdByUsername: 'author',
+            createdBy: { username: 'author', firstName: 'Alex', lastName: 'Author' },
             attachmentCount: 2,
             commentCount: 3,
             dueOn: '2026-12-20T09:30:00Z',
@@ -237,7 +237,7 @@ describe('mapBoardResponse', () => {
         name: 'Spring campaign',
         desc: 'All pages',
         dueOn: '2026-12-20T09:30:00Z',
-        createdByUsername: 'author',
+        createdBy: { username: 'author', firstName: 'Alex', lastName: 'Author' },
         url: null,
         cover: { color: 'red' },
         badges: { attachments: 2, comments: 3 },
@@ -256,6 +256,7 @@ describe('mapBoardResponse', () => {
     expect(step.transitionStepIds).toEqual([]);
     expect(step.cards[0]).toMatchObject({
       desc: '',
+      createdBy: null,
       cover: { color: 'blue' },
       badges: { attachments: 0, comments: 0 },
       contentPaths: [],
