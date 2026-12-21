@@ -82,6 +82,13 @@ React, MUI, react-intl, react-redux und `@craftercms/studio-ui` folgen der Linie
 Studio mitbringt, weil das Bundle sie zur Laufzeit von dort bezieht. Sie werden mit Studio gehoben,
 nicht unabhängig davon.
 
+Bevor eine Komponente oder Hilfsfunktion gebaut wird, wird in `src/node_modules/@craftercms/studio-ui` nach einer
+passenden gesucht. Zur Laufzeit stellt Studio `components/`, `icons/`, `utils/` und `services/` bereit, erreichbar über
+`craftercms.components`, `craftercms.icons`, `craftercms.utils` und `craftercms.services`. Gibt es dort etwas
+Passendes, wird es genutzt statt nachgebaut. Hooks stellt Studio nicht bereit, ein Import aus
+`@craftercms/studio-ui/hooks` wird ins Bundle kopiert und taugt nur für Hooks, die allein Studios Redux-Store lesen,
+wie `useActiveSiteId`.
+
 ## Groovy-Build
 
 Gradle kompiliert `authoring/scripts/classes` gegen Studio und führt die Spock-Specs aus. Es läuft auf
