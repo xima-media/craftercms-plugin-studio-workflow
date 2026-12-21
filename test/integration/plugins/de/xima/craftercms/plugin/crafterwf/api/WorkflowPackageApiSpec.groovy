@@ -65,6 +65,22 @@ class WorkflowPackageApiSpec extends ApiSpecification {
         response.result.contentRefs == []
     }
 
+    def 'the comments of a package carry their author as a person'() {
+        given:
+        def admin = api.currentUser()
+        def packageId = fixtures.createPackage(workflow.stepIds.draft, 'comment author')
+        def commentId = fixtures.createComment('workflow_package', packageId)
+
+        when:
+        def response = api.get('workflow-package/get', [workflowPackageId: packageId])
+
+        then:
+        response.success
+        response.result.comments.find { it.id == commentId }.author == [
+            username: admin.username, firstName: admin.firstName ?: null, lastName: admin.lastName ?: null
+        ]
+    }
+
     def 'title and description are updated'() {
         given:
         def packageId = fixtures.createPackage(workflow.stepIds.draft)

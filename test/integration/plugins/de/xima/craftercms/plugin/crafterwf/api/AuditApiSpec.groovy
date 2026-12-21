@@ -1,5 +1,6 @@
 package plugins.de.xima.craftercms.plugin.crafterwf.api
 
+import spock.lang.Requires
 import spock.lang.Shared
 
 import java.time.Instant
@@ -13,8 +14,12 @@ class AuditApiSpec extends ApiSpecification {
     @Shared
     Instant secondEntryOn
 
+    @Shared
+    String draftStepId
+
     def setupSpec() {
         def workflow = fixtures.createWorkflow([[key: 'draft']])
+        draftStepId = workflow.stepIds.draft
         packageId = fixtures.createPackage(workflow.stepIds.draft)
         // Audit timestamps have whole seconds, the pause puts the later entries into a later second.
         sleep(1100)
@@ -40,6 +45,30 @@ class AuditApiSpec extends ApiSpecification {
         secondPage.result.totalPages == 2
         !secondPage.result.hasNextPage
         secondPage.result.hasPreviousPage
+    }
+
+    def 'every entry carries its user as a person and its user ID'() {
+        given:
+        def admin = api.currentUser()
+
+        when:
+        def entries = listForPackage([:]).result.entries
+
+        then:
+        entries.size() == 3
+        entries.every {
+            it.user == [username: admin.username, firstName: admin.firstName ?: null, lastName: admin.lastName ?: null] &&
+                it.userId == admin.id
+        }
+    }
+
+    def 'filtering by username still takes the username'() {
+        when:
+        def response = listForPackage([username: api.currentUser().username as String])
+
+        then:
+        response.status == 200
+        response.result.total == 3
     }
 
     def 'the largest page answers with an empty page'() {
@@ -77,6 +106,31 @@ class AuditApiSpec extends ApiSpecification {
 
         where:
         sortBy << ['createdOn', 'username', 'operation', 'note']
+    }
+
+    @Requires(value = { ApiSpecification.hasAuthorToken() }, reason = 'needs CRAFTER_API_TOKEN_AUTHOR')
+    def 'sorting by user #sortOrder follows the display name across pages'() {
+        given:
+        def userPackageId = fixtures.createPackage(draftStepId, 'user sort')
+        TestFixtures.require(authorApi.postJson('workflow-package/update-title',
+            [workflowPackageId: userPackageId, title: "${fixtures.prefix} user sort by author"]), 'update title as author')
+        def ascending = [api.currentUser(), authorApi.currentUser()].sort(false) { a, b ->
+            String.CASE_INSENSITIVE_ORDER.compare(displayName(a), displayName(b)) ?: a.username <=> b.username
+        }*.username
+        def expected = sortOrder == 'asc' ? ascending : ascending.reverse()
+
+        when:
+        def pages = ['1', '2'].collect { page ->
+            api.get('audit/list', [targetType: 'package', targetId: userPackageId, sortBy: 'username',
+                                   sortOrder: sortOrder, page: page, pageSize: '1']).result
+        }
+
+        then:
+        pages*.total == [2, 2]
+        pages.collect { it.entries[0].user.username } == expected
+
+        where:
+        sortOrder << ['asc', 'desc']
     }
 
     def 'operation and target type filter by their known values'() {
@@ -127,6 +181,10 @@ class AuditApiSpec extends ApiSpecification {
         'targetType' | 'comment'
         'from'       | 'gestern'
         'to'         | '2026-13-01'
+    }
+
+    private static String displayName(Map user) {
+        return [user.firstName, user.lastName].findAll().join(' ') ?: user.username
     }
 
     private ApiResponse listForPackage(Map params) {

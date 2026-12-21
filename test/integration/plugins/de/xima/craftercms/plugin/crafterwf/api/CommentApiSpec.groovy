@@ -1,5 +1,6 @@
 package plugins.de.xima.craftercms.plugin.crafterwf.api
 
+import spock.lang.Requires
 import spock.lang.Shared
 
 class CommentApiSpec extends ApiSpecification {
@@ -74,6 +75,25 @@ class CommentApiSpec extends ApiSpecification {
         response.result.body == "${fixtures.prefix} created"
         response.result.resolved == false
         response.result.archived == false
+        response.result.author.username == api.currentUser().username
+        response.result.authorId == api.currentUserId()
+    }
+
+    @Requires(value = { ApiSpecification.hasAuthorToken() }, reason = 'needs CRAFTER_API_TOKEN_AUTHOR')
+    def 'an author without read_users sees first and last name of a comment author and no email'() {
+        given:
+        def admin = api.currentUser()
+        def commentId = fixtures.createComment(PACKAGE, packageId)
+
+        when:
+        def response = authorApi.get('comment/list', [targetType: PACKAGE, targetId: packageId])
+
+        then:
+        response.success
+        response.result.comments.find { it.id == commentId }.author == [
+            username: admin.username, firstName: admin.firstName ?: null, lastName: admin.lastName ?: null
+        ]
+        !admin.email || !response.text.contains(admin.email as String)
     }
 
     def 'creating a comment #description is answered with #status #code'() {

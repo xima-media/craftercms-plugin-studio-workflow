@@ -11,6 +11,7 @@ import plugins.de.xima.craftercms.plugin.crafterwf.rest.ConflictException
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.InvalidInputException
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.NotFoundException
 import plugins.de.xima.craftercms.plugin.crafterwf.util.RecycleBinPermissionSupport
+import plugins.de.xima.craftercms.plugin.crafterwf.util.StudioUserSupport
 import spock.lang.Specification
 
 class RecycleBinServiceSpec extends Specification {
@@ -28,12 +29,13 @@ class RecycleBinServiceSpec extends Specification {
     def contentService = Mock(ContentService)
     def legacyContentService = Mock(org.craftercms.studio.api.v1.service.content.ContentService)
     def securityService = Mock(SecurityService)
+    def studioUserSupport = Mock(StudioUserSupport)
 
     /** Studio permissions of alice by path. */
     Map<String, Set<String>> grants = ['/recyclebin': ['content_write'] as Set, (PAGE): ['content_delete'] as Set]
 
     def service = new RecycleBinService(recycleBinDao, attachmentDao, auditLogService, contentService,
-        legacyContentService, new RecycleBinPermissionSupport(securityService))
+        legacyContentService, new RecycleBinPermissionSupport(securityService), studioUserSupport)
 
     def setup() {
         securityService.getUserPermissions(SITE, _, 'alice') >> { String site, String path, String user -> grants[path] }
@@ -56,6 +58,23 @@ class RecycleBinServiceSpec extends Specification {
         1 * auditLogService.record(SITE, CURRENT_USER, AuditOperation.RECYCLE_BIN_ITEM_BINNED, 'content', PAGE, _)
         result.items*.originalPath == [PAGE]
         result.errors == []
+    }
+
+    def 'binning several paths resolves the binning user once for the whole call'() {
+        given:
+        legacyContentService.contentExists(SITE, _) >> true
+        grants[OTHER_PAGE] = ['content_delete'] as Set
+        legacyContentService.moveContent(*_) >> 'moved'
+        recycleBinDao.insert(_) >> { Map fields -> fields }
+
+        when:
+        def result = service.binPaths(SITE, [PAGE, OTHER_PAGE], CURRENT_USER)
+
+        then:
+        1 * studioUserSupport.resolvePersons([null, null, 'alice', null, null, null, null, 'alice', null, null]) >>
+            [alice: [username: 'alice', firstName: 'Alice', lastName: 'Author']]
+        result.items*.originalPath == [PAGE, OTHER_PAGE]
+        result.items*.binnedBy == [[username: 'alice', firstName: 'Alice', lastName: 'Author']] * 2
     }
 
     def 'a path that fails is reported with its code while the other path is binned'() {
@@ -385,11 +404,64 @@ class RecycleBinServiceSpec extends Specification {
             'asc', 'about')
 
         then:
-        1 * recycleBinDao.listPaged(SITE, 'purged', 3, 100, 'internalName', 'asc', 'about') >>
+        0 * recycleBinDao.findDistinctUsers(*_)
+        1 * recycleBinDao.listPaged(SITE, 'purged', 3, 100, 'internalName', 'asc', 'about', null) >>
             [items: [binnedRow()], total: 201, page: 3, pageSize: 100, totalPages: 3]
         result.items*.id == [ID]
         result.total == 201
         result.totalPages == 3
+    }
+
+    def 'listing sorted by #sortBy orders all matching users by display name and resolves each user once'() {
+        given:
+        def persons = ['zz-admin' : [username: 'zz-admin', firstName: 'Anna', lastName: 'Berg'],
+                       'aa-editor': [username: 'aa-editor', firstName: 'Zoe', lastName: 'Winter']]
+        def row = binnedRow() + [originalLastModifier: 'zz-admin', binnedByUsername: 'aa-editor', originalCreatedBy: creator]
+
+        when:
+        def result = service.listItems(SITE, CURRENT_USER, 'binned', 2, 10, sortBy, 'desc', 'about')
+
+        then:
+        1 * recycleBinDao.findDistinctUsers(SITE, 'binned', sortBy, 'about') >> ['zz-admin', 'aa-editor']
+        1 * studioUserSupport.resolvePersons(['zz-admin', 'aa-editor']) >> persons
+        1 * recycleBinDao.listPaged(SITE, 'binned', 2, 10, sortBy, 'desc', 'about', ['zz-admin', 'aa-editor']) >>
+            [items: [row], total: 1, page: 2, pageSize: 10, totalPages: 1]
+        lookups * studioUserSupport.resolvePersons(['jdoe']) >> [jdoe: [username: 'jdoe', firstName: 'Jane', lastName: 'Doe']]
+        0 * studioUserSupport.resolvePersons(_)
+        result.items[0].originalLastModifier == persons['zz-admin']
+        result.items[0].binnedBy == persons['aa-editor']
+
+        where:
+        sortBy                 | creator    || lookups
+        'originalLastModifier' | 'zz-admin' || 0
+        'binnedByUsername'     | 'jdoe'     || 1
+    }
+
+    def 'listed entries carry their users as persons, resolved once for the page'() {
+        given:
+        def restored = binnedRow() + [originalCreatedBy: 'jdoe', originalLastModifier: 'olduser', binnedByUsername: 'alice',
+                                      restoredByUserId: 8L, restoredByUsername: 'jdoe', state: 'restored']
+        recycleBinDao.listPaged(*_) >> [items: [restored, binnedRow() + [binnedByUsername: 'alice']], total: 2, page: 1,
+                                        pageSize: 10, totalPages: 1]
+
+        when:
+        def result = service.listItems(SITE, CURRENT_USER)
+
+        then:
+        1 * studioUserSupport.resolvePersons(['jdoe', 'olduser', 'alice', 'jdoe', null, null, null, 'alice', null, null]) >> [
+            jdoe   : [username: 'jdoe', firstName: 'Jane', lastName: 'Doe'],
+            olduser: [username: 'olduser', firstName: null, lastName: null],
+            alice  : [username: 'alice', firstName: 'Alice', lastName: 'Author']
+        ]
+        with(result.items[0]) {
+            originalCreatedBy == [username: 'jdoe', firstName: 'Jane', lastName: 'Doe']
+            originalLastModifier == [username: 'olduser', firstName: null, lastName: null]
+            binnedBy == [username: 'alice', firstName: 'Alice', lastName: 'Author']
+            restoredBy == [username: 'jdoe', firstName: 'Jane', lastName: 'Doe']
+            restoredByUserId == 8L
+            purgedBy == null
+        }
+        result.items[1].originalCreatedBy == null
     }
 
     def 'listing with #name #value is answered with INVALID_PARAMETER and reads nothing'() {

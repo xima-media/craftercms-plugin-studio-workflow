@@ -68,12 +68,22 @@ class StudioApi {
      * @throws IllegalStateException when Studio answers without the user.
      */
     long currentUserId() {
+        return currentUser().id as long
+    }
+
+    /**
+     * Reads the profile of the token's user from Studio's own profile endpoint, which needs no `read_users`.
+     *
+     * @return the user with `id`, `username`, `firstName`, `lastName` and `email` as Studio returns them.
+     * @throws IllegalStateException when Studio answers without the user.
+     */
+    Map currentUser() {
         def me = me()
-        def id = me.success ? (me.body as Map)?.authenticatedUser?.id : null
-        if (id == null) {
+        def user = me.success ? (me.body as Map)?.authenticatedUser : null
+        if (user?.id == null) {
             throw new IllegalStateException("Studio returned no user for the API token, ${me}")
         }
-        return id as long
+        return user as Map
     }
 
     /**

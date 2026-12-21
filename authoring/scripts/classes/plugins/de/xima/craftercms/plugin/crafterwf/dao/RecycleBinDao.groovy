@@ -30,6 +30,9 @@ class RecycleBinDao {
         binnedByUsername     : 'binned_by_username'
     ].asImmutable()
 
+    /** The {@code sortBy} keys whose column holds a username, sorted by the shown name rather than by the column. */
+    static final Set<String> USER_SORT_FIELDS = ['originalLastModifier', 'binnedByUsername'].toSet().asImmutable()
+
     private static final Map<String, String> SORT_ORDERS = [asc: 'ASC', desc: 'DESC'].asImmutable()
 
     private final WorkflowDb db
@@ -61,8 +64,36 @@ class RecycleBinDao {
     }
 
     /**
+     * Reads the distinct values of a user column over the entries {@link #listPaged} finds with the same state and
+     * search term, ignoring sorting and paging.
+     *
+     * @param siteId the site of the entries.
+     * @param state the state of the entries, one of {@link RecycleBinState#VALUES}.
+     * @param sortBy the user column by its API name, one of {@link #USER_SORT_FIELDS}.
+     * @param q the search term, null or blank for no filter.
+     * @return the stored usernames, null for entries without one.
+     * @throws IllegalArgumentException when sortBy is not one of {@link #USER_SORT_FIELDS}.
+     */
+    List<String> findDistinctUsers(String siteId, String state, String sortBy, String q) {
+        if (!(sortBy in USER_SORT_FIELDS)) {
+            // Guards the SELECT clause, which cannot take the column as a bound parameter.
+            throw new IllegalArgumentException("Not a user sort field: ${sortBy}")
+        }
+        def column = SORT_COLUMNS[sortBy]
+        def where = whereClause(siteId, state, q)
+        db.withSql { sql ->
+            sql.rows(
+                'SELECT DISTINCT ' + column + ' AS username FROM ' + db.table('wf_recycle_bin_item') + where.clause,
+                where.args
+            ).collect { it.username as String }
+        }
+    }
+
+    /**
      * Reads one page of the site's entries in one state, optionally filtered by a search term over names, paths, users,
-     * sandbox state and dates, taking every value as it is because the caller validates them.
+     * sandbox state and dates, taking every value as it is because the caller validates them. A given user order sorts
+     * by the position of the user in it, entries without a user or with one not in it first in ascending and last in
+     * descending order, and by binning time, newest first, within one user.
      *
      * @param siteId the site of the entries.
      * @param state the state of the entries, one of {@link RecycleBinState#VALUES}.
@@ -71,10 +102,12 @@ class RecycleBinDao {
      * @param sortBy the field to sort by, a key of {@link #SORT_COLUMNS}.
      * @param sortOrder {@code asc} or {@code desc}.
      * @param q the search term, null or blank for no filter.
+     * @param userOrder the values of the sortBy column in ascending order, null to sort by the column itself.
      * @return the entries under {@code items} with {@code total}, {@code page}, {@code pageSize} and {@code totalPages}.
      * @throws IllegalArgumentException when sortBy is no key of {@link #SORT_COLUMNS} or sortOrder neither asc nor desc.
      */
-    Map listPaged(String siteId, String state, int page, int pageSize, String sortBy, String sortOrder, String q = null) {
+    Map listPaged(String siteId, String state, int page, int pageSize, String sortBy, String sortOrder, String q,
+                  List<String> userOrder) {
         def orderColumn = SORT_COLUMNS[sortBy]
         if (!orderColumn) {
             // Guards the ORDER BY clause, which cannot take the column as a bound parameter.
@@ -84,31 +117,22 @@ class RecycleBinDao {
         if (!orderDir) {
             throw new IllegalArgumentException("Unknown sort order: ${sortOrder}")
         }
+        def order = userOrder == null
+            ? "${orderColumn} ${orderDir}"
+            : SqlOrder.byValueOrder(orderColumn, userOrder, orderDir) + ', binned_on DESC, id'
+        def orderArgs = userOrder ?: []
+        def where = whereClause(siteId, state, q)
         db.withSql { sql ->
-            def where = ' WHERE site_id = ? AND state = ?'
-            def args = [siteId, state]
-            if (q?.trim()) {
-                def like = '%' + q.trim() + '%'
-                where += ' AND (' +
-                    'internal_name LIKE ? OR original_path LIKE ? OR bin_path LIKE ? OR ' +
-                    'original_last_modifier LIKE ? OR original_created_by LIKE ? OR binned_by_username LIKE ? OR ' +
-                    'original_sandbox_state LIKE ? OR ' +
-                    'CAST(original_modified_on AS CHAR) LIKE ? OR ' +
-                    'CAST(original_created_on AS CHAR) LIKE ? OR ' +
-                    'CAST(binned_on AS CHAR) LIKE ?' +
-                    ')'
-                args.addAll([like, like, like, like, like, like, like, like, like, like])
-            }
             def total = (sql.firstRow(
-                'SELECT COUNT(*) AS c FROM ' + db.table('wf_recycle_bin_item') + where,
-                args
+                'SELECT COUNT(*) AS c FROM ' + db.table('wf_recycle_bin_item') + where.clause,
+                where.args
             )?.c ?: 0) as int
 
             // As long, so a page beyond the last one reads nothing instead of overflowing.
             def offset = (page - 1L) * pageSize
             def query = 'SELECT ' + COLUMNS + ' FROM ' + db.table('wf_recycle_bin_item') +
-                where + " ORDER BY ${orderColumn} ${orderDir} LIMIT ? OFFSET ?"
-            def rows = sql.rows(query, args + [pageSize, offset]).collect { toMap(it) }
+                where.clause + ' ORDER BY ' + order + ' LIMIT ? OFFSET ?'
+            def rows = sql.rows(query, where.args + orderArgs + [pageSize, offset]).collect { toMap(it) }
             return [
                 items      : rows,
                 total      : total,
@@ -117,6 +141,32 @@ class RecycleBinDao {
                 totalPages : (int) Math.ceil(total / pageSize)
             ]
         }
+    }
+
+    /**
+     * Builds the WHERE clause of a listing from state and search term.
+     *
+     * @param siteId the site of the entries.
+     * @param state the state of the entries.
+     * @param q the search term, null or blank for no filter.
+     * @return the clause with a leading space under {@code clause} and its bound values under {@code args}.
+     */
+    private static Map whereClause(String siteId, String state, String q) {
+        def where = ' WHERE site_id = ? AND state = ?'
+        def args = [siteId, state]
+        if (q?.trim()) {
+            def like = '%' + q.trim() + '%'
+            where += ' AND (' +
+                'internal_name LIKE ? OR original_path LIKE ? OR bin_path LIKE ? OR ' +
+                'original_last_modifier LIKE ? OR original_created_by LIKE ? OR binned_by_username LIKE ? OR ' +
+                'original_sandbox_state LIKE ? OR ' +
+                'CAST(original_modified_on AS CHAR) LIKE ? OR ' +
+                'CAST(original_created_on AS CHAR) LIKE ? OR ' +
+                'CAST(binned_on AS CHAR) LIKE ?' +
+                ')'
+            args.addAll([like, like, like, like, like, like, like, like, like, like])
+        }
+        return [clause: where, args: args]
     }
 
     /**

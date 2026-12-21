@@ -16,6 +16,7 @@ import plugins.de.xima.craftercms.plugin.crafterwf.rest.ConflictException
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.InvalidInputException
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.NotFoundException
 import plugins.de.xima.craftercms.plugin.crafterwf.util.RecycleBinPermissionSupport
+import plugins.de.xima.craftercms.plugin.crafterwf.util.StudioUserSupport
 
 /**
  * Moves sandbox content into the recycle bin under `/recyclebin/{uuid}/` and restores or purges it again, keeping one
@@ -40,6 +41,7 @@ class RecycleBinService {
     private final ContentService contentService
     private final org.craftercms.studio.api.v1.service.content.ContentService legacyContentService
     private final RecycleBinPermissionSupport permissionSupport
+    private final StudioUserSupport studioUserSupport
 
     /**
      * Takes the plugin's storage and the Studio services that move, check and delete the content.
@@ -50,17 +52,19 @@ class RecycleBinService {
      * @param contentService Studio's v2 content service, which deletes content.
      * @param legacyContentService Studio's v1 content service, which checks, creates folders and moves content.
      * @param permissionSupport decides who may use the recycle bin and bin an item.
+     * @param studioUserSupport resolves the users an entry names to persons.
      */
     RecycleBinService(RecycleBinDao recycleBinDao, WorkflowPackageAttachmentDao attachmentDao,
                       AuditLogService auditLogService, ContentService contentService,
                       org.craftercms.studio.api.v1.service.content.ContentService legacyContentService,
-                      RecycleBinPermissionSupport permissionSupport) {
+                      RecycleBinPermissionSupport permissionSupport, StudioUserSupport studioUserSupport) {
         this.recycleBinDao = recycleBinDao
         this.attachmentDao = attachmentDao
         this.auditLogService = auditLogService
         this.contentService = contentService
         this.legacyContentService = legacyContentService
         this.permissionSupport = permissionSupport
+        this.studioUserSupport = studioUserSupport
     }
 
     /**
@@ -77,7 +81,8 @@ class RecycleBinService {
     }
 
     /**
-     * Lists recycle bin entries in one state, paged, sorted and optionally filtered by a search term.
+     * Lists recycle bin entries in one state, paged, sorted and optionally filtered by a search term. A sort by user
+     * follows the shown name across all pages, see {@link StudioUserSupport#sortByDisplayName}.
      *
      * @param siteId the site of the recycle bin.
      * @param currentUser the user who opens the recycle bin, required.
@@ -87,7 +92,8 @@ class RecycleBinService {
      * @param sortBy the field to sort by, a key of {@link RecycleBinDao#SORT_COLUMNS}.
      * @param sortOrder {@code asc} or {@code desc}.
      * @param q a search term, null or blank for no filter.
-     * @return the entries under {@code items} with {@code total}, {@code page}, {@code pageSize} and {@code totalPages}.
+     * @return the entries under {@code items}, their users resolved once for the page, with {@code total}, {@code page},
+     *     {@code pageSize} and {@code totalPages}.
      * @throws IllegalArgumentException when currentUser is null.
      * @throws AccessDeniedException with RECYCLE_BIN_ACCESS_DENIED when the user may not open the recycle bin.
      * @throws InvalidInputException with INVALID_PARAMETER naming the first value outside its allowed range.
@@ -106,9 +112,16 @@ class RecycleBinService {
         }
         requireAllowed('sortBy', sortBy, RecycleBinDao.SORT_COLUMNS.keySet())
         requireAllowed('sortOrder', sortOrder, SORT_ORDERS)
-        def result = recycleBinDao.listPaged(siteId, state, page, pageSize, sortBy, sortOrder, q)
+        List<String> userOrder = null
+        Map<String, Map> sortUsers = [:]
+        if (sortBy in RecycleBinDao.USER_SORT_FIELDS) {
+            def usernames = recycleBinDao.findDistinctUsers(siteId, state, sortBy, q)
+            sortUsers = studioUserSupport.resolvePersons(usernames)
+            userOrder = StudioUserSupport.sortByDisplayName(usernames, sortUsers)
+        }
+        def result = recycleBinDao.listPaged(siteId, state, page, pageSize, sortBy, sortOrder, q, userOrder)
         return [
-            items      : result.items.collect { toDto(it) },
+            items      : toDtos(result.items, sortUsers),
             total      : result.total,
             page       : result.page,
             pageSize   : result.pageSize,
@@ -122,7 +135,8 @@ class RecycleBinService {
      * @param siteId the site the content belongs to.
      * @param paths the content paths, normalized to a leading slash, blank entries ignored and duplicates binned once.
      * @param currentUser the user who bins the items, required.
-     * @return the binned items under {@code items}, the failed paths under {@code errors} with their code and params.
+     * @return the binned items under {@code items}, their users resolved once for the call, the failed paths under
+     *     {@code errors} with their code and params.
      * @throws IllegalArgumentException when currentUser is null.
      * @throws AccessDeniedException with RECYCLE_BIN_ACCESS_DENIED when the user may not open the recycle bin.
      * @throws InvalidInputException with MISSING_PARAMETER for {@code paths} when no path is given.
@@ -153,7 +167,7 @@ class RecycleBinService {
         if (!results && firstFailure) {
             throw firstFailure
         }
-        return [items: results, errors: errors]
+        return [items: toDtos(results), errors: errors]
     }
 
     /**
@@ -252,7 +266,7 @@ class RecycleBinService {
      * @param siteId the site of the content.
      * @param originalPath the normalized content path.
      * @param currentUser the user who bins the item.
-     * @return the stored entry.
+     * @return the stored entry as the DAO returns it.
      * @throws ConflictException with RECYCLE_BIN_ALREADY_BINNED when the path lies in the recycle bin or is binned.
      * @throws AccessDeniedException with RECYCLE_BIN_CONTENT_DENIED when the user may not delete the item.
      * @throws NotFoundException with CONTENT_NOT_FOUND when no content exists at the path.
@@ -288,7 +302,7 @@ class RecycleBinService {
             siteId, currentUser, AuditOperation.RECYCLE_BIN_ITEM_BINNED,
             AuditTargetType.CONTENT, originalPath, "Moved to ${binPath}"
         )
-        return toDto(row)
+        return row
     }
 
     /**
@@ -440,28 +454,60 @@ class RecycleBinService {
         contentService.deleteContent(siteId, path, 'Permanently deleted from recycle bin')
     }
 
-    private static Map toDto(Map row) {
+    /**
+     * Turns one stored entry into the entry a response carries, see {@link #toDtos}.
+     *
+     * @param row the stored entry.
+     * @return the entry with its users as persons.
+     */
+    private Map toDto(Map row) {
+        return toDtos([row]).first()
+    }
+
+    /**
+     * Turns stored entries into the entries a response carries, resolving the users they name that are not yet known
+     * in one go, without a Studio call when all are known.
+     *
+     * @param rows the stored entries.
+     * @param knownPersons persons the response has already resolved, by trimmed username, empty for none.
+     * @return the entries in the same order, each user as a person, null where the entry names none.
+     */
+    private List<Map> toDtos(List<Map> rows, Map<String, Map> knownPersons = [:]) {
+        def usernames = rows.collectMany { row ->
+            [row.originalCreatedBy, row.originalLastModifier, row.binnedByUsername, row.restoredByUsername,
+             row.purgedByUsername].collect { it as String }
+        }
+        if (!knownPersons) {
+            def persons = studioUserSupport.resolvePersons(usernames)
+            return rows.collect { toDto(it, persons) }
+        }
+        def missing = usernames.findAll { it?.trim() && !knownPersons.containsKey(it.trim()) }
+        def persons = missing ? knownPersons + studioUserSupport.resolvePersons(missing) : knownPersons
+        return rows.collect { toDto(it, persons) }
+    }
+
+    private static Map toDto(Map row, Map<String, Map> persons) {
         return [
             id                    : row.id,
             siteId                : row.siteId,
             binPath               : row.binPath,
             internalName          : row.internalName,
             originalPath          : row.originalPath,
-            originalLastModifier  : row.originalLastModifier,
+            originalLastModifier  : StudioUserSupport.personOf(persons, row.originalLastModifier),
             originalModifiedOn    : row.originalModifiedOn,
             originalCreatedOn     : row.originalCreatedOn,
-            originalCreatedBy     : row.originalCreatedBy,
+            originalCreatedBy     : StudioUserSupport.personOf(persons, row.originalCreatedBy),
             originalSandboxState  : row.originalSandboxState,
             state                 : row.state,
             binnedOn              : row.binnedOn,
             binnedByUserId        : row.binnedByUserId,
-            binnedByUsername      : row.binnedByUsername,
+            binnedBy              : StudioUserSupport.personOf(persons, row.binnedByUsername),
             restoredOn            : row.restoredOn,
             restoredByUserId      : row.restoredByUserId,
-            restoredByUsername    : row.restoredByUsername,
+            restoredBy            : StudioUserSupport.personOf(persons, row.restoredByUsername),
             purgedOn              : row.purgedOn,
             purgedByUserId        : row.purgedByUserId,
-            purgedByUsername      : row.purgedByUsername
+            purgedBy              : StudioUserSupport.personOf(persons, row.purgedByUsername)
         ]
     }
 }

@@ -6,6 +6,7 @@ import plugins.de.xima.craftercms.plugin.crafterwf.model.AuditTargetType
 import plugins.de.xima.craftercms.plugin.crafterwf.model.CurrentUser
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.ApiErrorCode
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.InvalidInputException
+import plugins.de.xima.craftercms.plugin.crafterwf.util.StudioUserSupport
 
 /**
  * Records plugin actions in the audit log and searches it with filters and paging.
@@ -22,9 +23,11 @@ class AuditLogService {
     private static final List<String> SORT_ORDERS = ['asc', 'desc'].asImmutable()
 
     private final AuditLogDao auditLogDao
+    private final StudioUserSupport studioUserSupport
 
-    AuditLogService(AuditLogDao auditLogDao) {
+    AuditLogService(AuditLogDao auditLogDao, StudioUserSupport studioUserSupport) {
         this.auditLogDao = auditLogDao
+        this.studioUserSupport = studioUserSupport
     }
 
     /**
@@ -36,11 +39,10 @@ class AuditLogService {
      * @param targetType the kind of target, normalized by {@link AuditTargetType#normalize}.
      * @param targetId the ID or path of the target, required.
      * @param note a readable description of the action, may be null.
-     * @return the stored entry.
      * @throws IllegalArgumentException when currentUser is null or operation or targetId is blank.
      */
-    Map record(String siteId, CurrentUser currentUser, String operation,
-               String targetType, String targetId, String note) {
+    void record(String siteId, CurrentUser currentUser, String operation,
+                String targetType, String targetId, String note) {
         CurrentUser.require(currentUser)
         def safeOperation = operation?.trim()
         if (!safeOperation) {
@@ -51,7 +53,7 @@ class AuditLogService {
         if (!safeTargetId) {
             throw new IllegalArgumentException('targetId is required')
         }
-        def entry = auditLogDao.insert(
+        auditLogDao.insert(
             siteId,
             currentUser.id,
             currentUser.username,
@@ -60,20 +62,21 @@ class AuditLogService {
             safeTargetId,
             note?.trim()
         )
-        return toDto(entry)
     }
 
     /**
      * Searches the audit log of a site by the exact {@code username}, {@code operation}, {@code targetType} and
      * {@code targetId}, by {@code q} in note, username, target ID and operation and by the inclusive bounds
-     * {@code fromDate} and {@code toDate}, sorted by {@code sortBy} and {@code sortOrder} and cut to {@code page}. The
-     * values are compared exactly: a page from 1, a pageSize up to {@link #MAX_PAGE_SIZE}, a key of
+     * {@code fromDate} and {@code toDate}, sorted by {@code sortBy} and {@code sortOrder} and cut to {@code page}. A sort
+     * by user follows the shown name across all pages, see {@link StudioUserSupport#sortByDisplayName}. The values are
+     * compared exactly: a page from 1, a pageSize up to {@link #MAX_PAGE_SIZE}, a key of
      * {@link AuditLogDao#SORT_COLUMNS}, asc or desc and a value of {@link AuditOperation#VALUES} or
      * {@link AuditTargetType#VALUES}.
      *
      * @param siteId the site whose entries are searched.
      * @param filters the values named above under their names, a null filter left out.
-     * @return the page under {@code entries} with total, page, pageSize, totalPages, hasNextPage and hasPreviousPage.
+     * @return the page under {@code entries}, each user as a person resolved once for the page, with total, page,
+     *     pageSize, totalPages, hasNextPage and hasPreviousPage.
      * @throws InvalidInputException with INVALID_PARAMETER naming the first value outside its allowed range.
      */
     Map search(String siteId, Map filters) {
@@ -91,9 +94,20 @@ class AuditLogService {
         if (filters.targetType != null) {
             requireAllowed('targetType', filters.targetType, AuditTargetType.VALUES)
         }
-        def result = auditLogDao.search(siteId, filters)
+        List<String> userOrder = null
+        Map<String, Map> users = null
+        if (filters.sortBy in AuditLogDao.USER_SORT_FIELDS) {
+            // The users of all matching entries cover those of the page, so they are resolved only once.
+            def usernames = auditLogDao.findDistinctUsernames(siteId, filters)
+            users = studioUserSupport.resolvePersons(usernames)
+            userOrder = StudioUserSupport.sortByDisplayName(usernames, users)
+        }
+        def result = auditLogDao.search(siteId, filters, userOrder)
+        if (users == null) {
+            users = studioUserSupport.resolvePersons(result.entries.collect { it.username as String })
+        }
         return [
-            entries          : result.entries.collect { toDto(it) },
+            entries          : result.entries.collect { toDto(it, StudioUserSupport.personOf(users, it.username)) },
             total            : result.total,
             page             : result.page,
             pageSize         : result.pageSize,
@@ -128,12 +142,12 @@ class AuditLogService {
         return new InvalidInputException(ApiErrorCode.INVALID_PARAMETER, [name: name], detail)
     }
 
-    private static Map toDto(Map row) {
+    private static Map toDto(Map row, Map user) {
         return [
             id         : row.id,
             siteId     : row.siteId,
             userId     : row.userId,
-            username   : row.username,
+            user       : user,
             operation  : row.operation,
             targetType : row.targetType,
             targetId   : row.targetId,

@@ -8,6 +8,7 @@ import plugins.de.xima.craftercms.plugin.crafterwf.rest.ApiErrorCode
 import plugins.de.xima.craftercms.plugin.crafterwf.rest.NotFoundException
 import plugins.de.xima.craftercms.plugin.crafterwf.util.SiteRoleSupport
 import plugins.de.xima.craftercms.plugin.crafterwf.util.StepRuleJson
+import plugins.de.xima.craftercms.plugin.crafterwf.util.StudioUserSupport
 import plugins.de.xima.craftercms.plugin.crafterwf.util.WorkflowDefinitionSupport
 
 /**
@@ -24,20 +25,22 @@ class WorkflowBoardService {
     private final WorkflowPackageAttachmentDao attachmentDao
     private final StepRuleService stepRuleService
     private final SiteRoleSupport siteRoleSupport
+    private final StudioUserSupport studioUserSupport
 
     WorkflowBoardService(WorkflowDefinitionService definitionService, WorkflowPackageDao packageDao,
                          WorkflowPackageAttachmentDao attachmentDao, StepRuleService stepRuleService,
-                         SiteRoleSupport siteRoleSupport) {
+                         SiteRoleSupport siteRoleSupport, StudioUserSupport studioUserSupport) {
         this.definitionService = definitionService
         this.packageDao = packageDao
         this.attachmentDao = attachmentDao
         this.stepRuleService = stepRuleService
         this.siteRoleSupport = siteRoleSupport
+        this.studioUserSupport = studioUserSupport
     }
 
     /**
      * Builds the board of a workflow with the signed-in user's roles in the site, which the board compares with the
-     * responsible roles of each step.
+     * responsible roles of each step, and the creator of each package as a person resolved once per board.
      *
      * @param siteId the site of the workflow.
      * @param workflowId the workflow to show, null for the site's default workflow.
@@ -59,6 +62,7 @@ class WorkflowBoardService {
 
         def packagesByStep = packages.groupBy { it.workflow_step_id?.toString() }
         def packageAttachmentSummary = buildPackageAttachmentSummary(siteId, packages)
+        def creators = studioUserSupport.resolvePersons(packages.collect { it.created_by_username as String })
 
         return [
             workflow      : toWorkflowDto(definition),
@@ -71,7 +75,7 @@ class WorkflowBoardService {
                 def stepPackages = (packagesByStep[stepKey] ?: []).collect { pkg ->
                     def counts = packageDao.countAttachments(siteId, pkg.id)
                     def summary = packageAttachmentSummary[pkg.id as String] ?: [:]
-                    toPackageSummaryDto(pkg, counts, summary)
+                    toPackageSummaryDto(pkg, counts, summary, StudioUserSupport.personOf(creators, pkg.created_by_username))
                 }
                 toStepDto(step, stepPackages)
             }
@@ -139,7 +143,7 @@ class WorkflowBoardService {
         ]
     }
 
-    private static Map toPackageSummaryDto(Map pkg, Map counts, Map attachmentSummary = [:]) {
+    private static Map toPackageSummaryDto(Map pkg, Map counts, Map attachmentSummary, Map createdBy) {
         return [
             id                : pkg.id,
             title             : pkg.title,
@@ -148,7 +152,7 @@ class WorkflowBoardService {
             coverColor        : pkg.cover_color ?: 'blue',
             dueOn             : pkg.due_on,
             status            : pkg.status,
-            createdByUsername : pkg.created_by_username,
+            createdBy         : createdBy,
             attachmentCount   : counts.attachments,
             commentCount      : counts.comments,
             contentPaths      : attachmentSummary.contentPaths ?: [],

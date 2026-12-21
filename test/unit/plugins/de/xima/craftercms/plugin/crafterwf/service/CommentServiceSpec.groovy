@@ -126,4 +126,28 @@ class CommentServiceSpec extends Specification {
             { CommentService s -> s.archiveComment(SITE, 'gone', true, CURRENT_USER) }
         ]
     }
+
+    def 'the comments of a list carry their authors as persons, resolved once for the list'() {
+        given:
+        commentDao.findByTarget(SITE, 'content', '/site/website/index.xml', true, false) >> [
+            [id: 'c-1', author_id: 7L, author_username: 'jdoe'],
+            [id: 'c-2', author_id: 7L, author_username: 'jdoe'],
+            [id: 'c-3', author_id: 9L, author_username: 'olduser']
+        ]
+
+        when:
+        def comments = service.listComments(SITE, 'content', '/site/website/index.xml')
+
+        then:
+        1 * studioUserSupport.resolvePersons(['jdoe', 'jdoe', 'olduser']) >> [
+            jdoe   : [username: 'jdoe', firstName: 'Jane', lastName: 'Doe'],
+            olduser: [username: 'olduser', firstName: null, lastName: null]
+        ]
+        comments*.author == [
+            [username: 'jdoe', firstName: 'Jane', lastName: 'Doe'],
+            [username: 'jdoe', firstName: 'Jane', lastName: 'Doe'],
+            [username: 'olduser', firstName: null, lastName: null]
+        ]
+        comments*.authorId == [7L, 7L, 9L]
+    }
 }

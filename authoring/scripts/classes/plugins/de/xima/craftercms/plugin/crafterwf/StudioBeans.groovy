@@ -81,7 +81,8 @@ class StudioBeans {
     }
 
     /**
-     * Returns Studio's v1 security service, the only one that resolves a user's permissions on a path.
+     * Returns Studio's v1 security service, the only one that resolves a user's permissions on a path and reads
+     * another user's name without {@code read_users}.
      *
      * @return the bean, never null.
      * @throws IllegalStateException when Studio does not provide {@code cstudioSecurityService}.

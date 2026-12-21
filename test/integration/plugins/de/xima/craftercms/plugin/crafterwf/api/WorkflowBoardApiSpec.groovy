@@ -1,5 +1,6 @@
 package plugins.de.xima.craftercms.plugin.crafterwf.api
 
+import spock.lang.Requires
 import spock.lang.Shared
 
 class WorkflowBoardApiSpec extends ApiSpecification {
@@ -26,14 +27,34 @@ class WorkflowBoardApiSpec extends ApiSpecification {
         response.result.workflowSteps[0].workflowPackages*.id == [packageId]
     }
 
-    def 'every package on the board carries the user who created it'() {
+    def 'every package on the board carries the user who created it as a person'() {
+        given:
+        def admin = api.currentUser()
+
         when:
         def packages = api.get('workflow/board', [workflowId: workflow.id]).result.workflowSteps*.workflowPackages.flatten()
 
         then:
         packages
-        packages.every { it.containsKey('createdByUsername') }
-        packages.find { it.id == packageId }.createdByUsername
+        packages.every { it.containsKey('createdBy') }
+        packages.find { it.id == packageId }.createdBy == [
+            username: admin.username, firstName: admin.firstName ?: null, lastName: admin.lastName ?: null
+        ]
+    }
+
+    @Requires(value = { ApiSpecification.hasAuthorToken() }, reason = 'needs CRAFTER_API_TOKEN_AUTHOR')
+    def 'an author without read_users sees first and last name of the creator and no email'() {
+        given:
+        def admin = api.currentUser()
+
+        when:
+        def response = authorApi.get('workflow/board', [workflowId: workflow.id])
+        def createdBy = response.result.workflowSteps*.workflowPackages.flatten().find { it.id == packageId }.createdBy
+
+        then:
+        response.success
+        createdBy == [username: admin.username, firstName: admin.firstName ?: null, lastName: admin.lastName ?: null]
+        !admin.email || !response.text.contains(admin.email as String)
     }
 
     def 'without a workflow id the board shows the default workflow'() {

@@ -79,7 +79,8 @@ class WorkflowContext {
         def notificationDao = new NotificationDao(db)
         def preferenceDao = new NotificationPreferenceDao(db)
         def auditLogDao = new AuditLogDao(db)
-        this.auditLogService = new AuditLogService(auditLogDao)
+        this.studioUserSupport = new StudioUserSupport(studioBeans.userService, studioBeans.legacySecurityService)
+        this.auditLogService = new AuditLogService(auditLogDao, studioUserSupport)
         def emailService = new NotificationEmailService(
             preferenceDao, studioBeans.userService, studioBeans.studioConfiguration, studioBeans.mailSender,
             studioBeans.mailSenderNoAuth, studioBeans.servicesConfig
@@ -87,13 +88,12 @@ class WorkflowContext {
         this.notificationService = new NotificationService(
             notificationDao, preferenceDao, emailService, packageDao
         )
-        this.studioUserSupport = new StudioUserSupport(studioBeans.userService)
         this.commentService = new CommentService(
             commentDao, packageDao, definitionService, notificationService, studioUserSupport
         )
         this.stepRuleService = new StepRuleService(siteRoleSupport, contentTypeSupport, attachmentDao)
         this.boardService = new WorkflowBoardService(
-            definitionService, packageDao, attachmentDao, stepRuleService, siteRoleSupport
+            definitionService, packageDao, attachmentDao, stepRuleService, siteRoleSupport, studioUserSupport
         )
         def stepActionService = new WorkflowStepActionService(
             definitionService, attachmentDao, auditLogService, publishingEnvironmentSupport, studioBeans.workflowService
@@ -111,7 +111,8 @@ class WorkflowContext {
             auditLogService,
             contentService,
             legacyContentService,
-            new RecycleBinPermissionSupport(studioBeans.legacySecurityService)
+            new RecycleBinPermissionSupport(studioBeans.legacySecurityService),
+            studioUserSupport
         )
     }
 

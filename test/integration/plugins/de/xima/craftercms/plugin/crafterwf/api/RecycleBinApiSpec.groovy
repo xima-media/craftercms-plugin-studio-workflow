@@ -10,6 +10,7 @@ class RecycleBinApiSpec extends ApiSpecification {
 
     static final String UNKNOWN = '00000000-0000-0000-0000-000000000000'
     static final String MISSING_PATH = '/site/website/cwf-it-missing/index.xml'
+    static final Set<String> PERSON_FIELDS = ['username', 'firstName', 'lastName'] as Set
 
     def 'access is answered as a result'() {
         when:
@@ -29,6 +30,11 @@ class RecycleBinApiSpec extends ApiSpecification {
         response.status == 200
         response.result.items instanceof List
         response.result.items.every { it.state == state }
+        response.result.items.every { item ->
+            ['originalCreatedBy', 'originalLastModifier', 'binnedBy', 'restoredBy', 'purgedBy'].every { field ->
+                item.containsKey(field) && (item[field] == null || item[field].keySet() == PERSON_FIELDS)
+            }
+        }
         response.result.total instanceof Number
         response.result.page == 1
         response.result.pageSize == 100

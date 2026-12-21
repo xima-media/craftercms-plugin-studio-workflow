@@ -38,7 +38,7 @@ class CommentService {
     }
 
     /**
-     * Lists the comments on a package or content item, oldest first.
+     * Lists the comments on a package or content item, oldest first, with their authors resolved once for the list.
      *
      * @param siteId the site of the target.
      * @param targetType the kind of target, one of {@link CommentTargetType}.
@@ -55,8 +55,9 @@ class CommentService {
         if (CommentTargetType.WORKFLOW_PACKAGE == targetType) {
             requirePackage(siteId, targetId)
         }
-        return commentDao.findByTarget(siteId, targetType, targetId, includeResolved, includeArchived)
-            .collect { toCommentDto(siteId, it) }
+        return toCommentDtos(
+            siteId, commentDao.findByTarget(siteId, targetType, targetId, includeResolved, includeArchived)
+        )
     }
 
     /**
@@ -91,7 +92,7 @@ class CommentService {
             siteId, targetType, targetId, trimmed, currentUser.id, currentUser.username, workflowId, workflowStepId
         )
         notifyMentionedUsers(siteId, targetType, targetId, trimmed, currentUser, mentionedUserIds)
-        return toCommentDto(siteId, comment)
+        return toCommentDtos(siteId, [comment]).first()
     }
 
     /**
@@ -109,7 +110,7 @@ class CommentService {
         CurrentUser.require(currentUser)
         requireComment(siteId, commentId)
         commentDao.setResolved(siteId, commentId, resolved, currentUser.id)
-        return toCommentDto(siteId, commentDao.findById(siteId, commentId))
+        return toCommentDtos(siteId, [commentDao.findById(siteId, commentId)]).first()
     }
 
     /**
@@ -127,7 +128,7 @@ class CommentService {
         CurrentUser.require(currentUser)
         requireComment(siteId, commentId)
         commentDao.setArchived(siteId, commentId, archived, currentUser.id)
-        return toCommentDto(siteId, commentDao.findById(siteId, commentId))
+        return toCommentDtos(siteId, [commentDao.findById(siteId, commentId)]).first()
     }
 
     /**
@@ -253,7 +254,19 @@ class CommentService {
         }
     }
 
-    private Map toCommentDto(String siteId, Map comment) {
+    /**
+     * Turns stored comments into the comments a response carries, resolving all their authors in one go.
+     *
+     * @param siteId the site of the comments, whose workflows name the steps.
+     * @param comments the comment rows.
+     * @return the comments in the same order, each author as a person under {@code author}.
+     */
+    private List<Map> toCommentDtos(String siteId, List<Map> comments) {
+        def authors = studioUserSupport.resolvePersons(comments.collect { it.author_username as String })
+        return comments.collect { toCommentDto(siteId, it, StudioUserSupport.personOf(authors, it.author_username)) }
+    }
+
+    private Map toCommentDto(String siteId, Map comment, Map author) {
         def stepName = null
         if (comment.workflow_step_id && comment.workflow_id) {
             stepName = definitionService.findStepName(
@@ -266,7 +279,7 @@ class CommentService {
             targetType       : comment.target_type,
             body             : comment.body,
             authorId         : comment.author_id,
-            authorUsername   : comment.author_username,
+            author           : author,
             workflowStepId   : comment.workflow_step_id,
             workflowStepName : stepName,
             createdOn        : comment.created_on,
